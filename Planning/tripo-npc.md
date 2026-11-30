@@ -4,7 +4,7 @@ Status: New
 
 ## Story
 
-The player meets one NPC, `ASolidNpc2`, whose body is a Tripo H2.5 character. The skeleton is the Unreal Mannequin, and the NPC plays the Unreal Mannequin animations. `ASolidNpc2` is the name for the moment. `ASolidNpc`, the MakeHuman figure, stays. That approach is not working out at the moment, and this story does not remove it.
+The player meets one NPC, `ASolidNpc2`, whose body is a Tripo H2.5 character. The skeleton is the Unreal Mannequin, and the NPC plays the Unreal Mannequin animations. `ASolidNpc2` is the name for the moment. `ASolidNpc`, the MakeHuman figure, stays. That approach is not working out at the moment, and this story does not remove it. `ASolidNpc2` stands in the same place as `ASolidNpc`. A compile-time boolean constant decides which of the two is shown.
 
 ## Acceptance
 
@@ -17,6 +17,6 @@ Outline from the chat, to discuss before this is Ready. These are not acceptance
 - The body is Tripo H2.5, the version a free account can download. That generator can emit quads from 500 to 50,000 faces. The chat settled that this game does not need a high-poly model.
 - The rig is Tripo's UE5 Mannequin preset. The animations are the Unreal Mannequin clips. Mixamo was discussed and is not this character.
 - The captain in the world stays on `SK_Viking`. Companions stay on the generated body. This outline is the NPC.
-- `ASolidNpc` is the MakeHuman import at `/Game/Characters/MH2/mh21`, standing ten metres south of the Dragongate mark. `ASolidNpc2` is a second actor. Where that actor stands is not decided.
+- `ASolidNpc` is the MakeHuman import at `/Game/Characters/MH2/mh21`, standing ten metres south of the Dragongate mark. `ASolidNpc2` stands on that same spot. A compile-time boolean constant chooses which actor is shown.
 - [basic-npcs.md](basic-npcs.md) is a separate story. Its acceptance is not written.
 - A free Tripo download is public. The terms allow anyone to use it. The pricing pages say the use is non-commercial and that the IP belongs to Tripo. Which of those applies is not decided.

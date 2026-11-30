@@ -1,0 +1,22 @@
+# Tripo NPC
+
+Status: New
+
+## Story
+
+The player meets one NPC whose body is a Tripo H2.5 character. The skeleton is the Unreal Mannequin, and the NPC plays the Unreal Mannequin animations.
+
+## Acceptance
+
+Not written yet.
+
+## Implementation notes
+
+Outline from the chat, to discuss before this is Ready. These are not acceptance criteria.
+
+- The body is Tripo H2.5, the version a free account can download. That generator can emit quads from 500 to 50,000 faces. The chat settled that this game does not need a high-poly model.
+- The rig is Tripo's UE5 Mannequin preset. The animations are the Unreal Mannequin clips. Mixamo was discussed and is not this character.
+- The captain in the world stays on `SK_Viking`. Companions stay on the generated body. This outline is the NPC.
+- The NPC in the game today is `ASolidNpc`, the MakeHuman import at `/Game/Characters/MH2/mh21`, standing ten metres south of the Dragongate mark. Whether the Tripo figure replaces that mesh is not decided.
+- [basic-npcs.md](basic-npcs.md) is a separate story. Its acceptance is not written.
+- A free Tripo download is public. The terms allow anyone to use it. The pricing pages say the use is non-commercial and that the IP belongs to Tripo. Which of those applies is not decided.

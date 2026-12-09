@@ -35,14 +35,29 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Load the solidnpc figure onto the body. */
+	/** Choose the figure BuildVisuals loads. A null path keeps the center figure. */
+	void UseFigure(const TCHAR* MeshPath);
+
+	/** Load the chosen figure onto the body. */
 	void BuildVisuals();
 
 	/** Skeletal mesh imported from Content/Characters/MH3/solidnpc.fbx. */
 	static const TCHAR* FigureMeshPath;
 
+	/** The shorter figure, on the captain's left. */
+	static const TCHAR* LeftFigureMeshPath;
+
+	/** The taller figure, on the captain's right. */
+	static const TCHAR* RightFigureMeshPath;
+
 	/** Ten metres. South of the Dragongate mark is negative Y. */
 	static constexpr float SouthOfDragongateCm = 1000.f;
+
+	/**
+	 * Two and a half metres. World +X is west, so the captain's left,
+	 * facing south, is negative X.
+	 */
+	static constexpr float BesideTheStandCm = 250.f;
 
 	/**
 	 * Actor yaw. The MakeHuman mesh looks along +Y, so 0 turns that face north,
@@ -54,6 +69,20 @@ public:
 	static FVector2D Place(const FVector2D& MarkXY)
 	{
 		return FVector2D(MarkXY.X, MarkXY.Y - SouthOfDragongateCm);
+	}
+
+	/** East of the stand. The captain, facing south, sees this person on the left. */
+	static FVector2D PlaceOnCaptainLeft(const FVector2D& MarkXY)
+	{
+		const FVector2D Stand = Place(MarkXY);
+		return FVector2D(Stand.X - BesideTheStandCm, Stand.Y);
+	}
+
+	/** West of the stand. The captain, facing south, sees this person on the right. */
+	static FVector2D PlaceOnCaptainRight(const FVector2D& MarkXY)
+	{
+		const FVector2D Stand = Place(MarkXY);
+		return FVector2D(Stand.X + BesideTheStandCm, Stand.Y);
 	}
 
 	/** Spine, both arms, both legs, and the head. */
@@ -76,6 +105,8 @@ public:
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Npc")
 	TObjectPtr<UPoseableMeshComponent> Body;
+
+	const TCHAR* FigureMesh = nullptr;
 
 #if WITH_EDITOR
 	bool ApplyRetargetedIdle(

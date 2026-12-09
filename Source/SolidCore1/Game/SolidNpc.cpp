@@ -13,6 +13,8 @@
 #include "Engine/SkeletalMesh.h"
 
 const TCHAR* ASolidNpc::FigureMeshPath = TEXT("/Game/Characters/MH3/solidnpc.solidnpc");
+const TCHAR* ASolidNpc::LeftFigureMeshPath = TEXT("/Game/Characters/MH3/solidnpc_left.solidnpc_left");
+const TCHAR* ASolidNpc::RightFigureMeshPath = TEXT("/Game/Characters/MH3/solidnpc_right.solidnpc_right");
 
 #if WITH_EDITOR
 struct FSolidNpcIdleDrive
@@ -34,6 +36,7 @@ namespace
 }
 
 ASolidNpc::ASolidNpc()
+	: FigureMesh(FigureMeshPath)
 {
 #if WITH_EDITOR
 	PrimaryActorTick.bCanEverTick = true;
@@ -53,6 +56,11 @@ void ASolidNpc::BeginPlay()
 	BuildVisuals();
 }
 
+void ASolidNpc::UseFigure(const TCHAR* MeshPath)
+{
+	FigureMesh = MeshPath && MeshPath[0] ? MeshPath : FigureMeshPath;
+}
+
 void ASolidNpc::BuildVisuals()
 {
 	if (!Body)
@@ -60,10 +68,11 @@ void ASolidNpc::BuildVisuals()
 		return;
 	}
 
-	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, FigureMeshPath);
+	const TCHAR* MeshPath = FigureMesh ? FigureMesh : FigureMeshPath;
+	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, MeshPath);
 	if (!Mesh)
 	{
-		UE_LOG(LogSolid, Warning, TEXT("Npc mesh missing: %s"), FigureMeshPath);
+		UE_LOG(LogSolid, Warning, TEXT("Npc mesh missing: %s"), MeshPath);
 		return;
 	}
 

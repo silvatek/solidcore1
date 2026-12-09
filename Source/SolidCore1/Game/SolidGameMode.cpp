@@ -2719,24 +2719,45 @@ void ASolidGameMode::EnsureVegetation()
 				Streamer->GetTerrainMap()->GetWorldMaxXY(),
 				MarkXY))
 		{
-			const FVector2D Place = ASolidNpc::Place(MarkXY);
-			FVector SpawnLoc(Place.X, Place.Y, 0.f);
-			const float LandZ = Streamer->GetHeightAt(SpawnLoc) + Streamer->CollisionHeightBias;
-			SpawnLoc.Z = LandZ + Streamer->SnapHeightPadding;
-
-			ASolidNpc* Person = World->SpawnActor<ASolidNpc>(
-				ASolidNpc::StaticClass(),
-				SpawnLoc,
-				FRotator(0.f, ASolidNpc::FacesCaptainYawDeg, 0.f),
-				SpawnParams);
-			if (Person)
+			struct FPerson
 			{
-				Person->BuildVisuals();
-				SpawnedNpcs.Add(Person);
+				const TCHAR* Mesh;
+				FVector2D Place;
+			};
+			const FPerson People[] = {
+				{ ASolidNpc::LeftFigureMeshPath, ASolidNpc::PlaceOnCaptainLeft(MarkXY) },
+				{ ASolidNpc::FigureMeshPath, ASolidNpc::Place(MarkXY) },
+				{ ASolidNpc::RightFigureMeshPath, ASolidNpc::PlaceOnCaptainRight(MarkXY) },
+			};
+			for (const FPerson& Person : People)
+			{
+				FVector SpawnLoc(Person.Place.X, Person.Place.Y, 0.f);
+				const float LandZ = Streamer->GetHeightAt(SpawnLoc) + Streamer->CollisionHeightBias;
+				SpawnLoc.Z = LandZ + Streamer->SnapHeightPadding;
+				const FTransform SpawnTransform(
+					FRotator(0.f, ASolidNpc::FacesCaptainYawDeg, 0.f),
+					SpawnLoc);
+
+				ASolidNpc* Npc = World->SpawnActorDeferred<ASolidNpc>(
+					ASolidNpc::StaticClass(),
+					SpawnTransform,
+					this,
+					nullptr,
+					ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+				if (!Npc)
+				{
+					continue;
+				}
+
+				Npc->UseFigure(Person.Mesh);
+				Npc->FinishSpawning(SpawnTransform);
+				Npc->BuildVisuals();
+				SpawnedNpcs.Add(Npc);
 				UE_LOG(
 					LogSolid,
 					Warning,
-					TEXT("Spawned the person at (%.0f, %.0f, %.0f)"),
+					TEXT("Spawned the person %s at (%.0f, %.0f, %.0f)"),
+					Person.Mesh,
 					SpawnLoc.X,
 					SpawnLoc.Y,
 					SpawnLoc.Z);

@@ -117,6 +117,9 @@ protected:
 
 	void WearMakeHuman2Clothes();
 
+	/** The MakeHuman 2 mesh is centred on the actor. Raise it so the lowest vertex is on the ground. */
+	void StandMakeHuman2OnTheGround();
+
 #if WITH_EDITOR
 	void CopyPoseToWornMeshes();
 

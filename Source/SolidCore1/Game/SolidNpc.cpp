@@ -67,7 +67,7 @@ void ASolidNpc::BuildVisuals()
 		return;
 	}
 
-	Body->SetSkeletalMeshAsset(Mesh);
+	Body->SetSkinnedAssetAndUpdate(Mesh);
 #if WITH_EDITOR
 	LogBindPose(Body, Mesh, TEXT("Npc bind"));
 	UAnimSequence* Idle = SolidContentLookup::FindVikingIdle();
@@ -90,7 +90,7 @@ void ASolidNpc::Tick(const float DeltaSeconds)
 
 	const float Length = Drive->Idle->GetPlayLength();
 	const float Time = Length > 0.f ? FMath::Fmod(GetGameTimeSinceCreation(), Length) : 0.f;
-	ApplyRetargetedIdle(Body, Body->GetSkeletalMeshAsset(), Drive->Idle.Get(), Time);
+	ApplyRetargetedIdle(Body, Cast<USkeletalMesh>(Body->GetSkinnedAsset()), Drive->Idle.Get(), Time);
 #endif
 }
 

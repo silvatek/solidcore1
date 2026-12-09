@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1026")
+#define SOLID_BUILD_ID TEXT("SC1-1027")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The NPC wears a suit and shoes.")
+#define SOLID_BUILD_NOTE TEXT("The NPC shows his skin, suit, and shoes.")
 #endif

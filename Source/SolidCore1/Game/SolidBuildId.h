@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1029")
+#define SOLID_BUILD_ID TEXT("SC1-1030")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The three people stand in one view.")
+#define SOLID_BUILD_NOTE TEXT("One person is a MakeHuman 2 figure.")
 #endif

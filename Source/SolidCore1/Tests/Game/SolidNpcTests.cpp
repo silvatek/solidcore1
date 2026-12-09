@@ -195,6 +195,76 @@ bool FSolidNpcIdleRetargetTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("chain op"), bFoundChains);
 	return true;
 }
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidNpcMakeHuman2RetargetTest,
+	"SolidCore1.Game.NpcMakeHuman2Retarget",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidNpcMakeHuman2RetargetTest::RunTest(const FString& Parameters)
+{
+	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, ASolidNpc::RightFigureMeshPath);
+	USkeletalMesh* Viking = SolidContentLookup::FindVikingMesh();
+	UTEST_NOT_NULL(TEXT("the MakeHuman 2 figure"), Figure);
+	UTEST_NOT_NULL(TEXT("the viking mesh"), Viking);
+
+	UIKRigDefinition* Rig = ASolidNpc::MakeRetargetRig(Figure);
+	UTEST_NOT_NULL(TEXT("MakeHuman 2 rig"), Rig);
+	UIKRigController* RigController = UIKRigController::GetController(Rig);
+	UTEST_NOT_NULL(TEXT("MakeHuman 2 rig controller"), RigController);
+	TestEqual(TEXT("rooted at root"), RigController->GetRetargetRoot(), FName(TEXT("root")));
+
+	const TCHAR* Starts[] = {
+		TEXT("spine05"),
+		TEXT("clavicle_L"),
+		TEXT("clavicle_R"),
+		TEXT("upperleg01_L"),
+		TEXT("upperleg01_R"),
+		TEXT("neck01"),
+	};
+	const TCHAR* Ends[] = {
+		TEXT("spine01"),
+		TEXT("wrist_L"),
+		TEXT("wrist_R"),
+		TEXT("foot_L"),
+		TEXT("foot_R"),
+		TEXT("head"),
+	};
+	for (int32 Index = 0; Index < ASolidNpc::RetargetChainCount; ++Index)
+	{
+		const FName ChainName(ASolidNpc::RetargetChain(Index).Name);
+		TestEqual(
+			*FString::Printf(TEXT("%s start"), *ChainName.ToString()),
+			RigController->GetRetargetChainStartBone(ChainName),
+			FName(Starts[Index]));
+		TestEqual(
+			*FString::Printf(TEXT("%s end"), *ChainName.ToString()),
+			RigController->GetRetargetChainEndBone(ChainName),
+			FName(Ends[Index]));
+	}
+
+	UIKRetargeter* Retargeter = ASolidNpc::MakeIdleRetargeter(Viking, Figure);
+	UTEST_NOT_NULL(TEXT("MakeHuman 2 idle retargeter"), Retargeter);
+	UIKRetargeterController* Controller = UIKRetargeterController::GetController(Retargeter);
+	UTEST_NOT_NULL(TEXT("MakeHuman 2 retarget controller"), Controller);
+	bool bFoundPelvis = false;
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		if (Cast<UIKRetargetPelvisMotionController>(Controller->GetOpController(Index)))
+		{
+			FIKRetargetOpBase* Op = Controller->GetRetargetOpByIndex(Index);
+			const FIKRetargetPelvisMotionOpSettings* Settings = Op
+				? static_cast<const FIKRetargetPelvisMotionOpSettings*>(Op->GetSettings())
+				: nullptr;
+			UTEST_NOT_NULL(TEXT("pelvis settings"), Settings);
+			TestEqual(TEXT("source pelvis"), Settings->SourcePelvisBone.BoneName, FName(TEXT("pelvis")));
+			TestEqual(TEXT("target root"), Settings->TargetPelvisBone.BoneName, FName(TEXT("root")));
+			bFoundPelvis = true;
+		}
+	}
+	TestTrue(TEXT("pelvis op"), bFoundPelvis);
+	return true;
+}
 #endif
 
 #endif

@@ -47,7 +47,7 @@ public:
 	/** The shorter figure, on the captain's left. */
 	static const TCHAR* LeftFigureMeshPath;
 
-	/** The taller figure, on the captain's right. */
+	/** The MakeHuman 2 figure, on the captain's right. */
 	static const TCHAR* RightFigureMeshPath;
 
 	/** Ten metres. South of the Dragongate mark is negative Y. */
@@ -90,7 +90,10 @@ public:
 
 	static const FSolidNpcRetargetChain& RetargetChain(int32 Index);
 
-	/** An IK rig whose chains are the six retarget chains, rooted at the pelvis. */
+	/**
+	 * An IK rig whose chains are the six retarget chains.
+	 * A MakeHuman skeleton is rooted at the pelvis. A MakeHuman 2 skeleton is rooted at root.
+	 */
 	static UIKRigDefinition* MakeRetargetRig(USkeletalMesh* Mesh);
 
 #if WITH_EDITOR
@@ -108,7 +111,15 @@ protected:
 
 	const TCHAR* FigureMesh = nullptr;
 
+	/** Eyes and clothes on the MakeHuman 2 figure. They follow the body's pose. */
+	UPROPERTY()
+	TArray<TObjectPtr<UPoseableMeshComponent>> WornMeshes;
+
+	void WearMakeHuman2Clothes();
+
 #if WITH_EDITOR
+	void CopyPoseToWornMeshes();
+
 	bool ApplyRetargetedIdle(
 		UPoseableMeshComponent* BodyMesh,
 		USkeletalMesh* Figure,

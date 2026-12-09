@@ -14,7 +14,26 @@
 
 const TCHAR* ASolidNpc::FigureMeshPath = TEXT("/Game/Characters/MH3/solidnpc.solidnpc");
 const TCHAR* ASolidNpc::LeftFigureMeshPath = TEXT("/Game/Characters/MH3/solidnpc_left.solidnpc_left");
-const TCHAR* ASolidNpc::RightFigureMeshPath = TEXT("/Game/Characters/MH3/solidnpc_right.solidnpc_right");
+const TCHAR* ASolidNpc::RightFigureMeshPath =
+	TEXT("/Game/Characters/MH4/solidnpc_mh2/SkeletalMeshes/base.base");
+
+const TCHAR* MakeHuman2WornMeshes[] = {
+	TEXT("/Game/Characters/MH4/solidnpc_mh2/SkeletalMeshes/high-poly.high-poly"),
+	TEXT("/Game/Characters/MH4/solidnpc_mh2/SkeletalMeshes/rehmanpolanski_viking_tunic.rehmanpolanski_viking_tunic"),
+	TEXT("/Game/Characters/MH4/solidnpc_mh2/SkeletalMeshes/rehmanpolanski_viking_pants.rehmanpolanski_viking_pants"),
+	TEXT("/Game/Characters/MH4/solidnpc_mh2/SkeletalMeshes/rehmanpolanski_viking_boots.rehmanpolanski_viking_boots"),
+};
+
+static bool UsesMakeHuman2Skeleton(const USkeletalMesh* Mesh)
+{
+	if (!Mesh)
+	{
+		return false;
+	}
+	const FReferenceSkeleton& Bones = Mesh->GetRefSkeleton();
+	return Bones.FindBoneIndex(TEXT("spine01")) != INDEX_NONE
+		&& Bones.FindBoneIndex(TEXT("pelvis")) == INDEX_NONE;
+}
 
 #if WITH_EDITOR
 struct FSolidNpcIdleDrive
@@ -77,6 +96,10 @@ void ASolidNpc::BuildVisuals()
 	}
 
 	Body->SetSkinnedAssetAndUpdate(Mesh);
+	if (UsesMakeHuman2Skeleton(Mesh))
+	{
+		WearMakeHuman2Clothes();
+	}
 #if WITH_EDITOR
 	LogBindPose(Body, Mesh, TEXT("Npc bind"));
 	UAnimSequence* Idle = SolidContentLookup::FindVikingIdle();
@@ -102,6 +125,60 @@ void ASolidNpc::Tick(const float DeltaSeconds)
 	ApplyRetargetedIdle(Body, Cast<USkeletalMesh>(Body->GetSkinnedAsset()), Drive->Idle.Get(), Time);
 #endif
 }
+
+void ASolidNpc::WearMakeHuman2Clothes()
+{
+	if (WornMeshes.Num() > 0 || !Body)
+	{
+		return;
+	}
+
+	for (const TCHAR* Path : MakeHuman2WornMeshes)
+	{
+		USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, Path);
+		if (!Mesh)
+		{
+			UE_LOG(LogSolid, Warning, TEXT("Npc worn mesh missing: %s"), Path);
+			continue;
+		}
+
+		UPoseableMeshComponent* Worn = NewObject<UPoseableMeshComponent>(this);
+		Worn->SetupAttachment(Body);
+		Worn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Worn->SetCastShadow(true);
+		Worn->RegisterComponent();
+		Worn->SetSkinnedAssetAndUpdate(Mesh);
+		WornMeshes.Add(Worn);
+	}
+}
+
+#if WITH_EDITOR
+void ASolidNpc::CopyPoseToWornMeshes()
+{
+	if (!Body)
+	{
+		return;
+	}
+
+	for (UPoseableMeshComponent* Worn : WornMeshes)
+	{
+		if (!Worn)
+		{
+			continue;
+		}
+		const int32 BoneCount = Worn->GetNumBones();
+		for (int32 BoneIndex = 0; BoneIndex < BoneCount; ++BoneIndex)
+		{
+			const FName Bone = Worn->GetBoneName(BoneIndex);
+			Worn->SetBoneTransformByName(
+				Bone,
+				Body->GetBoneTransformByName(Bone, EBoneSpaces::ComponentSpace),
+				EBoneSpaces::ComponentSpace);
+		}
+		Worn->RefreshBoneTransforms();
+	}
+}
+#endif
 
 void ASolidNpc::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
@@ -164,7 +241,10 @@ namespace
 		Chains->SetSettings(Settings);
 	}
 
-	void HoldPelvisTranslation(UIKRetargeterController& Controller, const int32 PelvisOp)
+	void HoldPelvisTranslation(
+		UIKRetargeterController& Controller,
+		const int32 PelvisOp,
+		const TCHAR* TargetBone)
 	{
 		UIKRetargetPelvisMotionController* Pelvis =
 			Cast<UIKRetargetPelvisMotionController>(Controller.GetOpController(PelvisOp));
@@ -174,7 +254,7 @@ namespace
 		}
 
 		Pelvis->SetSourcePelvisBone(TEXT("pelvis"));
-		Pelvis->SetTargetPelvisBone(TEXT("pelvis"));
+		Pelvis->SetTargetPelvisBone(TargetBone);
 		FIKRetargetOpBase* Op = Controller.GetRetargetOpByIndex(PelvisOp);
 		FIKRetargetPelvisMotionOpSettings* Settings = Op
 			? static_cast<FIKRetargetPelvisMotionOpSettings*>(Op->GetSettings())
@@ -402,10 +482,21 @@ UIKRigDefinition* ASolidNpc::MakeRetargetRig(USkeletalMesh* Mesh)
 		return nullptr;
 	}
 
-	Controller->SetRetargetRoot(TEXT("pelvis"));
+	const bool bMakeHuman2 = UsesMakeHuman2Skeleton(Mesh);
+	const FSolidNpcRetargetChain MakeHuman2Chains[] = {
+		{ TEXT("Spine"), TEXT("spine05"), TEXT("spine01") },
+		{ TEXT("LeftArm"), TEXT("clavicle_L"), TEXT("wrist_L") },
+		{ TEXT("RightArm"), TEXT("clavicle_R"), TEXT("wrist_R") },
+		{ TEXT("LeftLeg"), TEXT("upperleg01_L"), TEXT("foot_L") },
+		{ TEXT("RightLeg"), TEXT("upperleg01_R"), TEXT("foot_R") },
+		{ TEXT("Head"), TEXT("neck01"), TEXT("head") },
+	};
+	static_assert(UE_ARRAY_COUNT(MakeHuman2Chains) == RetargetChainCount, "MakeHuman 2 chain count");
+
+	Controller->SetRetargetRoot(bMakeHuman2 ? TEXT("root") : TEXT("pelvis"));
 	for (int32 Index = 0; Index < RetargetChainCount; ++Index)
 	{
-		const FSolidNpcRetargetChain& Chain = RetargetChain(Index);
+		const FSolidNpcRetargetChain& Chain = bMakeHuman2 ? MakeHuman2Chains[Index] : RetargetChain(Index);
 		const FName Added = Controller->AddRetargetChain(
 			Chain.Name,
 			Chain.StartBone,
@@ -447,7 +538,10 @@ UIKRetargeter* ASolidNpc::MakeIdleRetargeter(USkeletalMesh* Viking, USkeletalMes
 	}
 
 	Controller->AutoMapChains(EAutoMapChainType::Exact, true);
-	HoldPelvisTranslation(*Controller, PelvisOp);
+	HoldPelvisTranslation(
+		*Controller,
+		PelvisOp,
+		UsesMakeHuman2Skeleton(Figure) ? TEXT("root") : TEXT("pelvis"));
 	DriveEveryChain(*Controller, ChainOp);
 
 	UIKRetargetFKChainsController* Chains =
@@ -531,6 +625,7 @@ bool ASolidNpc::ApplyRetargetedIdle(
 			EBoneSpaces::ComponentSpace);
 	}
 	BodyMesh->RefreshBoneTransforms();
+	CopyPoseToWornMeshes();
 	if (TimeSeconds == 0.f)
 	{
 		LogIdlePose(BodyMesh, Figure, SourceSkeleton, SourceComponentPose, TargetSkeleton, TargetPose);

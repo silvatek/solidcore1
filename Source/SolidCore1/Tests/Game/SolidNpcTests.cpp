@@ -32,13 +32,13 @@ bool FSolidNpcPlaceTest::RunTest(const FString& Parameters)
 		TEXT("the face turns north"),
 		FMath::IsNearlyEqual(ASolidNpc::FacesCaptainYawDeg, 0.f));
 	TestTrue(
-		TEXT("beside the stand is two and a half metres"),
-		FMath::IsNearlyEqual(ASolidNpc::BesideTheStandCm, 250.f));
+		TEXT("beside the stand is one point eight metres"),
+		FMath::IsNearlyEqual(ASolidNpc::BesideTheStandCm, 180.f));
 	const FVector2D Left = ASolidNpc::PlaceOnCaptainLeft(Mark);
-	TestTrue(TEXT("the captain's left stands to the east"), FMath::IsNearlyEqual(Left.X, Place.X - 250.f));
+	TestTrue(TEXT("the captain's left stands to the east"), FMath::IsNearlyEqual(Left.X, Place.X - 180.f));
 	TestTrue(TEXT("the captain's left keeps the stand's north and south"), FMath::IsNearlyEqual(Left.Y, Place.Y));
 	const FVector2D Right = ASolidNpc::PlaceOnCaptainRight(Mark);
-	TestTrue(TEXT("the captain's right stands to the west"), FMath::IsNearlyEqual(Right.X, Place.X + 250.f));
+	TestTrue(TEXT("the captain's right stands to the west"), FMath::IsNearlyEqual(Right.X, Place.X + 180.f));
 	TestTrue(TEXT("the captain's right keeps the stand's north and south"), FMath::IsNearlyEqual(Right.Y, Place.Y));
 	return true;
 }

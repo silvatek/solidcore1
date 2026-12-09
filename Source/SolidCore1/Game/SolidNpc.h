@@ -54,10 +54,10 @@ public:
 	static constexpr float SouthOfDragongateCm = 1000.f;
 
 	/**
-	 * Two and a half metres. World +X is west, so the captain's left,
+	 * One point eight metres. World +X is west, so the captain's left,
 	 * facing south, is negative X.
 	 */
-	static constexpr float BesideTheStandCm = 250.f;
+	static constexpr float BesideTheStandCm = 180.f;
 
 	/**
 	 * Actor yaw. The MakeHuman mesh looks along +Y, so 0 turns that face north,

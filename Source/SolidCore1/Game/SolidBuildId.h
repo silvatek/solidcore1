@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1023")
+#define SOLID_BUILD_ID TEXT("SC1-1024")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The figure is the MH2 import.")
+#define SOLID_BUILD_NOTE TEXT("The NPC plays the Viking idle.")
 #endif

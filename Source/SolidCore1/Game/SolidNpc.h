@@ -9,7 +9,6 @@ class UIKRetargeter;
 class UIKRigDefinition;
 class UPoseableMeshComponent;
 class USkeletalMesh;
-class USkeletalMeshComponent;
 
 /** One chain the Viking idle retargets onto the figure. */
 struct FSolidNpcRetargetChain
@@ -21,7 +20,8 @@ struct FSolidNpcRetargetChain
 
 /**
  * The MakeHuman person.
- * The mesh is the import at mh21, at the scale that import wrote.
+ * The mesh is the solidnpc import, at the scale that import wrote.
+ * The Viking idle is retargeted onto the spine, both arms, both legs, and the head.
  */
 UCLASS()
 class SOLIDCORE1_API ASolidNpc : public AActor
@@ -32,9 +32,14 @@ public:
 	ASolidNpc();
 
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Load mh21 onto the body. */
+	/** Load the solidnpc figure onto the body. */
 	void BuildVisuals();
+
+	/** Skeletal mesh imported from Content/Characters/MH3/solidnpc.fbx. */
+	static const TCHAR* FigureMeshPath;
 
 	/** Ten metres. South of the Dragongate mark is negative Y. */
 	static constexpr float SouthOfDragongateCm = 1000.f;
@@ -62,17 +67,21 @@ public:
 #if WITH_EDITOR
 	/**
 	 * Retarget the Viking idle onto the figure.
-	 * Only the left leg is copied, with match scaled chain.
-	 * Every other bone stays on the MakeHuman reference pose.
+	 * All six chains copy rotation with match scaled chain.
+	 * Pelvis translation stays on the figure's standing pose.
 	 */
 	static UIKRetargeter* MakeIdleRetargeter(USkeletalMesh* Viking, USkeletalMesh* Figure);
 #endif
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Npc")
-	TObjectPtr<USkeletalMeshComponent> Body;
+	TObjectPtr<UPoseableMeshComponent> Body;
 
 #if WITH_EDITOR
-	bool ApplyRetargetedIdle(UPoseableMeshComponent* BodyMesh, USkeletalMesh* Figure, UAnimSequence* Idle);
+	bool ApplyRetargetedIdle(
+		UPoseableMeshComponent* BodyMesh,
+		USkeletalMesh* Figure,
+		UAnimSequence* Idle,
+		float TimeSeconds);
 #endif
 };

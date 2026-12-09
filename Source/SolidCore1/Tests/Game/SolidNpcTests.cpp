@@ -41,9 +41,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidNpcRetargetChainsTest::RunTest(const FString& Parameters)
 {
-	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/MH2/mh21.mh21"));
+	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, ASolidNpc::FigureMeshPath);
 	USkeletalMesh* Viking = SolidContentLookup::FindVikingMesh();
-	UTEST_NOT_NULL(TEXT("mh21"), Figure);
+	UTEST_NOT_NULL(TEXT("solidnpc"), Figure);
 	UTEST_NOT_NULL(TEXT("the viking mesh"), Viking);
 
 	TestEqual(TEXT("six chains"), ASolidNpc::RetargetChainCount, 6);
@@ -81,9 +81,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidNpcRetargetRigTest::RunTest(const FString& Parameters)
 {
-	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/MH2/mh21.mh21"));
+	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, ASolidNpc::FigureMeshPath);
 	USkeletalMesh* Viking = SolidContentLookup::FindVikingMesh();
-	UTEST_NOT_NULL(TEXT("mh21"), Figure);
+	UTEST_NOT_NULL(TEXT("solidnpc"), Figure);
 	UTEST_NOT_NULL(TEXT("the viking mesh"), Viking);
 
 	const USkeletalMesh* Meshes[] = { Figure, Viking };
@@ -126,9 +126,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidNpcIdleRetargetTest::RunTest(const FString& Parameters)
 {
-	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Characters/MH2/mh21.mh21"));
+	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, ASolidNpc::FigureMeshPath);
 	USkeletalMesh* Viking = SolidContentLookup::FindVikingMesh();
-	UTEST_NOT_NULL(TEXT("mh21"), Figure);
+	UTEST_NOT_NULL(TEXT("solidnpc"), Figure);
 	UTEST_NOT_NULL(TEXT("the viking mesh"), Viking);
 
 	UIKRetargeter* Retargeter = ASolidNpc::MakeIdleRetargeter(Viking, Figure);
@@ -165,11 +165,9 @@ bool FSolidNpcIdleRetargetTest::RunTest(const FString& Parameters)
 			int32 Driven = 0;
 			for (const FRetargetFKChainSettings& Chain : Settings.ChainsToRetarget)
 			{
-				const bool bLeftLeg = Chain.TargetChainName == TEXT("LeftLeg");
-				TestEqual(
+				TestTrue(
 					*FString::Printf(TEXT("%s driven"), *Chain.TargetChainName.ToString()),
-					Chain.EnableFK,
-					bLeftLeg);
+					Chain.EnableFK);
 				TestEqual(
 					*FString::Printf(TEXT("%s match scaled chain"), *Chain.TargetChainName.ToString()),
 					static_cast<uint8>(Chain.RotationMode),
@@ -178,9 +176,9 @@ bool FSolidNpcIdleRetargetTest::RunTest(const FString& Parameters)
 					*FString::Printf(TEXT("%s translation off"), *Chain.TargetChainName.ToString()),
 					static_cast<uint8>(Chain.TranslationMode),
 					static_cast<uint8>(EFKChainTranslationMode::None));
-				Driven += bLeftLeg ? 1 : 0;
+				Driven += Chain.EnableFK ? 1 : 0;
 			}
-			TestEqual(TEXT("one driven chain"), Driven, 1);
+			TestEqual(TEXT("six driven chains"), Driven, ASolidNpc::RetargetChainCount);
 			bFoundChains = true;
 		}
 	}

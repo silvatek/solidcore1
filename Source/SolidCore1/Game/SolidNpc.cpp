@@ -1,25 +1,47 @@
 #include "SolidNpc.h"
 
+#if WITH_EDITOR
+#include "AnimPose.h"
+#include "Animation/AnimSequence.h"
+#include "Retargeter/IKRetargeter.h"
+#include "Retargeter/IKRetargetProcessor.h"
+#endif
+
 #include "SolidCore1.h"
 #include "Components/PoseableMeshComponent.h"
-#include "Components/SkeletalMeshComponent.h"
 #include "Content/SolidContentLookup.h"
 #include "Engine/SkeletalMesh.h"
 
-namespace
-{
-	const TCHAR* MeshPath = TEXT("/Game/Characters/MH2/mh21.mh21");
+const TCHAR* ASolidNpc::FigureMeshPath = TEXT("/Game/Characters/MH3/solidnpc.solidnpc");
 
 #if WITH_EDITOR
+struct FSolidNpcIdleDrive
+{
+	FIKRetargetProcessor Processor;
+	TStrongObjectPtr<UIKRetargeter> Retargeter;
+	TStrongObjectPtr<UAnimSequence> Idle;
+	bool bReady = false;
+};
+#endif
+
+namespace
+{
+#if WITH_EDITOR
+	TMap<ASolidNpc*, FSolidNpcIdleDrive> IdleDrives;
+
 	void LogBindPose(USkinnedMeshComponent* BodyMesh, const USkeletalMesh* Figure, const TCHAR* Label);
 #endif
 }
 
 ASolidNpc::ASolidNpc()
 {
+#if WITH_EDITOR
+	PrimaryActorTick.bCanEverTick = true;
+#else
 	PrimaryActorTick.bCanEverTick = false;
+#endif
 
-	Body = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Body"));
+	Body = CreateDefaultSubobject<UPoseableMeshComponent>(TEXT("Body"));
 	SetRootComponent(Body);
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetCastShadow(true);
@@ -38,17 +60,46 @@ void ASolidNpc::BuildVisuals()
 		return;
 	}
 
-	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, MeshPath);
+	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, FigureMeshPath);
 	if (!Mesh)
 	{
-		UE_LOG(LogSolid, Warning, TEXT("Npc mesh missing: %s"), MeshPath);
+		UE_LOG(LogSolid, Warning, TEXT("Npc mesh missing: %s"), FigureMeshPath);
 		return;
 	}
 
 	Body->SetSkeletalMeshAsset(Mesh);
 #if WITH_EDITOR
 	LogBindPose(Body, Mesh, TEXT("Npc bind"));
+	UAnimSequence* Idle = SolidContentLookup::FindVikingIdle();
+	if (!ApplyRetargetedIdle(Body, Mesh, Idle, 0.f))
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Npc idle retarget failed"));
+	}
 #endif
+}
+
+void ASolidNpc::Tick(const float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+#if WITH_EDITOR
+	FSolidNpcIdleDrive* Drive = IdleDrives.Find(this);
+	if (!Drive || !Drive->bReady || !Drive->Idle.IsValid() || !Body)
+	{
+		return;
+	}
+
+	const float Length = Drive->Idle->GetPlayLength();
+	const float Time = Length > 0.f ? FMath::Fmod(GetGameTimeSinceCreation(), Length) : 0.f;
+	ApplyRetargetedIdle(Body, Body->GetSkeletalMeshAsset(), Drive->Idle.Get(), Time);
+#endif
+}
+
+void ASolidNpc::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+#if WITH_EDITOR
+	IdleDrives.Remove(this);
+#endif
+	Super::EndPlay(EndPlayReason);
 }
 
 const FSolidNpcRetargetChain ASolidNpcChains[] = {
@@ -85,9 +136,7 @@ const FSolidNpcRetargetChain& ASolidNpc::RetargetChain(const int32 Index)
 
 namespace
 {
-	const TCHAR* DrivenChainName = TEXT("LeftLeg");
-
-	void UseLeftLegOnly(UIKRetargeterController& Controller, const int32 ChainOp)
+	void DriveEveryChain(UIKRetargeterController& Controller, const int32 ChainOp)
 	{
 		UIKRetargetFKChainsController* Chains =
 			Cast<UIKRetargetFKChainsController>(Controller.GetOpController(ChainOp));
@@ -99,7 +148,7 @@ namespace
 		FIKRetargetFKChainsOpSettings Settings = Chains->GetSettings();
 		for (FRetargetFKChainSettings& Chain : Settings.ChainsToRetarget)
 		{
-			Chain.EnableFK = Chain.TargetChainName == DrivenChainName;
+			Chain.EnableFK = true;
 			Chain.RotationMode = EFKChainRotationMode::MatchScaledChain;
 			Chain.TranslationMode = EFKChainTranslationMode::None;
 		}
@@ -390,7 +439,7 @@ UIKRetargeter* ASolidNpc::MakeIdleRetargeter(USkeletalMesh* Viking, USkeletalMes
 
 	Controller->AutoMapChains(EAutoMapChainType::Exact, true);
 	HoldPelvisTranslation(*Controller, PelvisOp);
-	UseLeftLegOnly(*Controller, ChainOp);
+	DriveEveryChain(*Controller, ChainOp);
 
 	UIKRetargetFKChainsController* Chains =
 		Cast<UIKRetargetFKChainsController>(Controller->GetOpController(ChainOp));
@@ -401,37 +450,50 @@ UIKRetargeter* ASolidNpc::MakeIdleRetargeter(USkeletalMesh* Viking, USkeletalMes
 	return Retargeter;
 }
 
-bool ASolidNpc::ApplyRetargetedIdle(UPoseableMeshComponent* BodyMesh, USkeletalMesh* Figure, UAnimSequence* Idle)
+bool ASolidNpc::ApplyRetargetedIdle(
+	UPoseableMeshComponent* BodyMesh,
+	USkeletalMesh* Figure,
+	UAnimSequence* Idle,
+	const float TimeSeconds)
 {
 	USkeletalMesh* Viking = SolidContentLookup::FindVikingMesh();
-	UIKRetargeter* Retargeter = MakeIdleRetargeter(Viking, Figure);
-	if (!BodyMesh || !Figure || !Idle || !Viking || !Retargeter)
+	if (!BodyMesh || !Figure || !Idle || !Viking)
 	{
 		return false;
 	}
 
-	FIKRetargetProcessor Processor;
-	FRetargetInitParameters Init;
-	Init.SourceSkeletalMesh = Viking;
-	Init.TargetSkeletalMesh = Figure;
-	Init.RetargeterAsset = Retargeter;
-	Processor.Initialize(Init);
-	if (!Processor.IsInitialized())
+	FSolidNpcIdleDrive& Drive = IdleDrives.FindOrAdd(this);
+	if (!Drive.bReady)
 	{
-		return false;
+		UIKRetargeter* Retargeter = MakeIdleRetargeter(Viking, Figure);
+		if (!Retargeter)
+		{
+			return false;
+		}
+
+		Drive.Retargeter.Reset(Retargeter);
+		Drive.Idle.Reset(Idle);
+		FRetargetInitParameters Init;
+		Init.SourceSkeletalMesh = Viking;
+		Init.TargetSkeletalMesh = Figure;
+		Init.RetargeterAsset = Retargeter;
+		Drive.Processor.Initialize(Init);
+		Drive.bReady = Drive.Processor.IsInitialized();
+		if (!Drive.bReady)
+		{
+			return false;
+		}
 	}
 
-	const int32 FrameCount = Idle->GetNumberOfSampledKeys();
-	const int32 Frame = FrameCount > 1 ? FrameCount / 2 : 0;
 	FAnimPoseEvaluationOptions Options;
 	Options.OptionalSkeletalMesh = Viking;
 	Options.bExtractRootMotion = false;
 	Options.bIncorporateRootMotionIntoPose = true;
 	Options.bShouldRetarget = false;
 	FAnimPose SourcePose;
-	UAnimPoseExtensions::GetAnimPoseAtFrame(Idle, Frame, Options, SourcePose);
+	UAnimPoseExtensions::GetAnimPoseAtTime(Idle, TimeSeconds, Options, SourcePose);
 
-	const FRetargetSkeleton& SourceSkeleton = Processor.GetSkeleton(ERetargetSourceOrTarget::Source);
+	const FRetargetSkeleton& SourceSkeleton = Drive.Processor.GetSkeleton(ERetargetSourceOrTarget::Source);
 	TArray<FTransform> SourceComponentPose;
 	SourceComponentPose.SetNum(SourceSkeleton.BoneNames.Num());
 	for (int32 BoneIndex = 0; BoneIndex < SourceSkeleton.BoneNames.Num(); ++BoneIndex)
@@ -444,13 +506,13 @@ bool ASolidNpc::ApplyRetargetedIdle(UPoseableMeshComponent* BodyMesh, USkeletalM
 	}
 
 	FRetargetProfile Profile;
-	Profile.FillProfileWithAssetSettings(Retargeter);
+	Profile.FillProfileWithAssetSettings(Drive.Retargeter.Get());
 	FRetargetRunParameters Params;
 	Params.SourceGlobalPose = &SourceComponentPose;
 	Params.Profile = &Profile;
-	const TArray<FTransform>& TargetPose = Processor.RunRetargeter(Params);
+	const TArray<FTransform>& TargetPose = Drive.Processor.RunRetargeter(Params);
 
-	const FRetargetSkeleton& TargetSkeleton = Processor.GetSkeleton(ERetargetSourceOrTarget::Target);
+	const FRetargetSkeleton& TargetSkeleton = Drive.Processor.GetSkeleton(ERetargetSourceOrTarget::Target);
 	const int32 BoneCount = FMath::Min(TargetSkeleton.BoneNames.Num(), TargetPose.Num());
 	for (int32 BoneIndex = 0; BoneIndex < BoneCount; ++BoneIndex)
 	{
@@ -460,6 +522,10 @@ bool ASolidNpc::ApplyRetargetedIdle(UPoseableMeshComponent* BodyMesh, USkeletalM
 			EBoneSpaces::ComponentSpace);
 	}
 	BodyMesh->RefreshBoneTransforms();
+	if (TimeSeconds == 0.f)
+	{
+		LogIdlePose(BodyMesh, Figure, SourceSkeleton, SourceComponentPose, TargetSkeleton, TargetPose);
+	}
 	return BoneCount > 0;
 }
 #else

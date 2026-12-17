@@ -90,34 +90,6 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertTrue(str(build["id"]).startswith("SQ1-"))
                 self.assertTrue(build["note"])
 
-            squads_url = f"http://127.0.0.1:{port}/squads"
-            created_request = urllib.request.Request(squads_url, data=b"", method="POST")
-            with urllib.request.urlopen(created_request, timeout=1) as response:
-                self.assertEqual(response.status, 201)
-                self.assertEqual(response.headers.get_content_type(), "application/json")
-                created = json.load(response)
-            self.assertRegex(
-                created["id"],
-                r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-            )
-            self.assertEqual(
-                {key: created[key] for key in ("selectedCompanionIndices", "activeAssignedSlot")},
-                {"selectedCompanionIndices": [], "activeAssignedSlot": 0},
-            )
-            saved = Path(work.name) / "squads" / f"{created['id']}.json"
-            self.assertEqual(json.loads(saved.read_text(encoding="utf-8")), created)
-
-            loaded_url = f"http://127.0.0.1:{port}/squads/{created['id']}"
-            with urllib.request.urlopen(loaded_url, timeout=1) as response:
-                self.assertEqual(response.status, 200)
-                self.assertEqual(response.headers.get_content_type(), "application/json")
-                self.assertEqual(json.load(response), created)
-
-            missing_url = f"http://127.0.0.1:{port}/squads/00000000-0000-0000-0000-000000000000"
-            with self.assertRaises(urllib.error.HTTPError) as missing:
-                urllib.request.urlopen(missing_url, timeout=1)
-            self.assertEqual(missing.exception.code, 404)
-
             companies_url = f"http://127.0.0.1:{port}/companies"
             company_request = urllib.request.Request(companies_url, data=b"", method="POST")
             with urllib.request.urlopen(company_request, timeout=1) as response:
@@ -144,6 +116,65 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as missing_company:
                 urllib.request.urlopen(missing_company_url, timeout=1)
             self.assertEqual(missing_company.exception.code, 404)
+
+            squads_url = f"http://127.0.0.1:{port}/squads"
+            squad_body = {
+                "companyId": company["id"],
+                "selectedCompanionIndices": [],
+                "activeAssignedSlot": 0,
+            }
+            created_request = urllib.request.Request(
+                squads_url,
+                data=json.dumps(squad_body).encode(),
+                method="POST",
+            )
+            created_request.add_header("Content-Type", "application/json")
+            with urllib.request.urlopen(created_request, timeout=1) as response:
+                self.assertEqual(response.status, 201)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                created = json.load(response)
+            self.assertRegex(
+                created["id"],
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            )
+            self.assertNotEqual(created["id"], company["id"])
+            self.assertEqual(created["companyId"], company["id"])
+            self.assertEqual(
+                {key: created[key] for key in ("selectedCompanionIndices", "activeAssignedSlot")},
+                {"selectedCompanionIndices": [], "activeAssignedSlot": 0},
+            )
+            saved = Path(work.name) / "squads" / f"{created['id']}.json"
+            self.assertEqual(json.loads(saved.read_text(encoding="utf-8")), created)
+
+            loaded_url = f"http://127.0.0.1:{port}/squads/{created['id']}"
+            with urllib.request.urlopen(loaded_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                self.assertEqual(json.load(response), created)
+
+            missing_url = f"http://127.0.0.1:{port}/squads/00000000-0000-0000-0000-000000000000"
+            with self.assertRaises(urllib.error.HTTPError) as missing:
+                urllib.request.urlopen(missing_url, timeout=1)
+            self.assertEqual(missing.exception.code, 404)
+
+            def rejected(payload: dict, status: int) -> None:
+                request = urllib.request.Request(
+                    squads_url,
+                    data=json.dumps(payload).encode(),
+                    method="POST",
+                )
+                request.add_header("Content-Type", "application/json")
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(request, timeout=1)
+                self.assertEqual(error.exception.code, status)
+
+            rejected({**squad_body, "id": "00000000-0000-0000-0000-000000000001"}, 400)
+            rejected({"selectedCompanionIndices": [], "activeAssignedSlot": 0}, 400)
+            rejected(
+                {**squad_body, "companyId": "00000000-0000-0000-0000-000000000000"},
+                404,
+            )
+            self.assertEqual(list((Path(work.name) / "squads").glob("*.json")), [saved])
         finally:
             process.terminate()
             try:

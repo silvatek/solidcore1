@@ -73,10 +73,342 @@ namespace
 		return Result;
 	}
 
-	std::string NewSquadJson(const std::string& Id)
+	void SkipSpace(const std::string& Text, size_t& At)
 	{
-		return std::string("{\"id\":\"") + Id
-			+ "\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0}";
+		while (At < Text.size() && std::isspace(static_cast<unsigned char>(Text[At])))
+		{
+			++At;
+		}
+	}
+
+	bool ParseString(const std::string& Text, size_t& At, std::string& Out)
+	{
+		if (At >= Text.size() || Text[At] != '"')
+		{
+			return false;
+		}
+		++At;
+		Out.clear();
+		while (At < Text.size())
+		{
+			const char Character = Text[At++];
+			if (Character == '"')
+			{
+				return true;
+			}
+			if (Character != '\\')
+			{
+				Out.push_back(Character);
+				continue;
+			}
+			if (At >= Text.size())
+			{
+				return false;
+			}
+			const char Escaped = Text[At++];
+			if (Escaped == '"' || Escaped == '\\' || Escaped == '/')
+			{
+				Out.push_back(Escaped);
+			}
+			else if (Escaped == 'b')
+			{
+				Out.push_back('\b');
+			}
+			else if (Escaped == 'f')
+			{
+				Out.push_back('\f');
+			}
+			else if (Escaped == 'n')
+			{
+				Out.push_back('\n');
+			}
+			else if (Escaped == 'r')
+			{
+				Out.push_back('\r');
+			}
+			else if (Escaped == 't')
+			{
+				Out.push_back('\t');
+			}
+			else
+			{
+				return false;
+			}
+		}
+		return false;
+	}
+
+	bool SkipString(const std::string& Text, size_t& At)
+	{
+		std::string Ignored;
+		return ParseString(Text, At, Ignored);
+	}
+
+	bool SkipLiteral(const std::string& Text, size_t& At, const char* Literal)
+	{
+		const size_t Length = std::char_traits<char>::length(Literal);
+		if (Text.compare(At, Length, Literal) != 0)
+		{
+			return false;
+		}
+		At += Length;
+		return true;
+	}
+
+	bool SkipNumber(const std::string& Text, size_t& At)
+	{
+		if (At < Text.size() && Text[At] == '-')
+		{
+			++At;
+		}
+		if (At >= Text.size() || Text[At] < '0' || Text[At] > '9')
+		{
+			return false;
+		}
+		while (At < Text.size() && Text[At] >= '0' && Text[At] <= '9')
+		{
+			++At;
+		}
+		if (At < Text.size() && Text[At] == '.')
+		{
+			++At;
+			if (At >= Text.size() || Text[At] < '0' || Text[At] > '9')
+			{
+				return false;
+			}
+			while (At < Text.size() && Text[At] >= '0' && Text[At] <= '9')
+			{
+				++At;
+			}
+		}
+		if (At < Text.size() && (Text[At] == 'e' || Text[At] == 'E'))
+		{
+			++At;
+			if (At < Text.size() && (Text[At] == '+' || Text[At] == '-'))
+			{
+				++At;
+			}
+			if (At >= Text.size() || Text[At] < '0' || Text[At] > '9')
+			{
+				return false;
+			}
+			while (At < Text.size() && Text[At] >= '0' && Text[At] <= '9')
+			{
+				++At;
+			}
+		}
+		return true;
+	}
+
+	bool SkipValue(const std::string& Text, size_t& At);
+
+	bool SkipObject(const std::string& Text, size_t& At)
+	{
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '}')
+		{
+			++At;
+			return true;
+		}
+		while (At < Text.size())
+		{
+			if (!SkipString(Text, At))
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] != ':')
+			{
+				return false;
+			}
+			++At;
+			if (!SkipValue(Text, At))
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return false;
+			}
+			if (Text[At] == '}')
+			{
+				++At;
+				return true;
+			}
+			if (Text[At] != ',')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		return false;
+	}
+
+	bool SkipArray(const std::string& Text, size_t& At)
+	{
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == ']')
+		{
+			++At;
+			return true;
+		}
+		while (At < Text.size())
+		{
+			if (!SkipValue(Text, At))
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return false;
+			}
+			if (Text[At] == ']')
+			{
+				++At;
+				return true;
+			}
+			if (Text[At] != ',')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		return false;
+	}
+
+	bool SkipValue(const std::string& Text, size_t& At)
+	{
+		SkipSpace(Text, At);
+		if (At >= Text.size())
+		{
+			return false;
+		}
+		const char Character = Text[At];
+		if (Character == '"')
+		{
+			return SkipString(Text, At);
+		}
+		if (Character == '{')
+		{
+			return SkipObject(Text, At);
+		}
+		if (Character == '[')
+		{
+			return SkipArray(Text, At);
+		}
+		if (Character == 't')
+		{
+			return SkipLiteral(Text, At, "true");
+		}
+		if (Character == 'f')
+		{
+			return SkipLiteral(Text, At, "false");
+		}
+		if (Character == 'n')
+		{
+			return SkipLiteral(Text, At, "null");
+		}
+		return SkipNumber(Text, At);
+	}
+
+	struct SquadBody
+	{
+		bool Valid = false;
+		bool HasId = false;
+		std::string CompanyId;
+	};
+
+	SquadBody ReadSquadBody(const std::string& Text)
+	{
+		SquadBody Body;
+		size_t At = 0;
+		SkipSpace(Text, At);
+		if (At >= Text.size() || Text[At] != '{')
+		{
+			return Body;
+		}
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '}')
+		{
+			++At;
+			SkipSpace(Text, At);
+			Body.Valid = At == Text.size();
+			return Body;
+		}
+		while (At < Text.size())
+		{
+			std::string Key;
+			if (!ParseString(Text, At, Key))
+			{
+				return Body;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] != ':')
+			{
+				return Body;
+			}
+			++At;
+			SkipSpace(Text, At);
+			if (Key == "id")
+			{
+				Body.HasId = true;
+				if (!SkipValue(Text, At))
+				{
+					return Body;
+				}
+			}
+			else if (Key == "companyId" && At < Text.size() && Text[At] == '"')
+			{
+				if (!ParseString(Text, At, Body.CompanyId))
+				{
+					return Body;
+				}
+			}
+			else if (!SkipValue(Text, At))
+			{
+				return Body;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return Body;
+			}
+			if (Text[At] == '}')
+			{
+				++At;
+				SkipSpace(Text, At);
+				Body.Valid = At == Text.size();
+				return Body;
+			}
+			if (Text[At] != ',')
+			{
+				return Body;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		return Body;
+	}
+
+	std::string SquadJsonWithId(const std::string& Body, const std::string& Id)
+	{
+		size_t At = 0;
+		SkipSpace(Body, At);
+		++At;
+		SkipSpace(Body, At);
+		const std::string Prefix = std::string("{\"id\":\"") + Id + "\"";
+		if (At < Body.size() && Body[At] == '}')
+		{
+			return Prefix + "}";
+		}
+		return Prefix + "," + Body.substr(At);
 	}
 
 	std::string NewCompanyJson(const std::string& Id)
@@ -133,10 +465,36 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		Response.set_content(Body, "application/json");
 	});
 
-	Server->Post("/squads", [](const httplib::Request&, httplib::Response& Response)
+	Server->Post("/squads", [](const httplib::Request& Request, httplib::Response& Response)
 	{
+		const SquadBody Body = ReadSquadBody(Request.body);
+		if (!Body.Valid)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"squad json is invalid\"}", "application/json");
+			return;
+		}
+		if (Body.HasId)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"squad already has an id\"}", "application/json");
+			return;
+		}
+		if (Body.CompanyId.empty())
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"company id is required\"}", "application/json");
+			return;
+		}
+		if (LoadRecord("companies", Body.CompanyId).empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"company not found\"}", "application/json");
+			return;
+		}
+
 		const std::string Id = NewRecordId();
-		const std::string Json = NewSquadJson(Id);
+		const std::string Json = SquadJsonWithId(Request.body, Id);
 		if (Id.empty() || !SaveRecord("squads", Id, Json))
 		{
 			Response.status = 500;

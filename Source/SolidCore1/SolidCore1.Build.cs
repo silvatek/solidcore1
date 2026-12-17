@@ -47,6 +47,7 @@ public class SolidCore1 : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"AssetRegistry",
+			"HTTP",
 			"RenderCore",
 			"Slate",
 			"SlateCore"

@@ -36,6 +36,9 @@
 #include "Lairs/SolidLairInterior.h"
 #include "Strongholds/Sites/SolidStrongholdSite.h"
 #include "SolidTravel.h"
+#include "HttpModule.h"
+#include "Interfaces/IHttpRequest.h"
+#include "Interfaces/IHttpResponse.h"
 #include "Strongholds/Actors/SolidStrongholdInterior.h"
 #include "Strongholds/Furnishings/Actors/SolidFurnishing.h"
 #include "Components/CapsuleComponent.h"
@@ -252,6 +255,38 @@ void ASolidGameMode::SyncBattlePlans()
 	}
 }
 
+namespace
+{
+	void RequestSquadProxyBuild()
+	{
+		TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+		Request->SetURL(TEXT("http://127.0.0.1:8080/build"));
+		Request->SetVerb(TEXT("GET"));
+		Request->SetTimeout(2.0f);
+		Request->OnProcessRequestComplete().BindLambda(
+			[](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+			{
+				if (!bConnectedSuccessfully || !Response.IsValid())
+				{
+					UE_LOG(LogSolid, Warning, TEXT("Squad proxy build request failed"));
+					return;
+				}
+
+				UE_LOG(
+					LogSolid,
+					Warning,
+					TEXT("Squad proxy build %d %s"),
+					Response->GetResponseCode(),
+					*Response->GetContentAsString());
+			});
+
+		if (!Request->ProcessRequest())
+		{
+			UE_LOG(LogSolid, Warning, TEXT("Squad proxy build request failed"));
+		}
+	}
+}
+
 void ASolidGameMode::BeginPlay()
 {
 	Super::BeginPlay();
@@ -260,6 +295,7 @@ void ASolidGameMode::BeginPlay()
 	UE_LOG(LogSolid, Warning, TEXT("%s"), *Bar);
 	UE_LOG(LogSolid, Warning, TEXT("%s"), *Bar);
 	UE_LOG(LogSolid, Warning, TEXT("Build %s"), SOLID_BUILD_ID);
+	RequestSquadProxyBuild();
 	EnsureCompanyAndSquad();
 	RestoreTravelSession();
 

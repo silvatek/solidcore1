@@ -25,7 +25,21 @@ void USolidJournal::Remember(
 	Entry.Day = When.Day;
 	Entry.MinuteOfSession = When.MinuteOfSession;
 	Entry.EventIndex = EventIndex;
-	Entry.Text = Text;
+	FString Shown = Text;
+	if (Type == EJournalType::Event
+		&& EventIndex >= 0
+		&& EventIndex < SolidEvents::DefinitionCount)
+	{
+		const SolidEvents::FEvent& Event = SolidEvents::StoryEvents[EventIndex];
+		Shown = Event.Name;
+		const FString Detail = Describe(Event);
+		if (!Detail.IsEmpty())
+		{
+			Shown += TEXT("\n");
+			Shown += Detail;
+		}
+	}
+	Entry.Text = Shown;
 	Entries.Add(Entry);
 
 	USolidGameState* State = Cast<USolidGameState>(GetOuter());
@@ -36,8 +50,8 @@ void USolidJournal::Remember(
 	}
 
 	FString Escaped;
-	Escaped.Reserve(Text.Len());
-	for (const TCHAR Character : Text)
+	Escaped.Reserve(Shown.Len());
+	for (const TCHAR Character : Shown)
 	{
 		switch (Character)
 		{
@@ -273,15 +287,11 @@ void USolidJournal::CollectRows(const TArray<FJournalEntry>& Lines, TArray<FRow>
 		const FSolidWorldTime Clock;
 		for (const FJournalEntry& Entry : Lines)
 		{
-			FString Text = Entry.Text;
+			FString Text;
 			FString Detail;
-			if (Entry.Type == EJournalType::Event
-				&& Entry.EventIndex >= 0
-				&& Entry.EventIndex < SolidEvents::DefinitionCount)
+			if (!Entry.Text.Split(TEXT("\n"), &Text, &Detail))
 			{
-				const SolidEvents::FEvent& Event = SolidEvents::StoryEvents[Entry.EventIndex];
-				Text = Event.Name;
-				Detail = Describe(Event);
+				Text = Entry.Text;
 			}
 			if (Text.IsEmpty())
 			{

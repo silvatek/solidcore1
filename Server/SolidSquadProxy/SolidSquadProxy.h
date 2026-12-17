@@ -1,7 +1,5 @@
 #pragma once
 
-#include "SolidSquadState.h"
-
 #include <memory>
 
 namespace httplib
@@ -20,5 +18,4 @@ public:
 private:
 	int Port = 0;
 	std::unique_ptr<httplib::Server> Server;
-	SolidSquadState Squad;
 };

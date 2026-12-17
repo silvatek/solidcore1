@@ -32,3 +32,6 @@ add_executable(SolidSquadProxy
 
 target_include_directories(SolidSquadProxy PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(SolidSquadProxy PRIVATE httplib::httplib)
+if(WIN32)
+	target_link_libraries(SolidSquadProxy PRIVATE rpcrt4)
+endif()

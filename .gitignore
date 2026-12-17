@@ -68,3 +68,6 @@ temp.md
 # Standalone server configure output
 /Server/build/
 /Server/*/build/
+
+# Squads saved by SolidSquadProxy in the repo working directory
+/squads/

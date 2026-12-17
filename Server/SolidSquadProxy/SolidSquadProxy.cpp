@@ -3,26 +3,98 @@
 
 #include <httplib.h>
 
+#include <rpc.h>
+
+#include <cctype>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
 
 namespace
 {
-	std::string SquadJson(const SolidSquadState& State)
+	bool SquadId(const std::string& Id)
 	{
-		std::string Body = "{\"selectedCompanionIndices\":[";
-		for (size_t Index = 0; Index < State.SelectedCompanionIndices.size(); ++Index)
+		if (Id.size() != 36)
 		{
-			if (Index > 0)
-			{
-				Body += ',';
-			}
-			Body += std::to_string(State.SelectedCompanionIndices[Index]);
+			return false;
 		}
-		Body += "],\"activeAssignedSlot\":";
-		Body += std::to_string(State.ActiveAssignedSlot);
-		Body += '}';
-		return Body;
+		for (size_t Index = 0; Index < Id.size(); ++Index)
+		{
+			const char Character = Id[Index];
+			const bool Hex = (Character >= '0' && Character <= '9')
+				|| (Character >= 'a' && Character <= 'f');
+			const bool Dash = Character == '-'
+				&& (Index == 8 || Index == 13 || Index == 18 || Index == 23);
+			if (!Hex && !Dash)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	std::string LoadSquad(const std::string& Id)
+	{
+		if (!SquadId(Id))
+		{
+			return {};
+		}
+		const std::filesystem::path File =
+			std::filesystem::current_path() / "squads" / (Id + ".json");
+		std::ifstream In(File, std::ios::binary);
+		if (!In)
+		{
+			return {};
+		}
+		return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
+	}
+
+	std::string NewSquadId()
+	{
+		UUID Id;
+		const RPC_STATUS Created = UuidCreate(&Id);
+		if (Created != RPC_S_OK && Created != RPC_S_UUID_LOCAL_ONLY)
+		{
+			return {};
+		}
+		RPC_CSTR Text = nullptr;
+		if (UuidToStringA(&Id, &Text) != RPC_S_OK || Text == nullptr)
+		{
+			return {};
+		}
+		std::string Result(reinterpret_cast<char*>(Text));
+		RpcStringFreeA(&Text);
+		for (char& Character : Result)
+		{
+			Character = static_cast<char>(std::tolower(static_cast<unsigned char>(Character)));
+		}
+		return Result;
+	}
+
+	std::string NewSquadJson(const std::string& Id)
+	{
+		return std::string("{\"id\":\"") + Id
+			+ "\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0}";
+	}
+
+	bool SaveSquad(const std::string& Id, const std::string& Json)
+	{
+		const std::filesystem::path Directory = std::filesystem::current_path() / "squads";
+		std::error_code Error;
+		std::filesystem::create_directories(Directory, Error);
+		if (Error)
+		{
+			return false;
+		}
+		std::ofstream Out(Directory / (Id + ".json"), std::ios::binary);
+		if (!Out)
+		{
+			return false;
+		}
+		Out << Json;
+		return static_cast<bool>(Out);
 	}
 }
 
@@ -35,9 +107,18 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		Response.set_content("{\"ok\":true}", "application/json");
 	});
 
-	Server->Get("/squad", [this](const httplib::Request&, httplib::Response& Response)
+	Server->Get("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		Response.set_content(SquadJson(Squad), "application/json");
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Json = LoadSquad(Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"squad not found\"}", "application/json");
+			return;
+		}
+		Response.set_content(Json, "application/json");
 	});
 
 	Server->Get("/build", [](const httplib::Request&, httplib::Response& Response)
@@ -45,6 +126,20 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::string Body = std::string("{\"id\":\"") + SQUAD_PROXY_BUILD_ID
 			+ "\",\"note\":\"" + SQUAD_PROXY_BUILD_NOTE + "\"}";
 		Response.set_content(Body, "application/json");
+	});
+
+	Server->Post("/squads", [](const httplib::Request&, httplib::Response& Response)
+	{
+		const std::string Id = NewSquadId();
+		const std::string Json = NewSquadJson(Id);
+		if (Id.empty() || !SaveSquad(Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not save the squad\"}", "application/json");
+			return;
+		}
+		Response.status = 201;
+		Response.set_content(Json, "application/json");
 	});
 }
 

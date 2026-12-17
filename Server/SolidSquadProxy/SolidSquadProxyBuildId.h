@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0001"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0002"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "The squad route returns the squad, and the build route returns this id."
+#define SQUAD_PROXY_BUILD_NOTE "POST /squads saves a squad, and GET /squads/{id} loads it."
 #endif

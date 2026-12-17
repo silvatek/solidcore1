@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import socket
 import subprocess
+import tempfile
 import time
 import unittest
 import urllib.error
@@ -55,9 +56,10 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
         self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
 
         port = free_port()
+        work = tempfile.TemporaryDirectory()
         process = subprocess.Popen(
             [str(executable()), str(port)],
-            cwd=ROOT,
+            cwd=work.name,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -80,15 +82,6 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                     time.sleep(0.05)
             self.assertEqual(body, {"ok": True})
 
-            squad_url = f"http://127.0.0.1:{port}/squad"
-            with urllib.request.urlopen(squad_url, timeout=1) as response:
-                self.assertEqual(response.status, 200)
-                self.assertEqual(response.headers.get_content_type(), "application/json")
-                self.assertEqual(
-                    json.load(response),
-                    {"selectedCompanionIndices": [], "activeAssignedSlot": 0},
-                )
-
             build_url = f"http://127.0.0.1:{port}/build"
             with urllib.request.urlopen(build_url, timeout=1) as response:
                 self.assertEqual(response.status, 200)
@@ -96,12 +89,41 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 build = json.load(response)
                 self.assertTrue(str(build["id"]).startswith("SQ1-"))
                 self.assertTrue(build["note"])
+
+            squads_url = f"http://127.0.0.1:{port}/squads"
+            created_request = urllib.request.Request(squads_url, data=b"", method="POST")
+            with urllib.request.urlopen(created_request, timeout=1) as response:
+                self.assertEqual(response.status, 201)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                created = json.load(response)
+            self.assertRegex(
+                created["id"],
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            )
+            self.assertEqual(
+                {key: created[key] for key in ("selectedCompanionIndices", "activeAssignedSlot")},
+                {"selectedCompanionIndices": [], "activeAssignedSlot": 0},
+            )
+            saved = Path(work.name) / "squads" / f"{created['id']}.json"
+            self.assertEqual(json.loads(saved.read_text(encoding="utf-8")), created)
+
+            loaded_url = f"http://127.0.0.1:{port}/squads/{created['id']}"
+            with urllib.request.urlopen(loaded_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                self.assertEqual(json.load(response), created)
+
+            missing_url = f"http://127.0.0.1:{port}/squads/00000000-0000-0000-0000-000000000000"
+            with self.assertRaises(urllib.error.HTTPError) as missing:
+                urllib.request.urlopen(missing_url, timeout=1)
+            self.assertEqual(missing.exception.code, 404)
         finally:
             process.terminate()
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 process.kill()
+            work.cleanup()
 
 
 if __name__ == "__main__":

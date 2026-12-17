@@ -117,6 +117,33 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as missing:
                 urllib.request.urlopen(missing_url, timeout=1)
             self.assertEqual(missing.exception.code, 404)
+
+            companies_url = f"http://127.0.0.1:{port}/companies"
+            company_request = urllib.request.Request(companies_url, data=b"", method="POST")
+            with urllib.request.urlopen(company_request, timeout=1) as response:
+                self.assertEqual(response.status, 201)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                company = json.load(response)
+            self.assertRegex(
+                company["id"],
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            )
+            self.assertEqual(company, {"id": company["id"]})
+            company_file = Path(work.name) / "companies" / f"{company['id']}.json"
+            self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), company)
+
+            loaded_company_url = f"http://127.0.0.1:{port}/companies/{company['id']}"
+            with urllib.request.urlopen(loaded_company_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                self.assertEqual(json.load(response), company)
+
+            missing_company_url = (
+                f"http://127.0.0.1:{port}/companies/00000000-0000-0000-0000-000000000000"
+            )
+            with self.assertRaises(urllib.error.HTTPError) as missing_company:
+                urllib.request.urlopen(missing_company_url, timeout=1)
+            self.assertEqual(missing_company.exception.code, 404)
         finally:
             process.terminate()
             try:

@@ -14,7 +14,7 @@
 
 namespace
 {
-	bool SquadId(const std::string& Id)
+	bool RecordId(const std::string& Id)
 	{
 		if (Id.size() != 36)
 		{
@@ -35,14 +35,14 @@ namespace
 		return true;
 	}
 
-	std::string LoadSquad(const std::string& Id)
+	std::string LoadRecord(const char* Folder, const std::string& Id)
 	{
-		if (!SquadId(Id))
+		if (!RecordId(Id))
 		{
 			return {};
 		}
 		const std::filesystem::path File =
-			std::filesystem::current_path() / "squads" / (Id + ".json");
+			std::filesystem::current_path() / Folder / (Id + ".json");
 		std::ifstream In(File, std::ios::binary);
 		if (!In)
 		{
@@ -51,7 +51,7 @@ namespace
 		return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
 	}
 
-	std::string NewSquadId()
+	std::string NewRecordId()
 	{
 		UUID Id;
 		const RPC_STATUS Created = UuidCreate(&Id);
@@ -79,9 +79,14 @@ namespace
 			+ "\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0}";
 	}
 
-	bool SaveSquad(const std::string& Id, const std::string& Json)
+	std::string NewCompanyJson(const std::string& Id)
 	{
-		const std::filesystem::path Directory = std::filesystem::current_path() / "squads";
+		return std::string("{\"id\":\"") + Id + "\"}";
+	}
+
+	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json)
+	{
+		const std::filesystem::path Directory = std::filesystem::current_path() / Folder;
 		std::error_code Error;
 		std::filesystem::create_directories(Directory, Error);
 		if (Error)
@@ -111,7 +116,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	{
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = LoadSquad(Id);
+		const std::string Json = LoadRecord("squads", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -130,12 +135,40 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/squads", [](const httplib::Request&, httplib::Response& Response)
 	{
-		const std::string Id = NewSquadId();
+		const std::string Id = NewRecordId();
 		const std::string Json = NewSquadJson(Id);
-		if (Id.empty() || !SaveSquad(Id, Json))
+		if (Id.empty() || !SaveRecord("squads", Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the squad\"}", "application/json");
+			return;
+		}
+		Response.status = 201;
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Get("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Json = LoadRecord("companies", Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"company not found\"}", "application/json");
+			return;
+		}
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Post("/companies", [](const httplib::Request&, httplib::Response& Response)
+	{
+		const std::string Id = NewRecordId();
+		const std::string Json = NewCompanyJson(Id);
+		if (Id.empty() || !SaveRecord("companies", Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not save the company\"}", "application/json");
 			return;
 		}
 		Response.status = 201;

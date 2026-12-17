@@ -90,6 +90,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertTrue(str(build["id"]).startswith("SQ1-"))
                 self.assertTrue(build["note"])
 
+            game_data = Path(work.name) / "Saved" / "GameData"
             worlds_url = f"http://127.0.0.1:{port}/worlds"
             world_request = urllib.request.Request(worlds_url, data=b"", method="POST")
             with urllib.request.urlopen(world_request, timeout=1) as response:
@@ -101,7 +102,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
             )
             self.assertEqual(world, {"id": world["id"]})
-            world_file = Path(work.name) / "worlds" / f"{world['id']}.json"
+            world_file = game_data / "worlds" / f"{world['id']}.json"
             self.assertEqual(json.loads(world_file.read_text(encoding="utf-8")), world)
 
             loaded_world_url = f"http://127.0.0.1:{port}/worlds/{world['id']}"
@@ -135,7 +136,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             self.assertNotEqual(company["id"], world["id"])
             self.assertEqual(company["worldId"], world["id"])
-            company_file = Path(work.name) / "companies" / f"{company['id']}.json"
+            company_file = game_data / "companies" / f"{company['id']}.json"
             self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), company)
 
             loaded_company_url = f"http://127.0.0.1:{port}/companies/{company['id']}"
@@ -165,7 +166,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             reject_company({**company_body, "id": "00000000-0000-0000-0000-000000000001"}, 400)
             reject_company({}, 400)
             reject_company({"worldId": "00000000-0000-0000-0000-000000000000"}, 404)
-            self.assertEqual(list((Path(work.name) / "companies").glob("*.json")), [company_file])
+            self.assertEqual(list((game_data / "companies").glob("*.json")), [company_file])
 
             squads_url = f"http://127.0.0.1:{port}/squads"
             squad_body = {
@@ -193,7 +194,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 {key: created[key] for key in ("selectedCompanionIndices", "activeAssignedSlot")},
                 {"selectedCompanionIndices": [], "activeAssignedSlot": 0},
             )
-            saved = Path(work.name) / "squads" / f"{created['id']}.json"
+            saved = game_data / "squads" / f"{created['id']}.json"
             self.assertEqual(json.loads(saved.read_text(encoding="utf-8")), created)
 
             loaded_url = f"http://127.0.0.1:{port}/squads/{created['id']}"
@@ -224,7 +225,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 {**squad_body, "companyId": "00000000-0000-0000-0000-000000000000"},
                 404,
             )
-            self.assertEqual(list((Path(work.name) / "squads").glob("*.json")), [saved])
+            self.assertEqual(list((game_data / "squads").glob("*.json")), [saved])
         finally:
             process.terminate()
             try:

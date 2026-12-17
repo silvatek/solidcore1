@@ -68,8 +68,3 @@ temp.md
 # Standalone server configure output
 /Server/build/
 /Server/*/build/
-
-# Worlds, companies, and squads saved by SolidSquadProxy in the repo working directory
-/worlds/
-/companies/
-/squads/

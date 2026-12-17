@@ -42,7 +42,7 @@ namespace
 			return {};
 		}
 		const std::filesystem::path File =
-			std::filesystem::current_path() / Folder / (Id + ".json");
+			std::filesystem::current_path() / "Saved" / "GameData" / Folder / (Id + ".json");
 		std::ifstream In(File, std::ios::binary);
 		if (!In)
 		{
@@ -470,7 +470,8 @@ namespace
 
 	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json)
 	{
-		const std::filesystem::path Directory = std::filesystem::current_path() / Folder;
+		const std::filesystem::path Directory =
+			std::filesystem::current_path() / "Saved" / "GameData" / Folder;
 		std::error_code Error;
 		std::filesystem::create_directories(Directory, Error);
 		if (Error)

@@ -390,7 +390,7 @@ public:
 
 	/** Named scripts. The runner still walks Script, which is Full-playthrough. */
 	static const FScript Scripts[];
-	static constexpr int32 ScriptsCount = 3;
+	static constexpr int32 ScriptsCount = 4;
 
 	/** Full-playthrough's steps, in order. */
 	static const FStep Script[];
@@ -406,6 +406,10 @@ public:
 	 */
 	static const FStep DragongateLook[];
 	static constexpr int32 DragongateLookCount = 5;
+
+	/** Playshot's steps, in order. A wait, then the same capture as Alt-P. */
+	static const FStep Playshot[];
+	static constexpr int32 PlayshotCount = 2;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;

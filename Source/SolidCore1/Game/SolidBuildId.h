@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1045")
+#define SOLID_BUILD_ID TEXT("SC1-1046")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("A copied squad returns the company to its saved place.")
+#define SOLID_BUILD_NOTE TEXT("-Company= resumes that company, and Playshot captures where it stands.")
 #endif

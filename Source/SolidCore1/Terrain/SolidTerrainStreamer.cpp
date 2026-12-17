@@ -882,9 +882,26 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 			{
 				if (PlaceGame->HasSquadPlace())
 				{
-					SquadPlace = PlaceGame->GetSquadPlace();
-					PawnXY = FVector2D(SquadPlace.X, SquadPlace.Y);
-					bSquadPlace = true;
+					const FVector Candidate = PlaceGame->GetSquadPlace();
+					const FVector2D Min = TerrainMap->GetWorldMinXY();
+					const FVector2D Max = TerrainMap->GetWorldMaxXY();
+					const bool bOnMap = Candidate.X >= Min.X && Candidate.X <= Max.X
+						&& Candidate.Y >= Min.Y && Candidate.Y <= Max.Y;
+					if (bOnMap)
+					{
+						SquadPlace = Candidate;
+						PawnXY = FVector2D(SquadPlace.X, SquadPlace.Y);
+						bSquadPlace = true;
+					}
+					else
+					{
+						UE_LOG(
+							LogSolid,
+							Warning,
+							TEXT("Squad place (%.0f, %.0f) is off the map"),
+							Candidate.X,
+							Candidate.Y);
+					}
 				}
 			}
 		}
@@ -919,11 +936,7 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 		}
 	}
 
-	FVector NewLoc(PawnXY.X, PawnXY.Y, LandZ + CapsuleHalfHeight + SnapHeightPadding);
-	if (bSquadPlace)
-	{
-		NewLoc = SquadPlace;
-	}
+	const FVector NewLoc(PawnXY.X, PawnXY.Y, LandZ + CapsuleHalfHeight + SnapHeightPadding);
 	const FVector Delta(NewLoc.X - OldLoc.X, NewLoc.Y - OldLoc.Y, 0.f);
 
 	Focus->SetActorLocation(NewLoc);
@@ -968,6 +981,16 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 
 	bDidRelocateToStartTown = true;
 	bHasFogApplyLocation = false;
+	if (bStrongholdLeave)
+	{
+		if (UWorld* SquadWorld = GetWorld())
+		{
+			if (USolidGameInstance* SquadGame = SquadWorld->GetGameInstance<USolidGameInstance>())
+			{
+				SquadGame->RequestSquad();
+			}
+		}
+	}
 	if (bStrongholdLeave)
 	{
 		ASolidHUD* HUD = nullptr;

@@ -83,6 +83,9 @@ public:
 	 */
 	void RequestWorld();
 
+	/** The id on -Company=. False when the switch is absent. */
+	static bool LaunchCompanyId(const TCHAR* CommandLine, FString& OutId);
+
 	/** The select-company page is up. A world is not requested until the player chooses. */
 	bool IsCompanyChoiceOpen() const { return bCompanyChoiceOpen; }
 
@@ -144,6 +147,7 @@ private:
 	void BeginWorldSession();
 	void RequestExistingWorld(const FString& WorldId, const FString& CompanyId);
 	void RequestExistingCompany(const FString& CompanyId);
+	void RequestWorldForCompany(const FString& WorldId, const FString& SquadId);
 	void PostSquad(const FString& Body);
 	void RequestSquadCopy(const FString& SquadId);
 

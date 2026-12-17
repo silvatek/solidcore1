@@ -11,6 +11,7 @@
 #include "Playthrough/SolidAutoPlaythrough.h"
 #include "Sight/SolidSight.h"
 #include "SolidCharacter.h"
+#include "SolidGameInstance.h"
 #include "SolidGameState.h"
 #include "Towns/SolidTowns.h"
 #include "Strongholds/SolidStronghold.h"
@@ -490,6 +491,23 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 		FSolidAutoPlaythrough::LaunchName(TEXT("-Autoplay=\"Companion parade\""), Name));
 	TestEqual(TEXT("the name is Companion parade"), Name, FString(TEXT("Companion parade")));
 	TestEqual(TEXT("that name is the second script"), FSolidAutoPlaythrough::FindScript(*Name), 1);
+
+	FString CompanyId;
+	TestTrue(
+		TEXT("-Company= names that company"),
+		USolidGameInstance::LaunchCompanyId(
+			TEXT("-Company=d4468a25-495b-41ed-b26b-3a084a3cb94d"),
+			CompanyId));
+	TestEqual(
+		TEXT("the company id is that uuid"),
+		CompanyId,
+		FString(TEXT("d4468a25-495b-41ed-b26b-3a084a3cb94d")));
+	TestFalse(
+		TEXT("an ordinary launch names no company"),
+		USolidGameInstance::LaunchCompanyId(TEXT("-log"), CompanyId));
+	TestFalse(
+		TEXT("a missing command line names no company"),
+		USolidGameInstance::LaunchCompanyId(nullptr, CompanyId));
 
 	TestFalse(TEXT("an ordinary launch names nothing"), FSolidAutoPlaythrough::LaunchName(TEXT("-log"), Name));
 	TestFalse(TEXT("a missing command line names nothing"), FSolidAutoPlaythrough::LaunchName(nullptr, Name));
@@ -979,7 +997,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("three scripts"), FSolidAutoPlaythrough::ScriptsCount, 3);
+	TestEqual(TEXT("four scripts"), FSolidAutoPlaythrough::ScriptsCount, 4);
 
 	const FSolidAutoPlaythrough::FScript& Full = FSolidAutoPlaythrough::Scripts[0];
 	TestEqual(TEXT("the first script is Full-playthrough"), FString(Full.Name), FString(TEXT("Full-playthrough")));
@@ -1001,6 +1019,22 @@ bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Dragongate look has its steps"), Look.StepCount, FSolidAutoPlaythrough::DragongateLookCount);
 	TestFalse(TEXT("Dragongate look stays off the menu"), Look.bOnMenu);
 	TestFalse(TEXT("Dragongate look stays available after a move"), Look.bDisableAfterMove);
+
+	const FSolidAutoPlaythrough::FScript& Shot = FSolidAutoPlaythrough::Scripts[3];
+	TestEqual(TEXT("the fourth script is Playshot"), FString(Shot.Name), FString(TEXT("Playshot")));
+	TestTrue(TEXT("Playshot uses its own list"), Shot.Steps == FSolidAutoPlaythrough::Playshot);
+	TestEqual(TEXT("Playshot has its steps"), Shot.StepCount, FSolidAutoPlaythrough::PlayshotCount);
+	TestFalse(TEXT("Playshot stays off the menu"), Shot.bOnMenu);
+	TestFalse(TEXT("Playshot stays available after a move"), Shot.bDisableAfterMove);
+	TestEqual(
+		TEXT("Playshot waits first"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Playshot[0].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
+	TestTrue(TEXT("the wait is three seconds"), FMath::IsNearlyEqual(FSolidAutoPlaythrough::Playshot[0].PauseSeconds, 3.f));
+	TestEqual(
+		TEXT("Playshot captures last"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Playshot[1].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
 	return true;
 }
 

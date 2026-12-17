@@ -403,10 +403,28 @@ namespace
 	}
 }
 
+bool USolidGameInstance::LaunchCompanyId(const TCHAR* CommandLine, FString& OutId)
+{
+	OutId.Reset();
+	if (!CommandLine)
+	{
+		return false;
+	}
+	return FParse::Value(CommandLine, TEXT("Company="), OutId) && !OutId.IsEmpty();
+}
+
 void USolidGameInstance::OnStart()
 {
 	Super::OnStart();
 	BeginWorldSession();
+	FString CompanyId;
+	if (!GIsAutomationTesting && LaunchCompanyId(FCommandLine::Get(), CompanyId))
+	{
+		bAwaitingSquadPlace = true;
+		bHasSquadPlace = false;
+		RequestExistingCompany(CompanyId);
+		return;
+	}
 	FString AutoplayName;
 	if (GIsAutomationTesting || FSolidAutoPlaythrough::LaunchName(FCommandLine::Get(), AutoplayName))
 	{
@@ -556,12 +574,20 @@ void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
 				return;
 			}
 			UE_LOG(LogSolid, Warning, TEXT("Company %s"), *Id);
-			if (USolidGameState* Play = State.Get())
+			USolidGameState* Play = State.Get();
+			const FString WorldId = JsonStringField(Body, TEXT("worldId"));
+			const bool bWorldLoaded = Play && !Play->WorldId.IsEmpty();
+			if (Play)
 			{
 				Play->CompanyId = Id;
 				Play->StrongholdId = StrongholdId;
 			}
 			const FString SquadId = JsonStringField(Body, TEXT("squadId"));
+			if (Game && !bWorldLoaded)
+			{
+				Game->RequestWorldForCompany(WorldId, SquadId);
+				return;
+			}
 			if (Game)
 			{
 				if (SquadId.IsEmpty())
@@ -580,6 +606,72 @@ void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
 	{
 		bAwaitingSquadPlace = false;
 		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+	}
+}
+
+void USolidGameInstance::RequestWorldForCompany(const FString& WorldId, const FString& SquadId)
+{
+	if (WorldId.IsEmpty())
+	{
+		bAwaitingSquadPlace = false;
+		UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+		return;
+	}
+
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/worlds/%s"), *WorldId);
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance, State, SquadId](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			USolidGameInstance* Game = Instance.Get();
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
+				return;
+			}
+			const FString Id = RecordIdFromJson(Response->GetContentAsString());
+			if (Id.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("World %s"), *Id);
+			if (USolidGameState* Play = State.Get())
+			{
+				Play->WorldId = Id;
+			}
+			if (!Game)
+			{
+				return;
+			}
+			if (SquadId.IsEmpty())
+			{
+				Game->bAwaitingSquadPlace = false;
+				Game->RequestSquad();
+			}
+			else
+			{
+				Game->RequestSquadCopy(SquadId);
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		bAwaitingSquadPlace = false;
+		UE_LOG(LogSolid, Warning, TEXT("World request failed"));
 	}
 }
 

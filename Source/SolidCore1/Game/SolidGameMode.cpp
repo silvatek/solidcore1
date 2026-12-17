@@ -1314,10 +1314,6 @@ void ASolidGameMode::ExitStronghold()
 	const FSolidWorldTime::FStamp When = WorldStamp();
 	GetConfiguration()->GetJournal()->RememberStronghold(When, /*bEnter=*/false);
 	UE_LOG(LogSolid, Warning, TEXT("Journal: %s  %s"), *FSolidWorldTime().Format(When), SolidStronghold::ExitLabel);
-	if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
-	{
-		Instance->RequestSquad();
-	}
 	SaveTravelSession(
 		/*bInStronghold=*/false,
 		/*bInLair=*/false,

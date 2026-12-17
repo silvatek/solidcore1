@@ -64,3 +64,6 @@ temp.md
 
 # Successful tools/agent.bat run. Stays on this machine.
 /agent.ok
+
+# Standalone server configure output
+/Server/build/

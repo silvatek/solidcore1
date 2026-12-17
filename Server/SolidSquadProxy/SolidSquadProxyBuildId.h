@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0013"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0014"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "GET /companies lists companies without their list fields."
+#define SQUAD_PROXY_BUILD_NOTE "A squad stores the captain location, and the company keeps that squad id."
 #endif

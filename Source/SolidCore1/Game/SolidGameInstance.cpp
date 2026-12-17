@@ -3,6 +3,8 @@
 #include "SolidSessionSave.h"
 #include "SolidCore1.h"
 #include "Company/SolidCompany.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpRequest.h"
 #include "Interfaces/IHttpResponse.h"
@@ -309,6 +311,80 @@ namespace
 		}
 	}
 
+	bool SquadLocationFromJson(const FString& Body, FVector& Out)
+	{
+		const int32 Location = Body.Find(TEXT("\"location\":"));
+		if (Location == INDEX_NONE)
+		{
+			return false;
+		}
+		const FString Object = Body.Mid(Location);
+		auto Read = [&Object](const TCHAR* Key, double& Value) -> bool
+		{
+			const FString Pattern = FString::Printf(TEXT("\"%s\":"), Key);
+			const int32 At = Object.Find(Pattern);
+			if (At == INDEX_NONE)
+			{
+				return false;
+			}
+			Value = FCString::Atod(*Object.Mid(At + Pattern.Len()));
+			return true;
+		};
+		double X = 0.0;
+		double Y = 0.0;
+		double Z = 0.0;
+		if (!Read(TEXT("x"), X) || !Read(TEXT("y"), Y) || !Read(TEXT("z"), Z))
+		{
+			return false;
+		}
+		Out = FVector(X, Y, Z);
+		return true;
+	}
+
+	FString CaptainLocationJson(const USolidGameInstance& Game)
+	{
+		FVector Location = FVector::ZeroVector;
+		if (const UWorld* World = Game.GetWorld())
+		{
+			if (const APlayerController* Controller = World->GetFirstPlayerController())
+			{
+				if (const APawn* Pawn = Controller->GetPawn())
+				{
+					Location = Pawn->GetActorLocation();
+				}
+			}
+		}
+		return FString::Printf(
+			TEXT("{\"x\":%.3f,\"y\":%.3f,\"z\":%.3f}"),
+			Location.X,
+			Location.Y,
+			Location.Z);
+	}
+
+	FString WithoutRecordId(const FString& Body)
+	{
+		const FString Key = TEXT("\"id\":\"");
+		const int32 Start = Body.Find(Key);
+		if (Start == INDEX_NONE)
+		{
+			return Body;
+		}
+		const int32 Value = Start + Key.Len();
+		const int32 End = Body.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, Value);
+		if (End == INDEX_NONE)
+		{
+			return FString();
+		}
+		int32 After = End + 1;
+		if (After < Body.Len() && Body[After] == TEXT(','))
+		{
+			++After;
+		}
+		FString Result = Body;
+		Result.RemoveAt(Start, After - Start, EAllowShrinking::No);
+		return Result;
+	}
+
 	FString RecordIdFromJson(const FString& Body)
 	{
 		const FString Key = TEXT("\"id\":\"");
@@ -373,6 +449,8 @@ void USolidGameInstance::ConfirmCompanyChoice(const int32 Index)
 	}
 	const FSolidCompanyChoice Choice = CompanyChoices[Index];
 	bCompanyChoiceOpen = false;
+	bAwaitingSquadPlace = true;
+	bHasSquadPlace = false;
 	RequestExistingWorld(Choice.WorldId, Choice.Id);
 }
 
@@ -390,6 +468,7 @@ void USolidGameInstance::RequestExistingWorld(const FString& WorldId, const FStr
 {
 	if (WorldId.IsEmpty() || CompanyId.IsEmpty())
 	{
+		bAwaitingSquadPlace = false;
 		UE_LOG(LogSolid, Warning, TEXT("World request failed"));
 		return;
 	}
@@ -404,15 +483,24 @@ void USolidGameInstance::RequestExistingWorld(const FString& WorldId, const FStr
 	Request->OnProcessRequestComplete().BindLambda(
 		[Instance, State, CompanyId](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
 		{
+			USolidGameInstance* Game = Instance.Get();
 			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
 			{
 				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
 				return;
 			}
 			const FString Id = RecordIdFromJson(Response->GetContentAsString());
 			if (Id.IsEmpty())
 			{
 				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
 				return;
 			}
 			UE_LOG(LogSolid, Warning, TEXT("World %s"), *Id);
@@ -420,7 +508,7 @@ void USolidGameInstance::RequestExistingWorld(const FString& WorldId, const FStr
 			{
 				Play->WorldId = Id;
 			}
-			if (USolidGameInstance* Game = Instance.Get())
+			if (Game)
 			{
 				Game->RequestExistingCompany(CompanyId);
 			}
@@ -428,6 +516,7 @@ void USolidGameInstance::RequestExistingWorld(const FString& WorldId, const FStr
 
 	if (!Request->ProcessRequest())
 	{
+		bAwaitingSquadPlace = false;
 		UE_LOG(LogSolid, Warning, TEXT("World request failed"));
 	}
 }
@@ -444,9 +533,14 @@ void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
 	Request->OnProcessRequestComplete().BindLambda(
 		[Instance, State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
 		{
+			USolidGameInstance* Game = Instance.Get();
 			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
 			{
 				UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
 				return;
 			}
 			const FString Body = Response->GetContentAsString();
@@ -455,6 +549,10 @@ void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
 			if (Id.IsEmpty() || StrongholdId.IsEmpty())
 			{
 				UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
 				return;
 			}
 			UE_LOG(LogSolid, Warning, TEXT("Company %s"), *Id);
@@ -463,14 +561,24 @@ void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
 				Play->CompanyId = Id;
 				Play->StrongholdId = StrongholdId;
 			}
-			if (USolidGameInstance* Game = Instance.Get())
+			const FString SquadId = JsonStringField(Body, TEXT("squadId"));
+			if (Game)
 			{
-				Game->RequestSquad();
+				if (SquadId.IsEmpty())
+				{
+					Game->bAwaitingSquadPlace = false;
+					Game->RequestSquad();
+				}
+				else
+				{
+					Game->RequestSquadCopy(SquadId);
+				}
 			}
 		});
 
 	if (!Request->ProcessRequest())
 	{
+		bAwaitingSquadPlace = false;
 		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
 	}
 }
@@ -514,8 +622,73 @@ void USolidGameInstance::RequestSquad()
 	}
 
 	const FString Body = FString::Printf(
-		TEXT("{\"companyId\":\"%s\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0}"),
-		*Play->CompanyId);
+		TEXT("{\"companyId\":\"%s\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0,\"location\":%s}"),
+		*Play->CompanyId,
+		*CaptainLocationJson(*this));
+	PostSquad(Body);
+}
+
+void USolidGameInstance::RequestSquadCopy(const FString& SquadId)
+{
+	if (SquadId.IsEmpty())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+		return;
+	}
+
+	bAwaitingSquadPlace = true;
+	bHasSquadPlace = false;
+
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/squads/%s"), *SquadId);
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			USolidGameInstance* Game = Instance.Get();
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
+				return;
+			}
+			const FString Raw = Response->GetContentAsString();
+			const FString Body = WithoutRecordId(Raw);
+			if (!Game || Body.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+				if (Game)
+				{
+					Game->bAwaitingSquadPlace = false;
+				}
+				return;
+			}
+			FVector Place = FVector::ZeroVector;
+			if (SquadLocationFromJson(Raw, Place))
+			{
+				Game->SquadPlace = Place;
+				Game->bHasSquadPlace = true;
+				UE_LOG(LogSolid, Warning, TEXT("Squad place (%.0f, %.0f) Z=%.1f"), Place.X, Place.Y, Place.Z);
+			}
+			Game->bAwaitingSquadPlace = false;
+			Game->PostSquad(Body);
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		bAwaitingSquadPlace = false;
+		UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+	}
+}
+
+void USolidGameInstance::PostSquad(const FString& Body)
+{
 	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(TEXT("http://127.0.0.1:8080/squads"));

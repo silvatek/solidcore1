@@ -772,6 +772,17 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 		return;
 	}
 
+	if (UWorld* AwaitWorld = GetWorld())
+	{
+		if (const USolidGameInstance* Await = AwaitWorld->GetGameInstance<USolidGameInstance>())
+		{
+			if (Await->IsCompanyChoiceOpen() || Await->IsAwaitingSquadPlace())
+			{
+				return;
+			}
+		}
+	}
+
 	EnsureTerrainMap();
 	if (!TerrainMap || !TerrainMap->IsBuilt())
 	{
@@ -861,7 +872,24 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 		}
 	}
 
+	bool bSquadPlace = false;
+	FVector SquadPlace = FVector::ZeroVector;
 	if (!bCaveMouth)
+	{
+		if (UWorld* PlaceWorld = GetWorld())
+		{
+			if (const USolidGameInstance* PlaceGame = PlaceWorld->GetGameInstance<USolidGameInstance>())
+			{
+				if (PlaceGame->HasSquadPlace())
+				{
+					SquadPlace = PlaceGame->GetSquadPlace();
+					PawnXY = FVector2D(SquadPlace.X, SquadPlace.Y);
+					bSquadPlace = true;
+				}
+			}
+		}
+	}
+	if (!bCaveMouth && !bSquadPlace)
 	{
 		const USolidWorldChart* Chart = TerrainMap->GetWorldMap();
 		FVector2D SpawnXY = FVector2D::ZeroVector;
@@ -891,7 +919,11 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 		}
 	}
 
-	const FVector NewLoc(PawnXY.X, PawnXY.Y, LandZ + CapsuleHalfHeight + SnapHeightPadding);
+	FVector NewLoc(PawnXY.X, PawnXY.Y, LandZ + CapsuleHalfHeight + SnapHeightPadding);
+	if (bSquadPlace)
+	{
+		NewLoc = SquadPlace;
+	}
 	const FVector Delta(NewLoc.X - OldLoc.X, NewLoc.Y - OldLoc.Y, 0.f);
 
 	Focus->SetActorLocation(NewLoc);
@@ -960,7 +992,7 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 	}
 	UE_LOG(LogSolid, Warning,
 		TEXT("Relocated focus to %s (%.0f, %.0f) Z=%.1f (from %.0f, %.0f)"),
-		bStrongholdLeave ? TEXT("stronghold entrance") : (bCaveMouth ? TEXT("cave mouth") : TEXT("start town")),
+		bStrongholdLeave ? TEXT("stronghold entrance") : (bSquadPlace ? TEXT("squad") : (bCaveMouth ? TEXT("cave mouth") : TEXT("start town"))),
 		PawnXY.X, PawnXY.Y, NewLoc.Z, OldLoc.X, OldLoc.Y);
 }
 

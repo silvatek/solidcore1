@@ -498,6 +498,11 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 {key: created[key] for key in ("selectedCompanionIndices", "activeAssignedSlot")},
                 {"selectedCompanionIndices": [], "activeAssignedSlot": 0},
             )
+            company_record = json.loads(
+                (game_data / "companies" / f"{company['id']}.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(company_record["squadId"], created["id"])
+            self.assertGreaterEqual(company_record["modified"], company["modified"])
             saved = game_data / "squads" / f"{created['id']}.json"
             self.assertEqual(json.loads(saved.read_text(encoding="utf-8")), created)
 
@@ -523,13 +528,45 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                     urllib.request.urlopen(request, timeout=1)
                 self.assertEqual(error.exception.code, status)
 
+            located_body = {
+                "companyId": company["id"],
+                "selectedCompanionIndices": [0, 2],
+                "activeAssignedSlot": 1,
+                "location": {"x": 10.5, "y": -20.0, "z": 30.25},
+            }
+            located_request = urllib.request.Request(
+                squads_url,
+                data=json.dumps(located_body).encode(),
+                method="POST",
+            )
+            located_request.add_header("Content-Type", "application/json")
+            with urllib.request.urlopen(located_request, timeout=1) as response:
+                self.assertEqual(response.status, 201)
+                located = json.load(response)
+            self.assertEqual(located["location"], located_body["location"])
+            self.assertEqual(located["selectedCompanionIndices"], [0, 2])
+            self.assertEqual(located["activeAssignedSlot"], 1)
+            company_record = json.loads(
+                (game_data / "companies" / f"{company['id']}.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(company_record["squadId"], located["id"])
+            self.assertNotEqual(located["id"], created["id"])
+
             rejected({**squad_body, "id": "00000000-0000-0000-0000-000000000001"}, 400)
             rejected({"selectedCompanionIndices": [], "activeAssignedSlot": 0}, 400)
             rejected(
                 {**squad_body, "companyId": "00000000-0000-0000-0000-000000000000"},
                 404,
             )
-            self.assertEqual(list((game_data / "squads").glob("*.json")), [saved])
+            self.assertEqual(
+                sorted((game_data / "squads").glob("*.json")),
+                sorted(
+                    [
+                        saved,
+                        game_data / "squads" / f"{located['id']}.json",
+                    ]
+                ),
+            )
         finally:
             process.terminate()
             try:

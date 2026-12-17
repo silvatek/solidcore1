@@ -44,6 +44,7 @@ public:
 
 	/**
 	 * Ask the squad proxy for a new squad id for the stored company.
+	 * Squads are ephemeral, created and destroyed as needed. Companies are the persistent entities.
 	 * The body carries that company id. The answer is logged and stored on the play state.
 	 */
 	void RequestSquad();
@@ -84,6 +85,12 @@ public:
 
 	/** The select-company page is up. A world is not requested until the player chooses. */
 	bool IsCompanyChoiceOpen() const { return bCompanyChoiceOpen; }
+
+	/** The copied squad's place has not arrived, so the start-town move waits. */
+	bool IsAwaitingSquadPlace() const { return bAwaitingSquadPlace; }
+	/** The copied squad named a place. The company stands there instead of the start town. */
+	bool HasSquadPlace() const { return bHasSquadPlace; }
+	FVector GetSquadPlace() const { return SquadPlace; }
 
 	/** The six newest companies, plus Start new company. */
 	int32 CompanyChoiceCount() const;
@@ -137,6 +144,8 @@ private:
 	void BeginWorldSession();
 	void RequestExistingWorld(const FString& WorldId, const FString& CompanyId);
 	void RequestExistingCompany(const FString& CompanyId);
+	void PostSquad(const FString& Body);
+	void RequestSquadCopy(const FString& SquadId);
 
 	UPROPERTY()
 	TObjectPtr<USolidCompany> Company;
@@ -156,6 +165,11 @@ private:
 
 	/** Set at startup until a company is chosen. A level load keeps this instance. */
 	bool bCompanyChoiceOpen = false;
+	/** Set while the copied squad is loading. The start-town move waits. */
+	bool bAwaitingSquadPlace = false;
+	/** The copied squad's location. The company is placed there. */
+	bool bHasSquadPlace = false;
+	FVector SquadPlace = FVector::ZeroVector;
 	/** The six companies with the latest modified time. */
 	TArray<FSolidCompanyChoice> CompanyChoices;
 };

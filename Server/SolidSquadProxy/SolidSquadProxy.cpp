@@ -586,6 +586,18 @@ namespace
 			Response.set_content(std::string("{\"error\":\"") + SaveFailed + "\"}", "application/json");
 			return;
 		}
+		if (std::string(ChildFolder) == "squads")
+		{
+			std::string Company = LoadRecord("companies", Body.ParentId);
+			Company = SetStringField(Company, "squadId", Id);
+			Company = SetStringField(Company, "modified", Now);
+			if (Company.empty() || !SaveRecord("companies", Body.ParentId, Company))
+			{
+				Response.status = 500;
+				Response.set_content(std::string("{\"error\":\"") + SaveFailed + "\"}", "application/json");
+				return;
+			}
+		}
 		Response.status = 201;
 		Response.set_content(Json, "application/json");
 	}

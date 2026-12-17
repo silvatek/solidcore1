@@ -69,5 +69,7 @@ temp.md
 /Server/build/
 /Server/*/build/
 
-# Squads saved by SolidSquadProxy in the repo working directory
+# Worlds, companies, and squads saved by SolidSquadProxy in the repo working directory
+/worlds/
+/companies/
 /squads/

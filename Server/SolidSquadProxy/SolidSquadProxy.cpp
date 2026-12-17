@@ -317,16 +317,16 @@ namespace
 		return SkipNumber(Text, At);
 	}
 
-	struct SquadBody
+	struct ChildBody
 	{
 		bool Valid = false;
 		bool HasId = false;
-		std::string CompanyId;
+		std::string ParentId;
 	};
 
-	SquadBody ReadSquadBody(const std::string& Text)
+	ChildBody ReadChildBody(const std::string& Text, const char* ParentKey)
 	{
-		SquadBody Body;
+		ChildBody Body;
 		size_t At = 0;
 		SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
@@ -364,9 +364,9 @@ namespace
 					return Body;
 				}
 			}
-			else if (Key == "companyId" && At < Text.size() && Text[At] == '"')
+			else if (Key == ParentKey && At < Text.size() && Text[At] == '"')
 			{
-				if (!ParseString(Text, At, Body.CompanyId))
+				if (!ParseString(Text, At, Body.ParentId))
 				{
 					return Body;
 				}
@@ -397,7 +397,7 @@ namespace
 		return Body;
 	}
 
-	std::string SquadJsonWithId(const std::string& Body, const std::string& Id)
+	std::string JsonWithId(const std::string& Body, const std::string& Id)
 	{
 		size_t At = 0;
 		SkipSpace(Body, At);
@@ -411,9 +411,61 @@ namespace
 		return Prefix + "," + Body.substr(At);
 	}
 
-	std::string NewCompanyJson(const std::string& Id)
+	std::string NewWorldJson(const std::string& Id)
 	{
 		return std::string("{\"id\":\"") + Id + "\"}";
+	}
+
+	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json);
+
+	void PostChild(
+		const httplib::Request& Request,
+		httplib::Response& Response,
+		const char* ParentKey,
+		const char* ParentFolder,
+		const char* ChildFolder,
+		const char* Invalid,
+		const char* HasId,
+		const char* Required,
+		const char* Missing,
+		const char* SaveFailed)
+	{
+		const ChildBody Body = ReadChildBody(Request.body, ParentKey);
+		if (!Body.Valid)
+		{
+			Response.status = 400;
+			Response.set_content(std::string("{\"error\":\"") + Invalid + "\"}", "application/json");
+			return;
+		}
+		if (Body.HasId)
+		{
+			Response.status = 400;
+			Response.set_content(std::string("{\"error\":\"") + HasId + "\"}", "application/json");
+			return;
+		}
+		if (Body.ParentId.empty())
+		{
+			Response.status = 400;
+			Response.set_content(std::string("{\"error\":\"") + Required + "\"}", "application/json");
+			return;
+		}
+		if (LoadRecord(ParentFolder, Body.ParentId).empty())
+		{
+			Response.status = 404;
+			Response.set_content(std::string("{\"error\":\"") + Missing + "\"}", "application/json");
+			return;
+		}
+
+		const std::string Id = NewRecordId();
+		const std::string Json = JsonWithId(Request.body, Id);
+		if (Id.empty() || !SaveRecord(ChildFolder, Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content(std::string("{\"error\":\"") + SaveFailed + "\"}", "application/json");
+			return;
+		}
+		Response.status = 201;
+		Response.set_content(Json, "application/json");
 	}
 
 	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json)
@@ -467,42 +519,17 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/squads", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const SquadBody Body = ReadSquadBody(Request.body);
-		if (!Body.Valid)
-		{
-			Response.status = 400;
-			Response.set_content("{\"error\":\"squad json is invalid\"}", "application/json");
-			return;
-		}
-		if (Body.HasId)
-		{
-			Response.status = 400;
-			Response.set_content("{\"error\":\"squad already has an id\"}", "application/json");
-			return;
-		}
-		if (Body.CompanyId.empty())
-		{
-			Response.status = 400;
-			Response.set_content("{\"error\":\"company id is required\"}", "application/json");
-			return;
-		}
-		if (LoadRecord("companies", Body.CompanyId).empty())
-		{
-			Response.status = 404;
-			Response.set_content("{\"error\":\"company not found\"}", "application/json");
-			return;
-		}
-
-		const std::string Id = NewRecordId();
-		const std::string Json = SquadJsonWithId(Request.body, Id);
-		if (Id.empty() || !SaveRecord("squads", Id, Json))
-		{
-			Response.status = 500;
-			Response.set_content("{\"error\":\"could not save the squad\"}", "application/json");
-			return;
-		}
-		Response.status = 201;
-		Response.set_content(Json, "application/json");
+		PostChild(
+			Request,
+			Response,
+			"companyId",
+			"companies",
+			"squads",
+			"squad json is invalid",
+			"squad already has an id",
+			"company id is required",
+			"company not found",
+			"could not save the squad");
 	});
 
 	Server->Get("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
@@ -519,14 +546,43 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		Response.set_content(Json, "application/json");
 	});
 
-	Server->Post("/companies", [](const httplib::Request&, httplib::Response& Response)
+	Server->Post("/companies", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		PostChild(
+			Request,
+			Response,
+			"worldId",
+			"worlds",
+			"companies",
+			"company json is invalid",
+			"company already has an id",
+			"world id is required",
+			"world not found",
+			"could not save the company");
+	});
+
+	Server->Get("/worlds/:id", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Json = LoadRecord("worlds", Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"world not found\"}", "application/json");
+			return;
+		}
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Post("/worlds", [](const httplib::Request&, httplib::Response& Response)
 	{
 		const std::string Id = NewRecordId();
-		const std::string Json = NewCompanyJson(Id);
-		if (Id.empty() || !SaveRecord("companies", Id, Json))
+		const std::string Json = NewWorldJson(Id);
+		if (Id.empty() || !SaveRecord("worlds", Id, Json))
 		{
 			Response.status = 500;
-			Response.set_content("{\"error\":\"could not save the company\"}", "application/json");
+			Response.set_content("{\"error\":\"could not save the world\"}", "application/json");
 			return;
 		}
 		Response.status = 201;

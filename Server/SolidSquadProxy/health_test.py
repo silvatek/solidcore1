@@ -90,8 +90,41 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertTrue(str(build["id"]).startswith("SQ1-"))
                 self.assertTrue(build["note"])
 
+            worlds_url = f"http://127.0.0.1:{port}/worlds"
+            world_request = urllib.request.Request(worlds_url, data=b"", method="POST")
+            with urllib.request.urlopen(world_request, timeout=1) as response:
+                self.assertEqual(response.status, 201)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                world = json.load(response)
+            self.assertRegex(
+                world["id"],
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            )
+            self.assertEqual(world, {"id": world["id"]})
+            world_file = Path(work.name) / "worlds" / f"{world['id']}.json"
+            self.assertEqual(json.loads(world_file.read_text(encoding="utf-8")), world)
+
+            loaded_world_url = f"http://127.0.0.1:{port}/worlds/{world['id']}"
+            with urllib.request.urlopen(loaded_world_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                self.assertEqual(json.load(response), world)
+
+            missing_world_url = (
+                f"http://127.0.0.1:{port}/worlds/00000000-0000-0000-0000-000000000000"
+            )
+            with self.assertRaises(urllib.error.HTTPError) as missing_world:
+                urllib.request.urlopen(missing_world_url, timeout=1)
+            self.assertEqual(missing_world.exception.code, 404)
+
             companies_url = f"http://127.0.0.1:{port}/companies"
-            company_request = urllib.request.Request(companies_url, data=b"", method="POST")
+            company_body = {"worldId": world["id"]}
+            company_request = urllib.request.Request(
+                companies_url,
+                data=json.dumps(company_body).encode(),
+                method="POST",
+            )
+            company_request.add_header("Content-Type", "application/json")
             with urllib.request.urlopen(company_request, timeout=1) as response:
                 self.assertEqual(response.status, 201)
                 self.assertEqual(response.headers.get_content_type(), "application/json")
@@ -100,7 +133,8 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 company["id"],
                 r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
             )
-            self.assertEqual(company, {"id": company["id"]})
+            self.assertNotEqual(company["id"], world["id"])
+            self.assertEqual(company["worldId"], world["id"])
             company_file = Path(work.name) / "companies" / f"{company['id']}.json"
             self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), company)
 
@@ -116,6 +150,22 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as missing_company:
                 urllib.request.urlopen(missing_company_url, timeout=1)
             self.assertEqual(missing_company.exception.code, 404)
+
+            def reject_company(payload: dict, status: int) -> None:
+                request = urllib.request.Request(
+                    companies_url,
+                    data=json.dumps(payload).encode(),
+                    method="POST",
+                )
+                request.add_header("Content-Type", "application/json")
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(request, timeout=1)
+                self.assertEqual(error.exception.code, status)
+
+            reject_company({**company_body, "id": "00000000-0000-0000-0000-000000000001"}, 400)
+            reject_company({}, 400)
+            reject_company({"worldId": "00000000-0000-0000-0000-000000000000"}, 404)
+            self.assertEqual(list((Path(work.name) / "companies").glob("*.json")), [company_file])
 
             squads_url = f"http://127.0.0.1:{port}/squads"
             squad_body = {

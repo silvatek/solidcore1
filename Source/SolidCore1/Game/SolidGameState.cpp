@@ -134,10 +134,22 @@ void ApplyChange(
 		Result.MaxSquadSize = State.MaxSquadSize;
 		break;
 	case EChange::CaptainTitle:
+	{
+		const ESolidCaptainTitle Previous = Captain.Title;
 		Captain.Title = Change.Title;
 		Result.bSetTitle = true;
 		Result.CaptainTitle = Change.Title;
+		if (Previous != Captain.Title && !State.CompanyId.IsEmpty())
+		{
+			if (USolidGameInstance* Game = Cast<USolidGameInstance>(State.GetOuter()))
+			{
+				Game->PatchCompany(FString::Printf(
+					TEXT("{\"PlayerTitle\":\"%s\"}"),
+					CaptainTitleName(Captain.Title)));
+			}
+		}
 		break;
+	}
 	case EChange::RepairBridge:
 		State.bIglinBridgeRepaired = true;
 		Result.bRepairBridge = true;

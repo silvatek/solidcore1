@@ -119,7 +119,13 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertEqual(missing_world.exception.code, 404)
 
             companies_url = f"http://127.0.0.1:{port}/companies"
-            company_body = {"worldId": world["id"], "companions": []}
+            company_body = {
+                "worldId": world["id"],
+                "companions": [],
+                "PlayerTitle": "Outcast",
+                "StrongholdSize": "Meagre",
+                "StrongholdType": "Dungeon",
+            }
             company_request = urllib.request.Request(
                 companies_url,
                 data=json.dumps(company_body).encode(),
@@ -137,6 +143,9 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertNotEqual(company["id"], world["id"])
             self.assertEqual(company["worldId"], world["id"])
             self.assertEqual(company["companions"], [])
+            self.assertEqual(company["PlayerTitle"], "Outcast")
+            self.assertEqual(company["StrongholdSize"], "Meagre")
+            self.assertEqual(company["StrongholdType"], "Dungeon")
             company_file = game_data / "companies" / f"{company['id']}.json"
             self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), company)
 
@@ -211,6 +220,47 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as blank:
                 urllib.request.urlopen(blank_companion, timeout=1)
             self.assertEqual(blank.exception.code, 400)
+
+            def patch_company(payload: dict) -> dict:
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/companies/{company['id']}",
+                    data=json.dumps(payload).encode(),
+                    method="PATCH",
+                )
+                request.add_header("Content-Type", "application/json")
+                with urllib.request.urlopen(request, timeout=1) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.headers.get_content_type(), "application/json")
+                    patched = json.load(response)
+                self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), patched)
+                return patched
+
+            titled = patch_company({"PlayerTitle": "Orphan"})
+            self.assertEqual(titled["PlayerTitle"], "Orphan")
+            self.assertEqual(titled["StrongholdSize"], "Meagre")
+            self.assertEqual(titled["StrongholdType"], "Dungeon")
+            self.assertEqual(titled["companions"], ["Sam", "Alex"])
+            moved = patch_company({"StrongholdSize": "Humble", "StrongholdType": "Tower"})
+            self.assertEqual(moved["PlayerTitle"], "Orphan")
+            self.assertEqual(moved["StrongholdSize"], "Humble")
+            self.assertEqual(moved["StrongholdType"], "Tower")
+
+            def reject_patch(payload: dict, status: int, company_id: str | None = None) -> None:
+                target = company_id or company["id"]
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/companies/{target}",
+                    data=json.dumps(payload).encode(),
+                    method="PATCH",
+                )
+                request.add_header("Content-Type", "application/json")
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(request, timeout=1)
+                self.assertEqual(error.exception.code, status)
+
+            reject_patch({}, 400)
+            reject_patch({"PlayerTitle": "King"}, 400)
+            reject_patch({"id": "nope"}, 400)
+            reject_patch({"PlayerTitle": "Captain"}, 404, "00000000-0000-0000-0000-000000000000")
 
             squads_url = f"http://127.0.0.1:{port}/squads"
             squad_body = {

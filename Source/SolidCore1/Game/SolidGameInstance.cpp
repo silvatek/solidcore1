@@ -140,7 +140,7 @@ void USolidGameInstance::RequestCompany()
 	}
 
 	const FString Body = FString::Printf(
-		TEXT("{\"worldId\":\"%s\",\"companions\":[]}"),
+		TEXT("{\"worldId\":\"%s\",\"companions\":[],\"PlayerTitle\":\"Outcast\",\"StrongholdSize\":\"Meagre\",\"StrongholdType\":\"Dungeon\"}"),
 		*Play->WorldId);
 	TWeakObjectPtr<USolidGameInstance> Instance = this;
 	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
@@ -259,6 +259,38 @@ void USolidGameInstance::RequestCompanyCompanions()
 	if (!Request->ProcessRequest())
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Company companions request failed"));
+	}
+}
+
+void USolidGameInstance::PatchCompany(const FString& Body)
+{
+	const USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->CompanyId.IsEmpty() || Body.IsEmpty())
+	{
+		return;
+	}
+
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/companies/%s"), *Play->CompanyId);
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("PATCH"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(Body);
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Body](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company patch failed %s"), *Body);
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("Company patch %s"), *Body);
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Company patch failed %s"), *Body);
 	}
 }
 

@@ -1,6 +1,7 @@
 #include "SolidStronghold.h"
 #include "SolidCore1.h"
 #include "SolidGameState.h"
+#include "SolidGameInstance.h"
 #include "Company/SolidCompany.h"
 #include "Strongholds/Actors/SolidStrongholdExterior.h"
 #include "Strongholds/Dungeon/SolidDungeon.h"
@@ -456,6 +457,10 @@ bool SolidStrongholdTransition::Move(
 		return false;
 	}
 
+	const FSolidStronghold* Current = Company.GetStronghold();
+	const ESolidStrongholdSize PreviousSize = Current ? Current->Size : Size;
+	const ESolidStrongholdType PreviousType = Current ? Current->Type : Type;
+
 	TArray<SolidStrongholdGrid::FHex> Hexes;
 	SolidStronghold::TypeOf(Type).CollectGroundHexes(Size, Hexes);
 
@@ -485,6 +490,29 @@ bool SolidStrongholdTransition::Move(
 		if (!Chosen.IsEmpty())
 		{
 			Next->Name = Chosen;
+		}
+	}
+	if (!State.CompanyId.IsEmpty())
+	{
+		if (USolidGameInstance* Game = Cast<USolidGameInstance>(State.GetOuter()))
+		{
+			FString Fields;
+			if (PreviousSize != Size)
+			{
+				Fields += FString::Printf(TEXT("\"StrongholdSize\":\"%s\""), SolidStronghold::SizeName(Size));
+			}
+			if (PreviousType != Type)
+			{
+				if (!Fields.IsEmpty())
+				{
+					Fields += TEXT(",");
+				}
+				Fields += FString::Printf(TEXT("\"StrongholdType\":\"%s\""), SolidStronghold::TypeName(Type));
+			}
+			if (!Fields.IsEmpty())
+			{
+				Game->PatchCompany(FString::Printf(TEXT("{%s}"), *Fields));
+			}
 		}
 	}
 	return true;

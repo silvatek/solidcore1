@@ -51,6 +51,9 @@ public:
 	/** Load the stored company's companion names for the squad builder. */
 	void RequestCompanyCompanions();
 
+	/** Send the changed company fields. Body is the JSON object of those fields. */
+	void PatchCompany(const FString& Body);
+
 	/**
 	 * Ask the squad proxy for a new world id. The answer is logged and stored on the play state.
 	 * A company for that world is requested once the id arrives.

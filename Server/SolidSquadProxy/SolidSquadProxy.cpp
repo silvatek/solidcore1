@@ -551,6 +551,140 @@ namespace
 		const std::string Insert = Any ? std::string(",") + Quoted : Quoted;
 		return Json.substr(0, Close) + Insert + Json.substr(Close);
 	}
+
+	bool OneOf(const std::string& Value, const char* const* Allowed, const size_t Count)
+	{
+		for (size_t Index = 0; Index < Count; ++Index)
+		{
+			if (Value == Allowed[Index])
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	struct CompanyPatch
+	{
+		bool Valid = false;
+		bool HasTitle = false;
+		bool HasSize = false;
+		bool HasType = false;
+		std::string Title;
+		std::string Size;
+		std::string Type;
+	};
+
+	CompanyPatch ReadCompanyPatch(const std::string& Text)
+	{
+		CompanyPatch Patch;
+		size_t At = 0;
+		SkipSpace(Text, At);
+		if (At >= Text.size() || Text[At] != '{')
+		{
+			return Patch;
+		}
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '}')
+		{
+			return Patch;
+		}
+		while (At < Text.size())
+		{
+			std::string Key;
+			if (!ParseString(Text, At, Key))
+			{
+				return Patch;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] != ':')
+			{
+				return Patch;
+			}
+			++At;
+			SkipSpace(Text, At);
+			std::string Value;
+			if (At >= Text.size() || Text[At] != '"' || !ParseString(Text, At, Value))
+			{
+				return Patch;
+			}
+			if (Key == "PlayerTitle")
+			{
+				Patch.HasTitle = true;
+				Patch.Title = Value;
+			}
+			else if (Key == "StrongholdSize")
+			{
+				Patch.HasSize = true;
+				Patch.Size = Value;
+			}
+			else if (Key == "StrongholdType")
+			{
+				Patch.HasType = true;
+				Patch.Type = Value;
+			}
+			else
+			{
+				return Patch;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return Patch;
+			}
+			if (Text[At] == '}')
+			{
+				++At;
+				SkipSpace(Text, At);
+				break;
+			}
+			if (Text[At] != ',')
+			{
+				return Patch;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		if (At != Text.size() || (!Patch.HasTitle && !Patch.HasSize && !Patch.HasType))
+		{
+			return Patch;
+		}
+		static const char* Titles[] = { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" };
+		static const char* Sizes[] = {
+			"Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" };
+		static const char* Types[] = { "Dungeon", "Fortress", "Tower" };
+		if ((Patch.HasTitle && !OneOf(Patch.Title, Titles, 5))
+			|| (Patch.HasSize && !OneOf(Patch.Size, Sizes, 7))
+			|| (Patch.HasType && !OneOf(Patch.Type, Types, 3)))
+		{
+			return Patch;
+		}
+		Patch.Valid = true;
+		return Patch;
+	}
+
+	std::string SetStringField(const std::string& Json, const char* Key, const std::string& Value)
+	{
+		const std::string Pattern = std::string("\"") + Key + "\":\"";
+		const size_t Found = Json.find(Pattern);
+		if (Found == std::string::npos)
+		{
+			const size_t End = Json.rfind('}');
+			if (End == std::string::npos)
+			{
+				return {};
+			}
+			return Json.substr(0, End) + ",\"" + Key + "\":\"" + Value + "\"}";
+		}
+		const size_t ValueAt = Found + Pattern.size();
+		const size_t EndQuote = Json.find('"', ValueAt);
+		if (EndQuote == std::string::npos)
+		{
+			return {};
+		}
+		return Json.substr(0, ValueAt) + Value + Json.substr(EndQuote);
+	}
 }
 
 SolidSquadProxy::SolidSquadProxy(int InPort)
@@ -652,6 +786,46 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			return;
 		}
 		const std::string Json = WithCompanion(Existing, Body.ParentId);
+		if (Json.empty() || !SaveRecord("companies", Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not save the company\"}", "application/json");
+			return;
+		}
+		Response.status = 200;
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Patch("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		std::string Json = LoadRecord("companies", Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"company not found\"}", "application/json");
+			return;
+		}
+		const CompanyPatch Patch = ReadCompanyPatch(Request.body);
+		if (!Patch.Valid)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"company patch is invalid\"}", "application/json");
+			return;
+		}
+		if (Patch.HasTitle)
+		{
+			Json = SetStringField(Json, "PlayerTitle", Patch.Title);
+		}
+		if (Patch.HasSize)
+		{
+			Json = SetStringField(Json, "StrongholdSize", Patch.Size);
+		}
+		if (Patch.HasType)
+		{
+			Json = SetStringField(Json, "StrongholdType", Patch.Type);
+		}
 		if (Json.empty() || !SaveRecord("companies", Id, Json))
 		{
 			Response.status = 500;

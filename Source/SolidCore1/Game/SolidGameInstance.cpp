@@ -35,16 +35,27 @@ void USolidGameInstance::OnStart()
 {
 	Super::OnStart();
 	BeginWorldSession();
-	RequestSquad();
 	RequestCompany();
 }
 
 void USolidGameInstance::RequestSquad()
 {
+	const USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->CompanyId.IsEmpty())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+		return;
+	}
+
+	const FString Body = FString::Printf(
+		TEXT("{\"companyId\":\"%s\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0}"),
+		*Play->CompanyId);
 	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(TEXT("http://127.0.0.1:8080/squads"));
 	Request->SetVerb(TEXT("POST"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(Body);
 	Request->SetTimeout(2.0f);
 	Request->OnProcessRequestComplete().BindLambda(
 		[State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
@@ -77,13 +88,14 @@ void USolidGameInstance::RequestSquad()
 
 void USolidGameInstance::RequestCompany()
 {
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
 	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(TEXT("http://127.0.0.1:8080/companies"));
 	Request->SetVerb(TEXT("POST"));
 	Request->SetTimeout(2.0f);
 	Request->OnProcessRequestComplete().BindLambda(
-		[State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		[Instance, State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
 		{
 			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 201)
 			{
@@ -102,6 +114,10 @@ void USolidGameInstance::RequestCompany()
 			if (USolidGameState* Play = State.Get())
 			{
 				Play->CompanyId = Id;
+			}
+			if (USolidGameInstance* Game = Instance.Get())
+			{
+				Game->RequestSquad();
 			}
 		});
 

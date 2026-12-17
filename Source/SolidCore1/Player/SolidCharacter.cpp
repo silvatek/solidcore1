@@ -471,7 +471,8 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 {
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
-		return HUD->IsMainMenuOpen()
+		return HUD->IsCompanyChoiceOpen()
+			|| HUD->IsMainMenuOpen()
 			|| HUD->IsPortalOpen()
 			|| HUD->IsSquadBuilderOpen()
 			|| HUD->IsCreditsVisible()
@@ -1289,6 +1290,11 @@ void ASolidCharacter::MainMenuMoveUp()
 	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
+		if (HUD->IsCompanyChoiceOpen())
+		{
+			HUD->MoveCompanyChoice(-1);
+			return;
+		}
 		if (HUD->IsCharacterEditorOpen())
 		{
 			HUD->MoveCharacterEditorSlider(-1);
@@ -1331,6 +1337,11 @@ void ASolidCharacter::MainMenuMoveDown()
 	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
+		if (HUD->IsCompanyChoiceOpen())
+		{
+			HUD->MoveCompanyChoice(1);
+			return;
+		}
 		if (HUD->IsCharacterEditorOpen())
 		{
 			HUD->MoveCharacterEditorSlider(1);
@@ -1401,6 +1412,16 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 	ASolidHUD* HUD = GetSolidHUD();
 	if (!HUD)
 	{
+		return;
+	}
+	if (HUD->IsCompanyChoiceOpen())
+	{
+		if (Index < 0 || Index >= HUD->CompanyChoiceCount())
+		{
+			return;
+		}
+		HUD->SetCompanyChoiceIndex(Index);
+		MainMenuConfirm();
 		return;
 	}
 	if (HUD->IsExitConfirmOpen())
@@ -1624,6 +1645,11 @@ void ASolidCharacter::MainMenuConfirm()
 	ASolidHUD* HUD = GetSolidHUD();
 	if (!HUD)
 	{
+		return;
+	}
+	if (HUD->IsCompanyChoiceOpen())
+	{
+		HUD->ConfirmCompanyChoice();
 		return;
 	}
 	if (HUD->IsStrongholdNameOpen())
@@ -2662,7 +2688,7 @@ void ASolidCharacter::PollClickMovePress()
 			}
 			return;
 		}
-		if ((HUD->IsMainMenuOpen() || HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
+		if ((HUD->IsCompanyChoiceOpen() || HUD->IsMainMenuOpen() || HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
 			&& ReadPointerPosition(X, Y)
 			&& HUD->SelectChoiceAt(X, Y))
 		{

@@ -142,6 +142,14 @@ public:
 	void SetSkeletonBoneTip(const FString& Tip);
 	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
 
+	/** The startup page. A company row loads that company. The last row creates one. */
+	bool IsCompanyChoiceOpen() const;
+	int32 CompanyChoiceCount() const;
+	int32 GetCompanyChoiceIndex() const { return CompanyChoiceIndex; }
+	void MoveCompanyChoice(int32 Delta);
+	void SetCompanyChoiceIndex(int32 Index);
+	void ConfirmCompanyChoice();
+
 	/** F10. Closes an open page, including the name page and the character editor, or toggles the main menu. */
 	void HandleMenuKey();
 	/** Esc. Closes the menu, the exit confirmation, the portal, the squad builder, the journal, the inventory, the credits page, the character editor, a stronghold choice, and the name page. */
@@ -187,6 +195,7 @@ protected:
 	void DrawInventoryPopup();
 	void DrawMessagePopup() const;
 	void DrawCharacterEditorPanel();
+	void DrawCompanyChoice();
 	void DrawMainMenuPopup();
 	void DrawPortalPopup();
 	void DrawExitConfirm();
@@ -229,6 +238,11 @@ protected:
 	float SquadOriginY = 0.f;
 	bool bSquadDrag = false;
 	SolidSquadBuilder::FDrag SquadDrag;
+
+	/** Highlighted row on the select-company page. The last row is Start new company. */
+	int32 CompanyChoiceIndex = 0;
+	/** Row count last drawn, so a late company list keeps the highlight on Start new company. */
+	int32 CompanyChoiceCountDrawn = 0;
 
 	/** F10 main menu. Off until toggled. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")

@@ -10,6 +10,16 @@
 class USolidCompany;
 class USolidGameState;
 
+/** One row on the select-company page, from GET /companies. */
+struct FSolidCompanyChoice
+{
+	FString Id;
+	FString WorldId;
+	FString StrongholdId;
+	FString PlayerTitle;
+	FString Modified;
+};
+
 /** Holds the captain's trip across the open world and a closed visit. Owns the company and the play state. */
 UCLASS()
 class SOLIDCORE1_API USolidGameInstance : public UGameInstance
@@ -72,6 +82,22 @@ public:
 	 */
 	void RequestWorld();
 
+	/** The select-company page is up. A world is not requested until the player chooses. */
+	bool IsCompanyChoiceOpen() const { return bCompanyChoiceOpen; }
+
+	/** The six newest companies, plus Start new company. */
+	int32 CompanyChoiceCount() const;
+	/** The row label. The last row is Start new company. */
+	FString CompanyChoiceLabel(int32 Index) const;
+	/** Leave the page. The last row creates a company. Any earlier row loads that company. */
+	void ConfirmCompanyChoice(int32 Index);
+
+	/** Leave the select-company page and create a world, stronghold, company, and squad. */
+	void StartNewCompany();
+
+	/** Ask GET /companies and keep the body for the select-company page. */
+	void RequestCompanyList();
+
 	/** The opening script. OpenLevel keeps this instance, and this object with it. */
 	FSolidAutoPlaythrough& GetAutoPlaythrough() { return AutoPlaythrough; }
 	const FSolidAutoPlaythrough& GetAutoPlaythrough() const { return AutoPlaythrough; }
@@ -109,6 +135,8 @@ public:
 
 private:
 	void BeginWorldSession();
+	void RequestExistingWorld(const FString& WorldId, const FString& CompanyId);
+	void RequestExistingCompany(const FString& CompanyId);
 
 	UPROPERTY()
 	TObjectPtr<USolidCompany> Company;
@@ -125,4 +153,9 @@ private:
 
 	/** The opening script. A level load keeps this instance, so the script stays. */
 	FSolidAutoPlaythrough AutoPlaythrough;
+
+	/** Set at startup until a company is chosen. A level load keeps this instance. */
+	bool bCompanyChoiceOpen = false;
+	/** The six companies with the latest modified time. */
+	TArray<FSolidCompanyChoice> CompanyChoices;
 };

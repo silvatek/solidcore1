@@ -2055,6 +2055,11 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		return false;
 	}
 
+	if (IsCompanyChoiceOpen())
+	{
+		SetCompanyChoiceIndex(Hit);
+		return GetCompanyChoiceIndex() == Hit;
+	}
 	if (bShowExitConfirm)
 	{
 		SetExitConfirmIndex(Hit);
@@ -2376,7 +2381,11 @@ void ASolidHUD::DrawHUD()
 	}
 
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
-	if (bShowExitConfirm)
+	if (IsCompanyChoiceOpen())
+	{
+		DrawCompanyChoice();
+	}
+	else if (bShowExitConfirm)
 	{
 		DrawExitConfirm();
 	}
@@ -2645,8 +2654,103 @@ void ASolidHUD::DrawMessagePopup() const
 	SolidHUDPrivate::DrawCenteredPopup(Canvas, Lines, 8.f);
 }
 
+bool ASolidHUD::IsCompanyChoiceOpen() const
+{
+	if (const UWorld* World = GetWorld())
+	{
+		if (const USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
+		{
+			return Game->IsCompanyChoiceOpen();
+		}
+	}
+	return false;
+}
+
+int32 ASolidHUD::CompanyChoiceCount() const
+{
+	if (const UWorld* World = GetWorld())
+	{
+		if (const USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
+		{
+			return Game->CompanyChoiceCount();
+		}
+	}
+	return 1;
+}
+
+void ASolidHUD::MoveCompanyChoice(const int32 Delta)
+{
+	const int32 Count = CompanyChoiceCount();
+	if (Count <= 0)
+	{
+		CompanyChoiceIndex = 0;
+		return;
+	}
+	int32 Next = CompanyChoiceIndex + Delta;
+	if (Next < 0)
+	{
+		Next = Count - 1;
+	}
+	else if (Next >= Count)
+	{
+		Next = 0;
+	}
+	CompanyChoiceIndex = Next;
+}
+
+void ASolidHUD::SetCompanyChoiceIndex(const int32 Index)
+{
+	if (Index >= 0 && Index < CompanyChoiceCount())
+	{
+		CompanyChoiceIndex = Index;
+	}
+}
+
+void ASolidHUD::ConfirmCompanyChoice()
+{
+	if (UWorld* World = GetWorld())
+	{
+		if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
+		{
+			Game->ConfirmCompanyChoice(CompanyChoiceIndex);
+		}
+	}
+}
+
+void ASolidHUD::DrawCompanyChoice()
+{
+	USolidGameInstance* Game = nullptr;
+	if (UWorld* World = GetWorld())
+	{
+		Game = World->GetGameInstance<USolidGameInstance>();
+	}
+	const int32 Count = Game ? Game->CompanyChoiceCount() : 1;
+	if (Count > CompanyChoiceCountDrawn && CompanyChoiceIndex == 0)
+	{
+		CompanyChoiceIndex = Count - 1;
+	}
+	CompanyChoiceCountDrawn = Count;
+	if (CompanyChoiceIndex < 0 || CompanyChoiceIndex >= Count)
+	{
+		CompanyChoiceIndex = 0;
+	}
+	TArray<FString> Labels;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		Labels.Add(Game ? Game->CompanyChoiceLabel(Index) : TEXT("Start new company"));
+	}
+	TArray<SolidMenuPointer::FRow> Rows;
+	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Select company"), Labels, CompanyChoiceIndex, Rows);
+	SetChoicePointerRows(Rows);
+}
+
 void ASolidHUD::HandleMenuKey()
 {
+	if (IsCompanyChoiceOpen())
+	{
+		return;
+	}
+
 	if (bShowStrongholdName)
 	{
 		DismissStrongholdName();

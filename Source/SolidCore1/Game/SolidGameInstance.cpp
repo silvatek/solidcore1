@@ -8,6 +8,7 @@
 #include "Interfaces/IHttpResponse.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
 
 static const TCHAR* SolidWorldTimeSessionSlot = TEXT("SolidWorldTime");
 
@@ -246,6 +247,68 @@ namespace
 		}
 	}
 
+	FString JsonStringField(const FString& Body, const TCHAR* Key)
+	{
+		const FString Pattern = FString::Printf(TEXT("\"%s\":\""), Key);
+		const int32 Start = Body.Find(Pattern);
+		if (Start == INDEX_NONE)
+		{
+			return FString();
+		}
+		const int32 Value = Start + Pattern.Len();
+		const int32 End = Body.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, Value);
+		if (End == INDEX_NONE)
+		{
+			return FString();
+		}
+		return Body.Mid(Value, End - Value);
+	}
+
+	void CompanyChoicesFromJson(const FString& Body, TArray<FSolidCompanyChoice>& OutChoices)
+	{
+		OutChoices.Reset();
+		int32 Depth = 0;
+		int32 Start = INDEX_NONE;
+		for (int32 At = 0; At < Body.Len(); ++At)
+		{
+			if (Body[At] == TEXT('{'))
+			{
+				if (Depth == 0)
+				{
+					Start = At;
+				}
+				++Depth;
+			}
+			else if (Body[At] == TEXT('}') && Depth > 0)
+			{
+				--Depth;
+				if (Depth == 0 && Start != INDEX_NONE)
+				{
+					const FString Object = Body.Mid(Start, At - Start + 1);
+					FSolidCompanyChoice Choice;
+					Choice.Id = JsonStringField(Object, TEXT("id"));
+					Choice.WorldId = JsonStringField(Object, TEXT("worldId"));
+					Choice.StrongholdId = JsonStringField(Object, TEXT("strongholdId"));
+					Choice.PlayerTitle = JsonStringField(Object, TEXT("playerTitle"));
+					Choice.Modified = JsonStringField(Object, TEXT("modified"));
+					if (!Choice.Id.IsEmpty())
+					{
+						OutChoices.Add(Choice);
+					}
+					Start = INDEX_NONE;
+				}
+			}
+		}
+		OutChoices.Sort([](const FSolidCompanyChoice& Left, const FSolidCompanyChoice& Right)
+		{
+			return Left.Modified > Right.Modified;
+		});
+		if (OutChoices.Num() > 6)
+		{
+			OutChoices.SetNum(6);
+		}
+	}
+
 	FString RecordIdFromJson(const FString& Body)
 	{
 		const FString Key = TEXT("\"id\":\"");
@@ -268,7 +331,177 @@ void USolidGameInstance::OnStart()
 {
 	Super::OnStart();
 	BeginWorldSession();
+	FString AutoplayName;
+	if (GIsAutomationTesting || FSolidAutoPlaythrough::LaunchName(FCommandLine::Get(), AutoplayName))
+	{
+		RequestWorld();
+		return;
+	}
+	bCompanyChoiceOpen = true;
+	RequestCompanyList();
+}
+
+int32 USolidGameInstance::CompanyChoiceCount() const
+{
+	return CompanyChoices.Num() + 1;
+}
+
+FString USolidGameInstance::CompanyChoiceLabel(const int32 Index) const
+{
+	if (!CompanyChoices.IsValidIndex(Index))
+	{
+		return TEXT("Start new company");
+	}
+	const FSolidCompanyChoice& Choice = CompanyChoices[Index];
+	if (Choice.PlayerTitle.IsEmpty())
+	{
+		return Choice.Modified;
+	}
+	return FString::Printf(TEXT("%s  %s"), *Choice.PlayerTitle, *Choice.Modified);
+}
+
+void USolidGameInstance::ConfirmCompanyChoice(const int32 Index)
+{
+	if (!bCompanyChoiceOpen || Index < 0 || Index >= CompanyChoiceCount())
+	{
+		return;
+	}
+	if (Index == CompanyChoices.Num())
+	{
+		StartNewCompany();
+		return;
+	}
+	const FSolidCompanyChoice Choice = CompanyChoices[Index];
+	bCompanyChoiceOpen = false;
+	RequestExistingWorld(Choice.WorldId, Choice.Id);
+}
+
+void USolidGameInstance::StartNewCompany()
+{
+	if (!bCompanyChoiceOpen)
+	{
+		return;
+	}
+	bCompanyChoiceOpen = false;
 	RequestWorld();
+}
+
+void USolidGameInstance::RequestExistingWorld(const FString& WorldId, const FString& CompanyId)
+{
+	if (WorldId.IsEmpty() || CompanyId.IsEmpty())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+		return;
+	}
+
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/worlds/%s"), *WorldId);
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance, State, CompanyId](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				return;
+			}
+			const FString Id = RecordIdFromJson(Response->GetContentAsString());
+			if (Id.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("World %s"), *Id);
+			if (USolidGameState* Play = State.Get())
+			{
+				Play->WorldId = Id;
+			}
+			if (USolidGameInstance* Game = Instance.Get())
+			{
+				Game->RequestExistingCompany(CompanyId);
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+	}
+}
+
+void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
+{
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/companies/%s"), *CompanyId);
+	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance, State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+				return;
+			}
+			const FString Body = Response->GetContentAsString();
+			const FString Id = JsonStringField(Body, TEXT("id"));
+			const FString StrongholdId = JsonStringField(Body, TEXT("strongholdId"));
+			if (Id.IsEmpty() || StrongholdId.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("Company %s"), *Id);
+			if (USolidGameState* Play = State.Get())
+			{
+				Play->CompanyId = Id;
+				Play->StrongholdId = StrongholdId;
+			}
+			if (USolidGameInstance* Game = Instance.Get())
+			{
+				Game->RequestSquad();
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+	}
+}
+
+void USolidGameInstance::RequestCompanyList()
+{
+	CompanyChoices.Reset();
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(TEXT("http://127.0.0.1:8080/companies"));
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company list request failed"));
+				return;
+			}
+			if (USolidGameInstance* Game = Instance.Get())
+			{
+				CompanyChoicesFromJson(Response->GetContentAsString(), Game->CompanyChoices);
+				UE_LOG(LogSolid, Warning, TEXT("Company list %d"), Game->CompanyChoices.Num());
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Company list request failed"));
+	}
 }
 
 void USolidGameInstance::RequestSquad()

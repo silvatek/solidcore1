@@ -150,37 +150,6 @@ void ASolidNpc::WearMakeHuman2Clothes()
 		Worn->SetSkinnedAssetAndUpdate(Mesh);
 		WornMeshes.Add(Worn);
 	}
-	StandMakeHuman2OnTheGround();
-}
-
-void ASolidNpc::StandMakeHuman2OnTheGround()
-{
-	if (!Body)
-	{
-		return;
-	}
-
-	float LowestCm = 0.f;
-	auto Consider = [&LowestCm](const USkeletalMesh* WornMesh)
-	{
-		if (!WornMesh)
-		{
-			return;
-		}
-		const FBoxSphereBounds Bounds = WornMesh->GetBounds();
-		LowestCm = FMath::Min(LowestCm, Bounds.Origin.Z - Bounds.BoxExtent.Z);
-	};
-
-	Consider(Cast<USkeletalMesh>(Body->GetSkinnedAsset()));
-	for (const UPoseableMeshComponent* Worn : WornMeshes)
-	{
-		Consider(Worn ? Cast<USkeletalMesh>(Worn->GetSkinnedAsset()) : nullptr);
-	}
-	if (LowestCm < 0.f)
-	{
-		Body->SetRelativeLocation(FVector(0.f, 0.f, -LowestCm));
-		UE_LOG(LogSolid, Warning, TEXT("Npc ground lift cm: %.1f"), -LowestCm);
-	}
 }
 
 #if WITH_EDITOR

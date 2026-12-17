@@ -158,6 +158,10 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertEqual(json.load(response), stronghold)
 
             companies_url = f"http://127.0.0.1:{port}/companies"
+            with urllib.request.urlopen(companies_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                self.assertEqual(json.load(response), [])
             company_body = {
                 "worldId": world["id"],
                 "strongholdId": stronghold["id"],
@@ -390,6 +394,12 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertIn(raced["playerTitle"], {"Ranger", "Vagrant", "Captain"})
             for name in ["Sam", "Alex", *names]:
                 self.assertIn(name, raced["companions"])
+            with urllib.request.urlopen(companies_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                listed = json.load(response)
+            summary = {key: value for key, value in raced.items() if not isinstance(value, list)}
+            self.assertEqual(listed, [summary])
+            self.assertNotIn("companions", summary)
 
             journals_url = f"http://127.0.0.1:{port}/journals/{company['id']}"
             with urllib.request.urlopen(journals_url, timeout=1) as response:

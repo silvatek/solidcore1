@@ -1002,6 +1002,126 @@ namespace
 		List += "]";
 		return List;
 	}
+
+	std::string OmitListFields(const std::string& Json)
+	{
+		size_t At = 0;
+		SkipSpace(Json, At);
+		if (At >= Json.size() || Json[At] != '{')
+		{
+			return {};
+		}
+		++At;
+		std::string Out = "{";
+		bool Any = false;
+		while (At < Json.size())
+		{
+			SkipSpace(Json, At);
+			if (At < Json.size() && Json[At] == '}')
+			{
+				++At;
+				break;
+			}
+			const size_t KeyStart = At;
+			std::string Key;
+			if (!ParseString(Json, At, Key))
+			{
+				return {};
+			}
+			const size_t KeyEnd = At;
+			SkipSpace(Json, At);
+			if (At >= Json.size() || Json[At] != ':')
+			{
+				return {};
+			}
+			++At;
+			SkipSpace(Json, At);
+			const size_t ValueStart = At;
+			const bool List = At < Json.size() && Json[At] == '[';
+			if (!SkipValue(Json, At))
+			{
+				return {};
+			}
+			if (!List)
+			{
+				if (Any)
+				{
+					Out += ",";
+				}
+				Any = true;
+				Out += Json.substr(KeyStart, KeyEnd - KeyStart);
+				Out += ":";
+				Out += Json.substr(ValueStart, At - ValueStart);
+			}
+			SkipSpace(Json, At);
+			if (At < Json.size() && Json[At] == ',')
+			{
+				++At;
+				continue;
+			}
+			if (At < Json.size() && Json[At] == '}')
+			{
+				++At;
+				break;
+			}
+			return {};
+		}
+		SkipSpace(Json, At);
+		if (At != Json.size())
+		{
+			return {};
+		}
+		Out += "}";
+		return Out;
+	}
+
+	std::string CompanyList()
+	{
+		std::vector<std::pair<std::string, std::string>> Entries;
+		std::error_code Error;
+		const std::filesystem::path Directory =
+			std::filesystem::current_path() / "Saved" / "GameData" / "companies";
+		if (std::filesystem::exists(Directory, Error))
+		{
+			for (const std::filesystem::directory_entry& File : std::filesystem::directory_iterator(Directory, Error))
+			{
+				if (Error || !File.is_regular_file() || File.path().extension() != ".json")
+				{
+					continue;
+				}
+				const std::string Json = OmitListFields(ReadFile(File.path()));
+				if (Json.empty())
+				{
+					continue;
+				}
+				const std::string Pattern = "\"created\":\"";
+				const size_t Found = Json.find(Pattern);
+				std::string Key = File.path().stem().string();
+				if (Found != std::string::npos)
+				{
+					const size_t Start = Found + Pattern.size();
+					const size_t End = Json.find('"', Start);
+					if (End != std::string::npos)
+					{
+						Key = Json.substr(Start, End - Start) + Key;
+					}
+				}
+				Entries.emplace_back(Key, Json);
+			}
+		}
+		std::sort(Entries.begin(), Entries.end());
+		std::string List = "[";
+		for (size_t Index = 0; Index < Entries.size(); ++Index)
+		{
+			if (Index > 0)
+			{
+				List += ",";
+			}
+			List += Entries[Index].second;
+		}
+		List += "]";
+		return List;
+	}
 }
 
 SolidSquadProxy::SolidSquadProxy(int InPort)
@@ -1048,6 +1168,12 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			"company id is required",
 			"company not found",
 			"could not save the squad");
+	});
+
+	Server->Get("/companies", [](const httplib::Request&, httplib::Response& Response)
+	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		Response.set_content(CompanyList(), "application/json");
 	});
 
 	Server->Get("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)

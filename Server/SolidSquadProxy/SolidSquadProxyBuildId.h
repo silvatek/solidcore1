@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0012"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0013"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Journal entries are saved per company and listed together."
+#define SQUAD_PROXY_BUILD_NOTE "GET /companies lists companies without their list fields."
 #endif

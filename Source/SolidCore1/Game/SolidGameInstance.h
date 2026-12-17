@@ -32,6 +32,9 @@ public:
 	 */
 	USolidGameState* GetConfiguration();
 
+	/** Ask the squad proxy for a new squad id. The answer is logged and stored on the play state. */
+	void RequestSquad();
+
 	/** The opening script. OpenLevel keeps this instance, and this object with it. */
 	FSolidAutoPlaythrough& GetAutoPlaythrough() { return AutoPlaythrough; }
 	const FSolidAutoPlaythrough& GetAutoPlaythrough() const { return AutoPlaythrough; }

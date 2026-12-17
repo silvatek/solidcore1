@@ -33,6 +33,8 @@ public:
 	USolidJournal* GetJournal();
 
 	int32 MaxSquadSize = 0;
+	/** The squad id from the latest POST /squads. Empty until that answer arrives. */
+	FString SquadId;
 	/** Enter Relion restores the Iglin span. It starts broken. */
 	bool bIglinBridgeRepaired = false;
 	/**

@@ -3,15 +3,75 @@
 #include "SolidSessionSave.h"
 #include "SolidCore1.h"
 #include "Company/SolidCompany.h"
+#include "HttpModule.h"
+#include "Interfaces/IHttpRequest.h"
+#include "Interfaces/IHttpResponse.h"
 #include "Kismet/GameplayStatics.h"
 #include "HAL/PlatformTime.h"
 
 static const TCHAR* SolidWorldTimeSessionSlot = TEXT("SolidWorldTime");
 
+namespace
+{
+	FString SquadIdFromJson(const FString& Body)
+	{
+		const FString Key = TEXT("\"id\":\"");
+		const int32 Start = Body.Find(Key);
+		if (Start == INDEX_NONE)
+		{
+			return FString();
+		}
+		const int32 Value = Start + Key.Len();
+		const int32 End = Body.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, Value);
+		if (End == INDEX_NONE)
+		{
+			return FString();
+		}
+		return Body.Mid(Value, End - Value);
+	}
+}
+
 void USolidGameInstance::OnStart()
 {
 	Super::OnStart();
 	BeginWorldSession();
+	RequestSquad();
+}
+
+void USolidGameInstance::RequestSquad()
+{
+	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(TEXT("http://127.0.0.1:8080/squads"));
+	Request->SetVerb(TEXT("POST"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 201)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+				return;
+			}
+
+			const FString Id = SquadIdFromJson(Response->GetContentAsString());
+			if (Id.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+				return;
+			}
+
+			UE_LOG(LogSolid, Warning, TEXT("Squad %s"), *Id);
+			if (USolidGameState* Play = State.Get())
+			{
+				Play->SquadId = Id;
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+	}
 }
 
 USolidCompany* USolidGameInstance::GetCompany()

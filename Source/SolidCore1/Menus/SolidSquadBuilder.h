@@ -231,7 +231,16 @@ namespace SolidSquadBuilder
 		FRect Confirm;
 	};
 
-	void Layout(const USolidSquad* Squad, int32 MaxSquadSize, const FView& View, FPage& OutPage);
+	/**
+	 * AvailableNames, when set, is the company list from the proxy.
+	 * A null list shows every companion on the local company.
+	 */
+	void Layout(
+		const USolidSquad* Squad,
+		int32 MaxSquadSize,
+		const FView& View,
+		FPage& OutPage,
+		const TArray<FString>* AvailableNames = nullptr);
 
 	FHit HitTest(const FPage& Page, float X, float Y);
 

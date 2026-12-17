@@ -239,6 +239,13 @@ void ApplyChange(
 		FSolidCompanion Copy = Catalog[CatalogIndex];
 		Copy.CharacterMeshIndex = Company->FindCharacterMeshIndexByName(TEXT("Viking"));
 		const int32 Index = Company->AddCompanion(Copy);
+		if (!State.CompanyId.IsEmpty())
+		{
+			if (USolidGameInstance* Game = Cast<USolidGameInstance>(State.GetOuter()))
+			{
+				Game->AddCompanyCompanion(Catalog[CatalogIndex].Name);
+			}
+		}
 		USolidSquad* Squad = SquadFor(Captain);
 		// A free box takes the copy when this companion's place in the global list is inside the cap.
 		// Dragongate adds Max, Morgan, and Quinn while the cap is still below their place, so an open box stays empty.

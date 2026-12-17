@@ -40,10 +40,16 @@ public:
 
 	/**
 	 * Ask the squad proxy for a new company id for the stored world.
-	 * The body carries that world id. The answer is logged and stored on the play state.
+	 * The body carries that world id and an empty companions list. The answer is logged and stored on the play state.
 	 * A squad for that company is requested once the id arrives.
 	 */
 	void RequestCompany();
+
+	/** Add a companion name to the stored company. */
+	void AddCompanyCompanion(const FString& Name);
+
+	/** Load the stored company's companion names for the squad builder. */
+	void RequestCompanyCompanions();
 
 	/**
 	 * Ask the squad proxy for a new world id. The answer is logged and stored on the play state.

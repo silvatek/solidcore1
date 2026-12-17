@@ -13,6 +13,50 @@ static const TCHAR* SolidWorldTimeSessionSlot = TEXT("SolidWorldTime");
 
 namespace
 {
+	void CompanionNamesFromJson(const FString& Body, TArray<FString>& OutNames)
+	{
+		OutNames.Reset();
+		const FString Key = TEXT("\"companions\":");
+		int32 At = Body.Find(Key);
+		if (At == INDEX_NONE)
+		{
+			return;
+		}
+		At += Key.Len();
+		while (At < Body.Len() && FChar::IsWhitespace(Body[At]))
+		{
+			++At;
+		}
+		if (At >= Body.Len() || Body[At] != TEXT('['))
+		{
+			return;
+		}
+		++At;
+		while (At < Body.Len())
+		{
+			while (At < Body.Len() && (FChar::IsWhitespace(Body[At]) || Body[At] == TEXT(',')))
+			{
+				++At;
+			}
+			if (At >= Body.Len() || Body[At] == TEXT(']'))
+			{
+				return;
+			}
+			if (Body[At] != TEXT('"'))
+			{
+				return;
+			}
+			++At;
+			const int32 End = Body.Find(TEXT("\""), ESearchCase::CaseSensitive, ESearchDir::FromStart, At);
+			if (End == INDEX_NONE)
+			{
+				return;
+			}
+			OutNames.Add(Body.Mid(At, End - At));
+			At = End + 1;
+		}
+	}
+
 	FString RecordIdFromJson(const FString& Body)
 	{
 		const FString Key = TEXT("\"id\":\"");
@@ -95,7 +139,9 @@ void USolidGameInstance::RequestCompany()
 		return;
 	}
 
-	const FString Body = FString::Printf(TEXT("{\"worldId\":\"%s\"}"), *Play->WorldId);
+	const FString Body = FString::Printf(
+		TEXT("{\"worldId\":\"%s\",\"companions\":[]}"),
+		*Play->WorldId);
 	TWeakObjectPtr<USolidGameInstance> Instance = this;
 	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
@@ -134,6 +180,85 @@ void USolidGameInstance::RequestCompany()
 	if (!Request->ProcessRequest())
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+	}
+}
+
+void USolidGameInstance::AddCompanyCompanion(const FString& Name)
+{
+	const USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->CompanyId.IsEmpty() || Name.IsEmpty())
+	{
+		return;
+	}
+
+	const FString Body = FString::Printf(TEXT("{\"name\":\"%s\"}"), *Name);
+	const FString Url = FString::Printf(
+		TEXT("http://127.0.0.1:8080/companies/%s/companions"),
+		*Play->CompanyId);
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("POST"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(Body);
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Name](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company companion request failed"));
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("Company companion %s"), *Name);
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Company companion request failed"));
+	}
+}
+
+void USolidGameInstance::RequestCompanyCompanions()
+{
+	USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->CompanyId.IsEmpty())
+	{
+		return;
+	}
+
+	Play->bAvailableCompanionsFromProxy = true;
+	Play->AvailableCompanions.Reset();
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/companies/%s"), *Play->CompanyId);
+	TWeakObjectPtr<USolidGameState> State = Play;
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			USolidGameState* PlayState = State.Get();
+			if (!PlayState)
+			{
+				return;
+			}
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company companions request failed"));
+				return;
+			}
+
+			CompanionNamesFromJson(Response->GetContentAsString(), PlayState->AvailableCompanions);
+			UE_LOG(
+				LogSolid,
+				Warning,
+				TEXT("Company companions %s"),
+				*FString::Join(PlayState->AvailableCompanions, TEXT(", ")));
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Company companions request failed"));
 	}
 }
 

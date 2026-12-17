@@ -179,7 +179,8 @@ void SolidSquadBuilder::Layout(
 	const USolidSquad* Squad,
 	const int32 MaxSquadSize,
 	const FView& View,
-	FPage& OutPage)
+	FPage& OutPage,
+	const TArray<FString>* AvailableNames)
 {
 	OutPage = FPage();
 	const int32 MaxSquad = FMath::Max(0, MaxSquadSize);
@@ -247,6 +248,10 @@ void SolidSquadBuilder::Layout(
 				}
 				const FSolidCompanion* Companion = Company->GetCompanion(Index);
 				if (!Companion || !MatchesVocation(Companion->Vocation, View.Vocation))
+				{
+					continue;
+				}
+				if (AvailableNames && !AvailableNames->Contains(Companion->Name))
 				{
 					continue;
 				}

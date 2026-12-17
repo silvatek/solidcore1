@@ -37,6 +37,12 @@ public:
 	FString SquadId;
 	/** The company id from POST /companies at session start. Empty until that answer arrives. */
 	FString CompanyId;
+	/**
+	 * Companion names from GET /companies/{id} when the squad builder opens.
+	 * Empty until that answer arrives. bAvailableCompanionsFromProxy says the list is the one to show.
+	 */
+	TArray<FString> AvailableCompanions;
+	bool bAvailableCompanionsFromProxy = false;
 	/** The world id from POST /worlds at session start. Empty until that answer arrives. */
 	FString WorldId;
 	/** Enter Relion restores the Iglin span. It starts broken. */

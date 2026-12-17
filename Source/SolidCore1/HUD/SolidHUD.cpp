@@ -3078,6 +3078,13 @@ void ASolidHUD::OpenSquadBuilder()
 	ForgetSquadBuilderPage();
 	bShowSquadBuilder = true;
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
+	if (UWorld* World = GetWorld())
+	{
+		if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
+		{
+			Game->RequestCompanyCompanions();
+		}
+	}
 }
 
 void ASolidHUD::PressSquadBuilder(const float X, const float Y)
@@ -3609,8 +3616,23 @@ void ASolidHUD::DrawSquadBuilderPopup()
 		}
 	}
 
+	const TArray<FString>* AvailableNames = nullptr;
+	if (UWorld* World = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (const USolidGameState* State = GameMode->GetConfiguration())
+			{
+				if (State->bAvailableCompanionsFromProxy)
+				{
+					AvailableNames = &State->AvailableCompanions;
+				}
+			}
+		}
+	}
+
 	SolidSquadBuilder::FPage Page;
-	SolidSquadBuilder::Layout(Squad, MaxSquadSize, SquadBuilderView, Page);
+	SolidSquadBuilder::Layout(Squad, MaxSquadSize, SquadBuilderView, Page, AvailableNames);
 	SquadBuilderView.CompanyScroll = Page.CompanyScroll;
 	SquadBuilderView.PlansScroll = Page.PlansScroll;
 	SquadBuilderView.SquadScroll = Page.SquadScroll;

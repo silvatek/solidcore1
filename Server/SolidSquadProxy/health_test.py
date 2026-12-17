@@ -119,7 +119,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertEqual(missing_world.exception.code, 404)
 
             companies_url = f"http://127.0.0.1:{port}/companies"
-            company_body = {"worldId": world["id"]}
+            company_body = {"worldId": world["id"], "companions": []}
             company_request = urllib.request.Request(
                 companies_url,
                 data=json.dumps(company_body).encode(),
@@ -136,6 +136,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             self.assertNotEqual(company["id"], world["id"])
             self.assertEqual(company["worldId"], world["id"])
+            self.assertEqual(company["companions"], [])
             company_file = game_data / "companies" / f"{company['id']}.json"
             self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), company)
 
@@ -167,6 +168,49 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             reject_company({}, 400)
             reject_company({"worldId": "00000000-0000-0000-0000-000000000000"}, 404)
             self.assertEqual(list((game_data / "companies").glob("*.json")), [company_file])
+
+            def add_companion(name: str) -> dict:
+                url = f"http://127.0.0.1:{port}/companies/{company['id']}/companions"
+                request = urllib.request.Request(
+                    url,
+                    data=json.dumps({"name": name}).encode(),
+                    method="POST",
+                )
+                request.add_header("Content-Type", "application/json")
+                with urllib.request.urlopen(request, timeout=1) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.headers.get_content_type(), "application/json")
+                    return json.load(response)
+
+            with_sam = add_companion("Sam")
+            self.assertEqual(with_sam["companions"], ["Sam"])
+            self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), with_sam)
+            with_alex = add_companion("Alex")
+            self.assertEqual(with_alex["companions"], ["Sam", "Alex"])
+            self.assertEqual(add_companion("Sam")["companions"], ["Sam", "Alex"])
+
+            missing_companion_url = (
+                f"http://127.0.0.1:{port}/companies/00000000-0000-0000-0000-000000000000/companions"
+            )
+            missing_companion_request = urllib.request.Request(
+                missing_companion_url,
+                data=json.dumps({"name": "Sam"}).encode(),
+                method="POST",
+            )
+            missing_companion_request.add_header("Content-Type", "application/json")
+            with self.assertRaises(urllib.error.HTTPError) as missing_companion:
+                urllib.request.urlopen(missing_companion_request, timeout=1)
+            self.assertEqual(missing_companion.exception.code, 404)
+
+            blank_companion = urllib.request.Request(
+                f"http://127.0.0.1:{port}/companies/{company['id']}/companions",
+                data=json.dumps({"name": ""}).encode(),
+                method="POST",
+            )
+            blank_companion.add_header("Content-Type", "application/json")
+            with self.assertRaises(urllib.error.HTTPError) as blank:
+                urllib.request.urlopen(blank_companion, timeout=1)
+            self.assertEqual(blank.exception.code, 400)
 
             squads_url = f"http://127.0.0.1:{port}/squads"
             squad_body = {

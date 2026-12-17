@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0006"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0007"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Worlds, companies, and squads are saved under Saved/GameData."
+#define SQUAD_PROXY_BUILD_NOTE "POST /companies/{id}/companions adds a name to the company."
 #endif

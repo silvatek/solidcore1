@@ -486,6 +486,71 @@ namespace
 		Out << Json;
 		return static_cast<bool>(Out);
 	}
+
+	bool CompanionName(const std::string& Name)
+	{
+		if (Name.empty())
+		{
+			return false;
+		}
+		for (const char Character : Name)
+		{
+			const bool Letter = (Character >= 'A' && Character <= 'Z')
+				|| (Character >= 'a' && Character <= 'z');
+			if (!Letter && Character != ' ' && Character != '-')
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	std::string WithCompanion(const std::string& Json, const std::string& Name)
+	{
+		const std::string Quoted = std::string("\"") + Name + "\"";
+		const std::string Key = "\"companions\":";
+		const size_t Found = Json.find(Key);
+		if (Found == std::string::npos)
+		{
+			const size_t End = Json.rfind('}');
+			if (End == std::string::npos)
+			{
+				return {};
+			}
+			return Json.substr(0, End) + ",\"companions\":[" + Quoted + "]}";
+		}
+
+		size_t At = Found + Key.size();
+		while (At < Json.size() && std::isspace(static_cast<unsigned char>(Json[At])))
+		{
+			++At;
+		}
+		if (At >= Json.size() || Json[At] != '[')
+		{
+			return {};
+		}
+		const size_t Close = Json.find(']', At);
+		if (Close == std::string::npos)
+		{
+			return {};
+		}
+		const std::string Inside = Json.substr(At + 1, Close - (At + 1));
+		if (Inside.find(Quoted) != std::string::npos)
+		{
+			return Json;
+		}
+		bool Any = false;
+		for (const char Character : Inside)
+		{
+			if (!std::isspace(static_cast<unsigned char>(Character)))
+			{
+				Any = true;
+				break;
+			}
+		}
+		const std::string Insert = Any ? std::string(",") + Quoted : Quoted;
+		return Json.substr(0, Close) + Insert + Json.substr(Close);
+	}
 }
 
 SolidSquadProxy::SolidSquadProxy(int InPort)
@@ -560,6 +625,41 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			"world id is required",
 			"world not found",
 			"could not save the company");
+	});
+
+	Server->Post("/companies/:id/companions", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Existing = LoadRecord("companies", Id);
+		if (Existing.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"company not found\"}", "application/json");
+			return;
+		}
+		const ChildBody Body = ReadChildBody(Request.body, "name");
+		if (!Body.Valid)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"companion json is invalid\"}", "application/json");
+			return;
+		}
+		if (!CompanionName(Body.ParentId))
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"companion name is required\"}", "application/json");
+			return;
+		}
+		const std::string Json = WithCompanion(Existing, Body.ParentId);
+		if (Json.empty() || !SaveRecord("companies", Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not save the company\"}", "application/json");
+			return;
+		}
+		Response.status = 200;
+		Response.set_content(Json, "application/json");
 	});
 
 	Server->Get("/worlds/:id", [](const httplib::Request& Request, httplib::Response& Response)

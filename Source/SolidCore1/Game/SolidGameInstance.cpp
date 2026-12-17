@@ -133,15 +133,16 @@ void USolidGameInstance::RequestSquad()
 void USolidGameInstance::RequestCompany()
 {
 	const USolidGameState* Play = GetConfiguration();
-	if (!Play || Play->WorldId.IsEmpty())
+	if (!Play || Play->WorldId.IsEmpty() || Play->StrongholdId.IsEmpty())
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
 		return;
 	}
 
 	const FString Body = FString::Printf(
-		TEXT("{\"worldId\":\"%s\",\"companions\":[],\"PlayerTitle\":\"Outcast\",\"StrongholdSize\":\"Meagre\",\"StrongholdType\":\"Dungeon\"}"),
-		*Play->WorldId);
+		TEXT("{\"worldId\":\"%s\",\"strongholdId\":\"%s\",\"companions\":[],\"playerTitle\":\"Outcast\"}"),
+		*Play->WorldId,
+		*Play->StrongholdId);
 	TWeakObjectPtr<USolidGameInstance> Instance = this;
 	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
@@ -294,6 +295,81 @@ void USolidGameInstance::PatchCompany(const FString& Body)
 	}
 }
 
+void USolidGameInstance::RequestStronghold()
+{
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(TEXT("http://127.0.0.1:8080/strongholds"));
+	Request->SetVerb(TEXT("POST"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(TEXT("{\"name\":\"The Cave\",\"type\":\"Dungeon\",\"size\":\"Meagre\"}"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance, State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 201)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Stronghold request failed"));
+				return;
+			}
+
+			const FString Id = RecordIdFromJson(Response->GetContentAsString());
+			if (Id.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Stronghold request failed"));
+				return;
+			}
+
+			UE_LOG(LogSolid, Warning, TEXT("Stronghold %s"), *Id);
+			if (USolidGameState* Play = State.Get())
+			{
+				Play->StrongholdId = Id;
+			}
+			if (USolidGameInstance* Game = Instance.Get())
+			{
+				Game->RequestCompany();
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Stronghold request failed"));
+	}
+}
+
+void USolidGameInstance::PatchStronghold(const FString& Body)
+{
+	const USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->StrongholdId.IsEmpty() || Body.IsEmpty())
+	{
+		return;
+	}
+
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/strongholds/%s"), *Play->StrongholdId);
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("PATCH"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(Body);
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Body](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Stronghold patch failed %s"), *Body);
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("Stronghold patch %s"), *Body);
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Stronghold patch failed %s"), *Body);
+	}
+}
+
 void USolidGameInstance::RequestWorld()
 {
 	TWeakObjectPtr<USolidGameInstance> Instance = this;
@@ -325,7 +401,7 @@ void USolidGameInstance::RequestWorld()
 			}
 			if (USolidGameInstance* Game = Instance.Get())
 			{
-				Game->RequestCompany();
+				Game->RequestStronghold();
 			}
 		});
 

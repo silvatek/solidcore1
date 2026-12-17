@@ -144,7 +144,7 @@ void ApplyChange(
 			if (USolidGameInstance* Game = Cast<USolidGameInstance>(State.GetOuter()))
 			{
 				Game->PatchCompany(FString::Printf(
-					TEXT("{\"PlayerTitle\":\"%s\"}"),
+					TEXT("{\"playerTitle\":\"%s\"}"),
 					CaptainTitleName(Captain.Title)));
 			}
 		}

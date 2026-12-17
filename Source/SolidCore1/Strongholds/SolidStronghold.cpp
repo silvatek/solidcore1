@@ -460,6 +460,7 @@ bool SolidStrongholdTransition::Move(
 	const FSolidStronghold* Current = Company.GetStronghold();
 	const ESolidStrongholdSize PreviousSize = Current ? Current->Size : Size;
 	const ESolidStrongholdType PreviousType = Current ? Current->Type : Type;
+	const FString PreviousName = Current ? Current->Name : FString();
 
 	TArray<SolidStrongholdGrid::FHex> Hexes;
 	SolidStronghold::TypeOf(Type).CollectGroundHexes(Size, Hexes);
@@ -492,14 +493,23 @@ bool SolidStrongholdTransition::Move(
 			Next->Name = Chosen;
 		}
 	}
-	if (!State.CompanyId.IsEmpty())
+	if (!State.StrongholdId.IsEmpty())
 	{
 		if (USolidGameInstance* Game = Cast<USolidGameInstance>(State.GetOuter()))
 		{
+			const FString NextName = Company.GetStronghold() ? Company.GetStronghold()->Name : FString();
 			FString Fields;
+			if (PreviousName != NextName && !NextName.IsEmpty())
+			{
+				Fields += FString::Printf(TEXT("\"name\":\"%s\""), *NextName);
+			}
 			if (PreviousSize != Size)
 			{
-				Fields += FString::Printf(TEXT("\"StrongholdSize\":\"%s\""), SolidStronghold::SizeName(Size));
+				if (!Fields.IsEmpty())
+				{
+					Fields += TEXT(",");
+				}
+				Fields += FString::Printf(TEXT("\"size\":\"%s\""), SolidStronghold::SizeName(Size));
 			}
 			if (PreviousType != Type)
 			{
@@ -507,11 +517,11 @@ bool SolidStrongholdTransition::Move(
 				{
 					Fields += TEXT(",");
 				}
-				Fields += FString::Printf(TEXT("\"StrongholdType\":\"%s\""), SolidStronghold::TypeName(Type));
+				Fields += FString::Printf(TEXT("\"type\":\"%s\""), SolidStronghold::TypeName(Type));
 			}
 			if (!Fields.IsEmpty())
 			{
-				Game->PatchCompany(FString::Printf(TEXT("{%s}"), *Fields));
+				Game->PatchStronghold(FString::Printf(TEXT("{%s}"), *Fields));
 			}
 		}
 	}

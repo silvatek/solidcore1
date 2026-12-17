@@ -130,13 +130,39 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 urllib.request.urlopen(missing_world_url, timeout=1)
             self.assertEqual(missing_world.exception.code, 404)
 
+            strongholds_url = f"http://127.0.0.1:{port}/strongholds"
+            stronghold_body = {"name": "The Cave", "type": "Dungeon", "size": "Meagre"}
+            stronghold_request = urllib.request.Request(
+                strongholds_url,
+                data=json.dumps(stronghold_body).encode(),
+                method="POST",
+            )
+            stronghold_request.add_header("Content-Type", "application/json")
+            with urllib.request.urlopen(stronghold_request, timeout=1) as response:
+                self.assertEqual(response.status, 201)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                stronghold = json.load(response)
+            self.assertRegex(
+                stronghold["id"],
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            )
+            self.assertEqual(stronghold["name"], "The Cave")
+            self.assertEqual(stronghold["type"], "Dungeon")
+            self.assertEqual(stronghold["size"], "Meagre")
+            assert_created(stronghold)
+            stronghold_file = game_data / "strongholds" / f"{stronghold['id']}.json"
+            self.assertEqual(json.loads(stronghold_file.read_text(encoding="utf-8")), stronghold)
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/strongholds/{stronghold['id']}", timeout=1
+            ) as response:
+                self.assertEqual(json.load(response), stronghold)
+
             companies_url = f"http://127.0.0.1:{port}/companies"
             company_body = {
                 "worldId": world["id"],
+                "strongholdId": stronghold["id"],
                 "companions": [],
-                "PlayerTitle": "Outcast",
-                "StrongholdSize": "Meagre",
-                "StrongholdType": "Dungeon",
+                "playerTitle": "Outcast",
             }
             company_request = urllib.request.Request(
                 companies_url,
@@ -155,9 +181,11 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertNotEqual(company["id"], world["id"])
             self.assertEqual(company["worldId"], world["id"])
             self.assertEqual(company["companions"], [])
-            self.assertEqual(company["PlayerTitle"], "Outcast")
-            self.assertEqual(company["StrongholdSize"], "Meagre")
-            self.assertEqual(company["StrongholdType"], "Dungeon")
+            self.assertEqual(company["strongholdId"], stronghold["id"])
+            self.assertEqual(company["playerTitle"], "Outcast")
+            self.assertNotIn("StrongholdSize", company)
+            self.assertNotIn("StrongholdType", company)
+            self.assertNotIn("PlayerTitle", company)
             assert_created(company)
             company_file = game_data / "companies" / f"{company['id']}.json"
             self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), company)
@@ -188,7 +216,12 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
 
             reject_company({**company_body, "id": "00000000-0000-0000-0000-000000000001"}, 400)
             reject_company({}, 400)
+            reject_company({"worldId": world["id"], "companions": [], "playerTitle": "Outcast"}, 400)
             reject_company({"worldId": "00000000-0000-0000-0000-000000000000"}, 404)
+            reject_company(
+                {**company_body, "strongholdId": "00000000-0000-0000-0000-000000000000"},
+                404,
+            )
             self.assertEqual(list((game_data / "companies").glob("*.json")), [company_file])
 
             def add_companion(name: str) -> dict:
@@ -250,17 +283,32 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), patched)
                 return patched
 
-            titled = patch_company({"PlayerTitle": "Orphan"})
-            self.assertEqual(titled["PlayerTitle"], "Orphan")
-            self.assertEqual(titled["StrongholdSize"], "Meagre")
-            self.assertEqual(titled["StrongholdType"], "Dungeon")
+            titled = patch_company({"playerTitle": "Orphan"})
+            self.assertEqual(titled["playerTitle"], "Orphan")
+            self.assertEqual(titled["strongholdId"], stronghold["id"])
             self.assertEqual(titled["companions"], ["Sam", "Alex"])
             self.assertEqual(titled["created"], company["created"])
             self.assertGreaterEqual(titled["modified"], with_sam["modified"])
-            moved = patch_company({"StrongholdSize": "Humble", "StrongholdType": "Tower"})
-            self.assertEqual(moved["PlayerTitle"], "Orphan")
-            self.assertEqual(moved["StrongholdSize"], "Humble")
-            self.assertEqual(moved["StrongholdType"], "Tower")
+
+            def patch_stronghold(payload: dict) -> dict:
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/strongholds/{stronghold['id']}",
+                    data=json.dumps(payload).encode(),
+                    method="PATCH",
+                )
+                request.add_header("Content-Type", "application/json")
+                with urllib.request.urlopen(request, timeout=1) as response:
+                    self.assertEqual(response.status, 200)
+                    patched = json.load(response)
+                self.assertEqual(json.loads(stronghold_file.read_text(encoding="utf-8")), patched)
+                return patched
+
+            moved = patch_stronghold({"size": "Humble", "type": "Tower"})
+            self.assertEqual(moved["name"], "The Cave")
+            self.assertEqual(moved["size"], "Humble")
+            self.assertEqual(moved["type"], "Tower")
+            self.assertEqual(moved["created"], stronghold["created"])
+            self.assertGreaterEqual(moved["modified"], stronghold["modified"])
 
             def reject_patch(payload: dict, status: int, company_id: str | None = None) -> None:
                 target = company_id or company["id"]
@@ -275,9 +323,25 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, status)
 
             reject_patch({}, 400)
-            reject_patch({"PlayerTitle": "King"}, 400)
+            reject_patch({"playerTitle": "King"}, 400)
+            reject_patch({"StrongholdSize": "Humble"}, 400)
             reject_patch({"id": "nope"}, 400)
-            reject_patch({"PlayerTitle": "Captain"}, 404, "00000000-0000-0000-0000-000000000000")
+            reject_patch({"playerTitle": "Captain"}, 404, "00000000-0000-0000-0000-000000000000")
+
+            def reject_stronghold(payload: dict, status: int) -> None:
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/strongholds/{stronghold['id']}",
+                    data=json.dumps(payload).encode(),
+                    method="PATCH",
+                )
+                request.add_header("Content-Type", "application/json")
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(request, timeout=1)
+                self.assertEqual(error.exception.code, status)
+
+            reject_stronghold({}, 400)
+            reject_stronghold({"type": "Castle"}, 400)
+            reject_stronghold({"id": "nope"}, 400)
 
             errors: list[BaseException] = []
 
@@ -298,7 +362,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 try:
                     request = urllib.request.Request(
                         f"http://127.0.0.1:{port}/companies/{company['id']}",
-                        data=json.dumps({"PlayerTitle": title}).encode(),
+                        data=json.dumps({"playerTitle": title}).encode(),
                         method="PATCH",
                     )
                     request.add_header("Content-Type", "application/json")
@@ -322,9 +386,8 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 raced = json.load(response)
             self.assertEqual(raced["created"], company["created"])
             self.assertGreaterEqual(raced["modified"], titled["modified"])
-            self.assertEqual(raced["StrongholdSize"], "Humble")
-            self.assertEqual(raced["StrongholdType"], "Tower")
-            self.assertIn(raced["PlayerTitle"], {"Ranger", "Vagrant", "Captain"})
+            self.assertEqual(raced["strongholdId"], stronghold["id"])
+            self.assertIn(raced["playerTitle"], {"Ranger", "Vagrant", "Captain"})
             for name in ["Sam", "Alex", *names]:
                 self.assertIn(name, raced["companions"])
 

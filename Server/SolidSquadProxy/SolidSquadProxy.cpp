@@ -464,6 +464,57 @@ namespace
 
 	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json);
 
+	bool FindStringField(const std::string& Text, const char* Wanted, std::string& Out)
+	{
+		size_t At = 0;
+		SkipSpace(Text, At);
+		if (At >= Text.size() || Text[At] != '{')
+		{
+			return false;
+		}
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '}')
+		{
+			return false;
+		}
+		while (At < Text.size())
+		{
+			std::string Key;
+			if (!ParseString(Text, At, Key))
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] != ':')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Text, At);
+			if (Key == Wanted)
+			{
+				return At < Text.size() && Text[At] == '"' && ParseString(Text, At, Out);
+			}
+			if (!SkipValue(Text, At))
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] == '}')
+			{
+				return false;
+			}
+			if (Text[At] != ',')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		return false;
+	}
+
 	void PostChild(
 		const httplib::Request& Request,
 		httplib::Response& Response,
@@ -474,7 +525,11 @@ namespace
 		const char* HasId,
 		const char* Required,
 		const char* Missing,
-		const char* SaveFailed)
+		const char* SaveFailed,
+		const char* SecondKey = nullptr,
+		const char* SecondFolder = nullptr,
+		const char* SecondRequired = nullptr,
+		const char* SecondMissing = nullptr)
 	{
 		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const ChildBody Body = ReadChildBody(Request.body, ParentKey);
@@ -501,6 +556,22 @@ namespace
 			Response.status = 404;
 			Response.set_content(std::string("{\"error\":\"") + Missing + "\"}", "application/json");
 			return;
+		}
+		if (SecondKey)
+		{
+			std::string SecondId;
+			if (!FindStringField(Request.body, SecondKey, SecondId) || SecondId.empty())
+			{
+				Response.status = 400;
+				Response.set_content(std::string("{\"error\":\"") + SecondRequired + "\"}", "application/json");
+				return;
+			}
+			if (LoadRecord(SecondFolder, SecondId).empty())
+			{
+				Response.status = 404;
+				Response.set_content(std::string("{\"error\":\"") + SecondMissing + "\"}", "application/json");
+				return;
+			}
 		}
 
 		const std::string Id = NewRecordId();
@@ -619,11 +690,7 @@ namespace
 	{
 		bool Valid = false;
 		bool HasTitle = false;
-		bool HasSize = false;
-		bool HasType = false;
 		std::string Title;
-		std::string Size;
-		std::string Type;
 	};
 
 	CompanyPatch ReadCompanyPatch(const std::string& Text)
@@ -660,20 +727,10 @@ namespace
 			{
 				return Patch;
 			}
-			if (Key == "PlayerTitle")
+			if (Key == "playerTitle")
 			{
 				Patch.HasTitle = true;
 				Patch.Title = Value;
-			}
-			else if (Key == "StrongholdSize")
-			{
-				Patch.HasSize = true;
-				Patch.Size = Value;
-			}
-			else if (Key == "StrongholdType")
-			{
-				Patch.HasType = true;
-				Patch.Type = Value;
 			}
 			else
 			{
@@ -697,17 +754,12 @@ namespace
 			++At;
 			SkipSpace(Text, At);
 		}
-		if (At != Text.size() || (!Patch.HasTitle && !Patch.HasSize && !Patch.HasType))
+		if (At != Text.size() || !Patch.HasTitle)
 		{
 			return Patch;
 		}
 		static const char* Titles[] = { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" };
-		static const char* Sizes[] = {
-			"Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" };
-		static const char* Types[] = { "Dungeon", "Fortress", "Tower" };
-		if ((Patch.HasTitle && !OneOf(Patch.Title, Titles, 5))
-			|| (Patch.HasSize && !OneOf(Patch.Size, Sizes, 7))
-			|| (Patch.HasType && !OneOf(Patch.Type, Types, 3)))
+		if (!OneOf(Patch.Title, Titles, 5))
 		{
 			return Patch;
 		}
@@ -735,6 +787,137 @@ namespace
 			return {};
 		}
 		return Json.substr(0, ValueAt) + Value + Json.substr(EndQuote);
+	}
+
+	struct StrongholdFields
+	{
+		bool Valid = false;
+		bool HasId = false;
+		bool HasName = false;
+		bool HasType = false;
+		bool HasSize = false;
+		std::string Name;
+		std::string Type;
+		std::string Size;
+	};
+
+	bool StrongholdSizeName(const std::string& Value)
+	{
+		static const char* Sizes[] = {
+			"Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" };
+		return OneOf(Value, Sizes, 7);
+	}
+
+	bool StrongholdTypeName(const std::string& Value)
+	{
+		static const char* Types[] = { "Dungeon", "Fortress", "Tower" };
+		return OneOf(Value, Types, 3);
+	}
+
+	StrongholdFields ReadStrongholdFields(const std::string& Text)
+	{
+		StrongholdFields Fields;
+		size_t At = 0;
+		SkipSpace(Text, At);
+		if (At >= Text.size() || Text[At] != '{')
+		{
+			return Fields;
+		}
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '}')
+		{
+			++At;
+			SkipSpace(Text, At);
+			Fields.Valid = At == Text.size();
+			return Fields;
+		}
+		while (At < Text.size())
+		{
+			std::string Key;
+			if (!ParseString(Text, At, Key))
+			{
+				return Fields;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] != ':')
+			{
+				return Fields;
+			}
+			++At;
+			SkipSpace(Text, At);
+			if (Key == "id")
+			{
+				Fields.HasId = true;
+				if (!SkipValue(Text, At))
+				{
+					return Fields;
+				}
+			}
+			else
+			{
+				std::string Value;
+				if (At >= Text.size() || Text[At] != '"' || !ParseString(Text, At, Value))
+				{
+					return Fields;
+				}
+				if (Key == "name")
+				{
+					Fields.HasName = true;
+					Fields.Name = Value;
+				}
+				else if (Key == "type")
+				{
+					Fields.HasType = true;
+					Fields.Type = Value;
+				}
+				else if (Key == "size")
+				{
+					Fields.HasSize = true;
+					Fields.Size = Value;
+				}
+				else
+				{
+					return Fields;
+				}
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return Fields;
+			}
+			if (Text[At] == '}')
+			{
+				++At;
+				SkipSpace(Text, At);
+				break;
+			}
+			if (Text[At] != ',')
+			{
+				return Fields;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		Fields.Valid = At == Text.size();
+		return Fields;
+	}
+
+	bool StrongholdValues(const StrongholdFields& Fields)
+	{
+		if (Fields.HasName && !CompanionName(Fields.Name))
+		{
+			return false;
+		}
+		if (Fields.HasType && !StrongholdTypeName(Fields.Type))
+		{
+			return false;
+		}
+		if (Fields.HasSize && !StrongholdSizeName(Fields.Size))
+		{
+			return false;
+		}
+		return true;
 	}
 }
 
@@ -811,7 +994,11 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			"company already has an id",
 			"world id is required",
 			"world not found",
-			"could not save the company");
+			"could not save the company",
+			"strongholdId",
+			"strongholds",
+			"stronghold id is required",
+			"stronghold not found");
 	});
 
 	Server->Post("/companies/:id/companions", [](const httplib::Request& Request, httplib::Response& Response)
@@ -873,23 +1060,109 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content("{\"error\":\"company patch is invalid\"}", "application/json");
 			return;
 		}
-		if (Patch.HasTitle)
-		{
-			Json = SetStringField(Json, "PlayerTitle", Patch.Title);
-		}
-		if (Patch.HasSize)
-		{
-			Json = SetStringField(Json, "StrongholdSize", Patch.Size);
-		}
-		if (Patch.HasType)
-		{
-			Json = SetStringField(Json, "StrongholdType", Patch.Type);
-		}
+		Json = SetStringField(Json, "playerTitle", Patch.Title);
 		Json = SetStringField(Json, "modified", TimestampNow());
 		if (Json.empty() || !SaveRecord("companies", Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the company\"}", "application/json");
+			return;
+		}
+		Response.status = 200;
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Get("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Json = LoadRecord("strongholds", Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"stronghold not found\"}", "application/json");
+			return;
+		}
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Post("/strongholds", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const StrongholdFields Fields = ReadStrongholdFields(Request.body);
+		if (!Fields.Valid)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"stronghold json is invalid\"}", "application/json");
+			return;
+		}
+		if (Fields.HasId)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"stronghold already has an id\"}", "application/json");
+			return;
+		}
+		if (!Fields.HasName || !Fields.HasType || !Fields.HasSize || !StrongholdValues(Fields))
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"stronghold json is invalid\"}", "application/json");
+			return;
+		}
+		const std::string Id = NewRecordId();
+		const std::string Now = TimestampNow();
+		const std::string Json = std::string("{\"id\":\"") + Id
+			+ "\",\"name\":\"" + Fields.Name
+			+ "\",\"type\":\"" + Fields.Type
+			+ "\",\"size\":\"" + Fields.Size
+			+ "\",\"created\":\"" + Now
+			+ "\",\"modified\":\"" + Now + "\"}";
+		if (Id.empty() || !SaveRecord("strongholds", Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not save the stronghold\"}", "application/json");
+			return;
+		}
+		Response.status = 201;
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Patch("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		std::string Json = LoadRecord("strongholds", Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"stronghold not found\"}", "application/json");
+			return;
+		}
+		const StrongholdFields Fields = ReadStrongholdFields(Request.body);
+		if (!Fields.Valid || Fields.HasId || (!Fields.HasName && !Fields.HasType && !Fields.HasSize) || !StrongholdValues(Fields))
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"stronghold patch is invalid\"}", "application/json");
+			return;
+		}
+		if (Fields.HasName)
+		{
+			Json = SetStringField(Json, "name", Fields.Name);
+		}
+		if (Fields.HasType)
+		{
+			Json = SetStringField(Json, "type", Fields.Type);
+		}
+		if (Fields.HasSize)
+		{
+			Json = SetStringField(Json, "size", Fields.Size);
+		}
+		Json = SetStringField(Json, "modified", TimestampNow());
+		if (Json.empty() || !SaveRecord("strongholds", Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not save the stronghold\"}", "application/json");
 			return;
 		}
 		Response.status = 200;

@@ -38,9 +38,12 @@ public:
 	 */
 	void RequestSquad();
 
+	/** Ask the squad proxy for the starting stronghold. A company is requested once that id arrives. */
+	void RequestStronghold();
+
 	/**
-	 * Ask the squad proxy for a new company id for the stored world.
-	 * The body carries that world id and an empty companions list. The answer is logged and stored on the play state.
+	 * Ask the squad proxy for a new company id for the stored world and stronghold.
+	 * The answer is logged and stored on the play state.
 	 * A squad for that company is requested once the id arrives.
 	 */
 	void RequestCompany();
@@ -54,9 +57,12 @@ public:
 	/** Send the changed company fields. Body is the JSON object of those fields. */
 	void PatchCompany(const FString& Body);
 
+	/** Send the changed stronghold fields. Body is the JSON object of those fields. */
+	void PatchStronghold(const FString& Body);
+
 	/**
 	 * Ask the squad proxy for a new world id. The answer is logged and stored on the play state.
-	 * A company for that world is requested once the id arrives.
+	 * A stronghold is requested once the id arrives.
 	 */
 	void RequestWorld();
 

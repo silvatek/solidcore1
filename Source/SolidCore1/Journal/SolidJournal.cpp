@@ -1,4 +1,6 @@
 #include "SolidJournal.h"
+#include "SolidGameInstance.h"
+#include "SolidGameState.h"
 #include "Events/SolidEvents.h"
 #include "Events/SolidMessages.h"
 #include "Lairs/SolidLair.h"
@@ -25,6 +27,44 @@ void USolidJournal::Remember(
 	Entry.EventIndex = EventIndex;
 	Entry.Text = Text;
 	Entries.Add(Entry);
+
+	USolidGameState* State = Cast<USolidGameState>(GetOuter());
+	USolidGameInstance* Game = State ? Cast<USolidGameInstance>(State->GetOuter()) : nullptr;
+	if (!Game)
+	{
+		return;
+	}
+
+	FString Escaped;
+	Escaped.Reserve(Text.Len());
+	for (const TCHAR Character : Text)
+	{
+		switch (Character)
+		{
+		case TEXT('\\'):
+		case TEXT('"'):
+			Escaped.AppendChar(TEXT('\\'));
+			Escaped.AppendChar(Character);
+			break;
+		case TEXT('\n'):
+			Escaped.Append(TEXT("\\n"));
+			break;
+		case TEXT('\r'):
+			Escaped.Append(TEXT("\\r"));
+			break;
+		default:
+			Escaped.AppendChar(Character);
+			break;
+		}
+	}
+	Game->PostJournalEntry(FString::Printf(
+		TEXT("{\"type\":\"%s\",\"year\":%d,\"day\":%d,\"minuteOfSession\":%d,\"eventIndex\":%d,\"text\":\"%s\"}"),
+		JournalTypeName(Type),
+		Entry.Year,
+		Entry.Day,
+		Entry.MinuteOfSession,
+		Entry.EventIndex,
+		*Escaped));
 }
 
 void USolidJournal::RememberStronghold(const FSolidWorldTime::FStamp& When, const bool bEnter)
@@ -215,18 +255,23 @@ void USolidJournal::WrapText(
 
 void USolidJournal::CollectRows(TArray<FRow>& OutRows) const
 {
+	CollectRows(Entries, OutRows);
+}
+
+void USolidJournal::CollectRows(const TArray<FJournalEntry>& Lines, TArray<FRow>& OutRows) const
+{
 	OutRows.Reset();
 	OutRows.Add({ ERowKind::Title, FString(), FString(Title) });
 	OutRows.Add({ ERowKind::Heading, FString(TimeHeading), FString(SummaryHeading) });
 
-	if (Entries.Num() <= 0)
+	if (Lines.Num() <= 0)
 	{
 		OutRows.Add({ ERowKind::Empty, FString(), FString(EmptyText) });
 	}
 	else
 	{
 		const FSolidWorldTime Clock;
-		for (const FJournalEntry& Entry : Entries)
+		for (const FJournalEntry& Entry : Lines)
 		{
 			FString Text = Entry.Text;
 			FString Detail;

@@ -391,6 +391,76 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             for name in ["Sam", "Alex", *names]:
                 self.assertIn(name, raced["companions"])
 
+            journals_url = f"http://127.0.0.1:{port}/journals/{company['id']}"
+            with urllib.request.urlopen(journals_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.load(response), [])
+
+            def post_entry(payload: dict) -> dict:
+                request = urllib.request.Request(
+                    journals_url,
+                    data=json.dumps(payload).encode(),
+                    method="POST",
+                )
+                request.add_header("Content-Type", "application/json")
+                with urllib.request.urlopen(request, timeout=1) as response:
+                    self.assertEqual(response.status, 201)
+                    self.assertEqual(response.headers.get_content_type(), "application/json")
+                    entry = json.load(response)
+                entry_file = (
+                    game_data / "journals" / company["id"] / f"{entry['id']}.json"
+                )
+                self.assertEqual(json.loads(entry_file.read_text(encoding="utf-8")), entry)
+                return entry
+
+            entered = post_entry({"text": "Entered the cave", "type": "Stronghold"})
+            left = post_entry({"text": "Left the cave", "type": "Stronghold"})
+            self.assertRegex(
+                entered["id"],
+                r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+            )
+            self.assertNotEqual(entered["id"], left["id"])
+            assert_created(entered)
+            assert_created(left)
+            with urllib.request.urlopen(journals_url, timeout=1) as response:
+                listed = json.load(response)
+            by_id = {item["id"]: item for item in listed}
+            self.assertEqual(set(by_id), {entered["id"], left["id"]})
+            self.assertEqual(by_id[entered["id"]]["text"], "Entered the cave")
+            self.assertEqual(by_id[left["id"]]["text"], "Left the cave")
+            self.assertEqual(listed, sorted(listed, key=lambda item: (item["created"], item["id"])))
+
+            def reject_entry(payload: dict, status: int, company_id: str | None = None) -> None:
+                target = company_id or company["id"]
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/journals/{target}",
+                    data=json.dumps(payload).encode(),
+                    method="POST",
+                )
+                request.add_header("Content-Type", "application/json")
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(request, timeout=1)
+                self.assertEqual(error.exception.code, status)
+
+            reject_entry({"id": "00000000-0000-0000-0000-000000000001", "text": "No"}, 400)
+            reject_entry({"text": "Missing company"}, 404, "00000000-0000-0000-0000-000000000000")
+            missing_journal = (
+                "http://127.0.0.1:"
+                f"{port}/journals/00000000-0000-0000-0000-000000000000"
+            )
+            with self.assertRaises(urllib.error.HTTPError) as missing_entries:
+                urllib.request.urlopen(missing_journal, timeout=1)
+            self.assertEqual(missing_entries.exception.code, 404)
+            self.assertEqual(
+                sorted((game_data / "journals" / company["id"]).glob("*.json")),
+                sorted(
+                    [
+                        game_data / "journals" / company["id"] / f"{entered['id']}.json",
+                        game_data / "journals" / company["id"] / f"{left['id']}.json",
+                    ]
+                ),
+            )
+
             squads_url = f"http://127.0.0.1:{port}/squads"
             squad_body = {
                 "companyId": company["id"],

@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0011"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0012"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Strongholds have their own records, and a company stores that id."
+#define SQUAD_PROXY_BUILD_NOTE "Journal entries are saved per company and listed together."
 #endif

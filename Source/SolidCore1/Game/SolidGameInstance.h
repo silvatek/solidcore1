@@ -60,6 +60,12 @@ public:
 	/** Send the changed stronghold fields. Body is the JSON object of those fields. */
 	void PatchStronghold(const FString& Body);
 
+	/** Post one journal entry for the stored company. */
+	void PostJournalEntry(const FString& Body);
+
+	/** Load the stored company's journal for the journal page. */
+	void RequestJournal();
+
 	/**
 	 * Ask the squad proxy for a new world id. The answer is logged and stored on the play state.
 	 * A stronghold is requested once the id arrives.

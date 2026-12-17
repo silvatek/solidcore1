@@ -5,6 +5,7 @@
 
 #include <rpc.h>
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -15,6 +16,7 @@
 #include <iterator>
 #include <mutex>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -919,6 +921,87 @@ namespace
 		}
 		return true;
 	}
+
+	std::filesystem::path JournalDirectory(const std::string& CompanyId)
+	{
+		return std::filesystem::current_path() / "Saved" / "GameData" / "journals" / CompanyId;
+	}
+
+	bool SaveJournalEntry(const std::string& CompanyId, const std::string& Id, const std::string& Json)
+	{
+		std::error_code Error;
+		std::filesystem::create_directories(JournalDirectory(CompanyId), Error);
+		if (Error)
+		{
+			return false;
+		}
+		std::ofstream Out(
+			JournalDirectory(CompanyId) / (Id + ".json"),
+			std::ios::binary | std::ios::out | std::ios::trunc);
+		if (!Out)
+		{
+			return false;
+		}
+		Out << Json;
+		return static_cast<bool>(Out);
+	}
+
+	std::string ReadFile(const std::filesystem::path& File)
+	{
+		std::ifstream In(File, std::ios::binary);
+		if (!In)
+		{
+			return {};
+		}
+		return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
+	}
+
+	std::string JournalList(const std::string& CompanyId)
+	{
+		std::vector<std::pair<std::string, std::string>> Entries;
+		std::error_code Error;
+		const std::filesystem::path Directory = JournalDirectory(CompanyId);
+		if (std::filesystem::exists(Directory, Error))
+		{
+			for (const std::filesystem::directory_entry& File : std::filesystem::directory_iterator(Directory, Error))
+			{
+				if (Error || !File.is_regular_file() || File.path().extension() != ".json")
+				{
+					continue;
+				}
+				const std::string Json = ReadFile(File.path());
+				if (Json.empty())
+				{
+					continue;
+				}
+				const std::string Pattern = "\"created\":\"";
+				const size_t Found = Json.find(Pattern);
+				std::string Key = File.path().stem().string();
+				if (Found != std::string::npos)
+				{
+					const size_t Start = Found + Pattern.size();
+					const size_t End = Json.find('"', Start);
+					if (End != std::string::npos)
+					{
+						Key = Json.substr(Start, End - Start) + Key;
+					}
+				}
+				Entries.emplace_back(Key, Json);
+			}
+		}
+		std::sort(Entries.begin(), Entries.end());
+		std::string List = "[";
+		for (size_t Index = 0; Index < Entries.size(); ++Index)
+		{
+			if (Index > 0)
+			{
+				List += ",";
+			}
+			List += Entries[Index].second;
+		}
+		List += "]";
+		return List;
+	}
 }
 
 SolidSquadProxy::SolidSquadProxy(int InPort)
@@ -1166,6 +1249,58 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			return;
 		}
 		Response.status = 200;
+		Response.set_content(Json, "application/json");
+	});
+
+	Server->Get("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const auto Found = Request.path_params.find("companyId");
+		const std::string CompanyId = Found == Request.path_params.end() ? std::string() : Found->second;
+		if (LoadRecord("companies", CompanyId).empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"company not found\"}", "application/json");
+			return;
+		}
+		Response.set_content(JournalList(CompanyId), "application/json");
+	});
+
+	Server->Post("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const auto Found = Request.path_params.find("companyId");
+		const std::string CompanyId = Found == Request.path_params.end() ? std::string() : Found->second;
+		if (LoadRecord("companies", CompanyId).empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"company not found\"}", "application/json");
+			return;
+		}
+		const ChildBody Body = ReadChildBody(Request.body, "text");
+		if (!Body.Valid)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"journal entry is invalid\"}", "application/json");
+			return;
+		}
+		if (Body.HasId)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"journal entry already has an id\"}", "application/json");
+			return;
+		}
+		const std::string Id = NewRecordId();
+		const std::string Now = TimestampNow();
+		std::string Json = SetStringField(JsonWithId(Request.body, Id), "created", Now);
+		Json = SetStringField(Json, "modified", Now);
+		if (Id.empty() || Json.empty() || !SaveJournalEntry(CompanyId, Id, Json))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not save the journal entry\"}", "application/json");
+			return;
+		}
+		Response.status = 201;
 		Response.set_content(Json, "application/json");
 	});
 

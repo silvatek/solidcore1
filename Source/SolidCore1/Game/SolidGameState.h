@@ -45,6 +45,12 @@ public:
 	 */
 	TArray<FString> AvailableCompanions;
 	bool bAvailableCompanionsFromProxy = false;
+	/**
+	 * Journal lines from GET /journals/{companyId} when the journal opens.
+	 * Empty until that answer arrives. bJournalFromProxy says the page shows this list.
+	 */
+	TArray<FJournalEntry> JournalEntries;
+	bool bJournalFromProxy = false;
 	/** The world id from POST /worlds at session start. Empty until that answer arrives. */
 	FString WorldId;
 	/** Enter Relion restores the Iglin span. It starts broken. */

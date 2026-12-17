@@ -29,7 +29,7 @@ public:
 	void SetCreditsVisible(bool bVisible) { bShowCredits = bVisible; }
 
 	bool IsJournalVisible() const { return bShowJournal; }
-	void SetJournalVisible(bool bVisible) { bShowJournal = bVisible; }
+	void SetJournalVisible(bool bVisible);
 
 	/** # shows the worn boxes and the pack. # again, Esc, or F10 closes it. */
 	void ToggleInventory();

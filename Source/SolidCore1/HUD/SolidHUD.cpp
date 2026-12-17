@@ -3496,6 +3496,22 @@ void ASolidHUD::DrawInventoryPopup()
 	SolidHUDPrivate::DrawInventoryBoard(Canvas, Page, ChestHeading, StorageCount, InventoryMarks);
 }
 
+void ASolidHUD::SetJournalVisible(const bool bVisible)
+{
+	bShowJournal = bVisible;
+	if (!bVisible)
+	{
+		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
+		{
+			Game->RequestJournal();
+		}
+	}
+}
+
 void ASolidHUD::DrawJournalPopup() const
 {
 	USolidGameState* State = NewObject<USolidGameState>();
@@ -3511,7 +3527,14 @@ void ASolidHUD::DrawJournalPopup() const
 	}
 
 	TArray<USolidJournal::FRow> Rows;
-	State->GetJournal()->CollectRows(Rows);
+	if (State->bJournalFromProxy)
+	{
+		State->GetJournal()->CollectRows(State->JournalEntries, Rows);
+	}
+	else
+	{
+		State->GetJournal()->CollectRows(Rows);
+	}
 	SolidHUDPrivate::DrawJournalBoard(Canvas, Rows);
 }
 

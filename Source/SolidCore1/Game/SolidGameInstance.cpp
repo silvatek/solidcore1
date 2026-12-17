@@ -57,6 +57,195 @@ namespace
 		}
 	}
 
+	void SkipJsonSpace(const FString& Body, int32& At)
+	{
+		while (At < Body.Len() && FChar::IsWhitespace(Body[At]))
+		{
+			++At;
+		}
+	}
+
+	bool ParseJsonString(const FString& Body, int32& At, FString& Out)
+	{
+		SkipJsonSpace(Body, At);
+		if (At >= Body.Len() || Body[At] != TEXT('"'))
+		{
+			return false;
+		}
+		++At;
+		Out.Reset();
+		while (At < Body.Len())
+		{
+			const TCHAR Character = Body[At++];
+			if (Character == TEXT('"'))
+			{
+				return true;
+			}
+			if (Character == TEXT('\\') && At < Body.Len())
+			{
+				const TCHAR Escaped = Body[At++];
+				if (Escaped == TEXT('n'))
+				{
+					Out.AppendChar(TEXT('\n'));
+				}
+				else if (Escaped == TEXT('r'))
+				{
+					Out.AppendChar(TEXT('\r'));
+				}
+				else
+				{
+					Out.AppendChar(Escaped);
+				}
+				continue;
+			}
+			Out.AppendChar(Character);
+		}
+		return false;
+	}
+
+	bool ParseJsonNumber(const FString& Body, int32& At, int32& Out)
+	{
+		SkipJsonSpace(Body, At);
+		if (At >= Body.Len())
+		{
+			return false;
+		}
+		int32 Sign = 1;
+		if (Body[At] == TEXT('-'))
+		{
+			Sign = -1;
+			++At;
+		}
+		if (At >= Body.Len() || !FChar::IsDigit(Body[At]))
+		{
+			return false;
+		}
+		int32 Value = 0;
+		while (At < Body.Len() && FChar::IsDigit(Body[At]))
+		{
+			Value = Value * 10 + (Body[At] - TEXT('0'));
+			++At;
+		}
+		Out = Value * Sign;
+		return true;
+	}
+
+	void JournalEntriesFromJson(const FString& Body, TArray<FJournalEntry>& OutEntries)
+	{
+		OutEntries.Reset();
+		int32 At = 0;
+		SkipJsonSpace(Body, At);
+		if (At >= Body.Len() || Body[At] != TEXT('['))
+		{
+			return;
+		}
+		++At;
+		while (At < Body.Len())
+		{
+			SkipJsonSpace(Body, At);
+			if (At >= Body.Len() || Body[At] == TEXT(']'))
+			{
+				return;
+			}
+			if (Body[At] != TEXT('{'))
+			{
+				return;
+			}
+			++At;
+			FJournalEntry Entry;
+			while (At < Body.Len())
+			{
+				SkipJsonSpace(Body, At);
+				if (At < Body.Len() && Body[At] == TEXT('}'))
+				{
+					++At;
+					break;
+				}
+				FString Key;
+				if (!ParseJsonString(Body, At, Key))
+				{
+					return;
+				}
+				SkipJsonSpace(Body, At);
+				if (At >= Body.Len() || Body[At] != TEXT(':'))
+				{
+					return;
+				}
+				++At;
+				SkipJsonSpace(Body, At);
+				if (At < Body.Len() && Body[At] == TEXT('"'))
+				{
+					FString Value;
+					if (!ParseJsonString(Body, At, Value))
+					{
+						return;
+					}
+					if (Key == TEXT("type"))
+					{
+						if (Value == TEXT("Stronghold"))
+						{
+							Entry.Type = EJournalType::Stronghold;
+						}
+						else if (Value == TEXT("Lair"))
+						{
+							Entry.Type = EJournalType::Lair;
+						}
+						else
+						{
+							Entry.Type = EJournalType::Event;
+						}
+					}
+					else if (Key == TEXT("text"))
+					{
+						Entry.Text = Value;
+					}
+				}
+				else
+				{
+					int32 Value = 0;
+					if (!ParseJsonNumber(Body, At, Value))
+					{
+						return;
+					}
+					if (Key == TEXT("year"))
+					{
+						Entry.Year = Value;
+					}
+					else if (Key == TEXT("day"))
+					{
+						Entry.Day = Value;
+					}
+					else if (Key == TEXT("minuteOfSession"))
+					{
+						Entry.MinuteOfSession = Value;
+					}
+					else if (Key == TEXT("eventIndex"))
+					{
+						Entry.EventIndex = Value;
+					}
+				}
+				SkipJsonSpace(Body, At);
+				if (At < Body.Len() && Body[At] == TEXT(','))
+				{
+					++At;
+					continue;
+				}
+				if (At < Body.Len() && Body[At] == TEXT('}'))
+				{
+					++At;
+					break;
+				}
+				return;
+			}
+			OutEntries.Add(Entry);
+			SkipJsonSpace(Body, At);
+			if (At < Body.Len() && Body[At] == TEXT(','))
+			{
+				++At;
+			}
+		}
+	}
+
 	FString RecordIdFromJson(const FString& Body)
 	{
 		const FString Key = TEXT("\"id\":\"");
@@ -367,6 +556,78 @@ void USolidGameInstance::PatchStronghold(const FString& Body)
 	if (!Request->ProcessRequest())
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Stronghold patch failed %s"), *Body);
+	}
+}
+
+void USolidGameInstance::PostJournalEntry(const FString& Body)
+{
+	const USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->CompanyId.IsEmpty() || Body.IsEmpty())
+	{
+		return;
+	}
+
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/journals/%s"), *Play->CompanyId);
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("POST"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(Body);
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Body](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 201)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Journal entry failed %s"), *Body);
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("Journal entry %s"), *Body);
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Journal entry failed %s"), *Body);
+	}
+}
+
+void USolidGameInstance::RequestJournal()
+{
+	USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->CompanyId.IsEmpty())
+	{
+		return;
+	}
+
+	Play->bJournalFromProxy = true;
+	Play->JournalEntries.Reset();
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/journals/%s"), *Play->CompanyId);
+	TWeakObjectPtr<USolidGameState> State = Play;
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			USolidGameState* PlayState = State.Get();
+			if (!PlayState)
+			{
+				return;
+			}
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Journal request failed"));
+				return;
+			}
+
+			JournalEntriesFromJson(Response->GetContentAsString(), PlayState->JournalEntries);
+			UE_LOG(LogSolid, Warning, TEXT("Journal entries %d"), PlayState->JournalEntries.Num());
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Journal request failed"));
 	}
 }
 

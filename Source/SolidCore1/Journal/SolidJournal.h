@@ -21,6 +21,17 @@ enum class EJournalType : uint8
 	Lair,
 };
 
+inline const TCHAR* JournalTypeName(const EJournalType Type)
+{
+	switch (Type)
+	{
+	case EJournalType::Stronghold: return TEXT("Stronghold");
+	case EJournalType::Lair: return TEXT("Lair");
+	case EJournalType::Event: return TEXT("Event");
+	default: return TEXT("Event");
+	}
+}
+
 struct FJournalEntry
 {
 	EJournalType Type = EJournalType::Event;
@@ -139,6 +150,9 @@ public:
 
 	/** Title, Time and Summary, the lines, detail under an event, and F10 to close. */
 	void CollectRows(TArray<FRow>& OutRows) const;
+
+	/** The same page, drawn from Lines instead of the stored entries. */
+	void CollectRows(const TArray<FJournalEntry>& Lines, TArray<FRow>& OutRows) const;
 
 	/**
 	 * Board size in pixels. Content can widen it, and the view keeps it on screen.

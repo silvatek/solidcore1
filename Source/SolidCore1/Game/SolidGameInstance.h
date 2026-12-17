@@ -35,6 +35,9 @@ public:
 	/** Ask the squad proxy for a new squad id. The answer is logged and stored on the play state. */
 	void RequestSquad();
 
+	/** Ask the squad proxy for a new company id. The answer is logged and stored on the play state. */
+	void RequestCompany();
+
 	/** The opening script. OpenLevel keeps this instance, and this object with it. */
 	FSolidAutoPlaythrough& GetAutoPlaythrough() { return AutoPlaythrough; }
 	const FSolidAutoPlaythrough& GetAutoPlaythrough() const { return AutoPlaythrough; }

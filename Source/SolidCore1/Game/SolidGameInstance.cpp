@@ -13,7 +13,7 @@ static const TCHAR* SolidWorldTimeSessionSlot = TEXT("SolidWorldTime");
 
 namespace
 {
-	FString SquadIdFromJson(const FString& Body)
+	FString RecordIdFromJson(const FString& Body)
 	{
 		const FString Key = TEXT("\"id\":\"");
 		const int32 Start = Body.Find(Key);
@@ -36,6 +36,7 @@ void USolidGameInstance::OnStart()
 	Super::OnStart();
 	BeginWorldSession();
 	RequestSquad();
+	RequestCompany();
 }
 
 void USolidGameInstance::RequestSquad()
@@ -54,7 +55,7 @@ void USolidGameInstance::RequestSquad()
 				return;
 			}
 
-			const FString Id = SquadIdFromJson(Response->GetContentAsString());
+			const FString Id = RecordIdFromJson(Response->GetContentAsString());
 			if (Id.IsEmpty())
 			{
 				UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
@@ -71,6 +72,42 @@ void USolidGameInstance::RequestSquad()
 	if (!Request->ProcessRequest())
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Squad request failed"));
+	}
+}
+
+void USolidGameInstance::RequestCompany()
+{
+	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(TEXT("http://127.0.0.1:8080/companies"));
+	Request->SetVerb(TEXT("POST"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 201)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+				return;
+			}
+
+			const FString Id = RecordIdFromJson(Response->GetContentAsString());
+			if (Id.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+				return;
+			}
+
+			UE_LOG(LogSolid, Warning, TEXT("Company %s"), *Id);
+			if (USolidGameState* Play = State.Get())
+			{
+				Play->CompanyId = Id;
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
 	}
 }
 

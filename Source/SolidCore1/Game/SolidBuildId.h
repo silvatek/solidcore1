@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1034")
+#define SOLID_BUILD_ID TEXT("SC1-1035")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Startup and leaving a stronghold ask for a new squad id.")
+#define SOLID_BUILD_NOTE TEXT("Startup asks for a company id.")
 #endif

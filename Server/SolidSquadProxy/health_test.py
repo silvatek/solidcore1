@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import re
 import socket
+import threading
 import subprocess
 import tempfile
 import time
@@ -277,6 +278,55 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             reject_patch({"PlayerTitle": "King"}, 400)
             reject_patch({"id": "nope"}, 400)
             reject_patch({"PlayerTitle": "Captain"}, 404, "00000000-0000-0000-0000-000000000000")
+
+            errors: list[BaseException] = []
+
+            def post_name(name: str) -> None:
+                try:
+                    request = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/companies/{company['id']}/companions",
+                        data=json.dumps({"name": name}).encode(),
+                        method="POST",
+                    )
+                    request.add_header("Content-Type", "application/json")
+                    with urllib.request.urlopen(request, timeout=2) as response:
+                        json.load(response)
+                except BaseException as error:
+                    errors.append(error)
+
+            def patch_title(title: str) -> None:
+                try:
+                    request = urllib.request.Request(
+                        f"http://127.0.0.1:{port}/companies/{company['id']}",
+                        data=json.dumps({"PlayerTitle": title}).encode(),
+                        method="PATCH",
+                    )
+                    request.add_header("Content-Type", "application/json")
+                    with urllib.request.urlopen(request, timeout=2) as response:
+                        json.load(response)
+                except BaseException as error:
+                    errors.append(error)
+
+            names = ["Robin", "Ada", "Bea", "Ned"]
+            workers = [threading.Thread(target=post_name, args=(name,)) for name in names]
+            workers += [
+                threading.Thread(target=patch_title, args=(title,))
+                for title in ("Ranger", "Vagrant", "Captain")
+            ]
+            for worker in workers:
+                worker.start()
+            for worker in workers:
+                worker.join()
+            self.assertEqual(errors, [])
+            with urllib.request.urlopen(loaded_company_url, timeout=1) as response:
+                raced = json.load(response)
+            self.assertEqual(raced["created"], company["created"])
+            self.assertGreaterEqual(raced["modified"], titled["modified"])
+            self.assertEqual(raced["StrongholdSize"], "Humble")
+            self.assertEqual(raced["StrongholdType"], "Tower")
+            self.assertIn(raced["PlayerTitle"], {"Ranger", "Vagrant", "Captain"})
+            for name in ["Sam", "Alex", *names]:
+                self.assertIn(name, raced["companions"])
 
             squads_url = f"http://127.0.0.1:{port}/squads"
             squad_body = {

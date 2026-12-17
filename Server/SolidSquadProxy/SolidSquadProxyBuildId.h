@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0009"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0010"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Worlds, companies, and squads record created and modified."
+#define SQUAD_PROXY_BUILD_NOTE "Company saves do not overlap."
 #endif

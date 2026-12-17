@@ -13,6 +13,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <mutex>
 #include <string>
 
 namespace
@@ -447,6 +448,12 @@ namespace
 
 	std::string SetStringField(const std::string& Json, const char* Key, const std::string& Value);
 
+	std::mutex& RecordsMutex()
+	{
+		static std::mutex Mutex;
+		return Mutex;
+	}
+
 	std::string NewWorldJson(const std::string& Id)
 	{
 		const std::string Now = TimestampNow();
@@ -469,6 +476,7 @@ namespace
 		const char* Missing,
 		const char* SaveFailed)
 	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const ChildBody Body = ReadChildBody(Request.body, ParentKey);
 		if (!Body.Valid)
 		{
@@ -519,7 +527,9 @@ namespace
 		{
 			return false;
 		}
-		std::ofstream Out(Directory / (Id + ".json"), std::ios::binary);
+		std::ofstream Out(
+			Directory / (Id + ".json"),
+			std::ios::binary | std::ios::out | std::ios::trunc);
 		if (!Out)
 		{
 			return false;
@@ -739,6 +749,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
 		const std::string Json = LoadRecord("squads", Id);
@@ -775,6 +786,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
 		const std::string Json = LoadRecord("companies", Id);
@@ -804,6 +816,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/companies/:id/companions", [](const httplib::Request& Request, httplib::Response& Response)
 	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
 		const std::string Existing = LoadRecord("companies", Id);
@@ -843,6 +856,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Patch("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
 		std::string Json = LoadRecord("companies", Id);
@@ -884,6 +898,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/worlds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
 		const std::string Json = LoadRecord("worlds", Id);
@@ -898,6 +913,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/worlds", [](const httplib::Request&, httplib::Response& Response)
 	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
 		const std::string Id = NewRecordId();
 		const std::string Json = NewWorldJson(Id);
 		if (Id.empty() || !SaveRecord("worlds", Id, Json))

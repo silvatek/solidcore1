@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SolidSquadState.h"
+
 #include <memory>
 
 namespace httplib
@@ -7,15 +9,16 @@ namespace httplib
 class Server;
 }
 
-class SolidServer
+class SolidSquadProxy
 {
 public:
-	explicit SolidServer(int InPort);
-	~SolidServer();
+	explicit SolidSquadProxy(int InPort);
+	~SolidSquadProxy();
 
 	int Listen();
 
 private:
 	int Port = 0;
 	std::unique_ptr<httplib::Server> Server;
+	SolidSquadState Squad;
 };

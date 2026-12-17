@@ -67,3 +67,4 @@ temp.md
 
 # Standalone server configure output
 /Server/build/
+/Server/*/build/

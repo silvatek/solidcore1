@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Solid server health route. No Unreal. Run: python -m unittest Server/health_test.py"""
+"""Solid squad proxy health route. No Unreal. Run: python -m unittest Server/SolidSquadProxy/health_test.py"""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SERVER = ROOT / "Server"
-BUILD = SERVER / "build"
+ROOT = Path(__file__).resolve().parents[2]
+PROXY = Path(__file__).resolve().parent
+BUILD = PROXY / "build"
 
 
 def free_port() -> int:
@@ -25,21 +25,21 @@ def free_port() -> int:
 
 def executable() -> Path:
     names = (
-        BUILD / "Release" / "SolidServer.exe",
-        BUILD / "Debug" / "SolidServer.exe",
-        BUILD / "SolidServer.exe",
-        BUILD / "SolidServer",
+        BUILD / "Release" / "SolidSquadProxy.exe",
+        BUILD / "Debug" / "SolidSquadProxy.exe",
+        BUILD / "SolidSquadProxy.exe",
+        BUILD / "SolidSquadProxy",
     )
     for path in names:
         if path.is_file():
             return path
-    raise AssertionError("SolidServer executable was not produced")
+    raise AssertionError("SolidSquadProxy executable was not produced")
 
 
-class SolidServerHealthTests(unittest.TestCase):
+class SolidSquadProxyHealthTests(unittest.TestCase):
     def test_health_returns_ok(self) -> None:
         configure = subprocess.run(
-            ["cmake", "-S", str(SERVER), "-B", str(BUILD)],
+            ["cmake", "-S", str(PROXY), "-B", str(BUILD)],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -79,6 +79,23 @@ class SolidServerHealthTests(unittest.TestCase):
                 except (urllib.error.URLError, ConnectionError, TimeoutError):
                     time.sleep(0.05)
             self.assertEqual(body, {"ok": True})
+
+            squad_url = f"http://127.0.0.1:{port}/squad"
+            with urllib.request.urlopen(squad_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                self.assertEqual(
+                    json.load(response),
+                    {"selectedCompanionIndices": [], "activeAssignedSlot": 0},
+                )
+
+            build_url = f"http://127.0.0.1:{port}/build"
+            with urllib.request.urlopen(build_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers.get_content_type(), "application/json")
+                build = json.load(response)
+                self.assertTrue(str(build["id"]).startswith("SQ1-"))
+                self.assertTrue(build["note"])
         finally:
             process.terminate()
             try:

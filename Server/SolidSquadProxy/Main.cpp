@@ -1,4 +1,4 @@
-#include "SolidServer.h"
+#include "SolidSquadProxy.h"
 
 #include <iostream>
 #include <string>
@@ -32,6 +32,6 @@ int main(int Argc, char** Argv)
 		return 1;
 	}
 
-	SolidServer Server(Port);
-	return Server.Listen();
+	SolidSquadProxy Proxy(Port);
+	return Proxy.Listen();
 }

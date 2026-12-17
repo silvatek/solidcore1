@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(SolidServer LANGUAGES CXX)
+project(SolidSquadProxy LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
 
-# cpp-httplib v0.71.0. Plain HTTP only, so the first server has no OpenSSL or compression dependency.
+# cpp-httplib v0.71.0. Plain HTTP only, so this server has no OpenSSL or compression dependency.
 set(HTTPLIB_INSTALL OFF CACHE BOOL "" FORCE)
 set(HTTPLIB_REQUIRE_OPENSSL OFF CACHE BOOL "" FORCE)
 set(HTTPLIB_USE_OPENSSL_IF_AVAILABLE OFF CACHE BOOL "" FORCE)
@@ -25,10 +25,10 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(httplib)
 
-add_executable(SolidServer
+add_executable(SolidSquadProxy
 	Main.cpp
-	SolidServer.cpp
+	SolidSquadProxy.cpp
 )
 
-target_include_directories(SolidServer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(SolidServer PRIVATE httplib::httplib)
+target_include_directories(SolidSquadProxy PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(SolidSquadProxy PRIVATE httplib::httplib)

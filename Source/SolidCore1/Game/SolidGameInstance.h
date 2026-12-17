@@ -39,10 +39,17 @@ public:
 	void RequestSquad();
 
 	/**
-	 * Ask the squad proxy for a new company id. The answer is logged and stored on the play state.
+	 * Ask the squad proxy for a new company id for the stored world.
+	 * The body carries that world id. The answer is logged and stored on the play state.
 	 * A squad for that company is requested once the id arrives.
 	 */
 	void RequestCompany();
+
+	/**
+	 * Ask the squad proxy for a new world id. The answer is logged and stored on the play state.
+	 * A company for that world is requested once the id arrives.
+	 */
+	void RequestWorld();
 
 	/** The opening script. OpenLevel keeps this instance, and this object with it. */
 	FSolidAutoPlaythrough& GetAutoPlaythrough() { return AutoPlaythrough; }

@@ -37,6 +37,8 @@ public:
 	FString SquadId;
 	/** The company id from POST /companies at session start. Empty until that answer arrives. */
 	FString CompanyId;
+	/** The world id from POST /worlds at session start. Empty until that answer arrives. */
+	FString WorldId;
 	/** Enter Relion restores the Iglin span. It starts broken. */
 	bool bIglinBridgeRepaired = false;
 	/**

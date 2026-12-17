@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1036")
+#define SOLID_BUILD_ID TEXT("SC1-1037")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("A squad post includes the company id.")
+#define SOLID_BUILD_NOTE TEXT("Startup posts a world, then its company and squad.")
 #endif

@@ -35,7 +35,7 @@ void USolidGameInstance::OnStart()
 {
 	Super::OnStart();
 	BeginWorldSession();
-	RequestCompany();
+	RequestWorld();
 }
 
 void USolidGameInstance::RequestSquad()
@@ -88,11 +88,21 @@ void USolidGameInstance::RequestSquad()
 
 void USolidGameInstance::RequestCompany()
 {
+	const USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->WorldId.IsEmpty())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+		return;
+	}
+
+	const FString Body = FString::Printf(TEXT("{\"worldId\":\"%s\"}"), *Play->WorldId);
 	TWeakObjectPtr<USolidGameInstance> Instance = this;
 	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(TEXT("http://127.0.0.1:8080/companies"));
 	Request->SetVerb(TEXT("POST"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(Body);
 	Request->SetTimeout(2.0f);
 	Request->OnProcessRequestComplete().BindLambda(
 		[Instance, State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
@@ -124,6 +134,47 @@ void USolidGameInstance::RequestCompany()
 	if (!Request->ProcessRequest())
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Company request failed"));
+	}
+}
+
+void USolidGameInstance::RequestWorld()
+{
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TWeakObjectPtr<USolidGameState> State = GetConfiguration();
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(TEXT("http://127.0.0.1:8080/worlds"));
+	Request->SetVerb(TEXT("POST"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance, State](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 201)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				return;
+			}
+
+			const FString Id = RecordIdFromJson(Response->GetContentAsString());
+			if (Id.IsEmpty())
+			{
+				UE_LOG(LogSolid, Warning, TEXT("World request failed"));
+				return;
+			}
+
+			UE_LOG(LogSolid, Warning, TEXT("World %s"), *Id);
+			if (USolidGameState* Play = State.Get())
+			{
+				Play->WorldId = Id;
+			}
+			if (USolidGameInstance* Game = Instance.Get())
+			{
+				Game->RequestCompany();
+			}
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("World request failed"));
 	}
 }
 

@@ -6,6 +6,9 @@
 #include <rpc.h>
 
 #include <cctype>
+#include <chrono>
+#include <cstdio>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -411,9 +414,45 @@ namespace
 		return Prefix + "," + Body.substr(At);
 	}
 
+	std::string TimestampNow()
+	{
+		using clock = std::chrono::system_clock;
+		const clock::time_point Now = clock::now();
+		const std::time_t Seconds = clock::to_time_t(Now);
+		const auto Since = Now.time_since_epoch();
+		const int Millis = static_cast<int>(
+			std::chrono::duration_cast<std::chrono::milliseconds>(
+				Since - std::chrono::duration_cast<std::chrono::seconds>(Since))
+				.count());
+		std::tm Utc{};
+#if defined(_WIN32)
+		gmtime_s(&Utc, &Seconds);
+#else
+		gmtime_r(&Seconds, &Utc);
+#endif
+		char Buffer[32];
+		std::snprintf(
+			Buffer,
+			sizeof(Buffer),
+			"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ",
+			Utc.tm_year + 1900,
+			Utc.tm_mon + 1,
+			Utc.tm_mday,
+			Utc.tm_hour,
+			Utc.tm_min,
+			Utc.tm_sec,
+			Millis);
+		return Buffer;
+	}
+
+	std::string SetStringField(const std::string& Json, const char* Key, const std::string& Value);
+
 	std::string NewWorldJson(const std::string& Id)
 	{
-		return std::string("{\"id\":\"") + Id + "\"}";
+		const std::string Now = TimestampNow();
+		return std::string("{\"id\":\"") + Id
+			+ "\",\"created\":\"" + Now
+			+ "\",\"modified\":\"" + Now + "\"}";
 	}
 
 	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json);
@@ -457,8 +496,10 @@ namespace
 		}
 
 		const std::string Id = NewRecordId();
-		const std::string Json = JsonWithId(Request.body, Id);
-		if (Id.empty() || !SaveRecord(ChildFolder, Id, Json))
+		const std::string Now = TimestampNow();
+		std::string Json = SetStringField(JsonWithId(Request.body, Id), "created", Now);
+		Json = SetStringField(Json, "modified", Now);
+		if (Id.empty() || Json.empty() || !SaveRecord(ChildFolder, Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content(std::string("{\"error\":\"") + SaveFailed + "\"}", "application/json");
@@ -785,7 +826,11 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content("{\"error\":\"companion name is required\"}", "application/json");
 			return;
 		}
-		const std::string Json = WithCompanion(Existing, Body.ParentId);
+		std::string Json = WithCompanion(Existing, Body.ParentId);
+		if (Json != Existing)
+		{
+			Json = SetStringField(Json, "modified", TimestampNow());
+		}
 		if (Json.empty() || !SaveRecord("companies", Id, Json))
 		{
 			Response.status = 500;
@@ -826,6 +871,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		{
 			Json = SetStringField(Json, "StrongholdType", Patch.Type);
 		}
+		Json = SetStringField(Json, "modified", TimestampNow());
 		if (Json.empty() || !SaveRecord("companies", Id, Json))
 		{
 			Response.status = 500;

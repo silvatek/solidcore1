@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import socket
 import subprocess
 import tempfile
@@ -101,7 +102,17 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 world["id"],
                 r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
             )
-            self.assertEqual(world, {"id": world["id"]})
+            stamp = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+
+            def assert_created(record: dict) -> None:
+                self.assertRegex(record["created"], stamp)
+                self.assertEqual(record["modified"], record["created"])
+
+            self.assertEqual(
+                {key: world[key] for key in world if key not in ("created", "modified")},
+                {"id": world["id"]},
+            )
+            assert_created(world)
             world_file = game_data / "worlds" / f"{world['id']}.json"
             self.assertEqual(json.loads(world_file.read_text(encoding="utf-8")), world)
 
@@ -146,6 +157,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertEqual(company["PlayerTitle"], "Outcast")
             self.assertEqual(company["StrongholdSize"], "Meagre")
             self.assertEqual(company["StrongholdType"], "Dungeon")
+            assert_created(company)
             company_file = game_data / "companies" / f"{company['id']}.json"
             self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), company)
 
@@ -193,6 +205,8 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
 
             with_sam = add_companion("Sam")
             self.assertEqual(with_sam["companions"], ["Sam"])
+            self.assertEqual(with_sam["created"], company["created"])
+            self.assertGreaterEqual(with_sam["modified"], company["modified"])
             self.assertEqual(json.loads(company_file.read_text(encoding="utf-8")), with_sam)
             with_alex = add_companion("Alex")
             self.assertEqual(with_alex["companions"], ["Sam", "Alex"])
@@ -240,6 +254,8 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertEqual(titled["StrongholdSize"], "Meagre")
             self.assertEqual(titled["StrongholdType"], "Dungeon")
             self.assertEqual(titled["companions"], ["Sam", "Alex"])
+            self.assertEqual(titled["created"], company["created"])
+            self.assertGreaterEqual(titled["modified"], with_sam["modified"])
             moved = patch_company({"StrongholdSize": "Humble", "StrongholdType": "Tower"})
             self.assertEqual(moved["PlayerTitle"], "Orphan")
             self.assertEqual(moved["StrongholdSize"], "Humble")
@@ -284,6 +300,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             self.assertNotEqual(created["id"], company["id"])
             self.assertEqual(created["companyId"], company["id"])
+            assert_created(created)
             self.assertEqual(
                 {key: created[key] for key in ("selectedCompanionIndices", "activeAssignedSlot")},
                 {"selectedCompanionIndices": [], "activeAssignedSlot": 0},

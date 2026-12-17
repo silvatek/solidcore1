@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0008"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0009"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "PATCH /companies/{id} updates the title, stronghold size, or type."
+#define SQUAD_PROXY_BUILD_NOTE "Worlds, companies, and squads record created and modified."
 #endif

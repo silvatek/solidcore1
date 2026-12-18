@@ -580,6 +580,10 @@ namespace
 		const std::string Now = TimestampNow();
 		std::string Json = SetStringField(JsonWithId(Request.body, Id), "created", Now);
 		Json = SetStringField(Json, "modified", Now);
+		if (std::string(ChildFolder) == "squads")
+		{
+			Json = SetStringField(Json, "status", "active");
+		}
 		if (Id.empty() || Json.empty() || !SaveRecord(ChildFolder, Id, Json))
 		{
 			Response.status = 500;
@@ -704,7 +708,9 @@ namespace
 	{
 		bool Valid = false;
 		bool HasTitle = false;
+		bool HasCaptainLocation = false;
 		std::string Title;
+		std::string CaptainLocation;
 	};
 
 	CompanyPatch ReadCompanyPatch(const std::string& Text)
@@ -746,6 +752,11 @@ namespace
 				Patch.HasTitle = true;
 				Patch.Title = Value;
 			}
+			else if (Key == "captainLocation")
+			{
+				Patch.HasCaptainLocation = true;
+				Patch.CaptainLocation = Value;
+			}
 			else
 			{
 				return Patch;
@@ -768,12 +779,17 @@ namespace
 			++At;
 			SkipSpace(Text, At);
 		}
-		if (At != Text.size() || !Patch.HasTitle)
+		if (At != Text.size() || (!Patch.HasTitle && !Patch.HasCaptainLocation))
 		{
 			return Patch;
 		}
 		static const char* Titles[] = { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" };
-		if (!OneOf(Patch.Title, Titles, 5))
+		if (Patch.HasTitle && !OneOf(Patch.Title, Titles, 5))
+		{
+			return Patch;
+		}
+		static const char* Places[] = { "Stronghold", "World", "Lair" };
+		if (Patch.HasCaptainLocation && !OneOf(Patch.CaptainLocation, Places, 3))
 		{
 			return Patch;
 		}
@@ -1134,6 +1150,108 @@ namespace
 		List += "]";
 		return List;
 	}
+
+	std::string RemoveStringField(const std::string& Json, const char* Key)
+	{
+		const std::string Pattern = std::string("\"") + Key + "\":\"";
+		const size_t Found = Json.find(Pattern);
+		if (Found == std::string::npos)
+		{
+			return Json;
+		}
+		const size_t ValueAt = Found + Pattern.size();
+		const size_t EndQuote = Json.find('"', ValueAt);
+		if (EndQuote == std::string::npos)
+		{
+			return {};
+		}
+		size_t Start = Found;
+		size_t End = EndQuote + 1;
+		if (Start > 0 && Json[Start - 1] == ',')
+		{
+			--Start;
+		}
+		else if (End < Json.size() && Json[End] == ',')
+		{
+			++End;
+		}
+		return Json.substr(0, Start) + Json.substr(End);
+	}
+
+	struct SquadPatch
+	{
+		bool Valid = false;
+		std::string Status;
+	};
+
+	SquadPatch ReadSquadPatch(const std::string& Text)
+	{
+		SquadPatch Patch;
+		size_t At = 0;
+		SkipSpace(Text, At);
+		if (At >= Text.size() || Text[At] != '{')
+		{
+			return Patch;
+		}
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '}')
+		{
+			return Patch;
+		}
+		bool HasStatus = false;
+		while (At < Text.size())
+		{
+			std::string Key;
+			if (!ParseString(Text, At, Key))
+			{
+				return Patch;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] != ':')
+			{
+				return Patch;
+			}
+			++At;
+			SkipSpace(Text, At);
+			std::string Value;
+			if (At >= Text.size() || Text[At] != '"' || !ParseString(Text, At, Value))
+			{
+				return Patch;
+			}
+			if (Key != "status" || HasStatus)
+			{
+				return Patch;
+			}
+			HasStatus = true;
+			Patch.Status = Value;
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return Patch;
+			}
+			if (Text[At] == '}')
+			{
+				++At;
+				SkipSpace(Text, At);
+				break;
+			}
+			if (Text[At] != ',')
+			{
+				return Patch;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		static const char* Statuses[] = { "active", "disbanded" };
+		if (At != Text.size() || !HasStatus || !OneOf(Patch.Status, Statuses, 2))
+		{
+			return Patch;
+		}
+		Patch.Valid = true;
+		return Patch;
+	}
+
 }
 
 SolidSquadProxy::SolidSquadProxy(int InPort)
@@ -1158,6 +1276,59 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			return;
 		}
 		Response.set_content(Json, "application/json");
+	});
+
+	Server->Patch("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
+	{
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Json = LoadRecord("squads", Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content("{\"error\":\"squad not found\"}", "application/json");
+			return;
+		}
+		const SquadPatch Patch = ReadSquadPatch(Request.body);
+		if (!Patch.Valid)
+		{
+			Response.status = 400;
+			Response.set_content("{\"error\":\"squad patch is invalid\"}", "application/json");
+			return;
+		}
+		std::string CompanyId;
+		FindStringField(Json, "companyId", CompanyId);
+		const std::string Now = TimestampNow();
+		std::string Updated = SetStringField(Json, "status", Patch.Status);
+		Updated = SetStringField(Updated, "modified", Now);
+		if (Updated.empty() || !SaveRecord("squads", Id, Updated))
+		{
+			Response.status = 500;
+			Response.set_content("{\"error\":\"could not disband the squad\"}", "application/json");
+			return;
+		}
+		if (!CompanyId.empty())
+		{
+			std::string Company = LoadRecord("companies", CompanyId);
+			std::string SquadId;
+			if (Patch.Status == "disbanded"
+				&& !Company.empty()
+				&& FindStringField(Company, "squadId", SquadId)
+				&& SquadId == Id)
+			{
+				Company = RemoveStringField(Company, "squadId");
+				Company = SetStringField(Company, "modified", Now);
+				if (Company.empty() || !SaveRecord("companies", CompanyId, Company))
+				{
+					Response.status = 500;
+					Response.set_content("{\"error\":\"could not disband the squad\"}", "application/json");
+					return;
+				}
+			}
+		}
+		Response.status = 200;
+		Response.set_content(Updated, "application/json");
 	});
 
 	Server->Get("/build", [](const httplib::Request&, httplib::Response& Response)
@@ -1281,7 +1452,14 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content("{\"error\":\"company patch is invalid\"}", "application/json");
 			return;
 		}
-		Json = SetStringField(Json, "playerTitle", Patch.Title);
+		if (Patch.HasTitle)
+		{
+			Json = SetStringField(Json, "playerTitle", Patch.Title);
+		}
+		if (Patch.HasCaptainLocation)
+		{
+			Json = SetStringField(Json, "captainLocation", Patch.CaptainLocation);
+		}
 		Json = SetStringField(Json, "modified", TimestampNow());
 		if (Json.empty() || !SaveRecord("companies", Id, Json))
 		{

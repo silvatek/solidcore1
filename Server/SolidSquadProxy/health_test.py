@@ -289,6 +289,12 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
 
             titled = patch_company({"playerTitle": "Orphan"})
             self.assertEqual(titled["playerTitle"], "Orphan")
+            inside = patch_company({"captainLocation": "Stronghold"})
+            self.assertEqual(inside["captainLocation"], "Stronghold")
+            self.assertEqual(inside["playerTitle"], "Orphan")
+            outside = patch_company({"playerTitle": "Vagrant", "captainLocation": "World"})
+            self.assertEqual(outside["playerTitle"], "Vagrant")
+            self.assertEqual(outside["captainLocation"], "World")
             self.assertEqual(titled["strongholdId"], stronghold["id"])
             self.assertEqual(titled["companions"], ["Sam", "Alex"])
             self.assertEqual(titled["created"], company["created"])
@@ -328,6 +334,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
 
             reject_patch({}, 400)
             reject_patch({"playerTitle": "King"}, 400)
+            reject_patch({"captainLocation": "Cave"}, 400)
             reject_patch({"StrongholdSize": "Humble"}, 400)
             reject_patch({"id": "nope"}, 400)
             reject_patch({"playerTitle": "Captain"}, 404, "00000000-0000-0000-0000-000000000000")
@@ -493,6 +500,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             self.assertNotEqual(created["id"], company["id"])
             self.assertEqual(created["companyId"], company["id"])
+            self.assertEqual(created["status"], "active")
             assert_created(created)
             self.assertEqual(
                 {key: created[key] for key in ("selectedCompanionIndices", "activeAssignedSlot")},
@@ -511,6 +519,35 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers.get_content_type(), "application/json")
                 self.assertEqual(json.load(response), created)
+
+            disband = urllib.request.Request(
+                loaded_url,
+                data=json.dumps({"status": "disbanded"}).encode(),
+                method="PATCH",
+            )
+            disband.add_header("Content-Type", "application/json")
+            with urllib.request.urlopen(disband, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                disbanded_squad = json.load(response)
+            self.assertEqual(disbanded_squad["id"], created["id"])
+            self.assertEqual(disbanded_squad["status"], "disbanded")
+            self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["status"], "disbanded")
+            disbanded_company = json.loads(
+                (game_data / "companies" / f"{company['id']}.json").read_text(encoding="utf-8")
+            )
+            self.assertNotIn("squadId", disbanded_company)
+            with urllib.request.urlopen(loaded_url, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.load(response)["status"], "disbanded")
+            bad_status = urllib.request.Request(
+                loaded_url,
+                data=json.dumps({"status": "gone"}).encode(),
+                method="PATCH",
+            )
+            bad_status.add_header("Content-Type", "application/json")
+            with self.assertRaises(urllib.error.HTTPError) as bad_patch:
+                urllib.request.urlopen(bad_status, timeout=1)
+            self.assertEqual(bad_patch.exception.code, 400)
 
             missing_url = f"http://127.0.0.1:{port}/squads/00000000-0000-0000-0000-000000000000"
             with self.assertRaises(urllib.error.HTTPError) as missing:
@@ -560,12 +597,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             self.assertEqual(
                 sorted((game_data / "squads").glob("*.json")),
-                sorted(
-                    [
-                        saved,
-                        game_data / "squads" / f"{located['id']}.json",
-                    ]
-                ),
+                sorted([saved, game_data / "squads" / f"{located['id']}.json"]),
             )
         finally:
             process.terminate()

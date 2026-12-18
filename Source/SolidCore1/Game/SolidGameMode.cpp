@@ -695,6 +695,10 @@ void ASolidGameMode::TravelToLair(const TCHAR EndMarker)
 		/*bInLair=*/true,
 		/*bReturnToLairMouth=*/false,
 		End);
+	if (USolidGameInstance* Game = GetGameInstance<USolidGameInstance>())
+	{
+		Game->RecordCaptainLocation(TEXT("Lair"));
+	}
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidLair::EnterOptions(End));
 }
 
@@ -714,6 +718,10 @@ void ASolidGameMode::TravelFromLair(const TCHAR EndMarker)
 		/*bInLair=*/false,
 		/*bReturnToLairMouth=*/true,
 		End);
+	if (USolidGameInstance* Game = GetGameInstance<USolidGameInstance>())
+	{
+		Game->RecordCaptainLocation(TEXT("World"));
+	}
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::LeaveOptions());
 }
 
@@ -736,6 +744,11 @@ void ASolidGameMode::EnterStronghold()
 	GetConfiguration()->GetJournal()->RememberStronghold(When, /*bEnter=*/true);
 	UE_LOG(LogSolid, Warning, TEXT("Journal: %s  %s"), *FSolidWorldTime().Format(When), SolidStronghold::EnterLabel);
 	SaveTravelSession(/*bInStronghold=*/true);
+	if (USolidGameInstance* Game = GetGameInstance<USolidGameInstance>())
+	{
+		Game->DisbandSquad();
+		Game->RecordCaptainLocation(TEXT("Stronghold"));
+	}
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::EnterStrongholdOptions());
 }
 
@@ -1320,6 +1333,10 @@ void ASolidGameMode::ExitStronghold()
 		/*bReturnToLairMouth=*/false,
 		/*LairEnd=*/0,
 		/*bExitStronghold=*/true);
+	if (USolidGameInstance* Game = GetGameInstance<USolidGameInstance>())
+	{
+		Game->RecordCaptainLocation(TEXT("World"));
+	}
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::LeaveOptions());
 }
 

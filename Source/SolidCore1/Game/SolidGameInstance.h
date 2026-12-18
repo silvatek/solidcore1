@@ -45,9 +45,13 @@ public:
 	/**
 	 * Ask the squad proxy for a new squad id for the stored company.
 	 * Squads are ephemeral, created and destroyed as needed. Companies are the persistent entities.
+	 * A squad exists in the open world. Entering the stronghold disbands it, and leaving creates the next one.
 	 * The body carries that company id. The answer is logged and stored on the play state.
 	 */
 	void RequestSquad();
+
+	/** Mark the current squad disbanded. The file stays. The company no longer points at it. */
+	void DisbandSquad();
 
 	/** Ask the squad proxy for the starting stronghold. A company is requested once that id arrives. */
 	void RequestStronghold();
@@ -85,6 +89,18 @@ public:
 
 	/** The id on -Company=. False when the switch is absent. */
 	static bool LaunchCompanyId(const TCHAR* CommandLine, FString& OutId);
+
+	/** The JSON posted for a new squad. It carries the company id and the captain coordinates. */
+	static FString SquadRecordBody(const FString& CompanyId, const FVector& Location);
+
+	/**
+	 * Squad coordinates are a world place unless the company says the captain is in the stronghold.
+	 * Stronghold, World, and Lair are the company captainLocation values.
+	 */
+	static bool SquadCoordinatesApply(const FString& CaptainLocation);
+
+	/** Remember where the captain is and send that on the company. */
+	void RecordCaptainLocation(const TCHAR* Place);
 
 	/** The select-company page is up. A world is not requested until the player chooses. */
 	bool IsCompanyChoiceOpen() const { return bCompanyChoiceOpen; }
@@ -150,6 +166,7 @@ private:
 	void RequestWorldForCompany(const FString& WorldId, const FString& SquadId);
 	void PostSquad(const FString& Body);
 	void RequestSquadCopy(const FString& SquadId);
+	void OpenSquad(const FString& SquadId);
 
 	UPROPERTY()
 	TObjectPtr<USolidCompany> Company;
@@ -173,6 +190,8 @@ private:
 	bool bAwaitingSquadPlace = false;
 	/** The copied squad's location. The company is placed there. */
 	bool bHasSquadPlace = false;
+	/** Company captainLocation from the last company read. Empty uses the squad coordinates. */
+	FString CaptainLocation;
 	FVector SquadPlace = FVector::ZeroVector;
 	/** The six companies with the latest modified time. */
 	TArray<FSolidCompanyChoice> CompanyChoices;

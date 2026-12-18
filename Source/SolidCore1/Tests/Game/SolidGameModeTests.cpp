@@ -34,6 +34,24 @@ bool FSolidGameModeDefaultsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidSquadRecordBodyTest,
+	"SolidCore1.GameMode.SquadRecord",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidSquadRecordBodyTest::RunTest(const FString& Parameters)
+{
+	TestFalse(TEXT("stronghold coordinates are not a world place"), USolidGameInstance::SquadCoordinatesApply(TEXT("Stronghold")));
+	TestTrue(TEXT("world coordinates place the company"), USolidGameInstance::SquadCoordinatesApply(TEXT("World")));
+	TestTrue(TEXT("lair coordinates still place the company"), USolidGameInstance::SquadCoordinatesApply(TEXT("Lair")));
+	TestTrue(TEXT("a company without the field still places"), USolidGameInstance::SquadCoordinatesApply(TEXT("")));
+
+	const FString Body = USolidGameInstance::SquadRecordBody(TEXT("company"), FVector(22000.f, 26400.f, 800.f));
+	TestTrue(TEXT("a squad stores the stand"), Body.Contains(TEXT("\"x\":22000.000")));
+	TestTrue(TEXT("a squad stores the northing"), Body.Contains(TEXT("\"y\":26400.000")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FSolidGameModePawnResolutionTest,
 	"SolidCore1.GameMode.PawnResolution",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)

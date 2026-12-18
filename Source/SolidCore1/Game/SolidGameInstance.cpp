@@ -341,24 +341,19 @@ namespace
 		return true;
 	}
 
-	FString CaptainLocationJson(const USolidGameInstance& Game)
+	FVector CaptainActorLocation(const USolidGameInstance& Game)
 	{
-		FVector Location = FVector::ZeroVector;
 		if (const UWorld* World = Game.GetWorld())
 		{
 			if (const APlayerController* Controller = World->GetFirstPlayerController())
 			{
 				if (const APawn* Pawn = Controller->GetPawn())
 				{
-					Location = Pawn->GetActorLocation();
+					return Pawn->GetActorLocation();
 				}
 			}
 		}
-		return FString::Printf(
-			TEXT("{\"x\":%.3f,\"y\":%.3f,\"z\":%.3f}"),
-			Location.X,
-			Location.Y,
-			Location.Z);
+		return FVector::ZeroVector;
 	}
 
 	FString WithoutRecordId(const FString& Body)
@@ -574,6 +569,10 @@ void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
 				return;
 			}
 			UE_LOG(LogSolid, Warning, TEXT("Company %s"), *Id);
+			if (Game)
+			{
+				Game->CaptainLocation = JsonStringField(Body, TEXT("captainLocation"));
+			}
 			USolidGameState* Play = State.Get();
 			const FString WorldId = JsonStringField(Body, TEXT("worldId"));
 			const bool bWorldLoaded = Play && !Play->WorldId.IsEmpty();
@@ -590,15 +589,7 @@ void USolidGameInstance::RequestExistingCompany(const FString& CompanyId)
 			}
 			if (Game)
 			{
-				if (SquadId.IsEmpty())
-				{
-					Game->bAwaitingSquadPlace = false;
-					Game->RequestSquad();
-				}
-				else
-				{
-					Game->RequestSquadCopy(SquadId);
-				}
+				Game->OpenSquad(SquadId);
 			}
 		});
 
@@ -657,15 +648,7 @@ void USolidGameInstance::RequestWorldForCompany(const FString& WorldId, const FS
 			{
 				return;
 			}
-			if (SquadId.IsEmpty())
-			{
-				Game->bAwaitingSquadPlace = false;
-				Game->RequestSquad();
-			}
-			else
-			{
-				Game->RequestSquadCopy(SquadId);
-			}
+			Game->OpenSquad(SquadId);
 		});
 
 	if (!Request->ProcessRequest())
@@ -704,6 +687,78 @@ void USolidGameInstance::RequestCompanyList()
 	}
 }
 
+FString USolidGameInstance::SquadRecordBody(const FString& CompanyId, const FVector& Location)
+{
+	return FString::Printf(
+		TEXT("{\"companyId\":\"%s\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0,\"location\":{\"x\":%.3f,\"y\":%.3f,\"z\":%.3f}}"),
+		*CompanyId,
+		Location.X,
+		Location.Y,
+		Location.Z);
+}
+
+bool USolidGameInstance::SquadCoordinatesApply(const FString& InCaptainLocation)
+{
+	return InCaptainLocation != TEXT("Stronghold");
+}
+
+void USolidGameInstance::RecordCaptainLocation(const TCHAR* Place)
+{
+	CaptainLocation = Place;
+	PatchCompany(FString::Printf(TEXT("{\"captainLocation\":\"%s\"}"), Place));
+}
+
+void USolidGameInstance::OpenSquad(const FString& SquadId)
+{
+	if (!SquadCoordinatesApply(CaptainLocation))
+	{
+		bAwaitingSquadPlace = false;
+		UE_LOG(LogSolid, Warning, TEXT("No squad: the captain is in the stronghold"));
+		return;
+	}
+	if (SquadId.IsEmpty())
+	{
+		bAwaitingSquadPlace = false;
+		RequestSquad();
+		return;
+	}
+	RequestSquadCopy(SquadId);
+}
+
+void USolidGameInstance::DisbandSquad()
+{
+	USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->SquadId.IsEmpty())
+	{
+		return;
+	}
+
+	const FString Id = Play->SquadId;
+	Play->SquadId.Empty();
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/squads/%s"), *Id);
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("PATCH"));
+	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	Request->SetContentAsString(TEXT("{\"status\":\"disbanded\"}"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Id](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			if (!bConnectedSuccessfully || !Response.IsValid() || Response->GetResponseCode() != 200)
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Squad disband failed %s"), *Id);
+				return;
+			}
+			UE_LOG(LogSolid, Warning, TEXT("Squad disbanded %s"), *Id);
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Squad disband failed %s"), *Id);
+	}
+}
+
 void USolidGameInstance::RequestSquad()
 {
 	const USolidGameState* Play = GetConfiguration();
@@ -713,11 +768,7 @@ void USolidGameInstance::RequestSquad()
 		return;
 	}
 
-	const FString Body = FString::Printf(
-		TEXT("{\"companyId\":\"%s\",\"selectedCompanionIndices\":[],\"activeAssignedSlot\":0,\"location\":%s}"),
-		*Play->CompanyId,
-		*CaptainLocationJson(*this));
-	PostSquad(Body);
+	PostSquad(SquadRecordBody(Play->CompanyId, CaptainActorLocation(*this)));
 }
 
 void USolidGameInstance::RequestSquadCopy(const FString& SquadId)
@@ -762,7 +813,11 @@ void USolidGameInstance::RequestSquadCopy(const FString& SquadId)
 				return;
 			}
 			FVector Place = FVector::ZeroVector;
-			if (SquadLocationFromJson(Raw, Place))
+			if (!SquadCoordinatesApply(Game->CaptainLocation))
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Squad coordinates unused: captain is in the stronghold"));
+			}
+			else if (SquadLocationFromJson(Raw, Place))
 			{
 				Game->SquadPlace = Place;
 				Game->bHasSquadPlace = true;
@@ -827,7 +882,7 @@ void USolidGameInstance::RequestCompany()
 	}
 
 	const FString Body = FString::Printf(
-		TEXT("{\"worldId\":\"%s\",\"strongholdId\":\"%s\",\"companions\":[],\"playerTitle\":\"Outcast\"}"),
+		TEXT("{\"worldId\":\"%s\",\"strongholdId\":\"%s\",\"companions\":[],\"playerTitle\":\"Outcast\",\"captainLocation\":\"World\"}"),
 		*Play->WorldId,
 		*Play->StrongholdId);
 	TWeakObjectPtr<USolidGameInstance> Instance = this;

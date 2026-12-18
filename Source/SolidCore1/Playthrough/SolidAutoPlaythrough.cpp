@@ -117,11 +117,26 @@ const FStep FSolidAutoPlaythrough::Playshot[FSolidAutoPlaythrough::PlayshotCount
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
+const FStep FSolidAutoPlaythrough::CaveStop[FSolidAutoPlaythrough::CaveStopCount] = {
+	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
+	FStep::WakeInStronghold(TEXT("Wake in the cave")),
+	FStep::Pause(3.f, TEXT("Pause")),
+	FStep::TakePlayshot(TEXT("Take playshot")),
+};
+
+const FStep FSolidAutoPlaythrough::StrongholdResume[FSolidAutoPlaythrough::StrongholdResumeCount] = {
+	FStep::WakeInStronghold(TEXT("Wake in the stronghold")),
+	FStep::Pause(3.f, TEXT("Pause")),
+	FStep::TakePlayshot(TEXT("Take playshot")),
+};
+
 const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPlaythrough::ScriptsCount] = {
 	{ TEXT("Full-playthrough"), Script, ScriptCount, true, true },
 	{ TEXT("Companion parade"), Parade, ParadeCount, false, false },
 	{ TEXT("Dragongate look"), DragongateLook, DragongateLookCount, false, false },
 	{ TEXT("Playshot"), Playshot, PlayshotCount, false, false },
+	{ TEXT("Cave-stop"), CaveStop, CaveStopCount, false, false },
+	{ TEXT("Stronghold-resume"), StrongholdResume, StrongholdResumeCount, false, false },
 };
 
 namespace

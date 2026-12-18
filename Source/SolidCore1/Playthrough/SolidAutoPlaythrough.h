@@ -390,7 +390,7 @@ public:
 
 	/** Named scripts. The runner still walks Script, which is Full-playthrough. */
 	static const FScript Scripts[];
-	static constexpr int32 ScriptsCount = 4;
+	static constexpr int32 ScriptsCount = 6;
 
 	/** Full-playthrough's steps, in order. */
 	static const FStep Script[];
@@ -410,6 +410,20 @@ public:
 	/** Playshot's steps, in order. A wait, then the same capture as Alt-P. */
 	static const FStep Playshot[];
 	static constexpr int32 PlayshotCount = 2;
+
+	/**
+	 * Cave-stop's steps, in order.
+	 * A new company walks to Iglin Bridge, which opens the cave, then the picture is taken there.
+	 */
+	static const FStep CaveStop[];
+	static constexpr int32 CaveStopCount = 4;
+
+	/**
+	 * Stronghold-resume's steps, in order.
+	 * The company is already saved in the stronghold. The picture waits until that interior places the captain.
+	 */
+	static const FStep StrongholdResume[];
+	static constexpr int32 StrongholdResumeCount = 3;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;

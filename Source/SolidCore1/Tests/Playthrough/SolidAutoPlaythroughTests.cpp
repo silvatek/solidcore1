@@ -997,7 +997,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("four scripts"), FSolidAutoPlaythrough::ScriptsCount, 4);
+	TestEqual(TEXT("six scripts"), FSolidAutoPlaythrough::ScriptsCount, 6);
 
 	const FSolidAutoPlaythrough::FScript& Full = FSolidAutoPlaythrough::Scripts[0];
 	TestEqual(TEXT("the first script is Full-playthrough"), FString(Full.Name), FString(TEXT("Full-playthrough")));
@@ -1034,6 +1034,62 @@ bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("Playshot captures last"),
 		static_cast<uint8>(FSolidAutoPlaythrough::Playshot[1].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+
+	const FSolidAutoPlaythrough::FScript& Cave = FSolidAutoPlaythrough::Scripts[4];
+	TestEqual(TEXT("the fifth script is Cave-stop"), FString(Cave.Name), FString(TEXT("Cave-stop")));
+	TestTrue(TEXT("Cave-stop uses its own list"), Cave.Steps == FSolidAutoPlaythrough::CaveStop);
+	TestEqual(TEXT("Cave-stop has its steps"), Cave.StepCount, FSolidAutoPlaythrough::CaveStopCount);
+	TestFalse(TEXT("Cave-stop stays off the menu"), Cave.bOnMenu);
+	TestFalse(TEXT("Cave-stop stays available after a move"), Cave.bDisableAfterMove);
+	TestEqual(
+		TEXT("Cave-stop walks to the bridge first"),
+		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[0].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::WalkTo));
+	TestEqual(
+		TEXT("the bridge is an encounter"),
+		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[0].MarkKind),
+		static_cast<uint8>(ESolidWorldChartMarkKind::Encounter));
+	TestEqual(
+		TEXT("the encounter is Iglin Bridge"),
+		FString(FSolidAutoPlaythrough::CaveStop[0].MarkName),
+		FString(TEXT("Iglin Bridge")));
+	TestEqual(
+		TEXT("Cave-stop then waits to wake"),
+		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[1].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::WakeInStronghold));
+	TestEqual(
+		TEXT("Cave-stop pauses before the picture"),
+		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[2].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
+	TestTrue(
+		TEXT("that pause is three seconds"),
+		FMath::IsNearlyEqual(FSolidAutoPlaythrough::CaveStop[2].PauseSeconds, 3.f));
+	TestEqual(
+		TEXT("Cave-stop captures last"),
+		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[3].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+
+	const FSolidAutoPlaythrough::FScript& Resume = FSolidAutoPlaythrough::Scripts[5];
+	TestEqual(TEXT("the sixth script is Stronghold-resume"), FString(Resume.Name), FString(TEXT("Stronghold-resume")));
+	TestTrue(TEXT("Stronghold-resume uses its own list"), Resume.Steps == FSolidAutoPlaythrough::StrongholdResume);
+	TestEqual(TEXT("Stronghold-resume has its steps"), Resume.StepCount, FSolidAutoPlaythrough::StrongholdResumeCount);
+	TestFalse(TEXT("Stronghold-resume stays off the menu"), Resume.bOnMenu);
+	TestFalse(TEXT("Stronghold-resume stays available after a move"), Resume.bDisableAfterMove);
+	TestEqual(
+		TEXT("Stronghold-resume waits to wake first"),
+		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[0].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::WakeInStronghold));
+	TestEqual(
+		TEXT("Stronghold-resume pauses before the picture"),
+		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[1].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
+	TestTrue(
+		TEXT("that pause is three seconds"),
+		FMath::IsNearlyEqual(FSolidAutoPlaythrough::StrongholdResume[1].PauseSeconds, 3.f));
+	TestEqual(
+		TEXT("Stronghold-resume captures last"),
+		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[2].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
 	return true;
 }

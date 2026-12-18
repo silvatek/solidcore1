@@ -759,11 +759,13 @@ void ASolidCharacter::TakePlayshot()
 	UWorld* World = GetWorld();
 	TWeakObjectPtr<ASolidCharacter> Self(this);
 	TWeakObjectPtr<USolidGameInstance> Instance(World ? World->GetGameInstance<USolidGameInstance>() : nullptr);
+	TWeakObjectPtr<ASolidGameMode> Mode(World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr);
 	TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
-	*Handle = FScreenshotRequest::OnScreenshotRequestProcessed().AddLambda([Self, Path, Handle, Instance]()
+	*Handle = FScreenshotRequest::OnScreenshotRequestProcessed().AddLambda([Self, Path, Handle, Instance, Mode]()
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Playshot callback"));
 		USolidGameInstance* Game = Instance.Get();
+		ASolidGameMode* PlayshotMode = Mode.Get();
 		UE_LOG(LogSolid, Warning, TEXT("Playshot callback game instance %s"),
 			Game ? TEXT("present") : TEXT("missing"));
 		// Unbind destroys this lambda, so the path and the lines are copied first.
@@ -789,15 +791,9 @@ void ASolidCharacter::TakePlayshot()
 		{
 			Game->GetAutoPlaythrough().ReleaseQuitHold();
 		}
-		if (ASolidCharacter* ShotCaptain = Self.Get())
+		if (PlayshotMode)
 		{
-			if (UWorld* ShotWorld = ShotCaptain->GetWorld())
-			{
-				if (ASolidGameMode* GameMode = ShotWorld->GetAuthGameMode<ASolidGameMode>())
-				{
-					GameMode->NotePlayshotWritten();
-				}
-			}
+			PlayshotMode->NotePlayshotWritten();
 		}
 		if (bStamped)
 		{

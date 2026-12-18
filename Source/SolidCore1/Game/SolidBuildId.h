@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1065")
+#define SOLID_BUILD_ID TEXT("SC1-1066")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The playshot callback logs its game instance and leaves the quit to the hold.")
+#define SOLID_BUILD_NOTE TEXT("The playshot callback keeps the game mode before it unbinds.")
 #endif

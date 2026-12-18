@@ -135,6 +135,10 @@ namespace SolidTerrainChunkPrivate
 		BuildParams.bBuildSimpleCollision = false;
 		// Fog overlays skip collision — fast build avoids the expensive path.
 		BuildParams.bFastBuild = !bBuildCollision;
+#if !WITH_EDITOR
+		// The Game target can only build a mesh on the fast path.
+		BuildParams.bFastBuild = true;
+#endif
 		BuildParams.bAllowCpuAccess = bBuildCollision;
 		BuildParams.bCommitMeshDescription = true;
 		BuildParams.bMarkPackageDirty = false;

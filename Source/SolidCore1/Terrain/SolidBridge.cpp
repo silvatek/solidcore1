@@ -245,6 +245,9 @@ namespace
 		// A box around a ramp is a wall. Walk the triangles, the same way terrain does.
 		BuildParams.bBuildSimpleCollision = false;
 		BuildParams.bFastBuild = false;
+#if !WITH_EDITOR
+		BuildParams.bFastBuild = true;
+#endif
 		BuildParams.bAllowCpuAccess = true;
 		BuildParams.bCommitMeshDescription = true;
 		BuildParams.bMarkPackageDirty = false;

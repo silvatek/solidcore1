@@ -183,6 +183,9 @@ namespace SolidStrongholdSitePrivate
 		UStaticMesh::FBuildMeshDescriptionsParams BuildParams;
 		BuildParams.bBuildSimpleCollision = false;
 		BuildParams.bFastBuild = false;
+#if !WITH_EDITOR
+		BuildParams.bFastBuild = true;
+#endif
 		BuildParams.bAllowCpuAccess = true;
 		BuildParams.bCommitMeshDescription = true;
 		BuildParams.bMarkPackageDirty = false;

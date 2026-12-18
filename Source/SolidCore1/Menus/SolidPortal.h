@@ -132,3 +132,20 @@ namespace SolidPortal
 		return FVector(LandingXY.X - CaptainLocation.X, LandingXY.Y - CaptainLocation.Y, 0.f);
 	}
 }
+
+/** The portal list. It owns whether it is open and which place is highlighted. */
+class FSolidPortal
+{
+public:
+	bool IsOpen() const;
+	int32 GetIndex() const;
+
+	void Open();
+	void Close();
+	void Move(int32 Delta);
+	void SetIndex(int32 Index);
+
+private:
+	bool bOpen = false;
+	int32 Index = 0;
+};

@@ -5,21 +5,12 @@
 class APlayerController;
 class UWorld;
 
-/** Yes / No after the player chooses Exit Game. */
+/** Quitting after the player confirms Exit Game. */
 namespace SolidExit
 {
-	inline constexpr int32 YesIndex = 0;
-	inline constexpr int32 NoIndex = 1;
-	inline constexpr int32 ChoiceCount = 2;
-
 	inline const TCHAR* Prompt()
 	{
 		return TEXT("Exit the game?");
-	}
-
-	inline const TCHAR* Label(const int32 Index)
-	{
-		return Index == YesIndex ? TEXT("Yes") : TEXT("No");
 	}
 
 	struct FRequest
@@ -35,21 +26,6 @@ namespace SolidExit
 		Request.bQuitGame = true;
 		Request.bCloseEditor = bInEditor && bCanCloseEditor;
 		return Request;
-	}
-
-	inline bool IsYes(const int32 Index)
-	{
-		return Index == YesIndex;
-	}
-
-	inline int32 WrapIndex(const int32 Index, const int32 Delta)
-	{
-		int32 Wrapped = (Index + Delta) % ChoiceCount;
-		if (Wrapped < 0)
-		{
-			Wrapped += ChoiceCount;
-		}
-		return Wrapped;
 	}
 
 	/** True when this world is play in editor. */

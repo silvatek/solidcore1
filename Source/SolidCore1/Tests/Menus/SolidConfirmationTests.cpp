@@ -1,0 +1,63 @@
+#include "CoreMinimal.h"
+#include "Misc/AutomationTest.h"
+#include "Menus/SolidConfirmation.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidConfirmationTest,
+	"SolidCore1.Confirmation.Dialog",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidConfirmationTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("OK"), FString(FSolidConfirmation::Label(ESolidConfirmationButton::Ok)), FString(TEXT("OK")));
+	TestEqual(
+		TEXT("Cancel"),
+		FString(FSolidConfirmation::Label(ESolidConfirmationButton::Cancel)),
+		FString(TEXT("Cancel")));
+
+	FSolidConfirmation Dialog;
+	TestFalse(TEXT("starts closed"), Dialog.IsOpen());
+
+	Dialog.Open(TEXT("Leave the cave?"));
+	TestTrue(TEXT("opens"), Dialog.IsOpen());
+	TestEqual(TEXT("message"), Dialog.GetMessage(), FString(TEXT("Leave the cave?")));
+	TestEqual(
+		TEXT("OK starts highlighted"),
+		static_cast<uint8>(Dialog.GetButton()),
+		static_cast<uint8>(ESolidConfirmationButton::Ok));
+
+	Dialog.Move(1);
+	TestEqual(
+		TEXT("move reaches Cancel"),
+		static_cast<uint8>(Dialog.GetButton()),
+		static_cast<uint8>(ESolidConfirmationButton::Cancel));
+	Dialog.Move(1);
+	TestEqual(
+		TEXT("move wraps to OK"),
+		static_cast<uint8>(Dialog.GetButton()),
+		static_cast<uint8>(ESolidConfirmationButton::Ok));
+	Dialog.Move(-1);
+	TestEqual(
+		TEXT("move wraps to Cancel"),
+		static_cast<uint8>(Dialog.GetButton()),
+		static_cast<uint8>(ESolidConfirmationButton::Cancel));
+
+	Dialog.Select(ESolidConfirmationButton::Ok);
+	TestEqual(
+		TEXT("selects OK"),
+		static_cast<uint8>(Dialog.GetButton()),
+		static_cast<uint8>(ESolidConfirmationButton::Ok));
+
+	Dialog.Close();
+	TestFalse(TEXT("closes"), Dialog.IsOpen());
+	Dialog.Open(TEXT("Exit the game?"));
+	TestEqual(
+		TEXT("opening highlights OK again"),
+		static_cast<uint8>(Dialog.GetButton()),
+		static_cast<uint8>(ESolidConfirmationButton::Ok));
+	return true;
+}
+
+#endif

@@ -1,5 +1,6 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
+#include "Menus/SolidConfirmation.h"
 #include "Menus/SolidExit.h"
 #include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
@@ -49,8 +50,8 @@ bool FSolidExitMenuTest::RunTest(const FString& Parameters)
 		static_cast<uint8>(Entries[ExitIndex].Item),
 		static_cast<uint8>(ESolidMainMenuItem::ExitGame));
 	TestEqual(TEXT("prompt"), FString(SolidExit::Prompt()), FString(TEXT("Exit the game?")));
-	TestEqual(TEXT("yes"), FString(SolidExit::Label(SolidExit::YesIndex)), FString(TEXT("Yes")));
-	TestEqual(TEXT("no"), FString(SolidExit::Label(SolidExit::NoIndex)), FString(TEXT("No")));
+	TestEqual(TEXT("ok"), FString(FSolidConfirmation::Label(ESolidConfirmationButton::Ok)), FString(TEXT("OK")));
+	TestEqual(TEXT("cancel"), FString(FSolidConfirmation::Label(ESolidConfirmationButton::Cancel)), FString(TEXT("Cancel")));
 	return true;
 }
 
@@ -101,42 +102,42 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("the menu is not left open"), HUD->IsMainMenuOpen());
 	TestFalse(TEXT("the confirmation is not a message"), HUD->IsMessageVisible());
 	TestTrue(TEXT("the journal is not written"), HUD->GetMessageId().IsEmpty());
-	TestEqual(TEXT("Yes is selected"), HUD->GetExitConfirmIndex(), SolidExit::YesIndex);
+	TestEqual(TEXT("OK is selected"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Ok));
 
 	HUD->MoveExitConfirm(1);
-	TestEqual(TEXT("down selects No"), HUD->GetExitConfirmIndex(), SolidExit::NoIndex);
+	TestEqual(TEXT("move selects Cancel"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Cancel));
 	HUD->MoveExitConfirm(1);
-	TestEqual(TEXT("down wraps to Yes"), HUD->GetExitConfirmIndex(), SolidExit::YesIndex);
+	TestEqual(TEXT("move wraps to OK"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Ok));
 	HUD->MoveExitConfirm(-1);
-	TestEqual(TEXT("up wraps to No"), HUD->GetExitConfirmIndex(), SolidExit::NoIndex);
+	TestEqual(TEXT("move wraps to Cancel"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Cancel));
 	HUD->MoveExitConfirm(-1);
-	TestEqual(TEXT("up wraps to Yes"), HUD->GetExitConfirmIndex(), SolidExit::YesIndex);
+	TestEqual(TEXT("move wraps to OK"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Ok));
 
 	SolidMenuPointer::FMetrics Metrics;
 	Metrics.CanvasW = 800.f;
 	Metrics.CanvasH = 600.f;
 	Metrics.ContentW = 200.f;
 	Metrics.LineHeight = 18.f;
-	Metrics.ChoiceCount = SolidExit::ChoiceCount;
+	Metrics.ChoiceCount = FSolidConfirmation::ButtonCount;
 	TArray<SolidMenuPointer::FRow> Rows;
 	SolidMenuPointer::ChoiceRows(Metrics, Rows);
 	HUD->SetChoicePointerRows(Rows);
-	TestTrue(TEXT("a click selects No"), HUD->SelectChoiceAt(Rows[1].X + 8.f, Rows[1].Y + 1.f));
-	TestEqual(TEXT("No is selected"), HUD->GetExitConfirmIndex(), SolidExit::NoIndex);
-	TestFalse(TEXT("No leaves the game running"), HUD->AcceptExitConfirm());
-	TestFalse(TEXT("No closes the confirmation"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("No does not open the menu"), HUD->IsMainMenuOpen());
-	TestFalse(TEXT("No writes no message"), HUD->IsMessageVisible());
+	TestTrue(TEXT("a click selects Cancel"), HUD->SelectChoiceAt(Rows[1].X + 8.f, Rows[1].Y + 1.f));
+	TestEqual(TEXT("Cancel is selected"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Cancel));
+	TestFalse(TEXT("Cancel leaves the game running"), HUD->AcceptExitConfirm());
+	TestFalse(TEXT("Cancel closes the confirmation"), HUD->IsExitConfirmOpen());
+	TestFalse(TEXT("Cancel does not open the menu"), HUD->IsMainMenuOpen());
+	TestFalse(TEXT("Cancel writes no message"), HUD->IsMessageVisible());
 
 	HUD->OpenExitConfirm();
-	HUD->SetExitConfirmIndex(SolidExit::YesIndex);
-	TestTrue(TEXT("key 1 confirms Yes"), HUD->AcceptExitConfirm());
-	TestFalse(TEXT("Yes closes the confirmation"), HUD->IsExitConfirmOpen());
+	HUD->SetExitConfirmIndex(static_cast<int32>(ESolidConfirmationButton::Ok));
+	TestTrue(TEXT("key 1 confirms OK"), HUD->AcceptExitConfirm());
+	TestFalse(TEXT("OK closes the confirmation"), HUD->IsExitConfirmOpen());
 	TestFalse(TEXT("Yes writes no message"), HUD->IsMessageVisible());
 
 	HUD->OpenExitConfirm();
-	HUD->SetExitConfirmIndex(SolidExit::NoIndex);
-	TestFalse(TEXT("key 2 confirms No"), HUD->AcceptExitConfirm());
+	HUD->SetExitConfirmIndex(static_cast<int32>(ESolidConfirmationButton::Cancel));
+	TestFalse(TEXT("key 2 confirms Cancel"), HUD->AcceptExitConfirm());
 
 	HUD->OpenExitConfirm();
 	HUD->CloseMenuOverlay();

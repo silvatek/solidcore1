@@ -718,6 +718,121 @@ namespace SolidHUDPrivate
 		}
 	}
 
+	/** Message, then OK and Cancel. The highlighted button is the bronze one. */
+	static void DrawConfirmation(
+		UCanvas* Canvas,
+		const FString& Message,
+		const ESolidConfirmationButton Selected,
+		TArray<SolidMenuPointer::FRow>& OutRows)
+	{
+		OutRows.Reset();
+		if (!Canvas)
+		{
+			return;
+		}
+
+		UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+		if (!Font && GEngine)
+		{
+			Font = GEngine->GetSmallFont();
+		}
+
+		auto Measure = [&](const FString& Text, float& OutW, float& OutH)
+		{
+			OutW = 0.f;
+			OutH = SolidMenuPointer::FallbackLineHeight;
+			if (Font)
+			{
+				Canvas->StrLen(Font, Text.IsEmpty() ? TEXT(" ") : Text, OutW, OutH);
+			}
+			else
+			{
+				OutW = static_cast<float>(FMath::Max(Text.Len(), 1) * 8);
+			}
+		};
+
+		const FString OkLabel(FSolidConfirmation::Label(ESolidConfirmationButton::Ok));
+		const FString CancelLabel(FSolidConfirmation::Label(ESolidConfirmationButton::Cancel));
+		float MessageW = 0.f;
+		float MessageH = 0.f;
+		float OkW = 0.f;
+		float OkH = 0.f;
+		float CancelW = 0.f;
+		float CancelH = 0.f;
+		Measure(Message, MessageW, MessageH);
+		Measure(OkLabel, OkW, OkH);
+		Measure(CancelLabel, CancelW, CancelH);
+
+		const float LineH = FMath::Max3(MessageH, OkH, CancelH);
+		const float ButtonPadX = 28.f;
+		const float ButtonPadY = 10.f;
+		const float ButtonGap = 18.f;
+		const float ButtonH = LineH + ButtonPadY * 2.f;
+		const float OkButtonW = FMath::Max(OkW + ButtonPadX * 2.f, 96.f);
+		const float CancelButtonW = FMath::Max(CancelW + ButtonPadX * 2.f, 96.f);
+		const float ButtonsW = OkButtonW + ButtonGap + CancelButtonW;
+		const float ContentW = FMath::Max(MessageW, ButtonsW);
+		const float Pad = 28.f;
+		const float SectionGap = 22.f;
+		const float BoxW = ContentW + Pad * 2.f;
+		const float BoxH = Pad + LineH + SectionGap + ButtonH + Pad;
+		const float BoxX = (static_cast<float>(Canvas->SizeX) - BoxW) * 0.5f;
+		const float BoxY = (static_cast<float>(Canvas->SizeY) - BoxH) * 0.5f;
+
+		FCanvasTileItem Dim(
+			FVector2D(0.f, 0.f),
+			FVector2D(static_cast<float>(Canvas->SizeX), static_cast<float>(Canvas->SizeY)),
+			FLinearColor(0.f, 0.f, 0.f, 0.72f));
+		Dim.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Dim);
+
+		DrawOakFrame(Canvas, BoxX, BoxY, BoxW, BoxH, SolidHudTheme::MenuFrame());
+		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+
+		if (!Message.IsEmpty())
+		{
+			FCanvasTextItem MessageItem(
+				FVector2D(BoxX + (BoxW - MessageW) * 0.5f, BoxY + Pad),
+				FText::FromString(Message),
+				Font,
+				Palette.Title);
+			MessageItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
+			Canvas->DrawItem(MessageItem);
+		}
+
+		const float ButtonY = BoxY + Pad + LineH + SectionGap;
+		const FString* Labels[] = { &OkLabel, &CancelLabel };
+		const float Widths[] = { OkButtonW, CancelButtonW };
+		const float TextWidths[] = { OkW, CancelW };
+		float X = BoxX + (BoxW - ButtonsW) * 0.5f;
+		for (int32 Index = 0; Index < FSolidConfirmation::ButtonCount; ++Index)
+		{
+			const bool bSelected = static_cast<int32>(Selected) == Index;
+			FillRect(
+				Canvas,
+				X,
+				ButtonY,
+				Widths[Index],
+				ButtonH,
+				bSelected ? Palette.Bronze : Palette.Recess);
+			FCanvasTextItem LabelItem(
+				FVector2D(X + (Widths[Index] - TextWidths[Index]) * 0.5f, ButtonY + (ButtonH - LineH) * 0.5f),
+				FText::FromString(*Labels[Index]),
+				Font,
+				bSelected ? Palette.Fill : Palette.Ink);
+			LabelItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
+			Canvas->DrawItem(LabelItem);
+
+			SolidMenuPointer::FRow Row;
+			Row.X = X;
+			Row.Y = ButtonY;
+			Row.W = Widths[Index];
+			Row.H = ButtonH;
+			OutRows.Add(Row);
+			X += Widths[Index] + ButtonGap;
+		}
+	}
+
 	/** Select company. Column titles sit over the company fields. The option numbers have none. */
 	static void DrawCompanyTable(
 		UCanvas* Canvas,
@@ -2221,12 +2336,12 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		SetCompanyChoiceIndex(Hit);
 		return GetCompanyChoiceIndex() == Hit;
 	}
-	if (bShowExitConfirm)
+	if (ExitConfirm.IsOpen())
 	{
 		SetExitConfirmIndex(Hit);
 		return true;
 	}
-	if (bShowPortal)
+	if (Portal.IsOpen())
 	{
 		SetPortalIndex(Hit);
 		return true;
@@ -2546,11 +2661,11 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawCompanyChoice();
 	}
-	else if (bShowExitConfirm)
+	else if (ExitConfirm.IsOpen())
 	{
 		DrawExitConfirm();
 	}
-	else if (bShowPortal)
+	else if (Portal.IsOpen())
 	{
 		DrawPortalPopup();
 	}
@@ -2953,9 +3068,9 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowExitConfirm)
+	if (ExitConfirm.IsOpen())
 	{
-		bShowExitConfirm = false;
+		ExitConfirm.Close();
 		return;
 	}
 
@@ -2968,9 +3083,9 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowPortal)
+	if (Portal.IsOpen())
 	{
-		bShowPortal = false;
+		Portal.Close();
 		return;
 	}
 
@@ -3021,8 +3136,8 @@ void ASolidHUD::CloseMenuOverlay()
 	}
 
 	MainMenu.Close();
-	bShowExitConfirm = false;
-	bShowPortal = false;
+	ExitConfirm.Close();
+	Portal.Close();
 	bShowStrongholdChoice = false;
 	StrongholdChoices.Reset();
 	ForgetSquadBuilderPage();
@@ -3062,8 +3177,8 @@ namespace
 void ASolidHUD::OpenCharacterEditor()
 {
 	MainMenu.Close();
-	bShowExitConfirm = false;
-	bShowPortal = false;
+	ExitConfirm.Close();
+	Portal.Close();
 	ForgetSquadBuilderPage();
 	bShowCredits = false;
 	bShowJournal = false;
@@ -3355,8 +3470,8 @@ void ASolidHUD::ConfirmSquadBuilder()
 void ASolidHUD::OpenSquadBuilder()
 {
 	MainMenu.Close();
-	bShowExitConfirm = false;
-	bShowPortal = false;
+	ExitConfirm.Close();
+	Portal.Close();
 	bShowCredits = false;
 	bShowJournal = false;
 	bShowInventory = false;
@@ -3460,7 +3575,7 @@ void ASolidHUD::ScrollSquadBuilder(const float X, const float Y, const float Whe
 void ASolidHUD::OpenPortal()
 {
 	MainMenu.Close();
-	bShowExitConfirm = false;
+	ExitConfirm.Close();
 	bShowCredits = false;
 	bShowJournal = false;
 	bShowInventory = false;
@@ -3469,30 +3584,23 @@ void ASolidHUD::OpenPortal()
 	bShowCharacterEditor = false;
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
-	bShowPortal = true;
-	PortalIndex = 0;
+	Portal.Open();
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 }
 
 void ASolidHUD::ClosePortal()
 {
-	bShowPortal = false;
+	Portal.Close();
 }
 
 void ASolidHUD::MovePortalSelection(const int32 Delta)
 {
-	PortalIndex = SolidPortal::WrapIndex(PortalIndex, Delta);
+	Portal.Move(Delta);
 }
 
 void ASolidHUD::SetPortalIndex(const int32 Index)
 {
-	const int32 Count = SolidPortal::TownCount();
-	if (Count <= 0)
-	{
-		PortalIndex = 0;
-		return;
-	}
-	PortalIndex = FMath::Clamp(Index, 0, Count - 1);
+	Portal.SetIndex(Index);
 }
 
 void ASolidHUD::CloseMainMenu()
@@ -3537,8 +3645,8 @@ void ASolidHUD::ToggleInventory()
 	}
 
 	MainMenu.Close();
-	bShowExitConfirm = false;
-	bShowPortal = false;
+	ExitConfirm.Close();
+	Portal.Close();
 	ForgetSquadBuilderPage();
 	bShowCredits = false;
 	bShowJournal = false;
@@ -3870,42 +3978,39 @@ void ASolidHUD::OpenExitConfirm()
 	bShowCharacterEditor = false;
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
-	bShowPortal = false;
+	Portal.Close();
 	bShowStrongholdChoice = false;
 	StrongholdChoices.Reset();
-	bShowExitConfirm = true;
-	ExitConfirmIndex = SolidExit::YesIndex;
+	ExitConfirm.Open(SolidExit::Prompt());
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 }
 
 void ASolidHUD::MoveExitConfirm(const int32 Delta)
 {
-	ExitConfirmIndex = SolidExit::WrapIndex(ExitConfirmIndex, Delta);
+	ExitConfirm.Move(Delta);
 }
 
 void ASolidHUD::SetExitConfirmIndex(const int32 Index)
 {
-	ExitConfirmIndex = FMath::Clamp(Index, 0, SolidExit::ChoiceCount - 1);
+	const int32 Clamped = FMath::Clamp(Index, 0, FSolidConfirmation::ButtonCount - 1);
+	ExitConfirm.Select(static_cast<ESolidConfirmationButton>(Clamped));
 }
 
 bool ASolidHUD::AcceptExitConfirm()
 {
-	if (!bShowExitConfirm)
+	if (!ExitConfirm.IsOpen())
 	{
 		return false;
 	}
-	const bool bYes = SolidExit::IsYes(ExitConfirmIndex);
-	bShowExitConfirm = false;
-	return bYes;
+	const bool bOk = ExitConfirm.GetButton() == ESolidConfirmationButton::Ok;
+	ExitConfirm.Close();
+	return bOk;
 }
 
 void ASolidHUD::DrawExitConfirm()
 {
-	TArray<FString> Labels;
-	Labels.Add(SolidExit::Label(SolidExit::YesIndex));
-	Labels.Add(SolidExit::Label(SolidExit::NoIndex));
 	TArray<SolidMenuPointer::FRow> Rows;
-	SolidHUDPrivate::DrawChoicePopup(Canvas, SolidExit::Prompt(), Labels, ExitConfirmIndex, Rows);
+	SolidHUDPrivate::DrawConfirmation(Canvas, ExitConfirm.GetMessage(), ExitConfirm.GetButton(), Rows);
 	SetChoicePointerRows(Rows);
 }
 
@@ -4018,7 +4123,7 @@ void ASolidHUD::OpenStrongholdChoice(
 	}
 
 	MainMenu.Close();
-	bShowExitConfirm = false;
+	ExitConfirm.Close();
 	bShowCredits = false;
 	bShowJournal = false;
 	bShowInventory = false;
@@ -4027,7 +4132,7 @@ void ASolidHUD::OpenStrongholdChoice(
 	bShowCharacterEditor = false;
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
-	bShowPortal = false;
+	Portal.Close();
 	bShowStrongholdChoice = true;
 	StrongholdChoiceCell = Cell;
 	StrongholdChoices = Choices;
@@ -4262,6 +4367,6 @@ void ASolidHUD::DrawPortalPopup()
 		Labels.Add(Choice.Name);
 	}
 	TArray<SolidMenuPointer::FRow> Rows;
-	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Portal"), Labels, PortalIndex, Rows);
+	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Portal"), Labels, Portal.GetIndex(), Rows);
 	SetChoicePointerRows(Rows);
 }

@@ -3,8 +3,10 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "Menus/SolidCharacterEditor.h"
+#include "Menus/SolidConfirmation.h"
 #include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
+#include "Menus/SolidPortal.h"
 #include "Inventory/SolidInventory.h"
 #include "Menus/SolidSquadBuilder.h"
 #include "GameFramework/HUD.h"
@@ -65,18 +67,18 @@ public:
 	/** Town list opened from Use portal. */
 	void OpenPortal();
 	void ClosePortal();
-	bool IsPortalOpen() const { return bShowPortal; }
-	int32 GetPortalIndex() const { return PortalIndex; }
+	bool IsPortalOpen() const { return Portal.IsOpen(); }
+	int32 GetPortalIndex() const { return Portal.GetIndex(); }
 	void MovePortalSelection(int32 Delta);
 	void SetPortalIndex(int32 Index);
 
-	/** Exit Game asks before it closes. Yes is the first row. */
+	/** Exit Game asks before it closes. OK is the first button. */
 	void OpenExitConfirm();
-	bool IsExitConfirmOpen() const { return bShowExitConfirm; }
-	int32 GetExitConfirmIndex() const { return ExitConfirmIndex; }
+	bool IsExitConfirmOpen() const { return ExitConfirm.IsOpen(); }
+	int32 GetExitConfirmIndex() const { return static_cast<int32>(ExitConfirm.GetButton()); }
 	void MoveExitConfirm(int32 Delta);
 	void SetExitConfirmIndex(int32 Index);
-	/** Closes the page. True when the selected row is Yes. */
+	/** Closes the page. True when the highlighted button is OK. */
 	bool AcceptExitConfirm();
 
 	/** A stronghold site asked for a size and a type. Esc closes it and leaves the site. */
@@ -248,21 +250,11 @@ protected:
 	/** F10 main menu. The menu owns whether it is open and which row is highlighted. */
 	FSolidMainMenu MainMenu;
 
-	/** Town list from Use portal. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowPortal = false;
+	/** Town list from Use portal. The portal owns whether it is open and which place is highlighted. */
+	FSolidPortal Portal;
 
-	/** Highlighted town while the portal list is open. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	int32 PortalIndex = 0;
-
-	/** Exit Game confirmation. Yes and No. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowExitConfirm = false;
-
-	/** Highlighted row while the exit confirmation is open. Yes is 0. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	int32 ExitConfirmIndex = 0;
+	/** Exit Game. The confirmation owns the message and the OK and Cancel buttons. */
+	FSolidConfirmation ExitConfirm;
 
 	/** The company stronghold's name. Enter keeps the draft. Esc and F10 leave the previous name. */
 	bool bShowStrongholdName = false;

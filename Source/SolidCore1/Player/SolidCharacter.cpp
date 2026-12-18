@@ -62,6 +62,7 @@
 #include "Menus/SolidMainMenu.h"
 #include "SolidBodyParams.h"
 #include "Menus/SolidSquadBuilder.h"
+#include "Menus/SolidConfirmation.h"
 #include "Menus/SolidExit.h"
 #include "Menus/SolidPortal.h"
 #include "SolidNameLabel.h"
@@ -1432,7 +1433,7 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 	}
 	if (HUD->IsExitConfirmOpen())
 	{
-		if (Index < 0 || Index >= SolidExit::ChoiceCount)
+		if (Index < 0 || Index >= FSolidConfirmation::ButtonCount)
 		{
 			return;
 		}

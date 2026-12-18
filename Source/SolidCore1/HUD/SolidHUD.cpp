@@ -718,6 +718,61 @@ namespace SolidHUDPrivate
 		}
 	}
 
+	/** The confirmation button. A highlighted one is bronze and can grow. The other is the dark face. */
+	static SolidMenuPointer::FRow DrawButton(
+		UCanvas* Canvas,
+		UFont* Font,
+		const FString& Label,
+		const float X,
+		const float Y,
+		const float W,
+		const float H,
+		const bool bSelected,
+		const bool bGrow)
+	{
+		const float Outset = (bSelected && bGrow) ? 6.f : 0.f;
+		const float DrawX = X - Outset;
+		const float DrawY = Y - Outset;
+		const float DrawW = W + Outset * 2.f;
+		const float DrawH = H + Outset * 2.f;
+		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+		FillRect(
+			Canvas,
+			DrawX,
+			DrawY,
+			DrawW,
+			DrawH,
+			bSelected ? Palette.Bronze : Palette.Recess);
+
+		float TextW = 0.f;
+		float TextH = SolidMenuPointer::FallbackLineHeight;
+		if (Font && Canvas)
+		{
+			Canvas->StrLen(Font, Label.IsEmpty() ? TEXT(" ") : Label, TextW, TextH);
+		}
+		else
+		{
+			TextW = static_cast<float>(FMath::Max(Label.Len(), 1) * 8);
+		}
+		if (Font)
+		{
+			FCanvasTextItem LabelItem(
+				FVector2D(DrawX + (DrawW - TextW) * 0.5f, DrawY + (DrawH - TextH) * 0.5f),
+				FText::FromString(Label),
+				Font,
+				bSelected ? Palette.Fill : Palette.Ink);
+			LabelItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
+			Canvas->DrawItem(LabelItem);
+		}
+
+		SolidMenuPointer::FRow Row;
+		Row.X = DrawX;
+		Row.Y = DrawY;
+		Row.W = DrawW;
+		Row.H = DrawH;
+		return Row;
+	}
+
 	/** Message, then OK and Cancel. The highlighted button is the bronze one. */
 	static void DrawConfirmation(
 		UCanvas* Canvas,
@@ -803,37 +858,20 @@ namespace SolidHUDPrivate
 		const float ButtonY = BoxY + Pad + LineH + SectionGap;
 		const FString* Labels[] = { &OkLabel, &CancelLabel };
 		const float Widths[] = { OkButtonW, CancelButtonW };
-		const float TextWidths[] = { OkW, CancelW };
 		float X = BoxX + (BoxW - ButtonsW) * 0.5f;
-		const float SelectedOutset = 6.f;
 		for (int32 Index = 0; Index < FSolidConfirmation::ButtonCount; ++Index)
 		{
 			const bool bSelected = static_cast<int32>(Selected) == Index;
-			const float Outset = bSelected ? SelectedOutset : 0.f;
-			const float DrawX = X - Outset;
-			const float DrawY = ButtonY - Outset;
-			const float DrawW = Widths[Index] + Outset * 2.f;
-			const float DrawH = ButtonH + Outset * 2.f;
-			FillRect(
+			const SolidMenuPointer::FRow Row = DrawButton(
 				Canvas,
-				DrawX,
-				DrawY,
-				DrawW,
-				DrawH,
-				bSelected ? Palette.Bronze : Palette.Recess);
-			FCanvasTextItem LabelItem(
-				FVector2D(DrawX + (DrawW - TextWidths[Index]) * 0.5f, DrawY + (DrawH - LineH) * 0.5f),
-				FText::FromString(*Labels[Index]),
 				Font,
-				bSelected ? Palette.Fill : Palette.Ink);
-			LabelItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-			Canvas->DrawItem(LabelItem);
-
-			SolidMenuPointer::FRow Row;
-			Row.X = DrawX;
-			Row.Y = DrawY;
-			Row.W = DrawW;
-			Row.H = DrawH;
+				*Labels[Index],
+				X,
+				ButtonY,
+				Widths[Index],
+				ButtonH,
+				bSelected,
+				true);
 			OutRows.Add(Row);
 			X += Widths[Index] + ButtonGap;
 		}
@@ -1646,25 +1684,21 @@ namespace SolidHUDPrivate
 			Hit.W = W;
 			Hit.H = ButtonH;
 			const bool bEnabled = !Enabled.IsValidIndex(Index) || Enabled[Index];
-			const bool bFocused = Index == SelectedIndex;
-			const FLinearColor Rim = bEnabled ? Palette.BronzeBright : Palette.Bronze;
-			FLinearColor Fill = bFocused ? Palette.BronzeBright : Palette.Bronze;
-			FLinearColor Ink = Palette.Fill;
-			if (!bEnabled)
-			{
-				Fill = Palette.Recess;
-				Ink = FLinearColor(Palette.Ink.R, Palette.Ink.G, Palette.Ink.B, 0.4f);
-			}
-			const float RimPx = 3.f;
-			FillRect(Canvas, X, Y, W, ButtonH, Rim);
-			FillRect(
+			const bool bFocused = Index == SelectedIndex && bEnabled;
+			const SolidMenuPointer::FRow Drawn = DrawButton(
 				Canvas,
-				X + RimPx,
-				Y + RimPx,
-				FMath::Max(0.f, W - RimPx * 2.f),
-				FMath::Max(0.f, ButtonH - RimPx * 2.f),
-				Fill);
-			DrawCenteredLine(Canvas, Font, Label, X, Y, W, ButtonH, Ink);
+				Font,
+				Label,
+				X,
+				Y,
+				W,
+				ButtonH,
+				bFocused,
+				true);
+			Hit.X = Drawn.X;
+			Hit.Y = Drawn.Y;
+			Hit.W = Drawn.W;
+			Hit.H = Drawn.H;
 		};
 		PaintButton(ConfirmIndex, ButtonsLeft, ConfirmW, TEXT("Confirm"));
 		PaintButton(CancelIndex, ButtonsLeft + ConfirmW + ButtonGap, CancelW, TEXT("Cancel"));
@@ -2093,14 +2127,7 @@ namespace SolidHUDPrivate
 		DrawSquadThumb(Canvas, Page.bSquadThumb, Page.SquadThumb, OriginX, OriginY, Palette.BronzeBright);
 		DrawSquadThumb(Canvas, Page.bPlansThumb, Page.PlansThumb, OriginX, OriginY, Palette.BronzeBright);
 
-		FillRect(
-			Canvas,
-			OriginX + Page.Confirm.X,
-			OriginY + Page.Confirm.Y,
-			Page.Confirm.W,
-			Page.Confirm.H,
-			Palette.Bronze);
-		DrawCenteredLine(
+		DrawButton(
 			Canvas,
 			Font,
 			SolidSquadBuilder::ConfirmLabel,
@@ -2108,7 +2135,8 @@ namespace SolidHUDPrivate
 			OriginY + Page.Confirm.Y,
 			Page.Confirm.W,
 			Page.Confirm.H,
-			Palette.Fill);
+			true,
+			false);
 	}
 
 	/** Catalogue names beside the floor. Highlight is the lit row. OutRows receives each row rectangle. */

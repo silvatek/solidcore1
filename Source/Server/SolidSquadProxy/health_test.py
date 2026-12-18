@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Solid squad proxy health route. No Unreal. Run: python -m unittest Server/SolidSquadProxy/health_test.py"""
+"""Solid squad proxy health route. No Unreal. Run: python -m unittest Source/Server/SolidSquadProxy/health_test.py"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 PROXY = Path(__file__).resolve().parent
 BUILD = PROXY / "build"
 

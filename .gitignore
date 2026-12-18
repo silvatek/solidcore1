@@ -66,5 +66,5 @@ temp.md
 /agent.ok
 
 # Standalone server configure output
-/Server/build/
-/Server/*/build/
+/Source/Server/build/
+/Source/Server/*/build/

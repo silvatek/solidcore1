@@ -27,7 +27,7 @@ if not exist "%GAME%" (
 call :FindSquadProxy
 if not defined PROXY (
   echo ERROR: SolidSquadProxy.exe was not found under:
-  echo   %SCRIPT_DIR%..\Server\SolidSquadProxy\build
+  echo   %SCRIPT_DIR%..\Source\Server\SolidSquadProxy\build
   echo Build the squad proxy, then run tools\play.bat again.
   exit /b 1
 )
@@ -76,7 +76,7 @@ if defined PROXY_PID taskkill /PID %PROXY_PID% /T /F >nul 2>&1
 exit /b %ERR%
 
 :FindSquadProxy
-set "PROXY_DIR=%SCRIPT_DIR%..\Server\SolidSquadProxy\build"
+set "PROXY_DIR=%SCRIPT_DIR%..\Source\Server\SolidSquadProxy\build"
 set "PROXY="
 if exist "%PROXY_DIR%\Release\SolidSquadProxy.exe" set "PROXY=%PROXY_DIR%\Release\SolidSquadProxy.exe"
 if not defined PROXY if exist "%PROXY_DIR%\Debug\SolidSquadProxy.exe" set "PROXY=%PROXY_DIR%\Debug\SolidSquadProxy.exe"

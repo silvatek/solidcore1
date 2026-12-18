@@ -215,6 +215,7 @@ tools/
   fab_mesh_info.ps1
   package.bat                  # Cook the Win64 Development game
   pie.bat                      # Play In Editor
+  play.bat                     # Start the squad proxy, then the packaged game
   test.bat                     # Run the SolidCore1 automation tests
 ```
 

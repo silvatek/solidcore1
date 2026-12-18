@@ -52,6 +52,33 @@ bool FSolidSquadRecordBodyTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidCompanyChoiceLabelTest,
+	"SolidCore1.GameMode.CompanyChoice",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidCompanyChoiceLabelTest::RunTest(const FString& Parameters)
+{
+	const FString Modified = TEXT("2026-12-18T12:53:33.634Z");
+	TestEqual(
+		TEXT("the row shows where the captain is"),
+		USolidGameInstance::FormatCompanyChoice(TEXT("Outcast"), TEXT("Stronghold"), Modified),
+		FString(TEXT("Outcast  Stronghold  2026-12-18T12:53:33.634Z")));
+	TestEqual(
+		TEXT("World and Lair use the same row"),
+		USolidGameInstance::FormatCompanyChoice(TEXT("Ranger"), TEXT("Lair"), Modified),
+		FString(TEXT("Ranger  Lair  2026-12-18T12:53:33.634Z")));
+	TestEqual(
+		TEXT("a company without the field keeps the title and the time"),
+		USolidGameInstance::FormatCompanyChoice(TEXT("Outcast"), TEXT(""), Modified),
+		FString(TEXT("Outcast  2026-12-18T12:53:33.634Z")));
+	TestEqual(
+		TEXT("a place without a title still shows"),
+		USolidGameInstance::FormatCompanyChoice(TEXT(""), TEXT("World"), Modified),
+		FString(TEXT("World  2026-12-18T12:53:33.634Z")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FSolidGameModePawnResolutionTest,
 	"SolidCore1.GameMode.PawnResolution",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)

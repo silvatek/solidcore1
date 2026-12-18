@@ -17,6 +17,7 @@ struct FSolidCompanyChoice
 	FString WorldId;
 	FString StrongholdId;
 	FString PlayerTitle;
+	FString CaptainLocation;
 	FString Modified;
 };
 
@@ -116,6 +117,14 @@ public:
 
 	/** The six newest companies, plus Start new company. */
 	int32 CompanyChoiceCount() const;
+	/**
+	 * One company row: title, captainLocation, and modified time.
+	 * A missing place leaves the title and the time.
+	 */
+	static FString FormatCompanyChoice(
+		const FString& PlayerTitle,
+		const FString& CaptainLocation,
+		const FString& Modified);
 	/** The row label. The last row is Start new company. */
 	FString CompanyChoiceLabel(int32 Index) const;
 	/** Leave the page. The last row creates a company. Any earlier row loads that company. */

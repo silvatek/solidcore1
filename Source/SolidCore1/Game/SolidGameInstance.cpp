@@ -293,6 +293,7 @@ namespace
 					Choice.WorldId = JsonStringField(Object, TEXT("worldId"));
 					Choice.StrongholdId = JsonStringField(Object, TEXT("strongholdId"));
 					Choice.PlayerTitle = JsonStringField(Object, TEXT("playerTitle"));
+					Choice.CaptainLocation = JsonStringField(Object, TEXT("captainLocation"));
 					Choice.Modified = JsonStringField(Object, TEXT("modified"));
 					if (!Choice.Id.IsEmpty())
 					{
@@ -436,6 +437,27 @@ int32 USolidGameInstance::CompanyChoiceCount() const
 	return CompanyChoices.Num() + 1;
 }
 
+FString USolidGameInstance::FormatCompanyChoice(
+	const FString& PlayerTitle,
+	const FString& CaptainLocation,
+	const FString& Modified)
+{
+	FString Label = PlayerTitle;
+	if (!CaptainLocation.IsEmpty())
+	{
+		if (!Label.IsEmpty())
+		{
+			Label += TEXT("  ");
+		}
+		Label += CaptainLocation;
+	}
+	if (Label.IsEmpty())
+	{
+		return Modified;
+	}
+	return FString::Printf(TEXT("%s  %s"), *Label, *Modified);
+}
+
 FString USolidGameInstance::CompanyChoiceLabel(const int32 Index) const
 {
 	if (!CompanyChoices.IsValidIndex(Index))
@@ -443,11 +465,7 @@ FString USolidGameInstance::CompanyChoiceLabel(const int32 Index) const
 		return TEXT("Start new company");
 	}
 	const FSolidCompanyChoice& Choice = CompanyChoices[Index];
-	if (Choice.PlayerTitle.IsEmpty())
-	{
-		return Choice.Modified;
-	}
-	return FString::Printf(TEXT("%s  %s"), *Choice.PlayerTitle, *Choice.Modified);
+	return FormatCompanyChoice(Choice.PlayerTitle, Choice.CaptainLocation, Choice.Modified);
 }
 
 void USolidGameInstance::ConfirmCompanyChoice(const int32 Index)

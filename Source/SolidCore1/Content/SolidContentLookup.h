@@ -5,10 +5,13 @@
 class UAnimSequence;
 class UMaterialInterface;
 class USkeletalMesh;
+class UStaticMesh;
 
 /**
  * Resolve Fab-sourced Content without a manual folder move after Add to Project.
  * Viking and grass are found by asset name under /Game/Viking or /Game/Fab.
+ * Stylized trees, the chest, and the campfire are found by asset name under
+ * /Game/StylizedEnvironment.
  * Recorded paths in tools/fab-assets.json are tried first.
  */
 namespace SolidContentLookup
@@ -48,4 +51,11 @@ namespace SolidContentLookup
 
 	/** The material whose name contains Green, in the Velociraptor pack. The shortest name wins. */
 	UMaterialInterface* FindVelociraptorGreen(const USkeletalMesh* Mesh);
+
+	/**
+	 * A static mesh under /Game/StylizedEnvironment, matched by asset name.
+	 * Tree1, Tree2, Tree3, Chest_Static, and Campfire are those names.
+	 * A find is written back.
+	 */
+	UStaticMesh* FindStylizedMesh(const TCHAR* AssetName);
 }

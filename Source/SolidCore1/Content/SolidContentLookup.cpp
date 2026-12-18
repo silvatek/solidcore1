@@ -5,6 +5,7 @@
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
@@ -513,4 +514,55 @@ UMaterialInterface* SolidContentLookup::FindVelociraptorGreen(const USkeletalMes
 		}
 	}
 	return Best ? Cast<UMaterialInterface>(Best->GetAsset()) : nullptr;
+}
+
+UStaticMesh* SolidContentLookup::FindStylizedMesh(const TCHAR* AssetName)
+{
+	if (!AssetName || !AssetName[0])
+	{
+		return nullptr;
+	}
+
+	static TMap<FString, TWeakObjectPtr<UStaticMesh>> Cached;
+	const FString Key(AssetName);
+	if (const TWeakObjectPtr<UStaticMesh>* Found = Cached.Find(Key))
+	{
+		if (UStaticMesh* Mesh = Found->Get())
+		{
+			return Mesh;
+		}
+	}
+
+	IAssetRegistry& AssetRegistry =
+		FModuleManager::LoadModuleChecked<FAssetRegistryModule>(TEXT("AssetRegistry")).Get();
+	AssetRegistry.SearchAllAssets(true);
+
+	FARFilter Filter;
+	Filter.PackagePaths.Add(FName(TEXT("/Game/StylizedEnvironment")));
+	Filter.bRecursivePaths = true;
+	Filter.ClassPaths.Add(UStaticMesh::StaticClass()->GetClassPathName());
+	Filter.bRecursiveClasses = true;
+
+	TArray<FAssetData> Assets;
+	AssetRegistry.GetAssets(Filter, Assets);
+
+	for (const FAssetData& Asset : Assets)
+	{
+		if (!Asset.AssetName.ToString().Equals(AssetName, ESearchCase::IgnoreCase))
+		{
+			continue;
+		}
+		UStaticMesh* Mesh = Cast<UStaticMesh>(Asset.GetAsset());
+		if (!Mesh)
+		{
+			continue;
+		}
+		Cached.Add(Key, Mesh);
+		SolidFabManifest::RememberResolvedPath(TEXT("stylized-environment"), Mesh);
+		UE_LOG(LogSolid, Warning, TEXT("Stylized mesh %s: %s"), AssetName, *Mesh->GetPathName());
+		return Mesh;
+	}
+
+	UE_LOG(LogSolid, Warning, TEXT("Stylized mesh %s not found under /Game/StylizedEnvironment."), AssetName);
+	return nullptr;
 }

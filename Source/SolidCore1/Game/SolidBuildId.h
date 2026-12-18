@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1066")
+#define SOLID_BUILD_ID TEXT("SC1-1067")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The playshot callback keeps the game mode before it unbinds.")
+#define SOLID_BUILD_NOTE TEXT("Stylized trees, the chest, and the campfire load from the cooked pack.")
 #endif

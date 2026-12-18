@@ -207,4 +207,32 @@ bool FSolidContentGameModeBlueprintOrCppTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidContentStylizedMeshesTest,
+	"SolidCore1.Content.StylizedMeshes",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidContentStylizedMeshesTest::RunTest(const FString& Parameters)
+{
+	const TCHAR* Names[] = {
+		TEXT("Tree1"),
+		TEXT("Tree2"),
+		TEXT("Tree3"),
+		TEXT("Chest_Static"),
+		TEXT("Campfire"),
+	};
+	for (const TCHAR* Name : Names)
+	{
+		UStaticMesh* Mesh = SolidContentLookup::FindStylizedMesh(Name);
+		TestNotNull(Name, Mesh);
+		if (Mesh)
+		{
+			TestTrue(
+				TEXT("mesh is under /Game/StylizedEnvironment"),
+				Mesh->GetPathName().Contains(TEXT("/Game/StylizedEnvironment/")));
+		}
+	}
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

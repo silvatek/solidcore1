@@ -37,6 +37,7 @@ class PackageCookListTests(unittest.TestCase):
             "/Engine/BasicShapes",
             "/Game/LevelPrototyping/Materials",
             "/Game/Fog",
+            "/Game/StylizedEnvironment",
         ):
             self.assertIn(f'+DirectoriesToAlwaysCook=(Path="{path}")', self.ini)
 

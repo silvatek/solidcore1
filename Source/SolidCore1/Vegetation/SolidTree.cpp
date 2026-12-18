@@ -1,5 +1,6 @@
 #include "SolidTree.h"
 #include "SolidCore1.h"
+#include "SolidContentLookup.h"
 #include "SolidFabManifest.h"
 #include "Terrain/SolidTerrainSeat.h"
 #include "Components/SceneComponent.h"
@@ -43,7 +44,8 @@ namespace
 			SolidFabManifest::RememberResolvedPath(TEXT("stylized-environment"), Mesh);
 			return Mesh;
 		}
-		return nullptr;
+		const FString AssetName = FPaths::GetBaseFilename(TreeFileNames[Chosen]);
+		return SolidContentLookup::FindStylizedMesh(*AssetName);
 	}
 }
 

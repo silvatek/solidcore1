@@ -1,6 +1,7 @@
 #include "SolidChest.h"
 
 #include "SolidCore1.h"
+#include "SolidContentLookup.h"
 #include "SolidFabManifest.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -35,7 +36,7 @@ namespace
 			SolidFabManifest::RememberResolvedPath(TEXT("stylized-environment"), Mesh);
 			return Mesh;
 		}
-		return nullptr;
+		return SolidContentLookup::FindStylizedMesh(TEXT("Chest_Static"));
 	}
 }
 

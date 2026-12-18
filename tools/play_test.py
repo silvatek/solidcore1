@@ -29,6 +29,12 @@ class PlayBatTests(unittest.TestCase):
         self.assertNotIn("ue.lock", self.bat)
         self.assertNotIn("acquire", self.bat)
 
+    def test_passes_arguments_to_the_packaged_game(self) -> None:
+        launch_at = self.bat.find('"%GAME%" %*')
+        self.assertGreater(launch_at, self.bat.find("Start-Process"))
+        self.assertIn("tools\\play.bat [game arguments]", self.bat)
+        self.assertIn("-Autoplay=Playshot", self.bat)
+
 
 if __name__ == "__main__":
     unittest.main()

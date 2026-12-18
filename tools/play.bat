@@ -6,9 +6,11 @@ rem The packaged game does not use the Unreal Editor, so this script does not
 rem take the editor lock.
 rem
 rem Usage:
-rem   tools\play.bat
+rem   tools\play.bat [game arguments]
 rem
 rem The game is Saved\Packaged\Windows\SolidCore1.exe from tools\package.bat.
+rem Arguments are passed through, as tools\pie.bat does. For example:
+rem   tools\play.bat -Autoplay=Playshot
 rem When SolidCore1.exe has exited, the squad proxy is stopped.
 
 set "SCRIPT_DIR=%~dp0"
@@ -52,10 +54,11 @@ if errorlevel 1 (
 
 echo Launching packaged game
 echo Game: %GAME%
+if not "%~1"=="" echo Arguments: %*
 echo.
 
 pushd "%GAME_DIR%"
-"%GAME%"
+"%GAME%" %*
 set "ERR=%ERRORLEVEL%"
 popd
 

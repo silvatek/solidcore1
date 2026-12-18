@@ -805,18 +805,24 @@ namespace SolidHUDPrivate
 		const float Widths[] = { OkButtonW, CancelButtonW };
 		const float TextWidths[] = { OkW, CancelW };
 		float X = BoxX + (BoxW - ButtonsW) * 0.5f;
+		const float SelectedOutset = 6.f;
 		for (int32 Index = 0; Index < FSolidConfirmation::ButtonCount; ++Index)
 		{
 			const bool bSelected = static_cast<int32>(Selected) == Index;
+			const float Outset = bSelected ? SelectedOutset : 0.f;
+			const float DrawX = X - Outset;
+			const float DrawY = ButtonY - Outset;
+			const float DrawW = Widths[Index] + Outset * 2.f;
+			const float DrawH = ButtonH + Outset * 2.f;
 			FillRect(
 				Canvas,
-				X,
-				ButtonY,
-				Widths[Index],
-				ButtonH,
+				DrawX,
+				DrawY,
+				DrawW,
+				DrawH,
 				bSelected ? Palette.Bronze : Palette.Recess);
 			FCanvasTextItem LabelItem(
-				FVector2D(X + (Widths[Index] - TextWidths[Index]) * 0.5f, ButtonY + (ButtonH - LineH) * 0.5f),
+				FVector2D(DrawX + (DrawW - TextWidths[Index]) * 0.5f, DrawY + (DrawH - LineH) * 0.5f),
 				FText::FromString(*Labels[Index]),
 				Font,
 				bSelected ? Palette.Fill : Palette.Ink);
@@ -824,10 +830,10 @@ namespace SolidHUDPrivate
 			Canvas->DrawItem(LabelItem);
 
 			SolidMenuPointer::FRow Row;
-			Row.X = X;
-			Row.Y = ButtonY;
-			Row.W = Widths[Index];
-			Row.H = ButtonH;
+			Row.X = DrawX;
+			Row.Y = DrawY;
+			Row.W = DrawW;
+			Row.H = DrawH;
 			OutRows.Add(Row);
 			X += Widths[Index] + ButtonGap;
 		}

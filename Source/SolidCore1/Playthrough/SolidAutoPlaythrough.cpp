@@ -487,6 +487,8 @@ void FSolidAutoPlaythrough::Start(USolidGameState&, const int32 ScriptIndex)
 	StepIndex = 0;
 	LoggedStep = INDEX_NONE;
 	bAimRavenHeld = false;
+	bQuitOnStop = false;
+	bQuitRequested = false;
 	bHoldQuitForPlayshot = false;
 	ResetWalk();
 	NoteStepStart();
@@ -535,7 +537,7 @@ bool FSolidAutoPlaythrough::BeginLaunch(USolidGameState& State, const int32 Scri
 		return false;
 	}
 	Start(State, ScriptIndex);
-	bQuitWhenFinished = true;
+	bQuitOnStop = true;
 	return true;
 }
 
@@ -576,6 +578,10 @@ void FSolidAutoPlaythrough::Stop(const TCHAR* Reason)
 	bRunning = false;
 	bAimRavenHeld = false;
 	ResetWalk();
+	if (bQuitOnStop)
+	{
+		RequestQuit();
+	}
 }
 
 void FSolidAutoPlaythrough::NoteWait(const TCHAR* Reason)
@@ -618,6 +624,7 @@ void FSolidAutoPlaythrough::Tick(const float DeltaSeconds, ASolidGameMode& Mode,
 	if (!bRunning)
 	{
 		Captain.ReleaseRightMouse();
+		Mode.QuitIfRequested();
 		return;
 	}
 
@@ -626,6 +633,7 @@ void FSolidAutoPlaythrough::Tick(const float DeltaSeconds, ASolidGameMode& Mode,
 	{
 		Stop(TEXT("step index is outside the script"));
 		Captain.ReleaseRightMouse();
+		Mode.QuitIfRequested();
 		return;
 	}
 
@@ -636,6 +644,7 @@ void FSolidAutoPlaythrough::Tick(const float DeltaSeconds, ASolidGameMode& Mode,
 	if (!bRunning)
 	{
 		Captain.ReleaseRightMouse();
+		Mode.QuitIfRequested();
 		return;
 	}
 	if (!bSteering)
@@ -648,6 +657,7 @@ void FSolidAutoPlaythrough::Tick(const float DeltaSeconds, ASolidGameMode& Mode,
 		if (StallAccumulated >= StallSeconds)
 		{
 			Stop(TEXT("step stall"));
+			Mode.QuitIfRequested();
 		}
 	}
 	ApplyAimRaven(DeltaSeconds, Captain);
@@ -1893,11 +1903,7 @@ bool FSolidAutoPlaythrough::TickFaceDirection(
 
 bool FSolidAutoPlaythrough::TickTakePlayshot(ASolidCharacter& Captain)
 {
-	const bool bLastStep = StepIndex + 1 >= Running().StepCount;
-	if (bQuitWhenFinished && bLastStep)
-	{
-		HoldQuitUntilPlayshotWritten();
-	}
+	HoldQuitUntilPlayshotWritten();
 	Captain.TakePlayshot();
 	Advance();
 	return false;

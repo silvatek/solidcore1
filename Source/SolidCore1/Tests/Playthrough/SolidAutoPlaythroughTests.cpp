@@ -540,6 +540,10 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 		FString(Play.RunningName()),
 		FString(TEXT("Companion parade")));
 	TestFalse(TEXT("a running launch does not quit yet"), Play.ShouldQuit());
+	FSolidAutoPlaythrough MenuStop;
+	MenuStop.Start(*State);
+	MenuStop.Stop();
+	TestFalse(TEXT("stopping a menu script does not quit"), MenuStop.ShouldQuit());
 	TestFalse(TEXT("a second launch leaves the script"), Play.BeginLaunch(*State, 0));
 	TestEqual(
 		TEXT("the running script stays Companion parade"),

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1060")
+#define SOLID_BUILD_ID TEXT("SC1-1061")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("A packaged mesh uses the fast build.")
+#define SOLID_BUILD_NOTE TEXT("A launch quits when its script ends, unless a playshot is still held.")
 #endif

@@ -1391,15 +1391,9 @@ void ASolidGameMode::RefreshEvents()
 		return;
 	}
 
-	if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
+	if (QuitIfRequested())
 	{
-		FSolidAutoPlaythrough& Play = Instance->GetAutoPlaythrough();
-		if (Play.ShouldQuit())
-		{
-			Play.ClearQuit();
-			SolidExit::Perform(this, World->GetFirstPlayerController());
-			return;
-		}
+		return;
 	}
 
 	if (IsInClosedVisit())
@@ -1452,18 +1446,25 @@ void ASolidGameMode::RefreshEvents()
 	}
 }
 
+bool ASolidGameMode::QuitIfRequested()
+{
+	USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>();
+	if (!Instance || !Instance->GetAutoPlaythrough().ShouldQuit())
+	{
+		return false;
+	}
+	Instance->GetAutoPlaythrough().ClearQuit();
+	APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	SolidExit::Perform(this, Player);
+	return true;
+}
+
 void ASolidGameMode::NotePlayshotWritten()
 {
 	if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
 	{
-		FSolidAutoPlaythrough& Play = Instance->GetAutoPlaythrough();
-		Play.ReleaseQuitHold();
-		if (Play.ShouldQuit())
-		{
-			Play.ClearQuit();
-			APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
-			SolidExit::Perform(this, Player);
-		}
+		Instance->GetAutoPlaythrough().ReleaseQuitHold();
+		QuitIfRequested();
 	}
 	if (!bQuitAfterDebugShot)
 	{

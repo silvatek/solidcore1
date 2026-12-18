@@ -177,6 +177,9 @@ public:
 	/** After a playshot file is written. A -DebugShot launch quits play and closes the editor. */
 	void NotePlayshotWritten();
 
+	/** Quit when one has been requested and no hold is set. */
+	bool QuitIfRequested();
+
 	/**
 	 * Stand the squad on the grass just north of a tunnel mouth.
 	 * Records Driven from the village, including when its requirements have not fired.

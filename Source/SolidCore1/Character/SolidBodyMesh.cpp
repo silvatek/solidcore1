@@ -630,7 +630,7 @@ namespace
 		}
 
 		Mesh->AllocateResourceForRendering();
-		FSkeletalMeshRenderData* RenderData = Mesh->GetSkeletalMeshRenderData();
+		FSkeletalMeshRenderData* RenderData = Mesh->GetResourceForRendering();
 		if (!RenderData)
 		{
 			return false;

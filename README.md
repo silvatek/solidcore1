@@ -213,6 +213,7 @@ tools/
   fab_manifest.ps1             # Read or update one recorded path
   fab_mesh_info.bat            # List meshes and animations in a downloaded pack
   fab_mesh_info.ps1
+  package.bat                  # Cook the Win64 Development game
   pie.bat                      # Play In Editor
   test.bat                     # Run the SolidCore1 automation tests
 ```

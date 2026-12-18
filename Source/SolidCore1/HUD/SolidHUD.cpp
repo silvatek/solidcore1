@@ -2240,7 +2240,7 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		SetStrongholdChoiceIndex(Hit);
 		return true;
 	}
-	if (bShowMainMenu)
+	if (MainMenu.IsOpen())
 	{
 		SetMainMenuIndex(Hit);
 		return true;
@@ -2578,7 +2578,7 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawCreditsPopup();
 	}
-	else if (bShowMainMenu)
+	else if (MainMenu.IsOpen())
 	{
 		DrawMainMenuPopup();
 	}
@@ -3007,11 +3007,7 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	bShowMainMenu = !bShowMainMenu;
-	if (bShowMainMenu)
-	{
-		MainMenuIndex = 0;
-	}
+	MainMenu.Toggle();
 }
 
 void ASolidHUD::CloseMenuOverlay()
@@ -3024,7 +3020,7 @@ void ASolidHUD::CloseMenuOverlay()
 		return;
 	}
 
-	bShowMainMenu = false;
+	MainMenu.Close();
 	bShowExitConfirm = false;
 	bShowPortal = false;
 	bShowStrongholdChoice = false;
@@ -3065,7 +3061,7 @@ namespace
 
 void ASolidHUD::OpenCharacterEditor()
 {
-	bShowMainMenu = false;
+	MainMenu.Close();
 	bShowExitConfirm = false;
 	bShowPortal = false;
 	ForgetSquadBuilderPage();
@@ -3358,7 +3354,7 @@ void ASolidHUD::ConfirmSquadBuilder()
 
 void ASolidHUD::OpenSquadBuilder()
 {
-	bShowMainMenu = false;
+	MainMenu.Close();
 	bShowExitConfirm = false;
 	bShowPortal = false;
 	bShowCredits = false;
@@ -3463,7 +3459,7 @@ void ASolidHUD::ScrollSquadBuilder(const float X, const float Y, const float Whe
 
 void ASolidHUD::OpenPortal()
 {
-	bShowMainMenu = false;
+	MainMenu.Close();
 	bShowExitConfirm = false;
 	bShowCredits = false;
 	bShowJournal = false;
@@ -3501,23 +3497,17 @@ void ASolidHUD::SetPortalIndex(const int32 Index)
 
 void ASolidHUD::CloseMainMenu()
 {
-	bShowMainMenu = false;
+	MainMenu.Close();
 }
 
 void ASolidHUD::MoveMainMenuSelection(const int32 Delta)
 {
-	MainMenuIndex = SolidMainMenu::WrapIndex(MainMenuIndex, Delta);
+	MainMenu.Move(Delta);
 }
 
 void ASolidHUD::SetMainMenuIndex(const int32 Index)
 {
-	const int32 Count = SolidMainMenu::EntryCount();
-	if (Count <= 0)
-	{
-		MainMenuIndex = 0;
-		return;
-	}
-	MainMenuIndex = FMath::Clamp(Index, 0, Count - 1);
+	MainMenu.SetIndex(Index);
 }
 
 void ASolidHUD::ToggleDebugPanel()
@@ -3546,7 +3536,7 @@ void ASolidHUD::ToggleInventory()
 		return;
 	}
 
-	bShowMainMenu = false;
+	MainMenu.Close();
 	bShowExitConfirm = false;
 	bShowPortal = false;
 	ForgetSquadBuilderPage();
@@ -3864,13 +3854,13 @@ void ASolidHUD::DrawMainMenuPopup()
 		Enabled.Add(bEnabled);
 	}
 	TArray<SolidMenuPointer::FRow> Rows;
-	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Main Menu"), Labels, MainMenuIndex, Rows, &Enabled);
+	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Main Menu"), Labels, MainMenu.GetIndex(), Rows, &Enabled);
 	SetChoicePointerRows(Rows);
 }
 
 void ASolidHUD::OpenExitConfirm()
 {
-	bShowMainMenu = false;
+	MainMenu.Close();
 	bShowCredits = false;
 	bShowJournal = false;
 	bShowInventory = false;
@@ -4027,7 +4017,7 @@ void ASolidHUD::OpenStrongholdChoice(
 		return;
 	}
 
-	bShowMainMenu = false;
+	MainMenu.Close();
 	bShowExitConfirm = false;
 	bShowCredits = false;
 	bShowJournal = false;

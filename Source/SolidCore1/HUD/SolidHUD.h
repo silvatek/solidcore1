@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "Menus/SolidCharacterEditor.h"
+#include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
 #include "Inventory/SolidInventory.h"
 #include "Menus/SolidSquadBuilder.h"
@@ -156,8 +157,8 @@ public:
 	void CloseMenuOverlay();
 	/** Hide the menu list. Leaves the credits page as it is. */
 	void CloseMainMenu();
-	bool IsMainMenuOpen() const { return bShowMainMenu; }
-	int32 GetMainMenuIndex() const { return MainMenuIndex; }
+	bool IsMainMenuOpen() const { return MainMenu.IsOpen(); }
+	int32 GetMainMenuIndex() const { return MainMenu.GetIndex(); }
 	void MoveMainMenuSelection(int32 Delta);
 	void SetMainMenuIndex(int32 Index);
 
@@ -244,9 +245,8 @@ protected:
 	/** Row count last drawn, so a late company list keeps the highlight on Start new company. */
 	int32 CompanyChoiceCountDrawn = 0;
 
-	/** F10 main menu. Off until toggled. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowMainMenu = false;
+	/** F10 main menu. The menu owns whether it is open and which row is highlighted. */
+	FSolidMainMenu MainMenu;
 
 	/** Town list from Use portal. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
@@ -284,10 +284,6 @@ protected:
 	/** Tech readout (build, FPS, pawn, terrain). On until F12. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
 	bool bShowDebugPanel = true;
-
-	/** Highlighted row while the main menu is open. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	int32 MainMenuIndex = 0;
 
 	/** Full-screen companion stage from the main menu. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")

@@ -52,3 +52,20 @@ namespace SolidMainMenu
 	/** Move Index by Delta and wrap inside the entry list. */
 	int32 WrapIndex(int32 Index, int32 Delta);
 }
+
+/** The F10 main menu. It owns whether it is open and which row is highlighted. */
+class FSolidMainMenu
+{
+public:
+	bool IsOpen() const;
+	int32 GetIndex() const;
+
+	void Close();
+	void Toggle();
+	void Move(int32 Delta);
+	void SetIndex(int32 Index);
+
+private:
+	bool bOpen = false;
+	int32 Index = 0;
+};

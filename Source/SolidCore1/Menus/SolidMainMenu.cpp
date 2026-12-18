@@ -80,3 +80,43 @@ int32 SolidMainMenu::WrapIndex(const int32 Index, const int32 Delta)
 	}
 	return Wrapped;
 }
+
+bool FSolidMainMenu::IsOpen() const
+{
+	return bOpen;
+}
+
+int32 FSolidMainMenu::GetIndex() const
+{
+	return Index;
+}
+
+void FSolidMainMenu::Close()
+{
+	bOpen = false;
+}
+
+void FSolidMainMenu::Toggle()
+{
+	bOpen = !bOpen;
+	if (bOpen)
+	{
+		Index = 0;
+	}
+}
+
+void FSolidMainMenu::Move(const int32 Delta)
+{
+	Index = SolidMainMenu::WrapIndex(Index, Delta);
+}
+
+void FSolidMainMenu::SetIndex(const int32 NewIndex)
+{
+	const int32 Count = SolidMainMenu::EntryCount();
+	if (Count <= 0)
+	{
+		Index = 0;
+		return;
+	}
+	Index = FMath::Clamp(NewIndex, 0, Count - 1);
+}

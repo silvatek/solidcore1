@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1049")
+#define SOLID_BUILD_ID TEXT("SC1-1050")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Autoplay stops in the cave, then a resume starts there.")
+#define SOLID_BUILD_NOTE TEXT("A stronghold resume can start its autoplay script.")
 #endif

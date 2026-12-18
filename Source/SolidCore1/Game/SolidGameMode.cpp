@@ -307,6 +307,7 @@ void ASolidGameMode::BeginPlay()
 		}
 		BeginStrongholdInterior();
 		FinishTravelArrival();
+		TryLaunchAutoplay();
 		return;
 	}
 
@@ -1357,6 +1358,31 @@ void ASolidGameMode::ExitStronghold()
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::LeaveOptions());
 }
 
+void ASolidGameMode::TryLaunchAutoplay()
+{
+	USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>();
+	if (!Instance)
+	{
+		return;
+	}
+	FSolidAutoPlaythrough& Play = Instance->GetAutoPlaythrough();
+	FString AutoplayName;
+	if (Play.HasHandledLaunch() || !FSolidAutoPlaythrough::LaunchName(FCommandLine::Get(), AutoplayName))
+	{
+		return;
+	}
+	USolidGameState* State = GetConfiguration();
+	const int32 ScriptIndex = FSolidAutoPlaythrough::FindScript(*AutoplayName);
+	if (State && Play.BeginLaunch(*State, ScriptIndex))
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Autoplay launch: %s"), *AutoplayName);
+	}
+	else if (ScriptIndex == INDEX_NONE)
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Autoplay launch: no script named %s"), *AutoplayName);
+	}
+}
+
 void ASolidGameMode::RefreshEvents()
 {
 	UWorld* World = GetWorld();
@@ -1417,24 +1443,7 @@ void ASolidGameMode::RefreshEvents()
 		}
 	}
 	EnsureCompanion();
-	if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
-	{
-		FSolidAutoPlaythrough& Play = Instance->GetAutoPlaythrough();
-		FString AutoplayName;
-		if (!Play.HasHandledLaunch() && FSolidAutoPlaythrough::LaunchName(FCommandLine::Get(), AutoplayName))
-		{
-			USolidGameState* State = GetConfiguration();
-			const int32 ScriptIndex = FSolidAutoPlaythrough::FindScript(*AutoplayName);
-			if (State && Play.BeginLaunch(*State, ScriptIndex))
-			{
-				UE_LOG(LogSolid, Warning, TEXT("Autoplay launch: %s"), *AutoplayName);
-			}
-			else if (ScriptIndex == INDEX_NONE)
-			{
-				UE_LOG(LogSolid, Warning, TEXT("Autoplay launch: no script named %s"), *AutoplayName);
-			}
-		}
-	}
+	TryLaunchAutoplay();
 	if (!bCommandDebugShotStarted && SolidDebugShot::RequestsLaunch(FCommandLine::Get()))
 	{
 		bCommandDebugShotStarted = true;

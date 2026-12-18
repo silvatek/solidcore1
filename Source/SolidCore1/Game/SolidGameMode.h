@@ -298,6 +298,8 @@ protected:
 	/** The company stronghold has no visit. Draw its shell and stand outside the gate. */
 	void ShowOpenStronghold();
 	void RefreshEvents();
+	/** Start -Autoplay= once. The open world does this from RefreshEvents. A resume that opens the stronghold first does it there. */
+	void TryLaunchAutoplay();
 	/** Record one enter-town event and apply its sight, title, and bridge repair. */
 	void NoteTownEntry(int32 TownId);
 	/** Show a message, send the captain into the cave, or place encounters waiting on a fired event. */

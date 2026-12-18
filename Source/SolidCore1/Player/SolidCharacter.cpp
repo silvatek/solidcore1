@@ -760,6 +760,7 @@ void ASolidCharacter::TakePlayshot()
 	TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
 	*Handle = FScreenshotRequest::OnScreenshotRequestProcessed().AddLambda([Self, Path, Handle]()
 	{
+		UE_LOG(LogSolid, Warning, TEXT("Playshot callback"));
 		// Unbind destroys this lambda, so the path and the lines are copied first.
 		const FString FilePath = Path;
 		const FDelegateHandle Stamp = *Handle;

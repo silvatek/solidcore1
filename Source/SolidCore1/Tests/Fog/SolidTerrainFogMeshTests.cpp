@@ -40,10 +40,11 @@ bool FSolidFogMeshBuildGuardsTest::RunTest(const FString& Parameters)
 	{
 		const UMaterial* OuterMat = White->GetMaterial();
 		TestNotNull(TEXT("outer parent"), OuterMat);
+		TestEqual(TEXT("outer parent is M_SolidMist"), OuterMat->GetFName(), FName(TEXT("M_SolidMist")));
 		TestEqual(
-			TEXT("outer curtain is opaque"),
+			TEXT("outer curtain is translucent"),
 			static_cast<int32>(OuterMat->GetBlendMode()),
-			static_cast<int32>(BLEND_Opaque));
+			static_cast<int32>(BLEND_Translucent));
 	}
 
 	UStaticMesh* Mesh = SolidTerrainFog::BuildChunkFogMesh(Outer, Map, Params, Half, Full, White);

@@ -9,15 +9,10 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
-#if WITH_EDITOR
-#include "Materials/MaterialExpressionScalarParameter.h"
-#include "Materials/MaterialExpressionVectorParameter.h"
-#endif
 
 namespace SolidTerrainFog
 {
@@ -34,128 +29,7 @@ namespace SolidTerrainFog
 		return 0.f;
 	}
 
-#if WITH_EDITOR
-	/** Real translucent mist — BlendMode on a new UMaterial (MIDs cannot change blend mode). */
-	static UMaterialInterface* CreateProgrammaticTranslucentMist(
-		UObject* Outer,
-		const FLinearColor& Color,
-		float Opacity,
-		const TCHAR* DebugName)
-	{
-		Opacity = FMath::Clamp(Opacity, 0.f, 1.f);
-
-		UMaterial* Material = NewObject<UMaterial>(Outer, NAME_None, RF_Transient);
-		if (!Material)
-		{
-			return nullptr;
-		}
-
-		Material->MaterialDomain = MD_Surface;
-		Material->BlendMode = BLEND_Translucent;
-		Material->TwoSided = true;
-		Material->TranslucencyLightingMode = TLM_VolumetricNonDirectional;
-		Material->bScreenSpaceReflections = false;
-		Material->SetShadingModel(MSM_Unlit);
-
-		UMaterialEditorOnlyData* EditorData = Material->GetEditorOnlyData();
-		if (!EditorData)
-		{
-			UE_LOG(LogSolid, Error, TEXT("Fog %s: GetEditorOnlyData() null — cannot build translucent mat."), DebugName);
-			return nullptr;
-		}
-
-		UMaterialExpressionVectorParameter* ColorParam =
-			NewObject<UMaterialExpressionVectorParameter>(Material);
-		ColorParam->ParameterName = TEXT("MistColor");
-		ColorParam->DefaultValue = Color;
-		ColorParam->MaterialExpressionEditorX = -380;
-		ColorParam->MaterialExpressionEditorY = 0;
-
-		UMaterialExpressionScalarParameter* OpacityParam =
-			NewObject<UMaterialExpressionScalarParameter>(Material);
-		OpacityParam->ParameterName = TEXT("Opacity");
-		OpacityParam->DefaultValue = Opacity;
-		OpacityParam->MaterialExpressionEditorX = -380;
-		OpacityParam->MaterialExpressionEditorY = 160;
-
-		EditorData->ExpressionCollection.Expressions.Add(ColorParam);
-		EditorData->ExpressionCollection.Expressions.Add(OpacityParam);
-		EditorData->EmissiveColor.Expression = ColorParam;
-		EditorData->Opacity.Expression = OpacityParam;
-
-		// UE 5.8+: SetMaterialUsage(bool&, Usage) is deprecated; use the virtual Usage-only API.
-		Material->SetMaterialUsage(MATUSAGE_StaticMesh);
-
-		Material->PreEditChange(nullptr);
-		Material->PostEditChange();
-
-		UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Material, Outer);
-		if (MID)
-		{
-			MID->SetVectorParameterValue(TEXT("MistColor"), Color);
-			MID->SetScalarParameterValue(TEXT("Opacity"), Opacity);
-			UE_LOG(LogSolid, Warning,
-				TEXT("Fog translucent material %s (programmatic, opacity=%.2f)"), DebugName, Opacity);
-			return MID;
-		}
-
-		UE_LOG(LogSolid, Warning,
-			TEXT("Fog translucent material %s (programmatic parent, opacity=%.2f)"), DebugName, Opacity);
-		return Material;
-	}
-
-	/** Solid outer curtain — BlendMode on a new UMaterial (MIDs cannot change blend mode). */
-	static UMaterialInterface* CreateProgrammaticOpaqueMist(
-		UObject* Outer,
-		const FLinearColor& Color,
-		const TCHAR* DebugName)
-	{
-		UMaterial* Material = NewObject<UMaterial>(Outer, NAME_None, RF_Transient);
-		if (!Material)
-		{
-			return nullptr;
-		}
-
-		Material->MaterialDomain = MD_Surface;
-		Material->BlendMode = BLEND_Opaque;
-		Material->TwoSided = true;
-		Material->bScreenSpaceReflections = false;
-		Material->SetShadingModel(MSM_Unlit);
-
-		UMaterialEditorOnlyData* EditorData = Material->GetEditorOnlyData();
-		if (!EditorData)
-		{
-			UE_LOG(LogSolid, Error, TEXT("Fog %s: GetEditorOnlyData() null — cannot build opaque mat."), DebugName);
-			return nullptr;
-		}
-
-		UMaterialExpressionVectorParameter* ColorParam =
-			NewObject<UMaterialExpressionVectorParameter>(Material);
-		ColorParam->ParameterName = TEXT("MistColor");
-		ColorParam->DefaultValue = Color;
-		ColorParam->MaterialExpressionEditorX = -380;
-		ColorParam->MaterialExpressionEditorY = 0;
-
-		EditorData->ExpressionCollection.Expressions.Add(ColorParam);
-		EditorData->EmissiveColor.Expression = ColorParam;
-
-		Material->SetMaterialUsage(MATUSAGE_StaticMesh);
-
-		Material->PreEditChange(nullptr);
-		Material->PostEditChange();
-
-		UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Material, Outer);
-		if (MID)
-		{
-			MID->SetVectorParameterValue(TEXT("MistColor"), Color);
-			UE_LOG(LogSolid, Warning, TEXT("Fog opaque material %s (programmatic)"), DebugName);
-			return MID;
-		}
-
-		UE_LOG(LogSolid, Warning, TEXT("Fog opaque material %s (programmatic parent)"), DebugName);
-		return Material;
-	}
-#endif // WITH_EDITOR
+	static const TCHAR* MistParentPath = TEXT("/Game/Fog/M_SolidMist.M_SolidMist");
 
 	UMaterialInterface* CreateVolumeMaterial(
 		UObject* Outer,
@@ -165,16 +39,22 @@ namespace SolidTerrainFog
 	{
 		Opacity = FMath::Clamp(Opacity, 0.f, 1.f);
 
-#if WITH_EDITOR
-		if (UMaterialInterface* Programmatic = CreateProgrammaticTranslucentMist(Outer, Color, Opacity, DebugName))
+		UMaterialInterface* Parent = LoadObject<UMaterialInterface>(nullptr, MistParentPath);
+		if (Parent)
 		{
-			return Programmatic;
+			UMaterialInstanceDynamic* MID = UMaterialInstanceDynamic::Create(Parent, Outer);
+			if (MID)
+			{
+				MID->SetVectorParameterValue(TEXT("MistColor"), Color);
+				MID->SetScalarParameterValue(TEXT("Opacity"), Opacity);
+				UE_LOG(LogSolid, Warning,
+					TEXT("Fog material %s from M_SolidMist (opacity=%.2f)"), DebugName, Opacity);
+				return MID;
+			}
 		}
-#endif
 
-		// Glow parents often ignore Opacity and read as solid white panels — last resort only.
 		UE_LOG(LogSolid, Error,
-			TEXT("Fog %s: programmatic translucent failed; FlatCol fallback is OPAQUE (opacity=%.2f unused)."),
+			TEXT("Fog %s: M_SolidMist failed to load; FlatCol fallback is OPAQUE (opacity=%.2f unused)."),
 			DebugName, Opacity);
 		return SolidMaterials::CreateSolidColor(Outer, Color, DebugName);
 	}
@@ -193,14 +73,8 @@ namespace SolidTerrainFog
 
 	UMaterialInterface* CreateOuterMaterial(UObject* Outer)
 	{
-		const FLinearColor Color(0.92f, 0.94f, 0.96f);
-#if WITH_EDITOR
-		if (UMaterialInterface* Programmatic = CreateProgrammaticOpaqueMist(Outer, Color, TEXT("ExplorationFogOuter")))
-		{
-			return Programmatic;
-		}
-#endif
-		return SolidMaterials::CreateSolidColor(Outer, Color, TEXT("ExplorationFogOuter"));
+		return CreateVolumeMaterial(
+			Outer, FLinearColor(0.92f, 0.94f, 0.96f), 0.82f, TEXT("ExplorationFogOuter"));
 	}
 
 	void ConfigureOverlayComponent(UStaticMeshComponent* Mesh, bool bWriteDepth)

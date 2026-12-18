@@ -73,7 +73,7 @@ namespace SolidTerrainFog
 
 	UMaterialInterface* CreateHalfMaterial(UObject* Outer);
 	UMaterialInterface* CreateFullMaterial(UObject* Outer);
-	/** Opaque white curtain at the half→full fog boundary (~50m). */
+	/** Translucent white curtain at the half→full fog boundary (~50m). */
 	UMaterialInterface* CreateOuterMaterial(UObject* Outer);
 
 	void ConfigureOverlayComponent(UStaticMeshComponent* Mesh, bool bWriteDepth = false);

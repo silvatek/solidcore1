@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1057")
+#define SOLID_BUILD_ID TEXT("SC1-1058")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Fog curtains instance the cooked M_SolidMist material.")
+#define SOLID_BUILD_NOTE TEXT("The Game target builds meshes without editor-only calls.")
 #endif

@@ -514,15 +514,21 @@ namespace
 		FSkeletalMaterial TorsoSlot;
 		TorsoSlot.MaterialInterface = TorsoMat ? TorsoMat : LegMat;
 		TorsoSlot.MaterialSlotName = TEXT("Torso");
+#if WITH_EDITORONLY_DATA
 		TorsoSlot.ImportedMaterialSlotName = TEXT("Torso");
+#endif
 		FSkeletalMaterial LegSlot;
 		LegSlot.MaterialInterface = LegMat ? LegMat : TorsoMat;
 		LegSlot.MaterialSlotName = TEXT("Legs");
+#if WITH_EDITORONLY_DATA
 		LegSlot.ImportedMaterialSlotName = TEXT("Legs");
+#endif
 		FSkeletalMaterial SkinSlot;
 		SkinSlot.MaterialInterface = SkinMat ? SkinMat : (TorsoMat ? TorsoMat : LegMat);
 		SkinSlot.MaterialSlotName = TEXT("Skin");
+#if WITH_EDITORONLY_DATA
 		SkinSlot.ImportedMaterialSlotName = TEXT("Skin");
+#endif
 		Slots.Add(TorsoSlot);
 		Slots.Add(LegSlot);
 		Slots.Add(SkinSlot);

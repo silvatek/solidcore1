@@ -123,12 +123,16 @@ namespace SolidTowerInteriorPrivate
 		UStaticMesh* StaticMesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 		StaticMesh->bAllowCPUAccess = true;
 		StaticMesh->NeverStream = true;
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = StaticMesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			StaticMesh->SetNaniteSettings(NaniteSettings);
 		}
-		StaticMesh->SetStaticMaterials({ FStaticMaterial(nullptr, SlotName, SlotName) });
+#endif
+		FStaticMaterial Slot(nullptr, SlotName);
+		Slot.ImportedMaterialSlotName = SlotName;
+		StaticMesh->SetStaticMaterials({ Slot });
 
 		UStaticMesh::FBuildMeshDescriptionsParams BuildParams;
 		BuildParams.bBuildSimpleCollision = false;
@@ -143,11 +147,13 @@ namespace SolidTowerInteriorPrivate
 			UE_LOG(LogSolid, Error, TEXT("SolidTowerInterior: failed to build %s."), Label ? Label : TEXT("a mesh"));
 			return nullptr;
 		}
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = StaticMesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			StaticMesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		if (!StaticMesh->GetBodySetup())
 		{

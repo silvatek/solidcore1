@@ -183,18 +183,22 @@ namespace SolidTerrainFog
 		UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 		Mesh->bAllowCPUAccess = true;
 		Mesh->NeverStream = true;
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		TArray<FStaticMaterial> StaticMaterials;
 		StaticMaterials.Reserve(Materials.Num());
 		for (int32 MatIndex = 0; MatIndex < Materials.Num(); ++MatIndex)
 		{
 			const FName SlotName(*FString::Printf(TEXT("Slot%d"), MatIndex));
-			StaticMaterials.Add(FStaticMaterial(Materials[MatIndex], SlotName, SlotName));
+			FStaticMaterial Slot(Materials[MatIndex], SlotName);
+			Slot.ImportedMaterialSlotName = SlotName;
+			StaticMaterials.Add(Slot);
 		}
 		Mesh->SetStaticMaterials(StaticMaterials);
 
@@ -211,11 +215,13 @@ namespace SolidTerrainFog
 			return nullptr;
 		}
 
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		return Mesh;
 	}

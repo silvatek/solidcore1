@@ -178,12 +178,16 @@ namespace SolidTowerExteriorPrivate
 		UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 		Mesh->bAllowCPUAccess = true;
 		Mesh->NeverStream = true;
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
-		Mesh->SetStaticMaterials({ FStaticMaterial(nullptr, SlotName, SlotName) });
+#endif
+		FStaticMaterial Slot(nullptr, SlotName);
+		Slot.ImportedMaterialSlotName = SlotName;
+		Mesh->SetStaticMaterials({ Slot });
 
 		UStaticMesh::FBuildMeshDescriptionsParams BuildParams;
 		BuildParams.bBuildSimpleCollision = false;
@@ -198,11 +202,13 @@ namespace SolidTowerExteriorPrivate
 			UE_LOG(LogSolid, Error, TEXT("SolidTowerExterior: failed to build a course."));
 			return nullptr;
 		}
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		if (!Mesh->GetBodySetup())
 		{

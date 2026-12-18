@@ -169,12 +169,16 @@ namespace SolidStrongholdSitePrivate
 		UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 		Mesh->bAllowCPUAccess = true;
 		Mesh->NeverStream = true;
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
-		Mesh->SetStaticMaterials({ FStaticMaterial(nullptr, SlotName, SlotName) });
+#endif
+		FStaticMaterial Slot(nullptr, SlotName);
+		Slot.ImportedMaterialSlotName = SlotName;
+		Mesh->SetStaticMaterials({ Slot });
 
 		UStaticMesh::FBuildMeshDescriptionsParams BuildParams;
 		BuildParams.bBuildSimpleCollision = false;
@@ -189,11 +193,13 @@ namespace SolidStrongholdSitePrivate
 			UE_LOG(LogSolid, Error, TEXT("SolidStrongholdSite: failed to build the pyramid."));
 			return nullptr;
 		}
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		if (!Mesh->GetBodySetup())
 		{

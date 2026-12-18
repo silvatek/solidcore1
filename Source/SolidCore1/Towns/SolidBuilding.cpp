@@ -124,14 +124,18 @@ namespace
 		UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 		Mesh->bAllowCPUAccess = true;
 		Mesh->NeverStream = true;
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		const FName SlotName(TEXT("Roof"));
-		Mesh->SetStaticMaterials({ FStaticMaterial(nullptr, SlotName, SlotName) });
+		FStaticMaterial Slot(nullptr, SlotName);
+		Slot.ImportedMaterialSlotName = SlotName;
+		Mesh->SetStaticMaterials({ Slot });
 
 		UStaticMesh::FBuildMeshDescriptionsParams BuildParams;
 		BuildParams.bBuildSimpleCollision = true;
@@ -147,11 +151,13 @@ namespace
 			return nullptr;
 		}
 
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		return Mesh;
 	}

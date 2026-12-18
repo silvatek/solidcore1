@@ -228,15 +228,18 @@ namespace
 		UStaticMesh* Mesh = NewObject<UStaticMesh>(Outer, NAME_None, RF_Transient);
 		Mesh->bAllowCPUAccess = true;
 		Mesh->NeverStream = true;
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
-		Mesh->SetStaticMaterials({
-			FStaticMaterial(nullptr, TimberName, TimberName),
-			FStaticMaterial(nullptr, RoadName, RoadName),
-		});
+#endif
+		FStaticMaterial TimberSlot(nullptr, TimberName);
+		TimberSlot.ImportedMaterialSlotName = TimberName;
+		FStaticMaterial RoadSlot(nullptr, RoadName);
+		RoadSlot.ImportedMaterialSlotName = RoadName;
+		Mesh->SetStaticMaterials({ TimberSlot, RoadSlot });
 
 		UStaticMesh::FBuildMeshDescriptionsParams BuildParams;
 		// A box around a ramp is a wall. Walk the triangles, the same way terrain does.
@@ -252,11 +255,13 @@ namespace
 			UE_LOG(LogSolid, Error, TEXT("SolidBridge: failed to build %s mesh."), Name);
 			return nullptr;
 		}
+#if WITH_EDITORONLY_DATA
 		{
 			FMeshNaniteSettings NaniteSettings = Mesh->GetNaniteSettings();
 			NaniteSettings.bEnabled = false;
 			Mesh->SetNaniteSettings(NaniteSettings);
 		}
+#endif
 
 		if (!Mesh->GetBodySetup())
 		{

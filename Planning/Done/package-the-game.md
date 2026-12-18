@@ -1,6 +1,6 @@
 # Package the game
 
-Status: In Progress
+Status: Done
 
 ## Story
 

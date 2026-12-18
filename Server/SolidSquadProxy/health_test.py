@@ -187,6 +187,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertEqual(company["companions"], [])
             self.assertEqual(company["strongholdId"], stronghold["id"])
             self.assertEqual(company["playerTitle"], "Outcast")
+            self.assertEqual(company["companyName"], "")
             self.assertNotIn("StrongholdSize", company)
             self.assertNotIn("StrongholdType", company)
             self.assertNotIn("PlayerTitle", company)

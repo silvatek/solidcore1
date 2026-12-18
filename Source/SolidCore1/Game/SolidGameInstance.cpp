@@ -292,6 +292,7 @@ namespace
 					Choice.Id = JsonStringField(Object, TEXT("id"));
 					Choice.WorldId = JsonStringField(Object, TEXT("worldId"));
 					Choice.StrongholdId = JsonStringField(Object, TEXT("strongholdId"));
+					Choice.CompanyName = JsonStringField(Object, TEXT("companyName"));
 					Choice.PlayerTitle = JsonStringField(Object, TEXT("playerTitle"));
 					Choice.CaptainLocation = JsonStringField(Object, TEXT("captainLocation"));
 					Choice.Modified = JsonStringField(Object, TEXT("modified"));
@@ -434,38 +435,51 @@ void USolidGameInstance::OnStart()
 
 int32 USolidGameInstance::CompanyChoiceCount() const
 {
-	return CompanyChoices.Num() + 1;
+	return CompanyChoiceCountFor(CompanyChoices.Num());
 }
 
-FString USolidGameInstance::FormatCompanyChoice(
-	const FString& PlayerTitle,
-	const FString& CaptainLocation,
-	const FString& Modified)
+const TCHAR* USolidGameInstance::CompanyColumnTitle(const int32 Index)
 {
-	FString Label = PlayerTitle;
-	if (!CaptainLocation.IsEmpty())
+	switch (Index)
 	{
-		if (!Label.IsEmpty())
-		{
-			Label += TEXT("  ");
-		}
-		Label += CaptainLocation;
+	case 0: return TEXT("Name");
+	case 1: return TEXT("Title");
+	case 2: return TEXT("Location");
+	default: return TEXT("Modified");
 	}
-	if (Label.IsEmpty())
-	{
-		return Modified;
-	}
-	return FString::Printf(TEXT("%s  %s"), *Label, *Modified);
 }
 
-FString USolidGameInstance::CompanyChoiceLabel(const int32 Index) const
+bool USolidGameInstance::IsStartNewCompanyChoice(const int32 Index) const
 {
+	return Index == StartNewCompanyChoice(CompanyChoices.Num());
+}
+
+bool USolidGameInstance::IsQuitCompanyChoice(const int32 Index) const
+{
+	return Index == QuitCompanyChoice(CompanyChoices.Num());
+}
+
+FSolidCompanyListRow USolidGameInstance::CompanyChoiceRow(const int32 Index) const
+{
+	FSolidCompanyListRow Row;
+	if (IsStartNewCompanyChoice(Index))
+	{
+		Row.bAction = true;
+		Row.Action = TEXT("Start new company");
+		return Row;
+	}
 	if (!CompanyChoices.IsValidIndex(Index))
 	{
-		return TEXT("Start new company");
+		Row.bAction = true;
+		Row.Action = TEXT("Quit");
+		return Row;
 	}
 	const FSolidCompanyChoice& Choice = CompanyChoices[Index];
-	return FormatCompanyChoice(Choice.PlayerTitle, Choice.CaptainLocation, Choice.Modified);
+	Row.CompanyName = Choice.CompanyName;
+	Row.PlayerTitle = Choice.PlayerTitle;
+	Row.CaptainLocation = Choice.CaptainLocation;
+	Row.Modified = Choice.Modified;
+	return Row;
 }
 
 void USolidGameInstance::ConfirmCompanyChoice(const int32 Index)
@@ -474,7 +488,11 @@ void USolidGameInstance::ConfirmCompanyChoice(const int32 Index)
 	{
 		return;
 	}
-	if (Index == CompanyChoices.Num())
+	if (IsQuitCompanyChoice(Index))
+	{
+		return;
+	}
+	if (IsStartNewCompanyChoice(Index))
 	{
 		StartNewCompany();
 		return;
@@ -1004,7 +1022,7 @@ void USolidGameInstance::RequestCompany()
 	}
 
 	const FString Body = FString::Printf(
-		TEXT("{\"worldId\":\"%s\",\"strongholdId\":\"%s\",\"companions\":[],\"playerTitle\":\"Outcast\",\"captainLocation\":\"World\"}"),
+		TEXT("{\"worldId\":\"%s\",\"strongholdId\":\"%s\",\"companions\":[],\"playerTitle\":\"Outcast\",\"captainLocation\":\"World\",\"companyName\":\"\"}"),
 		*Play->WorldId,
 		*Play->StrongholdId);
 	TWeakObjectPtr<USolidGameInstance> Instance = this;

@@ -718,6 +718,167 @@ namespace SolidHUDPrivate
 		}
 	}
 
+	/** Select company. Column titles sit over the company fields. The option numbers have none. */
+	static void DrawCompanyTable(
+		UCanvas* Canvas,
+		const int32 SelectedIndex,
+		const TArray<FSolidCompanyListRow>& Rows,
+		TArray<SolidMenuPointer::FRow>& OutRows)
+	{
+		OutRows.Reset();
+		if (!Canvas)
+		{
+			return;
+		}
+
+		UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+		if (!Font && GEngine)
+		{
+			Font = GEngine->GetSmallFont();
+		}
+
+		auto Measure = [Canvas, Font](const FString& Sample) -> float
+		{
+			if (Sample.IsEmpty())
+			{
+				return 0.f;
+			}
+			if (!Font)
+			{
+				return static_cast<float>(Sample.Len() * 8);
+			}
+			float W = 0.f;
+			float H = 0.f;
+			Canvas->StrLen(Font, Sample, W, H);
+			return W;
+		};
+
+		constexpr float ColumnGap = 28.f;
+		const float NumberW = Measure(TEXT(">  8")) + ColumnGap;
+		float ColumnW[USolidGameInstance::CompanyColumnCount] = {};
+		float LineHeight = SolidMenuPointer::FallbackLineHeight;
+		if (Font)
+		{
+			float W = 0.f;
+			Canvas->StrLen(Font, TEXT(" "), W, LineHeight);
+		}
+		for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
+		{
+			ColumnW[Column] = Measure(USolidGameInstance::CompanyColumnTitle(Column));
+		}
+		float ActionW = 0.f;
+		for (const FSolidCompanyListRow& Row : Rows)
+		{
+			if (Row.bAction)
+			{
+				ActionW = FMath::Max(ActionW, Measure(Row.Action));
+				continue;
+			}
+			const FString* Cells[] = {
+				&Row.CompanyName, &Row.PlayerTitle, &Row.CaptainLocation, &Row.Modified };
+			for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
+			{
+				ColumnW[Column] = FMath::Max(ColumnW[Column], Measure(*Cells[Column]));
+			}
+		}
+		float ColumnsW = 0.f;
+		for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
+		{
+			ColumnsW += ColumnW[Column];
+			if (Column + 1 < USolidGameInstance::CompanyColumnCount)
+			{
+				ColumnsW += ColumnGap;
+			}
+		}
+
+		const FString Hint = FString::Printf(
+			TEXT("1-%d, click, Up/Down, Enter, Esc / F10"),
+			FMath::Max(Rows.Num(), 1));
+		const float ContentW = FMath::Max(
+			NumberW + FMath::Max(ColumnsW, ActionW),
+			FMath::Max(Measure(TEXT("Select company")), Measure(Hint)));
+
+		SolidMenuPointer::FMetrics Metrics;
+		Metrics.CanvasW = static_cast<float>(Canvas->SizeX);
+		Metrics.CanvasH = static_cast<float>(Canvas->SizeY);
+		Metrics.ContentW = ContentW;
+		Metrics.LineHeight = LineHeight;
+		Metrics.ChoiceCount = Rows.Num();
+		float BoxX = 0.f;
+		float BoxY = 0.f;
+		float BoxW = 0.f;
+		float BoxH = 0.f;
+		SolidMenuPointer::PanelBox(Metrics, BoxX, BoxY, BoxW, BoxH);
+		SolidMenuPointer::ChoiceRows(Metrics, OutRows);
+
+		FCanvasTileItem Dim(
+			FVector2D(0.f, 0.f),
+			FVector2D(static_cast<float>(Canvas->SizeX), static_cast<float>(Canvas->SizeY)),
+			FLinearColor(0.f, 0.f, 0.f, 0.72f));
+		Dim.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Dim);
+		DrawOakFrame(Canvas, BoxX, BoxY, BoxW, BoxH, SolidHudTheme::MenuFrame());
+
+		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+		const float TextX = BoxX + Metrics.BoxPad;
+		auto DrawAt = [&](const float X, const float Y, const FString& Text, const FLinearColor& Color)
+		{
+			if (Text.IsEmpty() || !Font)
+			{
+				return;
+			}
+			FCanvasTextItem Item(FVector2D(X, Y), FText::FromString(Text), Font, Color);
+			Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
+			Canvas->DrawItem(Item);
+		};
+
+		const float TitleY = SolidMenuPointer::LineY(BoxY, Metrics, 0);
+		DrawAt(TextX, TitleY, TEXT("Select company"), Palette.Title);
+		const float RuleInset = SolidHudTheme::BandThickness(SolidHudTheme::MenuFrame()) + 18.f;
+		FillRect(
+			Canvas,
+			BoxX + RuleInset,
+			TitleY + LineHeight + Metrics.LineGap * 0.35f,
+			FMath::Max(0.f, BoxW - RuleInset * 2.f),
+			2.f,
+			Palette.Bronze);
+
+		const float HeaderY = SolidMenuPointer::LineY(BoxY, Metrics, 1);
+		float ColumnX = TextX + NumberW;
+		for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
+		{
+			DrawAt(ColumnX, HeaderY, USolidGameInstance::CompanyColumnTitle(Column), Palette.Title);
+			ColumnX += ColumnW[Column] + ColumnGap;
+		}
+
+		for (int32 Index = 0; Index < Rows.Num(); ++Index)
+		{
+			const float Y = SolidMenuPointer::LineY(BoxY, Metrics, SolidMenuPointer::LeadingLines + Index);
+			const bool bSelected = Index == SelectedIndex;
+			const FLinearColor Color = bSelected ? Palette.Title : Palette.Ink;
+			const TCHAR* Marker = bSelected ? TEXT(">") : TEXT(" ");
+			DrawAt(TextX, Y, FString::Printf(TEXT("%s  %d"), Marker, Index + 1), Color);
+			const FSolidCompanyListRow& Row = Rows[Index];
+			if (Row.bAction)
+			{
+				DrawAt(TextX + NumberW, Y, Row.Action, Color);
+				continue;
+			}
+			const FString* Cells[] = {
+				&Row.CompanyName, &Row.PlayerTitle, &Row.CaptainLocation, &Row.Modified };
+			ColumnX = TextX + NumberW;
+			for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
+			{
+				DrawAt(ColumnX, Y, *Cells[Column], Color);
+				ColumnX += ColumnW[Column] + ColumnGap;
+			}
+		}
+
+		const float HintY = SolidMenuPointer::LineY(
+			BoxY, Metrics, SolidMenuPointer::LeadingLines + Rows.Num() + 1);
+		DrawAt(TextX, HintY, Hint, Palette.Hint);
+	}
+
 	/** Large journal board. Time and the entry are separate columns. The close hint stays at the bottom. */
 	static void DrawJournalBoard(UCanvas* Canvas, const TArray<USolidJournal::FRow>& Rows)
 	{
@@ -2675,7 +2836,7 @@ int32 ASolidHUD::CompanyChoiceCount() const
 			return Game->CompanyChoiceCount();
 		}
 	}
-	return 1;
+	return 2;
 }
 
 void ASolidHUD::MoveCompanyChoice(const int32 Delta)
@@ -2712,6 +2873,11 @@ void ASolidHUD::ConfirmCompanyChoice()
 	{
 		if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
 		{
+			if (Game->IsQuitCompanyChoice(CompanyChoiceIndex))
+			{
+				SolidExit::Perform(this, GetOwningPlayerController());
+				return;
+			}
 			Game->ConfirmCompanyChoice(CompanyChoiceIndex);
 		}
 	}
@@ -2724,24 +2890,48 @@ void ASolidHUD::DrawCompanyChoice()
 	{
 		Game = World->GetGameInstance<USolidGameInstance>();
 	}
-	const int32 Count = Game ? Game->CompanyChoiceCount() : 1;
-	if (Count > CompanyChoiceCountDrawn && CompanyChoiceIndex == 0)
+	const int32 Count = Game ? Game->CompanyChoiceCount() : 2;
+	if (CompanyChoiceCountDrawn == 0)
 	{
-		CompanyChoiceIndex = Count - 1;
+		if (CompanyChoiceIndex == 0)
+		{
+			CompanyChoiceIndex = FMath::Max(Count - 2, 0);
+		}
+	}
+	else if (Count > CompanyChoiceCountDrawn)
+	{
+		CompanyChoiceIndex += Count - CompanyChoiceCountDrawn;
 	}
 	CompanyChoiceCountDrawn = Count;
 	if (CompanyChoiceIndex < 0 || CompanyChoiceIndex >= Count)
 	{
-		CompanyChoiceIndex = 0;
+		CompanyChoiceIndex = FMath::Max(Count - 2, 0);
 	}
-	TArray<FString> Labels;
+	TArray<FSolidCompanyListRow> Rows;
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		Labels.Add(Game ? Game->CompanyChoiceLabel(Index) : TEXT("Start new company"));
+		if (Game)
+		{
+			Rows.Add(Game->CompanyChoiceRow(Index));
+		}
+		else if (Index == 0)
+		{
+			FSolidCompanyListRow Start;
+			Start.bAction = true;
+			Start.Action = TEXT("Start new company");
+			Rows.Add(Start);
+		}
+		else
+		{
+			FSolidCompanyListRow Quit;
+			Quit.bAction = true;
+			Quit.Action = TEXT("Quit");
+			Rows.Add(Quit);
+		}
 	}
-	TArray<SolidMenuPointer::FRow> Rows;
-	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Select company"), Labels, CompanyChoiceIndex, Rows);
-	SetChoicePointerRows(Rows);
+	TArray<SolidMenuPointer::FRow> HitRows;
+	SolidHUDPrivate::DrawCompanyTable(Canvas, CompanyChoiceIndex, Rows, HitRows);
+	SetChoicePointerRows(HitRows);
 }
 
 void ASolidHUD::HandleMenuKey()

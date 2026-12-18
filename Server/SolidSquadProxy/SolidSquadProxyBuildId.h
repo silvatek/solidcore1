@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0015"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0016"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "A squad patch sets its status, and the company records where the captain is."
+#define SQUAD_PROXY_BUILD_NOTE "A new company starts with an empty name."
 #endif

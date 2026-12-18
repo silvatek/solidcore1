@@ -16,6 +16,18 @@ struct FSolidCompanyChoice
 	FString Id;
 	FString WorldId;
 	FString StrongholdId;
+	FString CompanyName;
+	FString PlayerTitle;
+	FString CaptainLocation;
+	FString Modified;
+};
+
+/** One select-company row. An action row is Start new company or Quit. */
+struct FSolidCompanyListRow
+{
+	bool bAction = false;
+	FString Action;
+	FString CompanyName;
 	FString PlayerTitle;
 	FString CaptainLocation;
 	FString Modified;
@@ -115,19 +127,22 @@ public:
 	bool HasSquadPlace() const { return bHasSquadPlace; }
 	FVector GetSquadPlace() const { return SquadPlace; }
 
-	/** The six newest companies, plus Start new company. */
+	/** The six newest companies, then Start new company, then Quit. */
 	int32 CompanyChoiceCount() const;
-	/**
-	 * One company row: title, captainLocation, and modified time.
-	 * A missing place leaves the title and the time.
-	 */
-	static FString FormatCompanyChoice(
-		const FString& PlayerTitle,
-		const FString& CaptainLocation,
-		const FString& Modified);
-	/** The row label. The last row is Start new company. */
-	FString CompanyChoiceLabel(int32 Index) const;
-	/** Leave the page. The last row creates a company. Any earlier row loads that company. */
+	/** Companies plus the two action rows. */
+	static int32 CompanyChoiceCountFor(int32 Companies) { return Companies + 2; }
+	/** Index of Start new company when that many companies are listed. */
+	static int32 StartNewCompanyChoice(int32 Companies) { return Companies; }
+	/** Index of Quit when that many companies are listed. */
+	static int32 QuitCompanyChoice(int32 Companies) { return Companies + 1; }
+	/** Column headings. The option numbers have none. */
+	static constexpr int32 CompanyColumnCount = 4;
+	static const TCHAR* CompanyColumnTitle(int32 Index);
+	bool IsStartNewCompanyChoice(int32 Index) const;
+	bool IsQuitCompanyChoice(int32 Index) const;
+	/** The fields for that row. An action row carries its label in Action. */
+	FSolidCompanyListRow CompanyChoiceRow(int32 Index) const;
+	/** Leave the page. Start new company creates one. An earlier row loads that company. Quit does not. */
 	void ConfirmCompanyChoice(int32 Index);
 
 	/** Leave the select-company page and create a world, stronghold, company, and squad. */

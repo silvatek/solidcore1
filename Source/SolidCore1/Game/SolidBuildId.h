@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1051")
+#define SOLID_BUILD_ID TEXT("SC1-1052")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The company list shows where the captain is.")
+#define SOLID_BUILD_NOTE TEXT("The company list names each company and can quit.")
 #endif

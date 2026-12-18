@@ -584,6 +584,14 @@ namespace
 		{
 			Json = SetStringField(Json, "status", "active");
 		}
+		if (std::string(ChildFolder) == "companies")
+		{
+			std::string CompanyName;
+			if (!FindStringField(Json, "companyName", CompanyName))
+			{
+				Json = SetStringField(Json, "companyName", "");
+			}
+		}
 		if (Id.empty() || Json.empty() || !SaveRecord(ChildFolder, Id, Json))
 		{
 			Response.status = 500;

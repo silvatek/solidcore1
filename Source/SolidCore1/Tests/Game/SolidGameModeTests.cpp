@@ -58,23 +58,19 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidCompanyChoiceLabelTest::RunTest(const FString& Parameters)
 {
-	const FString Modified = TEXT("2026-12-18T12:53:33.634Z");
-	TestEqual(
-		TEXT("the row shows where the captain is"),
-		USolidGameInstance::FormatCompanyChoice(TEXT("Outcast"), TEXT("Stronghold"), Modified),
-		FString(TEXT("Outcast  Stronghold  2026-12-18T12:53:33.634Z")));
-	TestEqual(
-		TEXT("World and Lair use the same row"),
-		USolidGameInstance::FormatCompanyChoice(TEXT("Ranger"), TEXT("Lair"), Modified),
-		FString(TEXT("Ranger  Lair  2026-12-18T12:53:33.634Z")));
-	TestEqual(
-		TEXT("a company without the field keeps the title and the time"),
-		USolidGameInstance::FormatCompanyChoice(TEXT("Outcast"), TEXT(""), Modified),
-		FString(TEXT("Outcast  2026-12-18T12:53:33.634Z")));
-	TestEqual(
-		TEXT("a place without a title still shows"),
-		USolidGameInstance::FormatCompanyChoice(TEXT(""), TEXT("World"), Modified),
-		FString(TEXT("World  2026-12-18T12:53:33.634Z")));
+	TestEqual(TEXT("four company columns"), USolidGameInstance::CompanyColumnCount, 4);
+	TestEqual(TEXT("the name column"), FString(USolidGameInstance::CompanyColumnTitle(0)), FString(TEXT("Name")));
+	TestEqual(TEXT("the title column"), FString(USolidGameInstance::CompanyColumnTitle(1)), FString(TEXT("Title")));
+	TestEqual(TEXT("the location column"), FString(USolidGameInstance::CompanyColumnTitle(2)), FString(TEXT("Location")));
+	TestEqual(TEXT("the modified column"), FString(USolidGameInstance::CompanyColumnTitle(3)), FString(TEXT("Modified")));
+
+	TestEqual(TEXT("two actions and no companies"), USolidGameInstance::CompanyChoiceCountFor(0), 2);
+	TestEqual(TEXT("Start new company is first"), USolidGameInstance::StartNewCompanyChoice(0), 0);
+	TestEqual(TEXT("Quit is last"), USolidGameInstance::QuitCompanyChoice(0), 1);
+
+	TestEqual(TEXT("six companies and two actions"), USolidGameInstance::CompanyChoiceCountFor(6), 8);
+	TestEqual(TEXT("Start new company follows the companies"), USolidGameInstance::StartNewCompanyChoice(6), 6);
+	TestEqual(TEXT("Quit follows Start new company"), USolidGameInstance::QuitCompanyChoice(6), 7);
 	return true;
 }
 

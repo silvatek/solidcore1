@@ -239,7 +239,7 @@ protected:
 	bool bSquadDrag = false;
 	SolidSquadBuilder::FDrag SquadDrag;
 
-	/** Highlighted row on the select-company page. The last row is Start new company. */
+	/** Highlighted row on the select-company page. Start new company stays highlighted as the list arrives. */
 	int32 CompanyChoiceIndex = 0;
 	/** Row count last drawn, so a late company list keeps the highlight on Start new company. */
 	int32 CompanyChoiceCountDrawn = 0;

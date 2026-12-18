@@ -301,6 +301,10 @@ void ASolidGameMode::BeginPlay()
 
 	if (IsInStronghold())
 	{
+		if (USolidGameInstance* Game = GetGameInstance<USolidGameInstance>())
+		{
+			Game->ClearSquadPlaceWait();
+		}
 		BeginStrongholdInterior();
 		FinishTravelArrival();
 		return;
@@ -749,6 +753,19 @@ void ASolidGameMode::EnterStronghold()
 		Game->DisbandSquad();
 		Game->RecordCaptainLocation(TEXT("Stronghold"));
 	}
+	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::EnterStrongholdOptions());
+}
+
+void ASolidGameMode::ResumeStrongholdVisit()
+{
+	UWorld* World = GetWorld();
+	if (!World || IsInClosedVisit())
+	{
+		return;
+	}
+
+	SaveTravelSession(/*bInStronghold=*/true);
+	UE_LOG(LogSolid, Warning, TEXT("Resume stronghold visit"));
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::EnterStrongholdOptions());
 }
 

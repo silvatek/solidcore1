@@ -107,6 +107,9 @@ public:
 
 	/** The copied squad's place has not arrived, so the start-town move waits. */
 	bool IsAwaitingSquadPlace() const { return bAwaitingSquadPlace; }
+
+	/** The copied squad has arrived, or this start does not wait for one. */
+	void ClearSquadPlaceWait() { bAwaitingSquadPlace = false; }
 	/** The copied squad named a place. The company stands there instead of the start town. */
 	bool HasSquadPlace() const { return bHasSquadPlace; }
 	FVector GetSquadPlace() const { return SquadPlace; }
@@ -167,6 +170,8 @@ private:
 	void PostSquad(const FString& Body);
 	void RequestSquadCopy(const FString& SquadId);
 	void OpenSquad(const FString& SquadId);
+	void ResumeStronghold();
+	void ApplyStrongholdRecord(const FString& Body);
 
 	UPROPERTY()
 	TObjectPtr<USolidCompany> Company;

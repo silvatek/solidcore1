@@ -219,6 +219,9 @@ public:
 	/** Unload the open world and load the company stronghold. Companions stay outside. */
 	void EnterStronghold();
 
+	/** Load the company stronghold for a resume. This is not a new entrance. */
+	void ResumeStrongholdVisit();
+
 	/**
 	 * A click on a stronghold site chose this type.
 	 * The company moves. A visit opens that interior. A stronghold with no visit stays outside and draws its shell.

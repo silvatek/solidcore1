@@ -1,4 +1,5 @@
 #include "SolidGameInstance.h"
+#include "SolidGameMode.h"
 #include "SolidGameState.h"
 #include "SolidSessionSave.h"
 #include "SolidCore1.h"
@@ -708,12 +709,115 @@ void USolidGameInstance::RecordCaptainLocation(const TCHAR* Place)
 	PatchCompany(FString::Printf(TEXT("{\"captainLocation\":\"%s\"}"), Place));
 }
 
+namespace
+{
+	bool StrongholdTypeFromName(const FString& Name, ESolidStrongholdType& Out)
+	{
+		if (Name == TEXT("Dungeon")) { Out = ESolidStrongholdType::Dungeon; return true; }
+		if (Name == TEXT("Fortress")) { Out = ESolidStrongholdType::Fortress; return true; }
+		if (Name == TEXT("Tower")) { Out = ESolidStrongholdType::Tower; return true; }
+		return false;
+	}
+
+	bool StrongholdSizeFromName(const FString& Name, ESolidStrongholdSize& Out)
+	{
+		if (Name == TEXT("Meagre")) { Out = ESolidStrongholdSize::Meagre; return true; }
+		if (Name == TEXT("Humble")) { Out = ESolidStrongholdSize::Humble; return true; }
+		if (Name == TEXT("Average")) { Out = ESolidStrongholdSize::Average; return true; }
+		if (Name == TEXT("Impressive")) { Out = ESolidStrongholdSize::Impressive; return true; }
+		if (Name == TEXT("Grand")) { Out = ESolidStrongholdSize::Grand; return true; }
+		if (Name == TEXT("Stately")) { Out = ESolidStrongholdSize::Stately; return true; }
+		if (Name == TEXT("Imperious")) { Out = ESolidStrongholdSize::Imperious; return true; }
+		return false;
+	}
+}
+
+void USolidGameInstance::ApplyStrongholdRecord(const FString& Body)
+{
+	USolidCompany* Company = GetCompany();
+	if (!Company)
+	{
+		return;
+	}
+	ESolidStrongholdType Type = ESolidStrongholdType::Dungeon;
+	ESolidStrongholdSize Size = ESolidStrongholdSize::Meagre;
+	if (!StrongholdTypeFromName(JsonStringField(Body, TEXT("type")), Type)
+		|| !StrongholdSizeFromName(JsonStringField(Body, TEXT("size")), Size))
+	{
+		return;
+	}
+	const FSolidStronghold* Current = Company->GetStronghold();
+	const FIntPoint Cell = Current ? Current->Cell : FIntPoint::ZeroValue;
+	TUniquePtr<FSolidStronghold> Next = SolidStronghold::Make(Type, Size, Cell, FVector2D::ZeroVector);
+	if (!Next)
+	{
+		return;
+	}
+	const FString Name = JsonStringField(Body, TEXT("name"));
+	if (!Name.IsEmpty())
+	{
+		Next->Name = Name;
+	}
+	UE_LOG(LogSolid, Warning, TEXT("Stronghold record %s"), *Next->Name);
+	Company->SetStronghold(MoveTemp(Next));
+}
+
+void USolidGameInstance::ResumeStronghold()
+{
+	const USolidGameState* Play = GetConfiguration();
+	if (!Play || Play->StrongholdId.IsEmpty())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Stronghold resume failed"));
+		ClearSquadPlaceWait();
+		return;
+	}
+
+	const FString Url = FString::Printf(TEXT("http://127.0.0.1:8080/strongholds/%s"), *Play->StrongholdId);
+	TWeakObjectPtr<USolidGameInstance> Instance = this;
+	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
+	Request->SetURL(Url);
+	Request->SetVerb(TEXT("GET"));
+	Request->SetTimeout(2.0f);
+	Request->OnProcessRequestComplete().BindLambda(
+		[Instance](FHttpRequestPtr, FHttpResponsePtr Response, bool bConnectedSuccessfully)
+		{
+			USolidGameInstance* Game = Instance.Get();
+			if (!Game)
+			{
+				return;
+			}
+			if (bConnectedSuccessfully && Response.IsValid() && Response->GetResponseCode() == 200)
+			{
+				Game->ApplyStrongholdRecord(Response->GetContentAsString());
+			}
+			else
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Stronghold resume failed"));
+			}
+			UWorld* World = Game->GetWorld();
+			ASolidGameMode* Mode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+			if (!Mode)
+			{
+				Game->ClearSquadPlaceWait();
+				UE_LOG(LogSolid, Warning, TEXT("Stronghold resume failed"));
+				return;
+			}
+			Mode->ResumeStrongholdVisit();
+		});
+
+	if (!Request->ProcessRequest())
+	{
+		ClearSquadPlaceWait();
+		UE_LOG(LogSolid, Warning, TEXT("Stronghold resume failed"));
+	}
+}
+
 void USolidGameInstance::OpenSquad(const FString& SquadId)
 {
 	if (!SquadCoordinatesApply(CaptainLocation))
 	{
-		bAwaitingSquadPlace = false;
 		UE_LOG(LogSolid, Warning, TEXT("No squad: the captain is in the stronghold"));
+		ResumeStronghold();
 		return;
 	}
 	if (SquadId.IsEmpty())

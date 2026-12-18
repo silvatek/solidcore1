@@ -756,9 +756,12 @@ void ASolidCharacter::TakePlayshot()
 	TArray<FString> ForBuild;
 	const FString FileName = SolidPlayshot::FileName(FString(SOLID_BUILD_ID), FDateTime::Now(), Existing, ForBuild);
 	const FString Path = FPaths::ConvertRelativePathToFull(Directory / FileName);
+	UWorld* World = GetWorld();
 	TWeakObjectPtr<ASolidCharacter> Self(this);
+	TWeakObjectPtr<USolidGameInstance> Instance(World ? World->GetGameInstance<USolidGameInstance>() : nullptr);
+	TWeakObjectPtr<ASolidGameMode> Mode(World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr);
 	TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
-	*Handle = FScreenshotRequest::OnScreenshotRequestProcessed().AddLambda([Self, Path, Handle]()
+	*Handle = FScreenshotRequest::OnScreenshotRequestProcessed().AddLambda([Self, Path, Handle, Instance, Mode]()
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Playshot callback"));
 		// Unbind destroys this lambda, so the path and the lines are copied first.
@@ -780,6 +783,14 @@ void ASolidCharacter::TakePlayshot()
 			PlayshotHUD->NotePlayshotCaptured();
 		}
 		const bool bStamped = Text.IsEmpty() || SolidPlayshot::StampHudFile(FilePath, Text);
+		if (USolidGameInstance* Game = Instance.Get())
+		{
+			Game->GetAutoPlaythrough().ReleaseQuitHold();
+		}
+		if (ASolidGameMode* GameMode = Mode.Get())
+		{
+			GameMode->QuitIfRequested();
+		}
 		if (ASolidCharacter* ShotCaptain = Self.Get())
 		{
 			if (UWorld* ShotWorld = ShotCaptain->GetWorld())

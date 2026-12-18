@@ -354,6 +354,47 @@ bool FSolidBodySkinSlotTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidBodyRenderLodTest,
+	"SolidCore1.Body.RenderLod",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidBodyRenderLodTest::RunTest(const FString& Parameters)
+{
+	USkeletalMesh* Source = SolidContentLookup::FindVikingMesh();
+	UTEST_NOT_NULL(TEXT("SK_Viking"), Source);
+
+	const FSolidBodyParams Params = FSolidBodyParams::FromSeed(SolidBodyMesh::SeedForName(TEXT("Sam")));
+	USkeletalMesh* Body = SolidBodyMesh::Build(Source, Params, GetTransientPackage());
+	UTEST_NOT_NULL(TEXT("body"), Body);
+
+	const FSkeletalMeshRenderData* RenderData = Body->GetResourceForRendering();
+	UTEST_NOT_NULL(TEXT("render data"), RenderData);
+	TestTrue(
+		TEXT("render LOD"),
+		RenderData->LODRenderData.Num() > 0 && RenderData->LODRenderData[0].GetNumVertices() > 0);
+
+	const TArray<FSkeletalMaterial>& Materials = Body->GetMaterials();
+	TestEqual(TEXT("three slots"), Materials.Num(), 3);
+	if (Materials.Num() >= 3)
+	{
+		TestEqual(TEXT("shirt slot"), Materials[0].MaterialSlotName, FName(TEXT("Torso")));
+		TestEqual(TEXT("trouser slot"), Materials[1].MaterialSlotName, FName(TEXT("Legs")));
+		TestEqual(TEXT("skin slot"), Materials[2].MaterialSlotName, FName(TEXT("Skin")));
+	}
+
+	const FReferenceSkeleton& SourceRef = Source->GetRefSkeleton();
+	const FReferenceSkeleton& BodyRef = Body->GetRefSkeleton();
+	TestEqual(TEXT("viking bone count"), BodyRef.GetRawBoneNum(), SourceRef.GetRawBoneNum());
+	bool bNamesMatch = BodyRef.GetRawBoneNum() == SourceRef.GetRawBoneNum();
+	for (int32 Index = 0; bNamesMatch && Index < SourceRef.GetRawBoneNum(); ++Index)
+	{
+		bNamesMatch = BodyRef.GetBoneName(Index) == SourceRef.GetBoneName(Index);
+	}
+	TestTrue(TEXT("viking bone names"), bNamesMatch);
+	return true;
+}
+
 #if WITH_EDITOR
 namespace
 {

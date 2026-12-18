@@ -1,6 +1,6 @@
 # Generate the character mesh outside the editor
 
-Status: Ready
+Status: In Progress
 
 ## Story
 

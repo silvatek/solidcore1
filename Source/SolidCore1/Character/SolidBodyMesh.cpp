@@ -10,18 +10,11 @@
 #include "Engine/SkeletalMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "ReferenceSkeleton.h"
-
-#if WITH_EDITORONLY_DATA
-#include "BoneWeights.h"
-#include "MeshDescription.h"
-#include "Rendering/SkeletalMeshLODModel.h"
-#include "Rendering/SkeletalMeshModel.h"
 #include "Rendering/SkeletalMeshRenderData.h"
+#include "Rendering/SkinWeightVertexBuffer.h"
 #include "Components/CapsuleComponent.h"
 #include "RenderingThread.h"
-#include "SkeletalMeshAttributes.h"
 #include "UObject/StrongObjectPtr.h"
-#endif
 #if WITH_EDITOR
 #include "Materials/Material.h"
 #include "Materials/MaterialExpressionConstant.h"
@@ -262,7 +255,6 @@ bool SolidBodyMesh::RayHitsCone(
 	return true;
 }
 
-#if WITH_EDITORONLY_DATA
 namespace
 {
 	void FillBones(const FReferenceSkeleton& Ref, FSolidDeformMesh& Out)
@@ -537,90 +529,40 @@ namespace
 		Mesh->SetMaterials(Slots);
 	}
 
-	bool WriteDescription(
-		FMeshDescription& Description,
-		const FReferenceSkeleton& Ref,
-		const FSolidDeformMesh& Deformed,
+	struct FRenderCorner
+	{
+		FVector3f Position = FVector3f::ZeroVector;
+		FVector3f TangentX = FVector3f::ZeroVector;
+		FVector3f TangentY = FVector3f::ZeroVector;
+		FVector3f TangentZ = FVector3f::ZeroVector;
+		FVector2f UV = FVector2f::ZeroVector;
+		FBoneIndexType Bone = 0;
+	};
+
+	/**
+	 * Wearable LOD for the drawn triangles.
+	 * Each corner is its own vertex, so the face normal stays on that triangle.
+	 * Shirt, trousers, and skin are three sections. One bone weighs each vertex.
+	 * The bone map is the whole skeleton, in skeleton order.
+	 */
+	bool FillRenderData(
+		USkeletalMesh* Mesh,
 		const TArray<SolidBodyMesh::FSolidBodyVert>& Verts,
 		const TArray<SolidBodyMesh::FSolidBodyTri>& Tris)
 	{
-		FSkeletalMeshAttributes Attributes(Description);
-		Attributes.Register(false);
-		if (!Attributes.GetVertexSkinWeights(NAME_None).IsValid())
+		if (!Mesh)
 		{
-			Attributes.RegisterSkinWeightAttribute(NAME_None);
-		}
-
-		FSkinWeightsVertexAttributesRef Skin = Attributes.GetVertexSkinWeights(NAME_None);
-		auto BoneNames = Attributes.GetBoneNames();
-		auto BoneParents = Attributes.GetBoneParentIndices();
-		auto BonePoses = Attributes.GetBonePoses();
-		if (!Skin.IsValid() || !BoneNames.IsValid() || !BoneParents.IsValid() || !BonePoses.IsValid())
-		{
-			UE_LOG(LogSolid, Warning, TEXT("SolidBody low-poly mesh could not register bone attributes."));
 			return false;
 		}
 
-		const TArray<FTransform>& SourcePose = Ref.GetRawRefBonePose();
-		const int32 BoneCount = FMath::Min3(Deformed.Bones.Num(), Ref.GetRawBoneNum(), SourcePose.Num());
-		for (int32 Index = 0; Index < BoneCount; ++Index)
+		const int32 BoneCount = Mesh->GetRefSkeleton().GetRawBoneNum();
+		if (BoneCount <= 0 || BoneCount > MAX_uint16)
 		{
-			const FBoneID BoneID(Index);
-			Attributes.CreateBone(BoneID);
-			BoneNames.Set(BoneID, Ref.GetBoneName(Index));
-
-			using FParentValue = typename TDecay<decltype(BoneParents.Get(BoneID))>::Type;
-			BoneParents.Set(BoneID, FParentValue(Deformed.Bones[Index].ParentIndex));
-
-			FTransform Pose = SourcePose[Index];
-			Pose.SetTranslation(Deformed.Bones[Index].LocalTranslation);
-			Pose.SetRotation(Deformed.Bones[Index].LocalRotation);
-			using FPoseValue = typename TDecay<decltype(BonePoses.Get(BoneID))>::Type;
-			BonePoses.Set(BoneID, FPoseValue(Pose));
+			UE_LOG(LogSolid, Warning, TEXT("SolidBody low-poly mesh has no skeleton to skin."));
+			return false;
 		}
 
-		TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexPositions();
-		for (int32 Index = 0; Index < Verts.Num(); ++Index)
-		{
-			const FVertexID VertexID = Description.CreateVertex();
-			if (VertexID.GetValue() != Index || Verts[Index].Bone == INDEX_NONE)
-			{
-				UE_LOG(LogSolid, Warning, TEXT("SolidBody low-poly vertex order does not match the skeleton."));
-				return false;
-			}
-			Positions.Set(VertexID, FVector3f(Verts[Index].Position));
-
-			const FBoneIndexType InfluenceBone = static_cast<FBoneIndexType>(Verts[Index].Bone);
-			const float InfluenceWeight = 1.f;
-			Skin.Set(
-				VertexID,
-				UE::AnimationCore::FBoneWeights::Create(
-					&InfluenceBone,
-					&InfluenceWeight,
-					1,
-					UE::AnimationCore::FBoneWeightsSettings()));
-		}
-
-		const FPolygonGroupID TorsoGroup = Description.CreatePolygonGroup();
-		const FPolygonGroupID LegGroup = Description.CreatePolygonGroup();
-		const FPolygonGroupID SkinGroup = Description.CreatePolygonGroup();
-		auto SlotNames = Attributes.GetPolygonGroupMaterialSlotNames();
-		if (SlotNames.IsValid())
-		{
-			SlotNames.Set(TorsoGroup, FName(TEXT("Torso")));
-			SlotNames.Set(LegGroup, FName(TEXT("Legs")));
-			SlotNames.Set(SkinGroup, FName(TEXT("Skin")));
-		}
-
-		auto Normals = Attributes.GetVertexInstanceNormals();
-		auto Tangents = Attributes.GetVertexInstanceTangents();
-		auto Signs = Attributes.GetVertexInstanceBinormalSigns();
-		auto UVs = Attributes.GetVertexInstanceUVs();
-		if (UVs.IsValid() && UVs.GetNumChannels() < 1)
-		{
-			UVs.SetNumChannels(1);
-		}
-
+		TArray<FRenderCorner> BySlot[3];
 		int32 Written = 0;
 		for (const SolidBodyMesh::FSolidBodyTri& Tri : Tris)
 		{
@@ -628,9 +570,18 @@ namespace
 			{
 				continue;
 			}
-			const FVector A = Verts[Tri.V[0]].Position;
-			const FVector B = Verts[Tri.V[1]].Position;
-			const FVector C = Verts[Tri.V[2]].Position;
+			const SolidBodyMesh::FSolidBodyVert& VertA = Verts[Tri.V[0]];
+			const SolidBodyMesh::FSolidBodyVert& VertB = Verts[Tri.V[1]];
+			const SolidBodyMesh::FSolidBodyVert& VertC = Verts[Tri.V[2]];
+			if (VertA.Bone < 0 || VertA.Bone >= BoneCount
+				|| VertB.Bone < 0 || VertB.Bone >= BoneCount
+				|| VertC.Bone < 0 || VertC.Bone >= BoneCount)
+			{
+				continue;
+			}
+			const FVector A = VertA.Position;
+			const FVector B = VertB.Position;
+			const FVector C = VertC.Position;
 			const FVector Cross = FVector::CrossProduct(B - A, C - A);
 			if (Cross.SizeSquared() < 0.001)
 			{
@@ -643,40 +594,26 @@ namespace
 				Tangent = FVector::CrossProduct(Normal, FVector::ForwardVector);
 			}
 			Tangent = Tangent.GetSafeNormal();
+			const FVector Binormal = FVector::CrossProduct(Normal, Tangent);
 
-			FVertexInstanceID Corners[3];
+			uint8 Slot = VertA.Slot;
+			if (Slot > SolidBodyMesh::SkinMaterialSlot)
+			{
+				Slot = SolidBodyMesh::ShirtMaterialSlot;
+			}
+
+			const SolidBodyMesh::FSolidBodyVert* Sources[3] = { &VertA, &VertB, &VertC };
+			const FVector Positions[3] = { A, B, C };
 			for (int32 Corner = 0; Corner < 3; ++Corner)
 			{
-				const FVertexID VertexID(Tri.V[Corner]);
-				const FVertexInstanceID InstanceID = Description.CreateVertexInstance(VertexID);
-				if (Normals.IsValid())
-				{
-					Normals.Set(InstanceID, FVector3f(Normal));
-				}
-				if (Tangents.IsValid())
-				{
-					Tangents.Set(InstanceID, FVector3f(Tangent));
-				}
-				if (Signs.IsValid())
-				{
-					Signs.Set(InstanceID, 1.f);
-				}
-				if (UVs.IsValid())
-				{
-					UVs.Set(InstanceID, 0, FVector2f(static_cast<float>(Corner) * 0.5f, (Written & 1) ? 1.f : 0.f));
-				}
-				Corners[Corner] = InstanceID;
+				FRenderCorner& Out = BySlot[Slot].AddDefaulted_GetRef();
+				Out.Position = FVector3f(Positions[Corner]);
+				Out.TangentX = FVector3f(Tangent);
+				Out.TangentY = FVector3f(Binormal);
+				Out.TangentZ = FVector3f(Normal);
+				Out.UV = FVector2f(static_cast<float>(Corner) * 0.5f, (Written & 1) ? 1.f : 0.f);
+				Out.Bone = static_cast<FBoneIndexType>(Sources[Corner]->Bone);
 			}
-			FPolygonGroupID Group = TorsoGroup;
-			if (Verts[Tri.V[0]].Slot == SolidBodyMesh::TrouserMaterialSlot)
-			{
-				Group = LegGroup;
-			}
-			else if (Verts[Tri.V[0]].Slot == SolidBodyMesh::SkinMaterialSlot)
-			{
-				Group = SkinGroup;
-			}
-			Description.CreateTriangle(Group, MakeArrayView(Corners));
 			++Written;
 		}
 
@@ -685,7 +622,104 @@ namespace
 			UE_LOG(LogSolid, Warning, TEXT("SolidBody low-poly mesh produced no triangles."));
 			return false;
 		}
-		return true;
+
+		int32 VertexTotal = 0;
+		for (const TArray<FRenderCorner>& Corners : BySlot)
+		{
+			VertexTotal += Corners.Num();
+		}
+
+		Mesh->AllocateResourceForRendering();
+		FSkeletalMeshRenderData* RenderData = Mesh->GetSkeletalMeshRenderData();
+		if (!RenderData)
+		{
+			return false;
+		}
+		RenderData->NumInlinedLODs = 1;
+		RenderData->NumNonOptionalLODs = 1;
+
+		FSkeletalMeshLODRenderData* LODData = new FSkeletalMeshLODRenderData();
+		FSkeletalMeshLODRenderData& LOD = *LODData;
+		RenderData->LODRenderData.Add(LODData);
+
+		TArray<FBoneIndexType> BoneMap;
+		BoneMap.SetNum(BoneCount);
+		for (int32 Index = 0; Index < BoneCount; ++Index)
+		{
+			BoneMap[Index] = static_cast<FBoneIndexType>(Index);
+		}
+
+		LOD.StaticVertexBuffers.PositionVertexBuffer.Init(static_cast<uint32>(VertexTotal), true);
+		LOD.StaticVertexBuffers.StaticMeshVertexBuffer.SetUseFullPrecisionUVs(true);
+		LOD.StaticVertexBuffers.StaticMeshVertexBuffer.Init(static_cast<uint32>(VertexTotal), 1, true);
+
+		TArray<uint32> Indices;
+		Indices.Reserve(VertexTotal);
+		TArray<FSkinWeightInfo> Weights;
+		Weights.SetNum(VertexTotal);
+
+		uint32 VertexCursor = 0;
+		FBox Box(ForceInit);
+		for (int32 Slot = 0; Slot < 3; ++Slot)
+		{
+			const TArray<FRenderCorner>& Corners = BySlot[Slot];
+			if (Corners.Num() == 0)
+			{
+				continue;
+			}
+
+			FSkelMeshRenderSection& Section = LOD.RenderSections.AddDefaulted_GetRef();
+			Section.MaterialIndex = static_cast<uint16>(Slot);
+			Section.BaseVertexIndex = VertexCursor;
+			Section.BaseIndex = Indices.Num();
+			Section.NumVertices = static_cast<uint32>(Corners.Num());
+			Section.NumTriangles = Section.NumVertices / 3;
+			Section.MaxBoneInfluences = 1;
+			Section.bCastShadow = true;
+			Section.bUnifiedBoneMap = true;
+			Section.BoneMap = BoneMap;
+
+			for (const FRenderCorner& Corner : Corners)
+			{
+				LOD.StaticVertexBuffers.PositionVertexBuffer.VertexPosition(VertexCursor) = Corner.Position;
+				LOD.StaticVertexBuffers.StaticMeshVertexBuffer.SetVertexTangents(
+					VertexCursor, Corner.TangentX, Corner.TangentY, Corner.TangentZ);
+				LOD.StaticVertexBuffers.StaticMeshVertexBuffer.SetVertexUV(VertexCursor, 0, Corner.UV);
+
+				FSkinWeightInfo Weight;
+				FMemory::Memzero(Weight);
+				Weight.InfluenceBones[0] = Corner.Bone;
+				Weight.InfluenceWeights[0] = 65535;
+				Weights[VertexCursor] = Weight;
+				Indices.Add(VertexCursor);
+				Box += FVector(Corner.Position);
+				++VertexCursor;
+			}
+		}
+
+		LOD.RequiredBones = BoneMap;
+		LOD.ActiveBoneIndices = BoneMap;
+		Mesh->GetRefSkeleton().EnsureParentsExistAndSort(LOD.ActiveBoneIndices);
+		LOD.RequiredBones.Sort();
+		if (!LOD.RenderSections.IsEmpty())
+		{
+			LOD.UnifiedBoneMap = LOD.RenderSections[0].BoneMap;
+		}
+
+		LOD.SkinWeightVertexBuffer.SetMaxBoneInfluences(1);
+		LOD.SkinWeightVertexBuffer.SetUse16BitBoneIndex(BoneCount > 256);
+		LOD.SkinWeightVertexBuffer.SetNeedsCPUAccess(true);
+		LOD.SkinWeightVertexBuffer = Weights;
+
+		const uint8 DataTypeSize = (VertexTotal < MAX_uint16) ? sizeof(uint16) : sizeof(uint32);
+		LOD.MultiSizeIndexContainer.RebuildIndexBuffer(DataTypeSize, Indices);
+		if (Box.IsValid)
+		{
+			Mesh->SetImportedBounds(FBoxSphereBounds(Box));
+		}
+
+		Mesh->InitResources();
+		return LOD.GetNumVertices() > 0;
 	}
 
 	USkeleton* DuplicateBodySkeleton(const USkeleton* SourceSkeleton, UObject* Outer)
@@ -788,19 +822,6 @@ namespace
 		return static_cast<int32>(RenderData->LODRenderData[0].GetNumVertices());
 	}
 
-	void EnsureImportedLod(USkeletalMesh* Mesh)
-	{
-#if WITH_EDITOR
-		FSkeletalMeshModel* Imported = Mesh ? Mesh->GetImportedModel() : nullptr;
-		if (Imported && Imported->LODModels.Num() < 1)
-		{
-			Imported->LODModels.Add(new FSkeletalMeshLODModel());
-		}
-#else
-		(void)Mesh;
-#endif
-	}
-
 	void ApplyDeformedRefPose(
 		USkeletalMesh* Mesh,
 		const USkeleton* VirtualBoneSource,
@@ -899,7 +920,6 @@ namespace
 		PlantBase(MeshComp, BaseZ);
 	}
 }
-#endif
 
 void SolidBodyMesh::ApplyClothingSample(
 	USkeletalMeshComponent* Mesh,
@@ -951,7 +971,6 @@ USkeletalMesh* SolidBodyMesh::Build(
 	float& OutBaseZ)
 {
 	OutBaseZ = 0.f;
-#if WITH_EDITORONLY_DATA
 	if (!Source || !Outer)
 	{
 		return nullptr;
@@ -977,7 +996,7 @@ USkeletalMesh* SolidBodyMesh::Build(
 	Body.ApplyCharacterAttributes(Clamped);
 	OutBaseZ = BodyBaseZ(Body);
 
-	// The part list draws the triangles. The rest of this function hands them to Unreal.
+	// The part list draws the triangles. FillRenderData hands them to the wearable LOD.
 	TArray<FSolidBodyVert> Verts;
 	TArray<FSolidBodyTri> Tris;
 	Body.Draw(Verts, Tris);
@@ -986,12 +1005,6 @@ USkeletalMesh* SolidBodyMesh::Build(
 	if (Tris.Num() == 0 || Verts.Num() == 0)
 	{
 		UE_LOG(LogSolid, Warning, TEXT("SolidBody low-poly mesh has no segments, so it is discarded."));
-		return nullptr;
-	}
-
-	FMeshDescription Description;
-	if (!WriteDescription(Description, Ref, CharacterPose, Verts, Tris))
-	{
 		return nullptr;
 	}
 
@@ -1014,45 +1027,9 @@ USkeletalMesh* SolidBodyMesh::Build(
 	Mesh->NeverStream = true;
 	Mesh->SetRefSkeleton(Ref);
 	ApplyDeformedRefPose(Mesh, BodySkeleton, Ref, CharacterPose);
-	ApplyWearColors(
-		Mesh,
-		FLinearColor(0.29f, 0.38f, 0.55f),
-		FLinearColor(0.12f, 0.11f, 0.10f),
-		SolidCompanionColors::SkinPink());
-
-	if (Mesh->GetNumSourceModels() < 1)
-	{
-		Mesh->AddSourceModel(false);
-	}
-	if (!Mesh->GetLODInfo(0))
-	{
-		Mesh->AddLODInfo();
-	}
-	EnsureImportedLod(Mesh);
-
-	FMeshDescription* Dest = Mesh->CreateMeshDescription(0, MoveTemp(Description));
-	if (!Dest)
+	if (!FillRenderData(Mesh, Verts, Tris))
 	{
 		return nullptr;
-	}
-
-	USkeletalMesh::FCommitMeshDescriptionParams CommitParams;
-	CommitParams.bMarkPackageDirty = false;
-	CommitParams.bForceUpdate = true;
-	if (!Mesh->CommitMeshDescription(0, CommitParams))
-	{
-		UE_LOG(LogSolid, Warning, TEXT("SolidBody low-poly mesh could not commit its description."));
-		return nullptr;
-	}
-
-	Mesh->Build();
-	ApplyDeformedRefPose(Mesh, BodySkeleton, Ref, CharacterPose);
-	Mesh->SetSkeleton(BodySkeleton);
-	if (!HasRenderableBody(Mesh))
-	{
-		Mesh->Build();
-		ApplyDeformedRefPose(Mesh, BodySkeleton, Ref, CharacterPose);
-		Mesh->CalculateInvRefMatrices();
 	}
 	if (!HasRenderableBody(Mesh))
 	{
@@ -1069,13 +1046,6 @@ USkeletalMesh* SolidBodyMesh::Build(
 		FLinearColor(0.12f, 0.11f, 0.10f),
 		SolidCompanionColors::SkinPink());
 	return Mesh;
-#else
-	(void)Source;
-	(void)Params;
-	(void)Outer;
-	(void)OutBaseZ;
-	return nullptr;
-#endif
 }
 
 float SolidBodyMesh::BodyBaseZ(const FSolidBodyMesh& Body)
@@ -1122,7 +1092,6 @@ void SolidBodyMesh::ApplySeed(
 		return;
 	}
 
-#if WITH_EDITORONLY_DATA
 	const uint32 Key = ParamsCacheKey(Params);
 	if (TStrongObjectPtr<USkeletalMesh>* Found = BodyCache().Find(Key))
 	{
@@ -1138,7 +1107,6 @@ void SolidBodyMesh::ApplySeed(
 		BodyCache().Remove(Key);
 		CachedBaseZ().Remove(Key);
 	}
-#endif
 
 	USkeletalMesh* Source = SolidContentLookup::FindVikingMesh();
 	if (!Source)
@@ -1155,7 +1123,6 @@ void SolidBodyMesh::ApplySeed(
 			DebugLabel ? DebugLabel : TEXT("Body"));
 		return;
 	}
-#if WITH_EDITORONLY_DATA
 	if (!HasRenderableBody(Built))
 	{
 		UE_LOG(LogSolid, Warning,
@@ -1168,15 +1135,6 @@ void SolidBodyMesh::ApplySeed(
 	CachedBaseZ().Add(Key, BaseZ);
 	WearBody(MeshComp, Built, Seed, Params, DebugLabel, false, BaseZ);
 	ApplyComponentColors(MeshComp, TorsoColor, LegColor, SkinColor);
-#else
-	(void)Seed;
-	(void)Params;
-	(void)Built;
-	(void)BaseZ;
-	(void)TorsoColor;
-	(void)LegColor;
-	(void)SkinColor;
-#endif
 }
 
 const SolidBodyMesh::FSolidBodyPart* SolidBodyMesh::FSolidBodyMesh::Find(const FString& Name) const

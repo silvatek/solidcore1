@@ -734,8 +734,8 @@ namespace
 
 void USolidGameInstance::ApplyStrongholdRecord(const FString& Body)
 {
-	USolidCompany* Company = GetCompany();
-	if (!Company)
+	USolidCompany* Owner = GetCompany();
+	if (!Owner)
 	{
 		return;
 	}
@@ -746,7 +746,7 @@ void USolidGameInstance::ApplyStrongholdRecord(const FString& Body)
 	{
 		return;
 	}
-	const FSolidStronghold* Current = Company->GetStronghold();
+	const FSolidStronghold* Current = Owner->GetStronghold();
 	const FIntPoint Cell = Current ? Current->Cell : FIntPoint::ZeroValue;
 	TUniquePtr<FSolidStronghold> Next = SolidStronghold::Make(Type, Size, Cell, FVector2D::ZeroVector);
 	if (!Next)
@@ -759,7 +759,7 @@ void USolidGameInstance::ApplyStrongholdRecord(const FString& Body)
 		Next->Name = Name;
 	}
 	UE_LOG(LogSolid, Warning, TEXT("Stronghold record %s"), *Next->Name);
-	Company->SetStronghold(MoveTemp(Next));
+	Owner->SetStronghold(MoveTemp(Next));
 }
 
 void USolidGameInstance::ResumeStronghold()

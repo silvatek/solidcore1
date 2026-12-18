@@ -501,15 +501,15 @@ public:
 	 */
 	bool BeginLaunch(USolidGameState& State, int32 ScriptIndex);
 	/** Asks the game to quit. Another caller can ask too. A hold keeps the game up until that hold is cleared. */
-	void RequestQuit() { bQuitRequested = true; }
+	void RequestQuit();
 	/** True when a quit has been requested and no hold is set. */
 	bool ShouldQuit() const { return bQuitRequested && !bHoldQuitForPlayshot; }
 	/** The quit has been asked for. */
-	void ClearQuit() { bQuitRequested = false; }
+	void ClearQuit();
 	/** A playshot is outstanding. Another hold can be added in ShouldQuit. */
-	void HoldQuitUntilPlayshotWritten() { bHoldQuitForPlayshot = true; }
+	void HoldQuitUntilPlayshotWritten();
 	/** The playshot file has been written. */
-	void ReleaseQuitHold() { bHoldQuitForPlayshot = false; }
+	void ReleaseQuitHold();
 	/** The HUD line goes. The dim flag stays set. Reason is written to the log. */
 	void Stop(const TCHAR* Reason = nullptr);
 	bool IsRunning() const { return bRunning; }

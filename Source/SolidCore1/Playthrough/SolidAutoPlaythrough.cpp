@@ -487,9 +487,13 @@ void FSolidAutoPlaythrough::Start(USolidGameState&, const int32 ScriptIndex)
 	StepIndex = 0;
 	LoggedStep = INDEX_NONE;
 	bAimRavenHeld = false;
-	bQuitOnStop = false;
-	bQuitRequested = false;
-	bHoldQuitForPlayshot = false;
+	if (bQuitOnStop)
+	{
+		bQuitOnStop = false;
+		UE_LOG(LogSolid, Warning, TEXT("Autoplay quit on stop cleared"));
+	}
+	ClearQuit();
+	ReleaseQuitHold();
 	ResetWalk();
 	NoteStepStart();
 }
@@ -538,7 +542,48 @@ bool FSolidAutoPlaythrough::BeginLaunch(USolidGameState& State, const int32 Scri
 	}
 	Start(State, ScriptIndex);
 	bQuitOnStop = true;
+	UE_LOG(LogSolid, Warning, TEXT("Autoplay quit on stop set"));
 	return true;
+}
+
+void FSolidAutoPlaythrough::RequestQuit()
+{
+	if (bQuitRequested)
+	{
+		return;
+	}
+	bQuitRequested = true;
+	UE_LOG(LogSolid, Warning, TEXT("Autoplay quit requested"));
+}
+
+void FSolidAutoPlaythrough::ClearQuit()
+{
+	if (!bQuitRequested)
+	{
+		return;
+	}
+	bQuitRequested = false;
+	UE_LOG(LogSolid, Warning, TEXT("Autoplay quit cleared"));
+}
+
+void FSolidAutoPlaythrough::HoldQuitUntilPlayshotWritten()
+{
+	if (bHoldQuitForPlayshot)
+	{
+		return;
+	}
+	bHoldQuitForPlayshot = true;
+	UE_LOG(LogSolid, Warning, TEXT("Autoplay playshot hold set"));
+}
+
+void FSolidAutoPlaythrough::ReleaseQuitHold()
+{
+	if (!bHoldQuitForPlayshot)
+	{
+		return;
+	}
+	bHoldQuitForPlayshot = false;
+	UE_LOG(LogSolid, Warning, TEXT("Autoplay playshot hold cleared"));
 }
 
 const FSolidAutoPlaythrough::FScript& FSolidAutoPlaythrough::Running() const

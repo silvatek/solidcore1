@@ -9,6 +9,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GAME_INI = ROOT / "Config" / "DefaultGame.ini"
 PACKAGE_BAT = ROOT / "tools" / "package.bat"
+GAME_MODE = ROOT / "Source" / "SolidCore1" / "Game" / "SolidGameMode.cpp"
+WORLD_CHART = ROOT / "Content" / "World" / "WorldChart.uasset"
 
 
 class PackageCookListTests(unittest.TestCase):
@@ -49,6 +51,14 @@ class PackageCookListTests(unittest.TestCase):
         self.assertIn("-target=SolidCore1", self.bat)
         self.assertNotIn("-allmaps", self.bat)
         self.assertNotIn("-distribution", self.bat.lower())
+
+    def test_world_chart_is_the_cooked_map(self) -> None:
+        game_mode = GAME_MODE.read_text(encoding="utf-8")
+        self.assertIn("FObjectFinder<USolidWorldChart>", game_mode)
+        self.assertIn('TEXT("/Game/World/WorldChart.WorldChart")', game_mode)
+        self.assertTrue(WORLD_CHART.is_file())
+        self.assertNotIn("WorldMap.txt", self.ini)
+        self.assertNotIn("WorldMap.txt", self.bat)
 
 
 if __name__ == "__main__":

@@ -49,6 +49,7 @@ public class SolidCore1 : ModuleRules
 			"AssetRegistry",
 			"HTTP",
 			"RenderCore",
+			"RHI",
 			"Slate",
 			"SlateCore"
 		});

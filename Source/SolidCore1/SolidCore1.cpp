@@ -13,8 +13,16 @@ public:
 	virtual void StartupModule() override
 	{
 		FDefaultGameModuleImpl::StartupModule();
-		// Error severity so it shows even when the Output Log is filtered to errors/warnings.
-		UE_LOG(LogSolid, Error, TEXT("MODULE STARTUP - build %s"), SOLID_BUILD_ID);
+		// Error severity so it shows even when the Output Log is filtered to errors.
+		// A cook treats any error as failure, so a commandlet keeps the same line as a warning.
+		if (IsRunningCommandlet())
+		{
+			UE_LOG(LogSolid, Warning, TEXT("MODULE STARTUP - build %s"), SOLID_BUILD_ID);
+		}
+		else
+		{
+			UE_LOG(LogSolid, Error, TEXT("MODULE STARTUP - build %s"), SOLID_BUILD_ID);
+		}
 
 		// Lvl_ThirdPerson (and similar template maps) bake BP_ThirdPersonGameMode into WorldSettings,
 		// which spawns Quinn and skips SolidHUD. Force our GameMode before the world picks one.

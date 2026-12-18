@@ -1027,6 +1027,10 @@ USkeletalMesh* SolidBodyMesh::Build(
 	Mesh->NeverStream = true;
 	Mesh->SetRefSkeleton(Ref);
 	ApplyDeformedRefPose(Mesh, BodySkeleton, Ref, CharacterPose);
+	if (Mesh->GetNumSourceModels() < 1)
+	{
+		Mesh->AddSourceModel(false);
+	}
 	if (!FillRenderData(Mesh, Verts, Tris))
 	{
 		return nullptr;

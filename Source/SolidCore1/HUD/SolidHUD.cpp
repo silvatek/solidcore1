@@ -14,7 +14,7 @@
 #include "Combat/SolidBattle.h"
 #include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
-#include "Menus/SolidSquadBuilder.h"
+#include "Company/SolidSquadBuilder.h"
 #include "Menus/SolidExit.h"
 #include "Menus/SolidPortal.h"
 #include "SolidCharacter.h"
@@ -2683,7 +2683,7 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawStrongholdName();
 	}
-	else if (bShowSquadBuilder)
+	else if (SquadBuilder.IsOpen())
 	{
 		DrawSquadBuilderPopup();
 	}
@@ -2761,7 +2761,7 @@ void ASolidHUD::DrawHUD()
 			const FVector2D Hotspot(MouseX, MouseY);
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);
 			const bool bShowDragName = (bInventoryDrag && !InventoryDragName.IsEmpty())
-				|| (bSquadDrag && !SquadDrag.Label.IsEmpty());
+				|| (SquadBuilder.IsDragging() && !SquadBuilder.GetDrag().Label.IsEmpty());
 			if (bShowDragName)
 			{
 				UFont* DragFont = GEngine ? GEngine->GetSmallFont() : nullptr;
@@ -2769,7 +2769,7 @@ void ASolidHUD::DrawHUD()
 				{
 					FCanvasTextItem DragItem(
 						FVector2D(MouseX + 28.f, MouseY + 18.f),
-						FText::FromString(bInventoryDrag ? InventoryDragName : SquadDrag.Label),
+						FText::FromString(bInventoryDrag ? InventoryDragName : SquadBuilder.GetDrag().Label),
 						DragFont,
 						FLinearColor::White);
 					DragItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
@@ -3102,7 +3102,7 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowSquadBuilder)
+	if (SquadBuilder.IsOpen())
 	{
 		ForgetSquadBuilderPage();
 		return;
@@ -3444,22 +3444,19 @@ void ASolidHUD::DrawCharacterEditorPanel()
 
 void ASolidHUD::CancelSquadDrag()
 {
-	bSquadDrag = false;
-	SquadDrag = SolidSquadBuilder::FDrag();
+	SquadBuilder.CancelDrag();
 }
 
 void ASolidHUD::ForgetSquadBuilderPage()
 {
-	bShowSquadBuilder = false;
+	SquadBuilder.Close();
 	bSquadPageReady = false;
-	SquadBuilderView = SolidSquadBuilder::FView();
 	SquadPage = SolidSquadBuilder::FPage();
-	CancelSquadDrag();
 }
 
 void ASolidHUD::ConfirmSquadBuilder()
 {
-	if (!bShowSquadBuilder)
+	if (!SquadBuilder.IsOpen())
 	{
 		return;
 	}
@@ -3487,7 +3484,7 @@ void ASolidHUD::OpenSquadBuilder()
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	ForgetSquadBuilderPage();
-	bShowSquadBuilder = true;
+	SquadBuilder.Open();
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 	if (UWorld* World = GetWorld())
 	{
@@ -3513,7 +3510,7 @@ void ASolidHUD::PressSquadBuilder(const float X, const float Y)
 		&& Hit.Index < SolidSquadBuilder::VocationFilterCount)
 	{
 		SolidSquadBuilder::ChooseVocation(
-			SquadBuilderView,
+			SquadBuilder.View,
 			static_cast<SolidSquadBuilder::EVocationFilter>(Hit.Index));
 		return;
 	}
@@ -3522,7 +3519,7 @@ void ASolidHUD::PressSquadBuilder(const float X, const float Y)
 		&& Hit.Index < SolidSquadBuilder::FormationFilterCount)
 	{
 		SolidSquadBuilder::ChooseFormation(
-			SquadBuilderView,
+			SquadBuilder.View,
 			static_cast<SolidSquadBuilder::EFormationFilter>(Hit.Index));
 		return;
 	}
@@ -3536,17 +3533,16 @@ void ASolidHUD::PressSquadBuilder(const float X, const float Y)
 	{
 		return;
 	}
-	bSquadDrag = true;
-	SquadDrag = Drag;
+	SquadBuilder.BeginDrag(Drag);
 }
 
 void ASolidHUD::ReleaseSquadBuilder(const float X, const float Y)
 {
-	if (!bSquadDrag)
+	if (!SquadBuilder.IsDragging())
 	{
 		return;
 	}
-	const SolidSquadBuilder::FDrag Drag = SquadDrag;
+	const SolidSquadBuilder::FDrag Drag = SquadBuilder.GetDrag();
 	CancelSquadDrag();
 	if (!bSquadPageReady)
 	{
@@ -3575,7 +3571,7 @@ void ASolidHUD::ScrollSquadBuilder(const float X, const float Y, const float Whe
 	{
 		return;
 	}
-	SolidSquadBuilder::Scroll(SquadPage, X - SquadOriginX, Y - SquadOriginY, Wheel, SquadBuilderView);
+	SolidSquadBuilder::Scroll(SquadPage, X - SquadOriginX, Y - SquadOriginY, Wheel, SquadBuilder.View);
 }
 
 void ASolidHUD::OpenPortal()
@@ -4050,10 +4046,10 @@ void ASolidHUD::DrawSquadBuilderPopup()
 	}
 
 	SolidSquadBuilder::FPage Page;
-	SolidSquadBuilder::Layout(Squad, MaxSquadSize, SquadBuilderView, Page, AvailableNames);
-	SquadBuilderView.CompanyScroll = Page.CompanyScroll;
-	SquadBuilderView.PlansScroll = Page.PlansScroll;
-	SquadBuilderView.SquadScroll = Page.SquadScroll;
+	SolidSquadBuilder::Layout(Squad, MaxSquadSize, SquadBuilder.View, Page, AvailableNames);
+	SquadBuilder.View.CompanyScroll = Page.CompanyScroll;
+	SquadBuilder.View.PlansScroll = Page.PlansScroll;
+	SquadBuilder.View.SquadScroll = Page.SquadScroll;
 
 	if (!Canvas)
 	{

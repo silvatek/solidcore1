@@ -27,7 +27,7 @@
 #include "Company/SolidSquad.h"
 #include "Company/SolidCompany.h"
 #include "BattlePlans/SolidBattlePlan.h"
-#include "Menus/SolidSquadBuilder.h"
+#include "Company/SolidSquadBuilder.h"
 #include "Menus/SolidPortal.h"
 #include "Company/SolidCompanionCharacter.h"
 #include "Components/CapsuleComponent.h"

@@ -1,8 +1,8 @@
 #include "SolidSquadBuilder.h"
 #include "SolidHUD.h"
 #include "BattlePlans/SolidBattlePlan.h"
-#include "Company/SolidCompany.h"
-#include "Company/SolidSquad.h"
+#include "SolidCompany.h"
+#include "SolidSquad.h"
 
 namespace
 {
@@ -725,4 +725,43 @@ bool SolidSquadBuilder::OpenAfterStrongholdLeave(
 	}
 	HUD->OpenSquadBuilder();
 	return true;
+}
+
+bool FSolidSquadBuilder::IsOpen() const
+{
+	return bOpen;
+}
+
+bool FSolidSquadBuilder::IsDragging() const
+{
+	return bDragging;
+}
+
+const SolidSquadBuilder::FDrag& FSolidSquadBuilder::GetDrag() const
+{
+	return Drag;
+}
+
+void FSolidSquadBuilder::Open()
+{
+	bOpen = true;
+}
+
+void FSolidSquadBuilder::Close()
+{
+	bOpen = false;
+	View = SolidSquadBuilder::FView();
+	CancelDrag();
+}
+
+void FSolidSquadBuilder::BeginDrag(const SolidSquadBuilder::FDrag& Next)
+{
+	bDragging = true;
+	Drag = Next;
+}
+
+void FSolidSquadBuilder::CancelDrag()
+{
+	bDragging = false;
+	Drag = SolidSquadBuilder::FDrag();
 }

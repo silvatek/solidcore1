@@ -26,6 +26,6 @@ The site page's keys follow the two lists and the buttons. Up and Down, and the 
 
 `SolidStrongholdTransition::Consider` in `Source/SolidCore1/Strongholds/SolidStronghold.cpp` is the offer. Today it also appends Confirm and Cancel as `FSolidStrongholdChoice` rows, and `ASolidHUD` holds the cursor, the picked size, the picked type, and `DrawStrongholdBoard`.
 
-The squad builder already keeps its layout in `Source/SolidCore1/Menus/SolidSquadBuilder.h`. The main menu, the portal, and the exit confirmation already keep their lists under `Menus/`. Their open flags and cursors still sit on `ASolidHUD`.
+The squad builder already keeps its layout in `Source/SolidCore1/Company/SolidSquadBuilder.h`. The main menu, the portal, and the exit confirmation already keep their lists under `Menus/`. Their open flags and cursors still sit on `ASolidHUD`.
 
 SC1-0726 keeps the site pick until a click. Up and Down, and the number keys, still walk the one choice array. Which keys follow the two lists was not chosen.

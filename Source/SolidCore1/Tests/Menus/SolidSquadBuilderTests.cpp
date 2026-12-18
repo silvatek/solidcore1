@@ -1,7 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "Journal/SolidJournal.h"
-#include "Menus/SolidSquadBuilder.h"
+#include "Company/SolidSquadBuilder.h"
 #include "SolidHUD.h"
 #include "BattlePlans/SolidBattlePlan.h"
 #include "Company/SolidCompany.h"

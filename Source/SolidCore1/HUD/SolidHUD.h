@@ -8,7 +8,7 @@
 #include "Menus/SolidMenuPointer.h"
 #include "Menus/SolidPortal.h"
 #include "Inventory/SolidInventory.h"
-#include "Menus/SolidSquadBuilder.h"
+#include "Company/SolidSquadBuilder.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
 #include "SolidHUD.generated.h"
@@ -53,7 +53,7 @@ public:
 
 	/** Company, squad boxes, and battle-plan keys. Drag a name onto a box. */
 	void OpenSquadBuilder();
-	bool IsSquadBuilderOpen() const { return bShowSquadBuilder; }
+	bool IsSquadBuilderOpen() const { return SquadBuilder.IsOpen(); }
 	void PressSquadBuilder(float X, float Y);
 	void ReleaseSquadBuilder(float X, float Y);
 	void CancelSquadDrag();
@@ -230,17 +230,12 @@ protected:
 	bool bShowInventory = false;
 
 	/** Squad builder, opened from the main menu once two companions are allowed. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowSquadBuilder = false;
+	FSolidSquadBuilder SquadBuilder;
 
-	/** Filters and scroll. Replaced when the page closes. */
-	SolidSquadBuilder::FView SquadBuilderView;
 	bool bSquadPageReady = false;
 	SolidSquadBuilder::FPage SquadPage;
 	float SquadOriginX = 0.f;
 	float SquadOriginY = 0.f;
-	bool bSquadDrag = false;
-	SolidSquadBuilder::FDrag SquadDrag;
 
 	/** Highlighted row on the select-company page. Start new company stays highlighted as the list arrives. */
 	int32 CompanyChoiceIndex = 0;

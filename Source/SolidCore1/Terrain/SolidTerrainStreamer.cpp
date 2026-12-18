@@ -1,6 +1,6 @@
 #include "SolidTerrainStreamer.h"
 #include "SolidGameMode.h"
-#include "Menus/SolidSquadBuilder.h"
+#include "Company/SolidSquadBuilder.h"
 #include "SolidHUD.h"
 #include "Lairs/SolidLair.h"
 #include "Strongholds/Dungeon/SolidDungeonLevel.h"

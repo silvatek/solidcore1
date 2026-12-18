@@ -262,3 +262,25 @@ namespace SolidSquadBuilder
 	 */
 	bool Drop(USolidSquad* Squad, int32 MaxSquadSize, const FDrag& Drag, const FHit& Hit);
 }
+
+/** The squad builder page. It owns whether it is open, the filters, the scroll, and a drag. */
+class FSolidSquadBuilder
+{
+public:
+	bool IsOpen() const;
+	bool IsDragging() const;
+	const SolidSquadBuilder::FDrag& GetDrag() const;
+
+	void Open();
+	void Close();
+	void BeginDrag(const SolidSquadBuilder::FDrag& Drag);
+	void CancelDrag();
+
+	/** Filters and scroll. Close replaces this with a fresh view. */
+	SolidSquadBuilder::FView View;
+
+private:
+	bool bOpen = false;
+	bool bDragging = false;
+	SolidSquadBuilder::FDrag Drag;
+};

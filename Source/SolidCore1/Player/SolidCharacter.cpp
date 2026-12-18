@@ -61,7 +61,7 @@
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidMainMenu.h"
 #include "SolidBodyParams.h"
-#include "Menus/SolidSquadBuilder.h"
+#include "Company/SolidSquadBuilder.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidExit.h"
 #include "Menus/SolidPortal.h"

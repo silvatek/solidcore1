@@ -4,13 +4,14 @@ Status: New
 
 ## Story
 
-A developer refactors the game's control system. Keys and mouse inputs that control the Captain, the player character, can be handled by `ASolidCharacter`. Any other interactions, such as interacting with UI elements, are not handled by `ASolidCharacter`. The UI host is the default for handling those other interactions.
+A developer refactors the game's control system. Keys and mouse inputs that control the Captain, the player character, can be handled by `ASolidCharacter`. Any other interactions, such as interacting with UI elements, are not handled by `ASolidCharacter`. The UI host is the default for handling those other interactions. This is a refactoring, so play stays the same.
 
 ## Acceptance
 
 - Keys and mouse inputs that control the Captain can be handled by `ASolidCharacter`.
 - Any other interactions, such as interacting with UI elements, are not handled by `ASolidCharacter`.
 - The UI host is the default for handling those other interactions.
+- Play stays the same. The same keys and mouse inputs still do the same things.
 
 ## Implementation notes
 

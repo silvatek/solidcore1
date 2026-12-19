@@ -24,6 +24,7 @@ public class SolidCore1 : ModuleRules
 		PrivateIncludePaths.Add(ModuleDirectory + "/Lairs");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Monster");
 		PrivateIncludePaths.Add(ModuleDirectory + "/HUD");
+		PrivateIncludePaths.Add(ModuleDirectory + "/UI");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Menus");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Playthrough");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Journal");

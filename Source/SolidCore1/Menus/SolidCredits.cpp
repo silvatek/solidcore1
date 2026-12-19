@@ -34,18 +34,3 @@ void SolidCredits::CollectLines(TArray<FString>& OutLines)
 	OutLines.Add(TEXT(""));
 	OutLines.Add(ToggleHint);
 }
-
-bool FSolidCredits::IsOpen() const
-{
-	return bOpen;
-}
-
-void FSolidCredits::Open()
-{
-	bOpen = true;
-}
-
-void FSolidCredits::Close()
-{
-	bOpen = false;
-}

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1075")
+#define SOLID_BUILD_ID TEXT("SC1-1076")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Select company lists companies, with OK, New company, and Quit.")
+#define SOLID_BUILD_NOTE TEXT("UI host owns the open page, and credits opens through the UI page.")
 #endif

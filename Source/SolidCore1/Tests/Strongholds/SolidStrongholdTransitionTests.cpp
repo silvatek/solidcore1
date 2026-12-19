@@ -132,7 +132,7 @@ namespace
 		{
 			TypesListed += bListed ? 1 : 0;
 		}
-		return SizesListed + TypesListed + 2;
+		return SizesListed + TypesListed;
 	}
 }
 
@@ -615,6 +615,8 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 		static_cast<uint8>(ESolidStrongholdSize::Imperious));
 	HUD->MoveStrongholdChoice(1);
 	TestEqual(TEXT("down stays in the size list"), HUD->GetStrongholdChoiceIndex(), 0);
+	HUD->MoveStrongholdChoice(1);
+	TestEqual(TEXT("down returns to Imperious"), HUD->GetStrongholdChoiceIndex(), 1);
 	HUD->MoveStrongholdChoiceGroup(1);
 	TestEqual(TEXT("right moves to the type list"), HUD->GetStrongholdChoiceKind(), ESolidStrongholdChoiceKind::Type);
 	HUD->MoveStrongholdChoice(1);

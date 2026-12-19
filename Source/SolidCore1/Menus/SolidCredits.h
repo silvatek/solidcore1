@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UI/SolidUiPage.h"
+#include "UI/SolidUiPanel.h"
 
 /**
  * Credits copy shown from the main menu. F10 or Close closes the page.
@@ -56,7 +56,7 @@ namespace SolidCredits
 	inline constexpr const TCHAR* CloseLabel = TEXT("Close");
 }
 
-/** The credits page. The copy stays on this page. Open and close come from the UI page. */
-class FSolidCredits : public FSolidUiPage
+/** The credits panel. The copy stays on this panel. Open and close come from the UI panel. */
+class FSolidCredits : public FSolidUiPanel
 {
 };

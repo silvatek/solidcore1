@@ -1,7 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
+#include "SolidCredits.h"
 #include "SolidUiHost.h"
-#include "Widgets/SNullWidget.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -13,11 +13,20 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 bool FSolidUiHostTest::RunTest(const FString& Parameters)
 {
 	FSolidUiHost Host;
-	TestFalse(TEXT("the host starts with no page"), Host.IsShowing());
+	FSolidCredits Credits;
+	TestFalse(TEXT("the host starts with no panel"), Host.IsShowing());
+	TestNull(TEXT("an empty host has no panel"), Host.GetPanel());
 	Host.Hide();
 	TestFalse(TEXT("hiding an empty host leaves it empty"), Host.IsShowing());
-	Host.Show(nullptr, SNullWidget::NullWidget);
-	TestFalse(TEXT("a missing world shows no page"), Host.IsShowing());
+
+	Host.Show(Credits);
+	TestTrue(TEXT("the host shows the credits panel"), Host.IsShowing());
+	TestTrue(TEXT("the shown panel is credits"), Host.GetPanel() == &Credits);
+	TestTrue(TEXT("showing opens the panel"), Credits.IsOpen());
+
+	Host.Hide();
+	TestFalse(TEXT("hiding clears the host"), Host.IsShowing());
+	TestFalse(TEXT("hiding closes the panel"), Credits.IsOpen());
 	return true;
 }
 

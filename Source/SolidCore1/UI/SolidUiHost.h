@@ -1,30 +1,29 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Widgets/SWidget.h"
 
-class UWorld;
+class FSolidUiPanel;
 
 /**
- * The host for the game's interactive pages.
- * It puts the open page on screen, keeps that page there while the player uses it,
- * and takes the page down when the page closes.
- * The host is the UI the player is looking at. A closed host shows no page.
+ * The host for the game's interactive panels.
+ * It puts the open panel on screen, keeps that panel there while the player uses it,
+ * and takes the panel down when the panel closes.
+ * The host is the UI the player is looking at. A closed host shows no panel.
  *
- * One host owns that screen life for every page. The game shows one interactive
- * page at a time, so one place decides which page is up and when it leaves.
- * A page then stays the page: its own state, its own look, and its own answers.
- * If each page put itself on screen and took itself down, every page would also
+ * One host owns that screen life for every panel. The game shows one interactive
+ * panel at a time, so one place decides which panel is up and when it leaves.
+ * A panel then stays the panel: its own state, its own look, and its own answers.
+ * If each panel put itself on screen and took itself down, every panel would also
  * own the shared job of opening, covering, and closing the UI.
  */
 class FSolidUiHost
 {
 public:
 	bool IsShowing() const;
-	void Show(UWorld* World, const TSharedRef<SWidget>& Page);
+	FSolidUiPanel* GetPanel() const;
+	void Show(FSolidUiPanel& Panel);
 	void Hide();
 
 private:
-	TWeakObjectPtr<UWorld> World;
-	TSharedPtr<SWidget> Page;
+	FSolidUiPanel* Panel = nullptr;
 };

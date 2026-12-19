@@ -1,44 +1,30 @@
 #include "SolidUiHost.h"
 
-#include "Engine/GameViewportClient.h"
-#include "Engine/World.h"
+#include "SolidUiPanel.h"
 
 bool FSolidUiHost::IsShowing() const
 {
-	return Page.IsValid();
+	return Panel != nullptr;
 }
 
-void FSolidUiHost::Show(UWorld* InWorld, const TSharedRef<SWidget>& InPage)
+FSolidUiPanel* FSolidUiHost::GetPanel() const
+{
+	return Panel;
+}
+
+void FSolidUiHost::Show(FSolidUiPanel& InPanel)
 {
 	Hide();
-	if (!InWorld)
-	{
-		return;
-	}
-	UGameViewportClient* Viewport = InWorld->GetGameViewport();
-	if (!Viewport)
-	{
-		return;
-	}
-	World = InWorld;
-	Page = InPage;
-	Viewport->AddViewportWidgetContent(InPage, 100);
+	Panel = &InPanel;
+	Panel->Open();
 }
 
 void FSolidUiHost::Hide()
 {
-	if (!Page.IsValid())
+	if (!Panel)
 	{
-		World.Reset();
 		return;
 	}
-	if (UWorld* LiveWorld = World.Get())
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			Viewport->RemoveViewportWidgetContent(Page.ToSharedRef());
-		}
-	}
-	Page.Reset();
-	World.Reset();
+	Panel->Close();
+	Panel = nullptr;
 }

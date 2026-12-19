@@ -701,7 +701,7 @@ namespace SolidStrongholdTransition
 
 	/**
 	 * Rows a click on a site stone may list.
-	 * Sizes come first, then the types those sizes can build, then Confirm and Cancel.
+	 * Sizes come first, then the types those sizes can build. Confirm and Cancel belong to the site page.
 	 * While bStrongholdSiteRestrictions is set, a size smaller than the company stronghold stays and is disabled.
 	 * None leaves the site as it is and does not ask.
 	 */
@@ -745,3 +745,55 @@ namespace SolidStrongholdTransition
 		const FSolidStronghold* Active,
 		bool bInStronghold);
 }
+
+/** The stronghold site page. It owns whether it is open, the cursor, and the picked size and type. */
+class FSolidStrongholdSite
+{
+public:
+	bool IsOpen() const;
+	int32 GetIndex() const;
+	int32 GetCount() const;
+	FIntPoint GetCell() const;
+	const TArray<FSolidStrongholdChoice>& GetChoices() const;
+	ESolidStrongholdSize GetSize() const;
+	ESolidStrongholdType GetType() const;
+	ESolidStrongholdChoiceKind GetKind() const;
+	bool IsConfirm() const;
+	bool IsCancel() const;
+	bool IsRowEnabled(const FSolidStrongholdChoice& Choice) const;
+
+	void Open(FIntPoint Cell, const TArray<FSolidStrongholdChoice>& Choices);
+	void Close();
+	void SetIndex(int32 Index);
+	/** Up and Down stay in the size list, the type list, or the buttons. */
+	void Move(int32 Delta);
+	/** Left and Right move between the size list, the type list, and the buttons. */
+	void MoveGroup(int32 Delta);
+	/** A number key selects that row inside the current group. */
+	void SelectNumber(int32 Ordinal);
+	/** 0 Confirm, 1 Cancel. */
+	void SelectButton(int32 Button);
+
+private:
+	enum class EGroup : uint8
+	{
+		Size,
+		Type,
+		Button,
+	};
+
+	void ApplyCursor();
+	void KeepType();
+	void EnterGroup(EGroup Next);
+	bool RowInGroup(const FSolidStrongholdChoice& Choice, EGroup Which) const;
+	EGroup GroupOf(const FSolidStrongholdChoice& Choice) const;
+
+	bool bOpen = false;
+	EGroup Group = EGroup::Size;
+	int32 Index = 0;
+	int32 Button = 0;
+	FIntPoint Cell = FIntPoint::ZeroValue;
+	TArray<FSolidStrongholdChoice> Choices;
+	ESolidStrongholdSize PickedSize = ESolidStrongholdSize::Meagre;
+	ESolidStrongholdType PickedType = ESolidStrongholdType::Dungeon;
+};

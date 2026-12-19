@@ -204,3 +204,15 @@ public:
 		return Out;
 	}
 };
+
+/** The journal page. It owns whether it is open. */
+class FSolidJournal
+{
+public:
+	bool IsOpen() const;
+	void Open();
+	void Close();
+
+private:
+	bool bOpen = false;
+};

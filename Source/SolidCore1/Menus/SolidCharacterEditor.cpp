@@ -168,3 +168,18 @@ float SolidCharacterEditor::BarFraction(const FSolidSliderBar& Bar, const float 
 	}
 	return FMath::Clamp((X - Bar.X) / Bar.W, 0.f, 1.f);
 }
+
+bool FSolidCharacterEditor::IsOpen() const
+{
+	return bOpen;
+}
+
+void FSolidCharacterEditor::Open()
+{
+	bOpen = true;
+}
+
+void FSolidCharacterEditor::Close()
+{
+	bOpen = false;
+}

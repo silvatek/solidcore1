@@ -82,3 +82,15 @@ namespace SolidCharacterEditor
 	/** 0 at the left of the track, 1 at the right. */
 	float BarFraction(const FSolidSliderBar& Bar, float X);
 }
+
+/** The character editor page. It owns whether it is open. */
+class FSolidCharacterEditor
+{
+public:
+	bool IsOpen() const;
+	void Open();
+	void Close();
+
+private:
+	bool bOpen = false;
+};

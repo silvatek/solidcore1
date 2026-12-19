@@ -809,3 +809,30 @@ namespace SolidInventory
 		return Move(&Chest, Loadout, From, To);
 	}
 }
+
+/** The inventory page. It owns whether it is open, the container, and a drag. */
+class FSolidInventory
+{
+public:
+	bool IsOpen() const;
+	int32 GetContainer() const;
+	void SetContainer(int32 Index);
+	bool IsDragging() const;
+	const SolidInventory::FSlotHit& GetDragFrom() const;
+	const FString& GetDragName() const;
+	bool IsCraftPressed() const;
+	void SetCraftPressed(bool bPressed);
+
+	void Open();
+	void Close();
+	void BeginDrag(const SolidInventory::FSlotHit& From, const FString& Name);
+	void CancelDrag();
+
+private:
+	bool bOpen = false;
+	int32 Container = 0;
+	bool bDragging = false;
+	SolidInventory::FSlotHit DragFrom;
+	FString DragName;
+	bool bCraftPressed = false;
+};

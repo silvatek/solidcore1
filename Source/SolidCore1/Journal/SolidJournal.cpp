@@ -312,3 +312,18 @@ void USolidJournal::CollectRows(const TArray<FJournalEntry>& Lines, TArray<FRow>
 
 	OutRows.Add({ ERowKind::Hint, FString(), FString(CloseHint) });
 }
+
+bool FSolidJournal::IsOpen() const
+{
+	return bOpen;
+}
+
+void FSolidJournal::Open()
+{
+	bOpen = true;
+}
+
+void FSolidJournal::Close()
+{
+	bOpen = false;
+}

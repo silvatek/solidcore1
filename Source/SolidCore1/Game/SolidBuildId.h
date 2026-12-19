@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1072")
+#define SOLID_BUILD_ID TEXT("SC1-1073")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Squad and stronghold Confirm use the confirmation button.")
+#define SOLID_BUILD_NOTE TEXT("Menu pages own their state, and the site page uses its own buttons.")
 #endif

@@ -1010,11 +1010,27 @@ void ASolidCharacter::InventoryContainerNext()
 
 void ASolidCharacter::CharacterEditorNudgeLeft()
 {
+	if (ASolidHUD* HUD = GetSolidHUD())
+	{
+		if (HUD->IsStrongholdChoiceOpen())
+		{
+			HUD->MoveStrongholdChoiceGroup(-1);
+			return;
+		}
+	}
 	NudgeCharacterEditorSlider(-1);
 }
 
 void ASolidCharacter::CharacterEditorNudgeRight()
 {
+	if (ASolidHUD* HUD = GetSolidHUD())
+	{
+		if (HUD->IsStrongholdChoiceOpen())
+		{
+			HUD->MoveStrongholdChoiceGroup(1);
+			return;
+		}
+	}
 	NudgeCharacterEditorSlider(1);
 }
 
@@ -1443,15 +1459,7 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 	}
 	if (HUD->IsStrongholdChoiceOpen())
 	{
-		if (Index < 0 || Index >= HUD->GetStrongholdChoiceCount())
-		{
-			return;
-		}
-		HUD->SetStrongholdChoiceIndex(Index);
-		if (HUD->GetStrongholdChoiceIndex() != Index)
-		{
-			return;
-		}
+		HUD->SelectStrongholdChoiceNumber(Index);
 		if (HUD->IsStrongholdCancelRow())
 		{
 			HUD->CloseStrongholdChoice();
@@ -2695,6 +2703,14 @@ void ASolidCharacter::PollClickMovePress()
 			}
 			return;
 		}
+		if (HUD->IsCreditsVisible())
+		{
+			if (ReadPointerPosition(X, Y))
+			{
+				HUD->SelectChoiceAt(X, Y);
+			}
+			return;
+		}
 		if ((HUD->IsCompanyChoiceOpen() || HUD->IsMainMenuOpen() || HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
 			&& ReadPointerPosition(X, Y)
 			&& HUD->SelectChoiceAt(X, Y))
@@ -2708,6 +2724,20 @@ void ASolidCharacter::PollClickMovePress()
 	{
 		if (NamePage->IsStrongholdNameOpen())
 		{
+			float NameX = 0.f;
+			float NameY = 0.f;
+			if (ReadPointerPosition(NameX, NameY))
+			{
+				const int32 Button = NamePage->StrongholdNameButtonAt(NameX, NameY);
+				if (Button == 0)
+				{
+					MainMenuConfirm();
+				}
+				else if (Button == 1)
+				{
+					NamePage->DismissStrongholdName();
+				}
+			}
 			return;
 		}
 	}

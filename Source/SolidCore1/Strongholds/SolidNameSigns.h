@@ -62,4 +62,25 @@ namespace SolidNameSigns
 	{
 		return Active && Candidate && Active == Candidate;
 	}
+
+	inline constexpr const TCHAR* ConfirmLabel = TEXT("Confirm");
+	inline constexpr const TCHAR* CancelLabel = TEXT("Cancel");
 }
+
+/** The stronghold name page. It owns whether it is open, the title, and the draft. */
+class FSolidStrongholdName
+{
+public:
+	bool IsOpen() const;
+	const FString& GetTitle() const;
+	const FString& GetDraft() const;
+	FString& GetDraft();
+
+	void Open(const FString& Current);
+	void Close();
+
+private:
+	bool bOpen = false;
+	FString Title;
+	FString Draft;
+};

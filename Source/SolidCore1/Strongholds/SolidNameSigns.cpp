@@ -158,3 +158,36 @@ SolidNameSigns::FWorldPlace SolidNameSigns::WorldPlace(
 	Out.YawDeg = Yaw + Place.YawDeg;
 	return Out;
 }
+
+bool FSolidStrongholdName::IsOpen() const
+{
+	return bOpen;
+}
+
+const FString& FSolidStrongholdName::GetTitle() const
+{
+	return Title;
+}
+
+const FString& FSolidStrongholdName::GetDraft() const
+{
+	return Draft;
+}
+
+FString& FSolidStrongholdName::GetDraft()
+{
+	return Draft;
+}
+
+void FSolidStrongholdName::Open(const FString& Current)
+{
+	bOpen = true;
+	Title = Current;
+	Draft = Current;
+}
+
+void FSolidStrongholdName::Close()
+{
+	bOpen = false;
+	Draft.Reset();
+}

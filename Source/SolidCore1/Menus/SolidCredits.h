@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 /**
- * Credits copy shown from the main menu. F10 closes the page.
+ * Credits copy shown from the main menu. F10 or Close closes the page.
  * Keep Fab attribution in sync with tools/fab-assets.json.
  */
 namespace SolidCredits
@@ -51,4 +51,18 @@ namespace SolidCredits
 		TEXT("https://www.fab.com/listings/ba992476-1ad4-4138-b2b0-abc92326fa6e");
 
 	void CollectLines(TArray<FString>& OutLines);
+
+	inline constexpr const TCHAR* CloseLabel = TEXT("Close");
 }
+
+/** The credits page. It owns whether it is open. */
+class FSolidCredits
+{
+public:
+	bool IsOpen() const;
+	void Open();
+	void Close();
+
+private:
+	bool bOpen = false;
+};

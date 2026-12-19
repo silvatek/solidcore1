@@ -170,7 +170,25 @@ namespace SolidHUDPrivate
 		DrawPointerLayer(Canvas, Hotspot, Palette.BronzeBright);
 	}
 
-	static void DrawCenteredPopup(UCanvas* Canvas, const TArray<FString>& Lines, const float LineGap)
+	static SolidMenuPointer::FRow DrawButton(
+		UCanvas* Canvas,
+		UFont* Font,
+		const FString& Label,
+		const float X,
+		const float Y,
+		const float W,
+		const float H,
+		const bool bSelected,
+		const bool bGrow);
+
+	static void DrawCenteredPopup(
+		UCanvas* Canvas,
+		const TArray<FString>& Lines,
+		const float LineGap,
+		const FString& ButtonLabel = FString(),
+		SolidMenuPointer::FRow* OutButton = nullptr,
+		const FString& SecondButtonLabel = FString(),
+		SolidMenuPointer::FRow* OutSecondButton = nullptr)
 	{
 		if (!Canvas || Lines.Num() == 0)
 		{
@@ -203,9 +221,29 @@ namespace SolidHUDPrivate
 		}
 
 		const float BoxPad = 22.f;
+		const bool bButton = !ButtonLabel.IsEmpty();
+		const bool bSecondButton = bButton && !SecondButtonLabel.IsEmpty();
+		const float ButtonH = 36.f;
+		const float ButtonGap = 16.f;
+		float ButtonW = 96.f;
+		float SecondButtonW = 96.f;
+		if (bButton && Font)
+		{
+			float TextW = 0.f;
+			float TextH = 0.f;
+			Canvas->StrLen(Font, ButtonLabel, TextW, TextH);
+			ButtonW = FMath::Max(96.f, TextW + 48.f);
+			if (bSecondButton)
+			{
+				Canvas->StrLen(Font, SecondButtonLabel, TextW, TextH);
+				SecondButtonW = FMath::Max(96.f, TextW + 48.f);
+			}
+		}
+		const float ButtonsW = bSecondButton ? (ButtonW + ButtonGap + SecondButtonW) : ButtonW;
 		const float BlockHeight = Lines.Num() * LineHeight + (Lines.Num() - 1) * LineGap;
-		const float BoxW = MaxWidth + BoxPad * 2.f;
-		const float BoxH = BlockHeight + BoxPad * 2.f;
+		const float Footer = bButton ? (ButtonGap + ButtonH) : 0.f;
+		const float BoxW = FMath::Max(MaxWidth, bButton ? ButtonsW : 0.f) + BoxPad * 2.f;
+		const float BoxH = BlockHeight + BoxPad * 2.f + Footer;
 		const float BoxX = (Canvas->SizeX - BoxW) * 0.5f;
 		const float BoxY = (Canvas->SizeY - BoxH) * 0.5f;
 
@@ -253,6 +291,28 @@ namespace SolidHUDPrivate
 				Canvas->DrawItem(TextItem);
 			}
 			Y += LineHeight + LineGap;
+		}
+
+		if (bButton)
+		{
+			const float ButtonY = BoxY + BoxH - BoxPad - ButtonH;
+			float ButtonX = BoxX + (BoxW - ButtonsW) * 0.5f;
+			const SolidMenuPointer::FRow Row = DrawButton(
+				Canvas, Font, ButtonLabel, ButtonX, ButtonY, ButtonW, ButtonH, true, bSecondButton);
+			if (OutButton)
+			{
+				*OutButton = Row;
+			}
+			if (bSecondButton)
+			{
+				ButtonX += ButtonW + ButtonGap;
+				const SolidMenuPointer::FRow Second = DrawButton(
+					Canvas, Font, SecondButtonLabel, ButtonX, ButtonY, SecondButtonW, ButtonH, false, true);
+				if (OutSecondButton)
+				{
+					*OutSecondButton = Second;
+				}
+			}
 		}
 	}
 
@@ -1463,10 +1523,13 @@ namespace SolidHUDPrivate
 		const ESolidStrongholdSize PickedSize,
 		const ESolidStrongholdType PickedType,
 		const TArray<bool>& Enabled,
-		TArray<SolidMenuPointer::FRow>& OutRows)
+		TArray<SolidMenuPointer::FRow>& OutRows,
+		const bool bConfirmFocused,
+		const bool bCancelFocused,
+		const bool bConfirmEnabled)
 	{
 		OutRows.Reset();
-		OutRows.SetNum(Choices.Num());
+		OutRows.SetNum(Choices.Num() + 2);
 		if (!Canvas)
 		{
 			return;
@@ -1496,8 +1559,6 @@ namespace SolidHUDPrivate
 
 		TArray<int32> SizeRows;
 		TArray<int32> TypeRows;
-		int32 ConfirmIndex = INDEX_NONE;
-		int32 CancelIndex = INDEX_NONE;
 		for (int32 Index = 0; Index < Choices.Num(); ++Index)
 		{
 			const ESolidStrongholdChoiceKind Kind = Choices[Index].Kind;
@@ -1508,14 +1569,6 @@ namespace SolidHUDPrivate
 			else if (Kind == ESolidStrongholdChoiceKind::Type)
 			{
 				TypeRows.Add(Index);
-			}
-			else if (Kind == ESolidStrongholdChoiceKind::Confirm)
-			{
-				ConfirmIndex = Index;
-			}
-			else if (Kind == ESolidStrongholdChoiceKind::Cancel)
-			{
-				CancelIndex = Index;
 			}
 		}
 
@@ -1672,19 +1725,13 @@ namespace SolidHUDPrivate
 
 		Y += ListH + SectionGap;
 		const float ButtonsLeft = Left + (ContentW - ButtonsW) * 0.5f;
-		auto PaintButton = [&](const int32 Index, const float X, const float W, const FString& Label)
+		auto PaintButton = [&](const int32 HitIndex, const float X, const float W, const FString& Label, const bool bFocused, const bool bEnabled)
 		{
-			if (!Choices.IsValidIndex(Index))
-			{
-				return;
-			}
-			SolidMenuPointer::FRow& Hit = OutRows[Index];
+			SolidMenuPointer::FRow& Hit = OutRows[HitIndex];
 			Hit.X = X;
 			Hit.Y = Y;
 			Hit.W = W;
 			Hit.H = ButtonH;
-			const bool bEnabled = !Enabled.IsValidIndex(Index) || Enabled[Index];
-			const bool bFocused = Index == SelectedIndex && bEnabled;
 			const SolidMenuPointer::FRow Drawn = DrawButton(
 				Canvas,
 				Font,
@@ -1693,15 +1740,15 @@ namespace SolidHUDPrivate
 				Y,
 				W,
 				ButtonH,
-				bFocused,
+				bFocused && bEnabled,
 				true);
 			Hit.X = Drawn.X;
 			Hit.Y = Drawn.Y;
 			Hit.W = Drawn.W;
 			Hit.H = Drawn.H;
 		};
-		PaintButton(ConfirmIndex, ButtonsLeft, ConfirmW, TEXT("Confirm"));
-		PaintButton(CancelIndex, ButtonsLeft + ConfirmW + ButtonGap, CancelW, TEXT("Cancel"));
+		PaintButton(Choices.Num(), ButtonsLeft, ConfirmW, TEXT("Confirm"), bConfirmFocused, bConfirmEnabled);
+		PaintButton(Choices.Num() + 1, ButtonsLeft + ConfirmW + ButtonGap, CancelW, TEXT("Cancel"), bCancelFocused, true);
 	}
 
 	/** Pack, Chest, and a worn-slot name. Centered on the width, sitting on LabelY. */
@@ -1898,37 +1945,16 @@ namespace SolidHUDPrivate
 
 		if (Page.CraftButtonW > 0.f && Page.CraftButtonH > 0.f)
 		{
-			const float ButtonX = OriginX + Page.CraftButtonX;
-			const float ButtonY = OriginY + Page.CraftButtonY;
-			// A solid bronze bar. Slots are a dark well inside a rim; this is the metal itself.
-			const FLinearColor Face = Page.bCraftEnabled
-				? Palette.Bronze
-				: FLinearColor(Palette.Bronze.R * 0.55f, Palette.Bronze.G * 0.55f, Palette.Bronze.B * 0.55f, 1.f);
-			const FLinearColor Edge = Page.bCraftEnabled
-				? Palette.BronzeBright
-				: FLinearColor(Palette.Bronze.R * 0.35f, Palette.Bronze.G * 0.35f, Palette.Bronze.B * 0.35f, 1.f);
-			const FLinearColor Ink = Page.bCraftEnabled ? Palette.Fill : Palette.Hint;
-			const float Rim = 2.f;
-			FillRect(Canvas, ButtonX, ButtonY, Page.CraftButtonW, Page.CraftButtonH, Edge);
-			FillRect(
+			DrawButton(
 				Canvas,
-				ButtonX + Rim,
-				ButtonY + Rim,
-				FMath::Max(0.f, Page.CraftButtonW - Rim * 2.f),
-				FMath::Max(0.f, Page.CraftButtonH - Rim * 2.f),
-				Face);
-			if (Font)
-			{
-				DrawCenteredLine(
-					Canvas,
-					Font,
-					SolidInventory::CraftButtonLabel,
-					ButtonX,
-					ButtonY,
-					Page.CraftButtonW,
-					Page.CraftButtonH,
-					Ink);
-			}
+				Font,
+				SolidInventory::CraftButtonLabel,
+				OriginX + Page.CraftButtonX,
+				OriginY + Page.CraftButtonY,
+				Page.CraftButtonW,
+				Page.CraftButtonH,
+				Page.bCraftEnabled,
+				false);
 		}
 
 		if (Font)
@@ -2365,6 +2391,11 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		return false;
 	}
 
+	if (Credits.IsOpen())
+	{
+		Credits.Close();
+		return true;
+	}
 	if (IsCompanyChoiceOpen())
 	{
 		SetCompanyChoiceIndex(Hit);
@@ -2380,9 +2411,15 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		SetPortalIndex(Hit);
 		return true;
 	}
-	if (bShowStrongholdChoice)
+	if (StrongholdSite.IsOpen())
 	{
-		if (!StrongholdChoices.IsValidIndex(Hit) || !IsStrongholdRowEnabled(StrongholdChoices[Hit]))
+		const TArray<FSolidStrongholdChoice>& Choices = StrongholdSite.GetChoices();
+		if (Hit == Choices.Num() || Hit == Choices.Num() + 1)
+		{
+			SelectStrongholdChoiceButton(Hit - Choices.Num());
+			return Hit == Choices.Num() ? StrongholdSite.IsConfirm() : StrongholdSite.IsCancel();
+		}
+		if (!Choices.IsValidIndex(Hit) || !StrongholdSite.IsRowEnabled(Choices[Hit]))
 		{
 			return false;
 		}
@@ -2422,7 +2459,7 @@ void ASolidHUD::DrawHUD()
 			bRavenSightEnabled = GameMode->IsSightEnabled(ESolidSight::Raven);
 		}
 	}
-	if (SolidSight::ShowsIndicator(bRavenSightEnabled, bShowCharacterEditor))
+	if (SolidSight::ShowsIndicator(bRavenSightEnabled, CharacterEditor.IsOpen()))
 	{
 		EnsureSightIndicator();
 	}
@@ -2631,7 +2668,7 @@ void ASolidHUD::DrawHUD()
 	}
 
 	DebugPanelLines = Lines;
-	if (bShowDebugPanel && !bShowCharacterEditor)
+	if (bShowDebugPanel && !CharacterEditor.IsOpen())
 	{
 		if (const ASolidCharacter* Captain = Cast<ASolidCharacter>(Pawn))
 		{
@@ -2681,7 +2718,7 @@ void ASolidHUD::DrawHUD()
 			Squad = GameMode->GetSquad();
 		}
 	}
-	if (bShowCharacterEditor)
+	if (CharacterEditor.IsOpen())
 	{
 		DrawCharacterEditorPanel();
 	}
@@ -2703,11 +2740,11 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawPortalPopup();
 	}
-	else if (bShowStrongholdChoice)
+	else if (StrongholdSite.IsOpen())
 	{
 		DrawStrongholdChoice();
 	}
-	else if (bShowStrongholdName)
+	else if (StrongholdName.IsOpen())
 	{
 		DrawStrongholdName();
 	}
@@ -2715,15 +2752,15 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawSquadBuilderPopup();
 	}
-	else if (bShowInventory)
+	else if (Inventory.IsOpen())
 	{
 		DrawInventoryPopup();
 	}
-	else if (bShowJournal)
+	else if (Journal.IsOpen())
 	{
 		DrawJournalPopup();
 	}
-	else if (bShowCredits)
+	else if (Credits.IsOpen())
 	{
 		DrawCreditsPopup();
 	}
@@ -2731,7 +2768,7 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawMainMenuPopup();
 	}
-	else if (!bShowCharacterEditor)
+	else if (!CharacterEditor.IsOpen())
 	{
 		if (UWorld* BattleWorld = GetWorld())
 		{
@@ -2788,7 +2825,7 @@ void ASolidHUD::DrawHUD()
 		{
 			const FVector2D Hotspot(MouseX, MouseY);
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);
-			const bool bShowDragName = (bInventoryDrag && !InventoryDragName.IsEmpty())
+			const bool bShowDragName = (Inventory.IsDragging() && !Inventory.GetDragName().IsEmpty())
 				|| (SquadBuilder.IsDragging() && !SquadBuilder.GetDrag().Label.IsEmpty());
 			if (bShowDragName)
 			{
@@ -2797,14 +2834,14 @@ void ASolidHUD::DrawHUD()
 				{
 					FCanvasTextItem DragItem(
 						FVector2D(MouseX + 28.f, MouseY + 18.f),
-						FText::FromString(bInventoryDrag ? InventoryDragName : SquadBuilder.GetDrag().Label),
+						FText::FromString(Inventory.IsDragging() ? Inventory.GetDragName() : SquadBuilder.GetDrag().Label),
 						DragFont,
 						FLinearColor::White);
 					DragItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 					Canvas->DrawItem(DragItem);
 				}
 			}
-			if (bShowCharacterEditor && !SkeletonBoneTip.IsEmpty())
+			if (CharacterEditor.IsOpen() && !SkeletonBoneTip.IsEmpty())
 			{
 				UFont* BoneFont = GEngine ? GEngine->GetMediumFont() : nullptr;
 				if (BoneFont)
@@ -3090,7 +3127,7 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowStrongholdName)
+	if (StrongholdName.IsOpen())
 	{
 		DismissStrongholdName();
 		return;
@@ -3108,9 +3145,9 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowCharacterEditor)
+	if (CharacterEditor.IsOpen())
 	{
-		bShowCharacterEditor = false;
+		CharacterEditor.Close();
 		bCharacterEditorSkeleton = false;
 		SkeletonBoneTip.Reset();
 		EndCharacterEditorSliderDrag();
@@ -3123,10 +3160,9 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowStrongholdChoice)
+	if (StrongholdSite.IsOpen())
 	{
-		bShowStrongholdChoice = false;
-		StrongholdChoices.Reset();
+		StrongholdSite.Close();
 		return;
 	}
 
@@ -3136,23 +3172,21 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowJournal)
+	if (Journal.IsOpen())
 	{
-		bShowJournal = false;
+		Journal.Close();
 		return;
 	}
 
-	if (bShowInventory)
+	if (Inventory.IsOpen())
 	{
-		bShowInventory = false;
-		InventoryContainer = 0;
-		CancelInventoryDrag();
+		Inventory.Close();
 		return;
 	}
 
-	if (bShowCredits)
+	if (Credits.IsOpen())
 	{
-		bShowCredits = false;
+		Credits.Close();
 		return;
 	}
 
@@ -3172,15 +3206,12 @@ void ASolidHUD::CloseMenuOverlay()
 	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
-	bShowStrongholdChoice = false;
-	StrongholdChoices.Reset();
+	StrongholdSite.Close();
 	ForgetSquadBuilderPage();
-	bShowCredits = false;
-	bShowJournal = false;
-	bShowInventory = false;
-	InventoryContainer = 0;
-	CancelInventoryDrag();
-	bShowCharacterEditor = false;
+	Credits.Close();
+	Journal.Close();
+	Inventory.Close();
+	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	EndCharacterEditorSliderDrag();
@@ -3214,11 +3245,10 @@ void ASolidHUD::OpenCharacterEditor()
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
-	bShowCredits = false;
-	bShowJournal = false;
-	bShowInventory = false;
-	InventoryContainer = 0;
-	bShowCharacterEditor = true;
+	Credits.Close();
+	Journal.Close();
+	Inventory.Close();
+	CharacterEditor.Open();
 	CharacterEditorIndex = 0;
 	CharacterEditorSlider = 0;
 	bCharacterEditorSkeleton = false;
@@ -3229,7 +3259,7 @@ void ASolidHUD::OpenCharacterEditor()
 
 void ASolidHUD::CloseCharacterEditor()
 {
-	bShowCharacterEditor = false;
+	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	EndCharacterEditorSliderDrag();
@@ -3503,12 +3533,10 @@ void ASolidHUD::OpenSquadBuilder()
 	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
-	bShowCredits = false;
-	bShowJournal = false;
-	bShowInventory = false;
-	InventoryContainer = 0;
-	CancelInventoryDrag();
-	bShowCharacterEditor = false;
+	Credits.Close();
+	Journal.Close();
+	Inventory.Close();
+	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	ForgetSquadBuilderPage();
@@ -3606,12 +3634,11 @@ void ASolidHUD::OpenPortal()
 {
 	MainMenu.Close();
 	ExitConfirm.Close();
-	bShowCredits = false;
-	bShowJournal = false;
-	bShowInventory = false;
-	InventoryContainer = 0;
+	Credits.Close();
+	Journal.Close();
+	Inventory.Close();
 	ForgetSquadBuilderPage();
-	bShowCharacterEditor = false;
+	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	Portal.Open();
@@ -3653,11 +3680,15 @@ void ASolidHUD::ToggleDebugPanel()
 	bShowDebugPanel = !bShowDebugPanel;
 }
 
-void ASolidHUD::DrawCreditsPopup() const
+void ASolidHUD::DrawCreditsPopup()
 {
 	TArray<FString> Lines;
 	SolidCredits::CollectLines(Lines);
-	SolidHUDPrivate::DrawCenteredPopup(Canvas, Lines, 4.f);
+	SolidMenuPointer::FRow Button;
+	SolidHUDPrivate::DrawCenteredPopup(Canvas, Lines, 4.f, SolidCredits::CloseLabel, &Button);
+	TArray<SolidMenuPointer::FRow> Rows;
+	Rows.Add(Button);
+	SetChoicePointerRows(Rows);
 }
 
 void ASolidHUD::ToggleInventory()
@@ -3666,11 +3697,9 @@ void ASolidHUD::ToggleInventory()
 	{
 		return;
 	}
-	if (bShowInventory)
+	if (Inventory.IsOpen())
 	{
-		bShowInventory = false;
-		InventoryContainer = 0;
-		CancelInventoryDrag();
+		Inventory.Close();
 		return;
 	}
 
@@ -3678,15 +3707,14 @@ void ASolidHUD::ToggleInventory()
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
-	bShowCredits = false;
-	bShowJournal = false;
-	bShowCharacterEditor = false;
+	Credits.Close();
+	Journal.Close();
+	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	EndCharacterEditorSliderDrag();
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
-	InventoryContainer = 0;
-	bShowInventory = true;
+	Inventory.Open();
 }
 
 void ASolidHUD::OpenInventoryOn(const int32 Index)
@@ -3695,19 +3723,19 @@ void ASolidHUD::OpenInventoryOn(const int32 Index)
 	{
 		return;
 	}
-	if (!bShowInventory)
+	if (!Inventory.IsOpen())
 	{
 		ToggleInventory();
 	}
-	if (bShowInventory)
+	if (Inventory.IsOpen())
 	{
-		InventoryContainer = Index;
+		Inventory.SetContainer(Index);
 	}
 }
 
 void ASolidHUD::CycleInventoryContainer(const int32 Delta)
 {
-	if (!bShowInventory || Delta == 0)
+	if (!Inventory.IsOpen() || Delta == 0)
 	{
 		return;
 	}
@@ -3726,26 +3754,23 @@ void ASolidHUD::CycleInventoryContainer(const int32 Delta)
 	{
 		return;
 	}
-	const int32 Next = SolidStorage::StepContainer(InventoryContainer, Delta, Count);
-	if (Next == InventoryContainer)
+	const int32 Next = SolidStorage::StepContainer(Inventory.GetContainer(), Delta, Count);
+	if (Next == Inventory.GetContainer())
 	{
 		return;
 	}
 	CancelInventoryDrag();
-	InventoryContainer = Next;
+	Inventory.SetContainer(Next);
 }
 
 void ASolidHUD::CancelInventoryDrag()
 {
-	bInventoryDrag = false;
-	bCraftButtonPressed = false;
-	InventoryDragFrom = SolidInventory::FSlotHit();
-	InventoryDragName.Reset();
+	Inventory.CancelDrag();
 }
 
 void ASolidHUD::PressInventory(const float X, const float Y)
 {
-	bCraftButtonPressed = false;
+	Inventory.SetCraftPressed(false);
 	if (!bInventoryHitReady)
 	{
 		return;
@@ -3764,7 +3789,7 @@ void ASolidHUD::PressInventory(const float X, const float Y)
 	}
 	if (SolidInventory::HitCraftButton(InventoryPage, LocalX, LocalY))
 	{
-		bCraftButtonPressed = InventoryPage.bCraftEnabled;
+		Inventory.SetCraftPressed(InventoryPage.bCraftEnabled);
 		return;
 	}
 	SolidInventory::FSlotHit Hit;
@@ -3792,7 +3817,7 @@ void ASolidHUD::PressInventory(const float X, const float Y)
 		{
 			if (const FSolidStronghold* Stronghold = Company->GetStronghold())
 			{
-				if (const SolidStrongholdFurniture::FPlacedFurnishing* Piece = Stronghold->StorageAt(InventoryContainer))
+				if (const SolidStrongholdFurniture::FPlacedFurnishing* Piece = Stronghold->StorageAt(Inventory.GetContainer()))
 				{
 					Chest = Piece->Container();
 					ChestPtr = &Chest;
@@ -3805,16 +3830,14 @@ void ASolidHUD::PressInventory(const float X, const float Y)
 	{
 		return;
 	}
-	bInventoryDrag = true;
-	InventoryDragFrom = Hit;
-	InventoryDragName = SolidItemType::PageLabel(Item->Id(), Item->Count);
+	Inventory.BeginDrag(Hit, SolidItemType::PageLabel(Item->Id(), Item->Count));
 }
 
 void ASolidHUD::ReleaseInventory(const float X, const float Y)
 {
-	if (bCraftButtonPressed)
+	if (Inventory.IsCraftPressed())
 	{
-		bCraftButtonPressed = false;
+		Inventory.SetCraftPressed(false);
 		if (!bInventoryHitReady || !InventoryPage.bCraftEnabled)
 		{
 			return;
@@ -3831,11 +3854,11 @@ void ASolidHUD::ReleaseInventory(const float X, const float Y)
 		}
 		return;
 	}
-	if (!bInventoryDrag)
+	if (!Inventory.IsDragging())
 	{
 		return;
 	}
-	const SolidInventory::FSlotHit From = InventoryDragFrom;
+	const SolidInventory::FSlotHit From = Inventory.GetDragFrom();
 	const bool bChestOpen = bInventoryChestOpen;
 	CancelInventoryDrag();
 	if (!bInventoryHitReady)
@@ -3853,7 +3876,7 @@ void ASolidHUD::ReleaseInventory(const float X, const float Y)
 	{
 		return;
 	}
-	GameMode->MoveCarriedItem(From, Hit, bChestOpen, InventoryContainer);
+	GameMode->MoveCarriedItem(From, Hit, bChestOpen, Inventory.GetContainer());
 }
 
 void ASolidHUD::DrawInventoryPopup()
@@ -3881,19 +3904,19 @@ void ASolidHUD::DrawInventoryPopup()
 	const int32 StorageCount = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
 	if (!bShowChest || StorageCount <= 0)
 	{
-		InventoryContainer = 0;
+		Inventory.SetContainer(0);
 	}
-	else if (InventoryContainer < 0 || InventoryContainer >= StorageCount)
+	else if (Inventory.GetContainer() < 0 || Inventory.GetContainer() >= StorageCount)
 	{
-		InventoryContainer = 0;
+		Inventory.SetContainer(0);
 	}
 	const SolidStrongholdFurniture::FPlacedFurnishing* Piece = StorageCount > 0 && Stronghold
-		? Stronghold->StorageAt(InventoryContainer)
+		? Stronghold->StorageAt(Inventory.GetContainer())
 		: nullptr;
 	const SolidStorage::FContainer Chest = Piece ? Piece->Container() : SolidStorage::FContainer();
 	SolidInventory::FPage Page;
 	SolidInventory::Layout(State->Inventory, Page, Piece ? &Chest : nullptr);
-	const FString ChestHeading = SolidStorage::ContainerHeading(InventoryContainer + 1, StorageCount);
+	const FString ChestHeading = SolidStorage::ContainerHeading(Inventory.GetContainer() + 1, StorageCount);
 
 	float LineHeight = 16.f;
 	if (Canvas)
@@ -3920,7 +3943,14 @@ void ASolidHUD::DrawInventoryPopup()
 
 void ASolidHUD::SetJournalVisible(const bool bVisible)
 {
-	bShowJournal = bVisible;
+	if (bVisible)
+	{
+		Journal.Open();
+	}
+	else
+	{
+		Journal.Close();
+	}
 	if (!bVisible)
 	{
 		return;
@@ -3999,18 +4029,15 @@ void ASolidHUD::DrawMainMenuPopup()
 void ASolidHUD::OpenExitConfirm()
 {
 	MainMenu.Close();
-	bShowCredits = false;
-	bShowJournal = false;
-	bShowInventory = false;
-	InventoryContainer = 0;
-	CancelInventoryDrag();
+	Credits.Close();
+	Journal.Close();
+	Inventory.Close();
 	ForgetSquadBuilderPage();
-	bShowCharacterEditor = false;
+	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	Portal.Close();
-	bShowStrongholdChoice = false;
-	StrongholdChoices.Reset();
+	StrongholdSite.Close();
 	ExitConfirm.Open(SolidExit::Prompt());
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 }
@@ -4154,191 +4181,95 @@ void ASolidHUD::OpenStrongholdChoice(
 
 	MainMenu.Close();
 	ExitConfirm.Close();
-	bShowCredits = false;
-	bShowJournal = false;
-	bShowInventory = false;
-	InventoryContainer = 0;
+	Credits.Close();
+	Journal.Close();
+	Inventory.Close();
 	ForgetSquadBuilderPage();
-	bShowCharacterEditor = false;
+	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
 	Portal.Close();
-	bShowStrongholdChoice = true;
-	StrongholdChoiceCell = Cell;
-	StrongholdChoices = Choices;
-	StrongholdPickedSize = ESolidStrongholdSize::Meagre;
-	StrongholdPickedType = ESolidStrongholdType::Dungeon;
-	StrongholdChoiceIndex = 0;
-	for (int32 Index = 0; Index < StrongholdChoices.Num(); ++Index)
-	{
-		const FSolidStrongholdChoice& Choice = StrongholdChoices[Index];
-		if (Choice.Kind == ESolidStrongholdChoiceKind::Size && Choice.bEnabled)
-		{
-			StrongholdPickedSize = Choice.Size;
-			StrongholdChoiceIndex = Index;
-			break;
-		}
-	}
-	KeepStrongholdType();
+	StrongholdSite.Open(Cell, Choices);
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 }
 
 void ASolidHUD::CloseStrongholdChoice()
 {
-	bShowStrongholdChoice = false;
-	StrongholdChoices.Reset();
+	StrongholdSite.Close();
 }
 
 void ASolidHUD::SetStrongholdChoiceIndex(const int32 Index)
 {
-	if (!StrongholdChoices.IsValidIndex(Index) || !IsStrongholdRowEnabled(StrongholdChoices[Index]))
-	{
-		return;
-	}
-	StrongholdChoiceIndex = Index;
-	ApplyStrongholdCursor();
+	StrongholdSite.SetIndex(Index);
+}
+
+void ASolidHUD::SelectStrongholdChoiceButton(const int32 Button)
+{
+	StrongholdSite.SelectButton(Button);
 }
 
 void ASolidHUD::MoveStrongholdChoice(const int32 Delta)
 {
-	const int32 Count = StrongholdChoices.Num();
-	if (Count <= 0 || Delta == 0)
-	{
-		StrongholdChoiceIndex = 0;
-		return;
-	}
-	int32 Next = StrongholdChoiceIndex;
-	for (int32 Step = 0; Step < Count; ++Step)
-	{
-		Next += Delta;
-		Next %= Count;
-		if (Next < 0)
-		{
-			Next += Count;
-		}
-		if (IsStrongholdRowEnabled(StrongholdChoices[Next]))
-		{
-			StrongholdChoiceIndex = Next;
-			ApplyStrongholdCursor();
-			return;
-		}
-	}
+	StrongholdSite.Move(Delta);
+}
+
+void ASolidHUD::MoveStrongholdChoiceGroup(const int32 Delta)
+{
+	StrongholdSite.MoveGroup(Delta);
+}
+
+void ASolidHUD::SelectStrongholdChoiceNumber(const int32 Ordinal)
+{
+	StrongholdSite.SelectNumber(Ordinal);
 }
 
 ESolidStrongholdSize ASolidHUD::GetStrongholdChoiceSize() const
 {
-	return StrongholdPickedSize;
+	return StrongholdSite.GetSize();
 }
 
 ESolidStrongholdType ASolidHUD::GetStrongholdChoiceType() const
 {
-	return StrongholdPickedType;
+	return StrongholdSite.GetType();
 }
 
 ESolidStrongholdChoiceKind ASolidHUD::GetStrongholdChoiceKind() const
 {
-	if (!StrongholdChoices.IsValidIndex(StrongholdChoiceIndex))
-	{
-		return ESolidStrongholdChoiceKind::Cancel;
-	}
-	return StrongholdChoices[StrongholdChoiceIndex].Kind;
+	return StrongholdSite.GetKind();
 }
 
 bool ASolidHUD::IsStrongholdConfirmRow() const
 {
-	return StrongholdChoices.IsValidIndex(StrongholdChoiceIndex)
-		&& StrongholdChoices[StrongholdChoiceIndex].Kind == ESolidStrongholdChoiceKind::Confirm
-		&& IsStrongholdRowEnabled(StrongholdChoices[StrongholdChoiceIndex]);
+	return StrongholdSite.IsConfirm();
 }
 
 bool ASolidHUD::IsStrongholdCancelRow() const
 {
-	return StrongholdChoices.IsValidIndex(StrongholdChoiceIndex)
-		&& StrongholdChoices[StrongholdChoiceIndex].Kind == ESolidStrongholdChoiceKind::Cancel;
+	return StrongholdSite.IsCancel();
 }
 
 bool ASolidHUD::IsStrongholdRowEnabled(const FSolidStrongholdChoice& Choice) const
 {
-	if (Choice.Kind == ESolidStrongholdChoiceKind::Size)
-	{
-		return Choice.bEnabled;
-	}
-	if (Choice.Kind == ESolidStrongholdChoiceKind::Type)
-	{
-		return SolidStronghold::TypeOf(Choice.Type).Supported(StrongholdPickedSize);
-	}
-	if (Choice.Kind == ESolidStrongholdChoiceKind::Confirm)
-	{
-		for (const FSolidStrongholdChoice& SizeRow : StrongholdChoices)
-		{
-			if (SizeRow.Kind == ESolidStrongholdChoiceKind::Size
-				&& SizeRow.Size == StrongholdPickedSize
-				&& SizeRow.bEnabled
-				&& SolidStronghold::TypeOf(StrongholdPickedType).Supported(StrongholdPickedSize))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-	return true;
-}
-
-void ASolidHUD::ApplyStrongholdCursor()
-{
-	if (!StrongholdChoices.IsValidIndex(StrongholdChoiceIndex))
-	{
-		return;
-	}
-	const FSolidStrongholdChoice& Choice = StrongholdChoices[StrongholdChoiceIndex];
-	if (Choice.Kind == ESolidStrongholdChoiceKind::Size)
-	{
-		StrongholdPickedSize = Choice.Size;
-		KeepStrongholdType();
-	}
-	else if (Choice.Kind == ESolidStrongholdChoiceKind::Type)
-	{
-		StrongholdPickedType = Choice.Type;
-	}
-}
-
-void ASolidHUD::KeepStrongholdType()
-{
-	if (SolidStronghold::TypeOf(StrongholdPickedType).Supported(StrongholdPickedSize))
-	{
-		return;
-	}
-	for (const FSolidStrongholdChoice& Choice : StrongholdChoices)
-	{
-		if (Choice.Kind == ESolidStrongholdChoiceKind::Type
-			&& SolidStronghold::TypeOf(Choice.Type).Supported(StrongholdPickedSize))
-		{
-			StrongholdPickedType = Choice.Type;
-			return;
-		}
-	}
+	return StrongholdSite.IsRowEnabled(Choice);
 }
 
 void ASolidHUD::OpenStrongholdName(const FString& Current)
 {
-	StrongholdNameTitle = Current;
-	StrongholdNameDraft = Current;
-	bShowStrongholdName = true;
+	StrongholdName.Open(Current);
 }
 
 void ASolidHUD::DismissStrongholdName()
 {
-	bShowStrongholdName = false;
-	StrongholdNameDraft.Reset();
+	StrongholdName.Close();
 }
 
 bool ASolidHUD::AcceptStrongholdName(FString& OutKept)
 {
-	if (!bShowStrongholdName)
+	if (!StrongholdName.IsOpen())
 	{
 		return false;
 	}
-	const FString Kept = SolidNameSigns::Keep(StrongholdNameDraft);
+	const FString Kept = SolidNameSigns::Keep(StrongholdName.GetDraft());
 	DismissStrongholdName();
 	if (Kept.IsEmpty())
 	{
@@ -4350,40 +4281,69 @@ bool ASolidHUD::AcceptStrongholdName(FString& OutKept)
 
 void ASolidHUD::TypeStrongholdName(const FKey& Key, const bool bUpper)
 {
-	if (!bShowStrongholdName)
+	if (!StrongholdName.IsOpen())
 	{
 		return;
 	}
-	SolidNameSigns::ApplyKey(StrongholdNameDraft, Key, bUpper);
+	SolidNameSigns::ApplyKey(StrongholdName.GetDraft(), Key, bUpper);
 }
 
-void ASolidHUD::DrawStrongholdName() const
+int32 ASolidHUD::StrongholdNameButtonAt(const float X, const float Y) const
+{
+	const TArray<SolidMenuPointer::FRow>* Rows = SolidHUDPrivate::ChoicePointerRows.Find(this);
+	if (!Rows)
+	{
+		return INDEX_NONE;
+	}
+	return SolidMenuPointer::HitChoice(*Rows, X, Y);
+}
+
+void ASolidHUD::DrawStrongholdName()
 {
 	TArray<FString> Lines;
-	Lines.Add(StrongholdNameTitle);
-	Lines.Add(StrongholdNameDraft.IsEmpty() ? FString(TEXT(" ")) : StrongholdNameDraft);
-	Lines.Add(TEXT("Enter  keep"));
-	Lines.Add(TEXT("Esc  leave"));
-	SolidHUDPrivate::DrawCenteredPopup(Canvas, Lines, 8.f);
+	Lines.Add(StrongholdName.GetTitle());
+	Lines.Add(StrongholdName.GetDraft().IsEmpty() ? FString(TEXT(" ")) : StrongholdName.GetDraft());
+	SolidMenuPointer::FRow Confirm;
+	SolidMenuPointer::FRow Cancel;
+	SolidHUDPrivate::DrawCenteredPopup(
+		Canvas,
+		Lines,
+		8.f,
+		SolidNameSigns::ConfirmLabel,
+		&Confirm,
+		SolidNameSigns::CancelLabel,
+		&Cancel);
+	TArray<SolidMenuPointer::FRow> Rows;
+	Rows.Add(Confirm);
+	Rows.Add(Cancel);
+	SetChoicePointerRows(Rows);
 }
 
 void ASolidHUD::DrawStrongholdChoice()
 {
 	TArray<bool> Enabled;
-	Enabled.Reserve(StrongholdChoices.Num());
-	for (const FSolidStrongholdChoice& Choice : StrongholdChoices)
+	const TArray<FSolidStrongholdChoice>& Choices = StrongholdSite.GetChoices();
+	Enabled.Reserve(Choices.Num());
+	for (const FSolidStrongholdChoice& Choice : Choices)
 	{
-		Enabled.Add(IsStrongholdRowEnabled(Choice));
+		Enabled.Add(StrongholdSite.IsRowEnabled(Choice));
 	}
+	FSolidStrongholdChoice Confirm;
+	Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
+	const bool bListFocused = StrongholdSite.GetKind() == ESolidStrongholdChoiceKind::Size
+		|| StrongholdSite.GetKind() == ESolidStrongholdChoiceKind::Type;
 	TArray<SolidMenuPointer::FRow> Rows;
 	SolidHUDPrivate::DrawStrongholdBoard(
 		Canvas,
-		StrongholdChoices,
-		StrongholdChoiceIndex,
-		StrongholdPickedSize,
-		StrongholdPickedType,
+		Choices,
+		bListFocused ? StrongholdSite.GetIndex() : INDEX_NONE,
+		StrongholdSite.GetSize(),
+		StrongholdSite.GetType(),
 		Enabled,
-		Rows);
+		Rows,
+		StrongholdSite.IsConfirm(),
+		StrongholdSite.IsCancel(),
+		StrongholdSite.IsRowEnabled(Confirm));
 	SetChoicePointerRows(Rows);
 }
 

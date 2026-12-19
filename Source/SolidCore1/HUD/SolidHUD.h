@@ -2,15 +2,18 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
+#include "Menus/SolidCredits.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
 #include "Menus/SolidPortal.h"
 #include "Inventory/SolidInventory.h"
+#include "Journal/SolidJournal.h"
 #include "Company/SolidSquadBuilder.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
+#include "Strongholds/SolidNameSigns.h"
 #include "SolidHUD.generated.h"
 
 UCLASS()
@@ -28,17 +31,17 @@ public:
 	/** White "Playshot captured" at the top of the screen for 1.5 seconds. */
 	void NotePlayshotCaptured();
 
-	bool IsCreditsVisible() const { return bShowCredits; }
-	void SetCreditsVisible(bool bVisible) { bShowCredits = bVisible; }
+	bool IsCreditsVisible() const { return Credits.IsOpen(); }
+	void SetCreditsVisible(bool bVisible) { if (bVisible) { Credits.Open(); } else { Credits.Close(); } }
 
-	bool IsJournalVisible() const { return bShowJournal; }
+	bool IsJournalVisible() const { return Journal.IsOpen(); }
 	void SetJournalVisible(bool bVisible);
 
 	/** # shows the worn boxes and the pack. # again, Esc, or F10 closes it. */
 	void ToggleInventory();
 	/** Opens the inventory on that storage container. Zero is the first. */
 	void OpenInventoryOn(int32 Index);
-	bool IsInventoryVisible() const { return bShowInventory; }
+	bool IsInventoryVisible() const { return Inventory.IsOpen(); }
 
 	/** Press a slot that holds an item, or the Craft button. Release on another slot, or on the button. */
 	void PressInventory(float X, float Y);
@@ -84,12 +87,15 @@ public:
 	/** A stronghold site asked for a size and a type. Esc closes it and leaves the site. */
 	void OpenStrongholdChoice(FIntPoint Cell, const TArray<FSolidStrongholdChoice>& Choices);
 	void CloseStrongholdChoice();
-	bool IsStrongholdChoiceOpen() const { return bShowStrongholdChoice; }
+	bool IsStrongholdChoiceOpen() const { return StrongholdSite.IsOpen(); }
 	void MoveStrongholdChoice(int32 Delta);
+	void MoveStrongholdChoiceGroup(int32 Delta);
+	void SelectStrongholdChoiceNumber(int32 Ordinal);
 	void SetStrongholdChoiceIndex(int32 Index);
-	int32 GetStrongholdChoiceIndex() const { return StrongholdChoiceIndex; }
-	int32 GetStrongholdChoiceCount() const { return StrongholdChoices.Num(); }
-	FIntPoint GetStrongholdChoiceCell() const { return StrongholdChoiceCell; }
+	void SelectStrongholdChoiceButton(int32 Button);
+	int32 GetStrongholdChoiceIndex() const { return StrongholdSite.GetIndex(); }
+	int32 GetStrongholdChoiceCount() const { return StrongholdSite.GetCount(); }
+	FIntPoint GetStrongholdChoiceCell() const { return StrongholdSite.GetCell(); }
 	ESolidStrongholdSize GetStrongholdChoiceSize() const;
 	ESolidStrongholdType GetStrongholdChoiceType() const;
 	bool IsStrongholdConfirmRow() const;
@@ -102,9 +108,11 @@ public:
 	 */
 	void OpenStrongholdName(const FString& Current);
 	void DismissStrongholdName();
-	bool IsStrongholdNameOpen() const { return bShowStrongholdName; }
-	const FString& GetStrongholdNameTitle() const { return StrongholdNameTitle; }
-	const FString& GetStrongholdNameDraft() const { return StrongholdNameDraft; }
+	bool IsStrongholdNameOpen() const { return StrongholdName.IsOpen(); }
+	const FString& GetStrongholdNameTitle() const { return StrongholdName.GetTitle(); }
+	const FString& GetStrongholdNameDraft() const { return StrongholdName.GetDraft(); }
+	/** 0 Confirm, 1 Cancel, or INDEX_NONE when the point misses both. */
+	int32 StrongholdNameButtonAt(float X, float Y) const;
 	/**
 	 * Trim the draft and close the page.
 	 * OutKept is the name to write when this returns true. An empty trim is not a name.
@@ -119,7 +127,7 @@ public:
 	/** One companion on a plain stage. Page Up and Page Down cycle the company. F10 returns to the world. */
 	void OpenCharacterEditor();
 	void CloseCharacterEditor();
-	bool IsCharacterEditorOpen() const { return bShowCharacterEditor; }
+	bool IsCharacterEditorOpen() const { return CharacterEditor.IsOpen(); }
 	int32 GetCharacterEditorIndex() const { return CharacterEditorIndex; }
 	void MoveCharacterEditor(int32 Delta);
 
@@ -193,7 +201,7 @@ public:
 protected:
 	void EnsureSightIndicator();
 	void RemoveSightIndicator();
-	void DrawCreditsPopup() const;
+	void DrawCreditsPopup();
 	void DrawJournalPopup() const;
 	void DrawInventoryPopup();
 	void DrawMessagePopup() const;
@@ -203,7 +211,7 @@ protected:
 	void DrawPortalPopup();
 	void DrawExitConfirm();
 	void DrawStrongholdChoice();
-	void DrawStrongholdName() const;
+	void DrawStrongholdName();
 	void DrawSquadBuilderPopup();
 	void DrawPlayshotNote() const;
 	/** Wall-clock time when the playshot note leaves the screen. */
@@ -218,16 +226,13 @@ protected:
 	float FpsAverageWindowSeconds = 2.f;
 
 	/** Credits page, opened from the main menu. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowCredits = false;
+	FSolidCredits Credits;
 
 	/** Journal page, opened from the main menu. Lists events that have fired. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowJournal = false;
+	FSolidJournal Journal;
 
 	/** Inventory page. Worn boxes and the captain's pack. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowInventory = false;
+	FSolidInventory Inventory;
 
 	/** Squad builder, opened from the main menu once two companions are allowed. */
 	FSolidSquadBuilder SquadBuilder;
@@ -252,29 +257,19 @@ protected:
 	FSolidConfirmation ExitConfirm;
 
 	/** The company stronghold's name. Enter keeps the draft. Esc and F10 leave the previous name. */
-	bool bShowStrongholdName = false;
-	FString StrongholdNameTitle;
-	FString StrongholdNameDraft;
+	FSolidStrongholdName StrongholdName;
 
 	/** Size rows, type rows, Confirm, and Cancel. Confirm commits the picked size and type. */
-	bool bShowStrongholdChoice = false;
-	int32 StrongholdChoiceIndex = 0;
-	FIntPoint StrongholdChoiceCell = FIntPoint::ZeroValue;
-	TArray<FSolidStrongholdChoice> StrongholdChoices;
-	ESolidStrongholdSize StrongholdPickedSize = ESolidStrongholdSize::Meagre;
-	ESolidStrongholdType StrongholdPickedType = ESolidStrongholdType::Dungeon;
+	FSolidStrongholdSite StrongholdSite;
 
 	bool IsStrongholdRowEnabled(const FSolidStrongholdChoice& Choice) const;
-	void ApplyStrongholdCursor();
-	void KeepStrongholdType();
 
 	/** Tech readout (build, FPS, pawn, terrain). On until F12. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
 	bool bShowDebugPanel = true;
 
 	/** Full-screen companion stage from the main menu. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	bool bShowCharacterEditor = false;
+	FSolidCharacterEditor CharacterEditor;
 
 	/** Company roster index while the character editor is open. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
@@ -314,21 +309,11 @@ protected:
 	/** Inventory boxes drawn last frame, in content pixels, plus where that page sits. */
 	bool bInventoryHitReady = false;
 	bool bInventoryChestOpen = false;
-	/** Which storage container is open. Zero is the first. Closing, and leaving, return to zero. */
-	int32 InventoryContainer = 0;
 	/** Previous and next on the chest heading. Hidden when one container is open. */
 	SolidInventory::FHeadingMarks InventoryMarks;
 	SolidInventory::FPage InventoryPage;
 	float InventoryOriginX = 0.f;
 	float InventoryOriginY = 0.f;
-
-	/** An item following the pointer until it is dropped on another slot. */
-	bool bInventoryDrag = false;
-	SolidInventory::FSlotHit InventoryDragFrom;
-	FString InventoryDragName;
-
-	/** The pointer went down on the lit Craft button. */
-	bool bCraftButtonPressed = false;
 
 	/** Furnishing column rows drawn last frame, as X, Y, width, height. */
 	TArray<FVector4> FurnishingRowRects;

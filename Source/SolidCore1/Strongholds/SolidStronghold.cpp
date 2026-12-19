@@ -336,12 +336,6 @@ SolidStrongholdTransition::EOffer SolidStrongholdTransition::Consider(
 		OutChoices.Add(Choice);
 	}
 
-	FSolidStrongholdChoice Confirm;
-	Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
-	OutChoices.Add(Confirm);
-	FSolidStrongholdChoice Cancel;
-	Cancel.Kind = ESolidStrongholdChoiceKind::Cancel;
-	OutChoices.Add(Cancel);
 	return EOffer::Choose;
 }
 
@@ -622,4 +616,346 @@ bool SolidStrongholdTransition::CompanyChestOpen(
 		return false;
 	}
 	return Active->AcceptsEnter(State, Active, Active->Cell);
+}
+
+bool FSolidStrongholdSite::IsOpen() const
+{
+	return bOpen;
+}
+
+int32 FSolidStrongholdSite::GetIndex() const
+{
+	return Index;
+}
+
+int32 FSolidStrongholdSite::GetCount() const
+{
+	return Choices.Num();
+}
+
+FIntPoint FSolidStrongholdSite::GetCell() const
+{
+	return Cell;
+}
+
+const TArray<FSolidStrongholdChoice>& FSolidStrongholdSite::GetChoices() const
+{
+	return Choices;
+}
+
+ESolidStrongholdSize FSolidStrongholdSite::GetSize() const
+{
+	return PickedSize;
+}
+
+ESolidStrongholdType FSolidStrongholdSite::GetType() const
+{
+	return PickedType;
+}
+
+ESolidStrongholdChoiceKind FSolidStrongholdSite::GetKind() const
+{
+	if (Group == EGroup::Button)
+	{
+		return Button == 0 ? ESolidStrongholdChoiceKind::Confirm : ESolidStrongholdChoiceKind::Cancel;
+	}
+	if (!Choices.IsValidIndex(Index))
+	{
+		return ESolidStrongholdChoiceKind::Cancel;
+	}
+	return Choices[Index].Kind;
+}
+
+bool FSolidStrongholdSite::IsConfirm() const
+{
+	FSolidStrongholdChoice Confirm;
+	Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
+	return Group == EGroup::Button && Button == 0 && IsRowEnabled(Confirm);
+}
+
+bool FSolidStrongholdSite::IsCancel() const
+{
+	return Group == EGroup::Button && Button == 1;
+}
+
+bool FSolidStrongholdSite::IsRowEnabled(const FSolidStrongholdChoice& Choice) const
+{
+	if (Choice.Kind == ESolidStrongholdChoiceKind::Size)
+	{
+		return Choice.bEnabled;
+	}
+	if (Choice.Kind == ESolidStrongholdChoiceKind::Type)
+	{
+		return SolidStronghold::TypeOf(Choice.Type).Supported(PickedSize);
+	}
+	if (Choice.Kind == ESolidStrongholdChoiceKind::Confirm)
+	{
+		for (const FSolidStrongholdChoice& SizeRow : Choices)
+		{
+			if (SizeRow.Kind == ESolidStrongholdChoiceKind::Size
+				&& SizeRow.Size == PickedSize
+				&& SizeRow.bEnabled
+				&& SolidStronghold::TypeOf(PickedType).Supported(PickedSize))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+	return true;
+}
+
+void FSolidStrongholdSite::Open(const FIntPoint InCell, const TArray<FSolidStrongholdChoice>& InChoices)
+{
+	bOpen = true;
+	Cell = InCell;
+	Choices = InChoices;
+	PickedSize = ESolidStrongholdSize::Meagre;
+	PickedType = ESolidStrongholdType::Dungeon;
+	Index = 0;
+	Button = 0;
+	Group = EGroup::Size;
+	for (int32 ChoiceIndex = 0; ChoiceIndex < Choices.Num(); ++ChoiceIndex)
+	{
+		const FSolidStrongholdChoice& Choice = Choices[ChoiceIndex];
+		if (Choice.Kind == ESolidStrongholdChoiceKind::Size && Choice.bEnabled)
+		{
+			PickedSize = Choice.Size;
+			Index = ChoiceIndex;
+			break;
+		}
+	}
+	KeepType();
+}
+
+void FSolidStrongholdSite::Close()
+{
+	bOpen = false;
+	Choices.Reset();
+}
+
+void FSolidStrongholdSite::SetIndex(const int32 NewIndex)
+{
+	if (!Choices.IsValidIndex(NewIndex) || !IsRowEnabled(Choices[NewIndex]))
+	{
+		return;
+	}
+	Index = NewIndex;
+	Group = GroupOf(Choices[NewIndex]);
+	ApplyCursor();
+}
+
+bool FSolidStrongholdSite::RowInGroup(const FSolidStrongholdChoice& Choice, const EGroup Which) const
+{
+	return GroupOf(Choice) == Which;
+}
+
+FSolidStrongholdSite::EGroup FSolidStrongholdSite::GroupOf(const FSolidStrongholdChoice& Choice) const
+{
+	if (Choice.Kind == ESolidStrongholdChoiceKind::Type)
+	{
+		return EGroup::Type;
+	}
+	if (Choice.Kind == ESolidStrongholdChoiceKind::Confirm || Choice.Kind == ESolidStrongholdChoiceKind::Cancel)
+	{
+		return EGroup::Button;
+	}
+	return EGroup::Size;
+}
+
+void FSolidStrongholdSite::SelectButton(const int32 NewButton)
+{
+	if (NewButton != 0 && NewButton != 1)
+	{
+		return;
+	}
+	FSolidStrongholdChoice Confirm;
+	Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
+	if (NewButton == 0 && !IsRowEnabled(Confirm))
+	{
+		return;
+	}
+	Group = EGroup::Button;
+	Button = NewButton;
+}
+
+void FSolidStrongholdSite::Move(const int32 Delta)
+{
+	if (Delta == 0)
+	{
+		return;
+	}
+	if (Group == EGroup::Button)
+	{
+		FSolidStrongholdChoice Confirm;
+		Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
+		if (!IsRowEnabled(Confirm))
+		{
+			Button = 1;
+			return;
+		}
+		Button = Button == 0 ? 1 : 0;
+		return;
+	}
+	TArray<int32> Rows;
+	for (int32 ChoiceIndex = 0; ChoiceIndex < Choices.Num(); ++ChoiceIndex)
+	{
+		if (RowInGroup(Choices[ChoiceIndex], Group) && IsRowEnabled(Choices[ChoiceIndex]))
+		{
+			Rows.Add(ChoiceIndex);
+		}
+	}
+	if (Rows.Num() == 0)
+	{
+		return;
+	}
+	int32 At = Rows.IndexOfByKey(Index);
+	if (At == INDEX_NONE)
+	{
+		At = 0;
+	}
+	else
+	{
+		At = (At + Delta) % Rows.Num();
+		if (At < 0)
+		{
+			At += Rows.Num();
+		}
+	}
+	Index = Rows[At];
+	ApplyCursor();
+}
+
+void FSolidStrongholdSite::EnterGroup(const EGroup Next)
+{
+	Group = Next;
+	int32 Fallback = INDEX_NONE;
+	for (int32 ChoiceIndex = 0; ChoiceIndex < Choices.Num(); ++ChoiceIndex)
+	{
+		const FSolidStrongholdChoice& Choice = Choices[ChoiceIndex];
+		if (!RowInGroup(Choice, Next) || !IsRowEnabled(Choice))
+		{
+			continue;
+		}
+		if (Fallback == INDEX_NONE)
+		{
+			Fallback = ChoiceIndex;
+		}
+		if (Next == EGroup::Size && Choice.Size == PickedSize)
+		{
+			Index = ChoiceIndex;
+			return;
+		}
+		if (Next == EGroup::Type && Choice.Type == PickedType)
+		{
+			Index = ChoiceIndex;
+			return;
+		}
+	}
+	if (Next == EGroup::Button)
+	{
+		FSolidStrongholdChoice Confirm;
+		Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
+		Button = IsRowEnabled(Confirm) ? 0 : 1;
+		return;
+	}
+	if (Fallback != INDEX_NONE)
+	{
+		Index = Fallback;
+	}
+}
+
+void FSolidStrongholdSite::MoveGroup(const int32 Delta)
+{
+	if (Delta == 0)
+	{
+		return;
+	}
+	const int32 Count = 3;
+	int32 Next = static_cast<int32>(Group);
+	for (int32 Step = 0; Step < Count; ++Step)
+	{
+		Next = (Next + Delta) % Count;
+		if (Next < 0)
+		{
+			Next += Count;
+		}
+		const EGroup Candidate = static_cast<EGroup>(Next);
+		bool bAny = Candidate == EGroup::Button;
+		for (const FSolidStrongholdChoice& Choice : Choices)
+		{
+			if (RowInGroup(Choice, Candidate) && IsRowEnabled(Choice))
+			{
+				bAny = true;
+				break;
+			}
+		}
+		if (bAny)
+		{
+			EnterGroup(Candidate);
+			return;
+		}
+	}
+}
+
+void FSolidStrongholdSite::SelectNumber(const int32 Ordinal)
+{
+	if (Ordinal < 0)
+	{
+		return;
+	}
+	if (Group == EGroup::Button)
+	{
+		SelectButton(Ordinal);
+		return;
+	}
+	int32 Seen = 0;
+	for (int32 ChoiceIndex = 0; ChoiceIndex < Choices.Num(); ++ChoiceIndex)
+	{
+		if (!RowInGroup(Choices[ChoiceIndex], Group) || !IsRowEnabled(Choices[ChoiceIndex]))
+		{
+			continue;
+		}
+		if (Seen == Ordinal)
+		{
+			SetIndex(ChoiceIndex);
+			return;
+		}
+		++Seen;
+	}
+}
+
+void FSolidStrongholdSite::ApplyCursor()
+{
+	if (!Choices.IsValidIndex(Index))
+	{
+		return;
+	}
+	const FSolidStrongholdChoice& Choice = Choices[Index];
+	if (Choice.Kind == ESolidStrongholdChoiceKind::Size)
+	{
+		PickedSize = Choice.Size;
+		KeepType();
+	}
+	else if (Choice.Kind == ESolidStrongholdChoiceKind::Type)
+	{
+		PickedType = Choice.Type;
+	}
+}
+
+void FSolidStrongholdSite::KeepType()
+{
+	if (SolidStronghold::TypeOf(PickedType).Supported(PickedSize))
+	{
+		return;
+	}
+	for (const FSolidStrongholdChoice& Choice : Choices)
+	{
+		if (Choice.Kind == ESolidStrongholdChoiceKind::Type
+			&& SolidStronghold::TypeOf(Choice.Type).Supported(PickedSize))
+		{
+			PickedType = Choice.Type;
+			return;
+		}
+	}
 }

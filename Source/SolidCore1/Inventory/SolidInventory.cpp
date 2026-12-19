@@ -177,3 +177,73 @@ namespace SolidInventory
 		OutPage.ContentH = ContentBottom;
 	}
 }
+
+bool FSolidInventory::IsOpen() const
+{
+	return bOpen;
+}
+
+int32 FSolidInventory::GetContainer() const
+{
+	return Container;
+}
+
+void FSolidInventory::SetContainer(const int32 Index)
+{
+	Container = Index;
+}
+
+bool FSolidInventory::IsDragging() const
+{
+	return bDragging;
+}
+
+const SolidInventory::FSlotHit& FSolidInventory::GetDragFrom() const
+{
+	return DragFrom;
+}
+
+const FString& FSolidInventory::GetDragName() const
+{
+	return DragName;
+}
+
+bool FSolidInventory::IsCraftPressed() const
+{
+	return bCraftPressed;
+}
+
+void FSolidInventory::SetCraftPressed(const bool bPressed)
+{
+	bCraftPressed = bPressed;
+}
+
+void FSolidInventory::Open()
+{
+	bOpen = true;
+	Container = 0;
+	CancelDrag();
+}
+
+void FSolidInventory::Close()
+{
+	bOpen = false;
+	Container = 0;
+	CancelDrag();
+}
+
+void FSolidInventory::BeginDrag(const SolidInventory::FSlotHit& From, const FString& Name)
+{
+	bDragging = true;
+	DragFrom = From;
+	DragName = Name;
+	bCraftPressed = false;
+}
+
+void FSolidInventory::CancelDrag()
+{
+	bDragging = false;
+	DragFrom = SolidInventory::FSlotHit();
+	DragName.Reset();
+	bCraftPressed = false;
+}

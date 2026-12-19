@@ -205,7 +205,7 @@ bool FSolidStrongholdSiteOfferTest::RunTest(const FString& Parameters)
 	TestTrue(
 		TEXT("Meagre Dungeon is a row"),
 		SolidStrongholdTransition::Offers(OpenChoices, ESolidStrongholdSize::Meagre, ESolidStrongholdType::Dungeon));
-	TestEqual(TEXT("the open list is the size, the type, Confirm, and Cancel"), OpenChoices.Num(), 4);
+	TestEqual(TEXT("the open list is the size and the type"), OpenChoices.Num(), 2);
 	TestFalse(TEXT("site restrictions stay off on the same object"), Open.bStrongholdSiteRestrictions);
 	const FIntPoint MeagreSite(12, 12);
 	TestTrue(
@@ -258,7 +258,7 @@ bool FSolidStrongholdSiteOfferTest::RunTest(const FString& Parameters)
 		TEXT("an unlocked larger size asks"),
 		static_cast<uint8>(SolidStrongholdTransition::Consider(State, Company->GetStronghold(), Choices)),
 		static_cast<uint8>(SolidStrongholdTransition::EOffer::Choose));
-	TestEqual(TEXT("sizes, three types, Confirm, and Cancel"), Choices.Num(), 12);
+	TestEqual(TEXT("sizes and three types"), Choices.Num(), 10);
 	bool bSizesFirst = true;
 	for (int32 Index = 0; Index < SolidStronghold::SizeCount; ++Index)
 	{
@@ -269,13 +269,9 @@ bool FSolidStrongholdSiteOfferTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("the sizes come first and none is smaller than Meagre"), bSizesFirst);
 	TestEqual(
-		TEXT("Confirm is the penultimate row"),
-		static_cast<uint8>(Choices[Choices.Num() - 2].Kind),
-		static_cast<uint8>(ESolidStrongholdChoiceKind::Confirm));
-	TestEqual(
-		TEXT("Cancel is the last row"),
+		TEXT("the last row is a type"),
 		static_cast<uint8>(Choices.Last().Kind),
-		static_cast<uint8>(ESolidStrongholdChoiceKind::Cancel));
+		static_cast<uint8>(ESolidStrongholdChoiceKind::Type));
 	TestTrue(
 		TEXT("Average tower is a row"),
 		SolidStrongholdTransition::Offers(Choices, ESolidStrongholdSize::Average, ESolidStrongholdType::Tower));
@@ -590,22 +586,16 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 	FSolidStrongholdChoice Tower;
 	Tower.Kind = ESolidStrongholdChoiceKind::Type;
 	Tower.Type = ESolidStrongholdType::Tower;
-	FSolidStrongholdChoice Confirm;
-	Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
-	FSolidStrongholdChoice Cancel;
-	Cancel.Kind = ESolidStrongholdChoiceKind::Cancel;
 	Choices.Add(Humble);
 	Choices.Add(Imperious);
 	Choices.Add(Fortress);
 	Choices.Add(Tower);
-	Choices.Add(Confirm);
-	Choices.Add(Cancel);
 	const FIntPoint Cell(35, 15);
 	HUD->OpenStrongholdChoice(Cell, Choices);
 	TestTrue(TEXT("the choice asks"), HUD->IsStrongholdChoiceOpen());
 	TestFalse(TEXT("the choice closes the menu"), HUD->IsMainMenuOpen());
 	TestEqual(TEXT("the first size is selected"), HUD->GetStrongholdChoiceIndex(), 0);
-	TestEqual(TEXT("sizes, types, Confirm, and Cancel are listed"), HUD->GetStrongholdChoiceCount(), 6);
+	TestEqual(TEXT("sizes and types are listed"), HUD->GetStrongholdChoiceCount(), 4);
 	TestEqual(TEXT("the choice keeps the site column"), HUD->GetStrongholdChoiceCell().X, Cell.X);
 	TestEqual(TEXT("the choice keeps the site row"), HUD->GetStrongholdChoiceCell().Y, Cell.Y);
 	TestEqual(
@@ -623,19 +613,26 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 		TEXT("the picked size is Imperious"),
 		static_cast<uint8>(HUD->GetStrongholdChoiceSize()),
 		static_cast<uint8>(ESolidStrongholdSize::Imperious));
-	HUD->MoveStrongholdChoice(2);
+	HUD->MoveStrongholdChoice(1);
+	TestEqual(TEXT("down stays in the size list"), HUD->GetStrongholdChoiceIndex(), 0);
+	HUD->MoveStrongholdChoiceGroup(1);
+	TestEqual(TEXT("right moves to the type list"), HUD->GetStrongholdChoiceKind(), ESolidStrongholdChoiceKind::Type);
+	HUD->MoveStrongholdChoice(1);
 	TestEqual(TEXT("down reaches the tower"), HUD->GetStrongholdChoiceIndex(), 3);
 	TestEqual(
 		TEXT("the picked type is a tower"),
 		static_cast<uint8>(HUD->GetStrongholdChoiceType()),
 		static_cast<uint8>(ESolidStrongholdType::Tower));
-	TestTrue(TEXT("Confirm is a row"), HUD->IsStrongholdConfirmRow() == false);
-	HUD->SetStrongholdChoiceIndex(4);
-	TestTrue(TEXT("a number key selects Confirm"), HUD->IsStrongholdConfirmRow());
-	HUD->SetStrongholdChoiceIndex(5);
+	HUD->SelectStrongholdChoiceNumber(0);
+	TestEqual(TEXT("a number key selects the first type"), HUD->GetStrongholdChoiceIndex(), 2);
+	HUD->MoveStrongholdChoiceGroup(1);
+	TestTrue(TEXT("right moves to Confirm"), HUD->IsStrongholdConfirmRow());
+	HUD->SelectStrongholdChoiceNumber(1);
 	TestTrue(TEXT("a number key selects Cancel"), HUD->IsStrongholdCancelRow());
-	HUD->SetStrongholdChoiceIndex(9);
-	TestTrue(TEXT("a missing row does not change the selection"), HUD->IsStrongholdCancelRow());
+	HUD->SelectStrongholdChoiceNumber(9);
+	TestTrue(TEXT("a missing number does not change the selection"), HUD->IsStrongholdCancelRow());
+	HUD->SetStrongholdChoiceIndex(0);
+	TestEqual(TEXT("a click still selects a size"), HUD->GetStrongholdChoiceIndex(), 0);
 
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 leaves the site"), HUD->IsStrongholdChoiceOpen());

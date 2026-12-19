@@ -1,0 +1,99 @@
+#include "SolidUiLook.h"
+
+#include "HUD/SolidHudTheme.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Text/STextBlock.h"
+
+FSlateFontInfo SolidUiLook::Font()
+{
+	return FCoreStyle::GetDefaultFontStyle("Regular", 12);
+}
+
+FSlateFontInfo SolidUiLook::TitleFont()
+{
+	return FCoreStyle::GetDefaultFontStyle("Regular", 14);
+}
+
+TSharedRef<STextBlock> SolidUiLook::Line(const FString& Text, const FLinearColor& Color, const FSlateFontInfo& LineFont)
+{
+	return SNew(STextBlock)
+		.Text(FText::FromString(Text.IsEmpty() ? TEXT(" ") : Text))
+		.Font(LineFont)
+		.ColorAndOpacity(Color);
+}
+
+TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked Clicked)
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	return SNew(SButton)
+		.ButtonColorAndOpacity(Palette.Bronze)
+		.ContentPadding(FMargin(24.f, 8.f))
+		.OnClicked(Clicked)
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(Label))
+			.Font(Font())
+			.ColorAndOpacity(Palette.Fill)
+			.Justification(ETextJustify::Center)
+		];
+}
+
+TSharedRef<SWidget> SolidUiLook::MenuPanel(const TSharedRef<SWidget>& Body)
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidHudTheme::FFrame Frame = SolidHudTheme::MenuFrame();
+	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+
+	return SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder)
+			.BorderImage(White)
+			.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.72f))
+		]
+		+ SOverlay::Slot()
+		.HAlign(HAlign_Center)
+		.VAlign(VAlign_Center)
+		[
+			SNew(SBorder)
+			.BorderImage(White)
+			.BorderBackgroundColor(Palette.Bronze)
+			.Padding(FMargin(Frame.Outer))
+			[
+				SNew(SBorder)
+				.BorderImage(White)
+				.BorderBackgroundColor(Palette.Recess)
+				.Padding(FMargin(Frame.Gap))
+				[
+					SNew(SBorder)
+					.BorderImage(White)
+					.BorderBackgroundColor(Palette.Bronze)
+					.Padding(FMargin(Frame.Inner))
+					[
+						SNew(SBorder)
+						.BorderImage(White)
+						.BorderBackgroundColor(Palette.Fill)
+						.Padding(FMargin(22.f))
+						[
+							Body
+						]
+					]
+				]
+			]
+		];
+}
+
+bool SolidUiLook::Contains(const TSharedPtr<SWidget>& Widget, const float X, const float Y)
+{
+	if (!Widget.IsValid())
+	{
+		return false;
+	}
+	const FGeometry& Geometry = Widget->GetCachedGeometry();
+	const FVector2D Local = Geometry.AbsoluteToLocal(FVector2D(X, Y));
+	const FVector2D Size = Geometry.GetLocalSize();
+	return Local.X >= 0.f && Local.Y >= 0.f && Local.X <= Size.X && Local.Y <= Size.Y;
+}

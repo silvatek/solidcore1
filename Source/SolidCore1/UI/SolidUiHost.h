@@ -1,8 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Widgets/SWidget.h"
 
 class FSolidUiPanel;
+class UWorld;
 
 /**
  * The host for the game's interactive panels.
@@ -21,9 +23,11 @@ class FSolidUiHost
 public:
 	bool IsShowing() const;
 	FSolidUiPanel* GetPanel() const;
-	void Show(FSolidUiPanel& Panel);
+	void Show(UWorld* World, FSolidUiPanel& Panel);
 	void Hide();
 
 private:
+	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
+	TSharedPtr<SWidget> Widget;
 };

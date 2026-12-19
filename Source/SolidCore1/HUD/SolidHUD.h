@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "Menus/SolidCredits.h"
+#include "UI/SolidUiHost.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidMainMenu.h"
@@ -34,7 +35,7 @@ public:
 	void NotePlayshotCaptured();
 
 	bool IsCreditsVisible() const { return Credits.IsOpen(); }
-	void SetCreditsVisible(bool bVisible) { if (bVisible) { Credits.Open(); } else { Credits.Close(); } }
+	void SetCreditsVisible(bool bVisible);
 
 	bool IsJournalVisible() const { return Journal.IsOpen(); }
 	void SetJournalVisible(bool bVisible);
@@ -205,7 +206,6 @@ public:
 protected:
 	void EnsureSightIndicator();
 	void RemoveSightIndicator();
-	void DrawCreditsPopup();
 	void DrawJournalPopup() const;
 	void DrawInventoryPopup();
 	void DrawMessagePopup() const;
@@ -229,7 +229,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	float FpsAverageWindowSeconds = 2.f;
 
-	/** Credits page, opened from the main menu. */
+	/** Interactive panels. The host puts the open panel on screen. */
+	FSolidUiHost UiHost;
+
+	/** Credits panel, opened from the main menu. */
 	FSolidCredits Credits;
 
 	/** Journal page, opened from the main menu. Lists events that have fired. */

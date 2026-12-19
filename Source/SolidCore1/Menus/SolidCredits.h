@@ -2,9 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "UI/SolidUiPanel.h"
+#include "Widgets/SWidget.h"
 
 /**
- * Credits copy shown from the main menu. F10 or Close closes the page.
+ * Credits copy shown from the main menu. F10 or Close closes the panel.
  * Keep Fab attribution in sync with tools/fab-assets.json.
  */
 namespace SolidCredits
@@ -56,7 +57,9 @@ namespace SolidCredits
 	inline constexpr const TCHAR* CloseLabel = TEXT("Close");
 }
 
-/** The credits panel. The copy stays on this panel. Open and close come from the UI panel. */
+/** The credits panel. The copy stays on this panel. Open, close, and the widget come from the UI panel. */
 class FSolidCredits : public FSolidUiPanel
 {
+protected:
+	virtual void BuildWidget() override;
 };

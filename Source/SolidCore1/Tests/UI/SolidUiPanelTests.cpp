@@ -21,6 +21,17 @@ bool FSolidUiPanelTest::RunTest(const FString& Parameters)
 	Panel.Close();
 	TestFalse(TEXT("close hides the panel"), Panel.IsOpen());
 	TestFalse(TEXT("the credits panel is closed with it"), Credits.IsOpen());
+
+	TestTrue(TEXT("the panel builds its widget"), Panel.GetWidget().IsValid());
+	TestFalse(TEXT("a point off the Close button misses"), Panel.CloseContains(-1.f, -1.f));
+
+	bool bClosed = false;
+	Panel.SetCloseHandler([&bClosed]()
+	{
+		bClosed = true;
+	});
+	Panel.CloseContains(0.f, 0.f);
+	TestFalse(TEXT("a miss leaves the close handler quiet"), bClosed);
 	return true;
 }
 

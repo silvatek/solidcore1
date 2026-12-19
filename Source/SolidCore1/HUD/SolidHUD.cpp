@@ -6,6 +6,7 @@
 #include "Menus/SolidCharacterEditor.h"
 #include "SolidBodyParams.h"
 #include "Menus/SolidCredits.h"
+#include "UI/SolidUiHost.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidCompanySelect.h"
 #include "Inventory/SolidInventory.h"
@@ -2401,6 +2402,7 @@ void ASolidHUD::RemoveSightIndicator()
 
 void ASolidHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	UiHost.Hide();
 	RemoveSightIndicator();
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 	Super::EndPlay(EndPlayReason);
@@ -2413,6 +2415,16 @@ void ASolidHUD::SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows)
 
 bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 {
+	if (Credits.IsOpen())
+	{
+		if (Credits.CloseContains(X, Y))
+		{
+			SetCreditsVisible(false);
+			return true;
+		}
+		return false;
+	}
+
 	const TArray<SolidMenuPointer::FRow>* Rows = SolidHUDPrivate::ChoicePointerRows.Find(this);
 	if (!Rows)
 	{
@@ -2425,11 +2437,6 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		return false;
 	}
 
-	if (Credits.IsOpen())
-	{
-		Credits.Close();
-		return true;
-	}
 	if (IsCompanyChoiceOpen())
 	{
 		const int32 Count = CompanySelect.GetCount();
@@ -2800,15 +2807,11 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawJournalPopup();
 	}
-	else if (Credits.IsOpen())
-	{
-		DrawCreditsPopup();
-	}
-	else if (MainMenu.IsOpen())
+	else if (MainMenu.IsOpen() && !Credits.IsOpen())
 	{
 		DrawMainMenuPopup();
 	}
-	else if (!CharacterEditor.IsOpen())
+	else if (!CharacterEditor.IsOpen() && !Credits.IsOpen())
 	{
 		if (UWorld* BattleWorld = GetWorld())
 		{
@@ -3215,7 +3218,7 @@ void ASolidHUD::HandleMenuKey()
 
 	if (Credits.IsOpen())
 	{
-		Credits.Close();
+		SetCreditsVisible(false);
 		return;
 	}
 
@@ -3237,7 +3240,7 @@ void ASolidHUD::CloseMenuOverlay()
 	Portal.Close();
 	StrongholdSite.Close();
 	ForgetSquadBuilderPage();
-	Credits.Close();
+	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Close();
@@ -3274,7 +3277,7 @@ void ASolidHUD::OpenCharacterEditor()
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
-	Credits.Close();
+	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Open();
@@ -3562,7 +3565,7 @@ void ASolidHUD::OpenSquadBuilder()
 	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
-	Credits.Close();
+	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Close();
@@ -3663,7 +3666,7 @@ void ASolidHUD::OpenPortal()
 {
 	MainMenu.Close();
 	ExitConfirm.Close();
-	Credits.Close();
+	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();
@@ -3709,15 +3712,21 @@ void ASolidHUD::ToggleDebugPanel()
 	bShowDebugPanel = !bShowDebugPanel;
 }
 
-void ASolidHUD::DrawCreditsPopup()
+void ASolidHUD::SetCreditsVisible(const bool bVisible)
 {
-	TArray<FString> Lines;
-	SolidCredits::CollectLines(Lines);
-	SolidMenuPointer::FRow Button;
-	SolidHUDPrivate::DrawCenteredPopup(Canvas, Lines, 4.f, SolidCredits::CloseLabel, &Button);
-	TArray<SolidMenuPointer::FRow> Rows;
-	Rows.Add(Button);
-	SetChoicePointerRows(Rows);
+	if (bVisible)
+	{
+		Credits.SetCloseHandler([this]()
+		{
+			SetCreditsVisible(false);
+		});
+		UiHost.Show(GetWorld(), Credits);
+		return;
+	}
+	if (UiHost.GetPanel() == &Credits)
+	{
+		UiHost.Hide();
+	}
 }
 
 void ASolidHUD::ToggleInventory()
@@ -3736,7 +3745,7 @@ void ASolidHUD::ToggleInventory()
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
-	Credits.Close();
+	SetCreditsVisible(false);
 	Journal.Close();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
@@ -4058,7 +4067,7 @@ void ASolidHUD::DrawMainMenuPopup()
 void ASolidHUD::OpenExitConfirm()
 {
 	MainMenu.Close();
-	Credits.Close();
+	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();
@@ -4210,7 +4219,7 @@ void ASolidHUD::OpenStrongholdChoice(
 
 	MainMenu.Close();
 	ExitConfirm.Close();
-	Credits.Close();
+	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();

@@ -20,6 +20,7 @@
 #include "Towns/SolidTowns.h"
 #include "Menus/SolidDebugShot.h"
 #include "Menus/SolidExit.h"
+#include "Menus/SolidMainMenu.h"
 #include "Menus/SolidPortal.h"
 #include "Misc/CommandLine.h"
 #include "TimerManager.h"
@@ -285,6 +286,42 @@ namespace
 			UE_LOG(LogSolid, Warning, TEXT("Squad proxy build request failed"));
 		}
 	}
+}
+
+void ASolidGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	UiHost.Hide();
+	Super::EndPlay(EndPlayReason);
+}
+
+bool ASolidGameMode::IsUiShowing() const
+{
+	return UiHost.IsShowing();
+}
+
+void ASolidGameMode::ShowCredits()
+{
+	UiHost.ShowCredits(GetWorld());
+}
+
+void ASolidGameMode::HideUi()
+{
+	UiHost.Hide();
+}
+
+bool ASolidGameMode::CloseUiAt(const float X, const float Y)
+{
+	return UiHost.CloseAt(X, Y);
+}
+
+bool ASolidGameMode::TakeUiMenuAction(const ESolidMainMenuAction Action)
+{
+	if (Action == ESolidMainMenuAction::ShowCredits)
+	{
+		ShowCredits();
+		return true;
+	}
+	return false;
 }
 
 void ASolidGameMode::BeginPlay()

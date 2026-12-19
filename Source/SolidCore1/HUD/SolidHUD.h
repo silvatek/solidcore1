@@ -2,8 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
-#include "Menus/SolidCredits.h"
-#include "UI/SolidUiHost.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidMainMenu.h"
@@ -17,6 +15,7 @@
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
 #include "Strongholds/SolidNameSigns.h"
+
 #include "SolidHUD.generated.h"
 
 UCLASS()
@@ -33,9 +32,6 @@ public:
 
 	/** White "Playshot captured" at the top of the screen for 1.5 seconds. */
 	void NotePlayshotCaptured();
-
-	bool IsCreditsVisible() const { return Credits.IsOpen(); }
-	void SetCreditsVisible(bool bVisible);
 
 	bool IsJournalVisible() const { return Journal.IsOpen(); }
 	void SetJournalVisible(bool bVisible);
@@ -168,16 +164,16 @@ public:
 
 	/** F10. Closes an open page, including the name page and the character editor, or toggles the main menu. */
 	void HandleMenuKey();
-	/** Esc. Closes the menu, the exit confirmation, the portal, the squad builder, the journal, the inventory, the credits page, the character editor, a stronghold choice, and the name page. */
+	/** Esc. Closes the menu, the exit confirmation, the portal, the squad builder, the journal, the inventory, the character editor, a stronghold choice, and the name page. */
 	void CloseMenuOverlay();
-	/** Hide the menu list. Leaves the credits page as it is. */
+	/** Hide the menu list. */
 	void CloseMainMenu();
 	bool IsMainMenuOpen() const { return MainMenu.IsOpen(); }
 	int32 GetMainMenuIndex() const { return MainMenu.GetIndex(); }
 	void MoveMainMenuSelection(int32 Delta);
 	void SetMainMenuIndex(int32 Index);
 
-	/** Rows from the choice list drawn this frame. Empty for the journal and credits. */
+	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
 	/**
 	 * When the main menu or the portal list is open and the point hits a row, select it.
@@ -206,6 +202,8 @@ public:
 protected:
 	void EnsureSightIndicator();
 	void RemoveSightIndicator();
+	void EnsurePointerMark();
+	void RemovePointerMark();
 	void DrawJournalPopup() const;
 	void DrawInventoryPopup();
 	void DrawMessagePopup() const;
@@ -228,12 +226,6 @@ protected:
 	/** Rolling average window for the FPS gauge. */
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	float FpsAverageWindowSeconds = 2.f;
-
-	/** Interactive panels. The host puts the open panel on screen. */
-	FSolidUiHost UiHost;
-
-	/** Credits panel, opened from the main menu. */
-	FSolidCredits Credits;
 
 	/** Journal page, opened from the main menu. Lists events that have fired. */
 	FSolidJournal Journal;
@@ -302,6 +294,9 @@ protected:
 
 	/** Top-right eye / eagle widget has been added to the viewport. */
 	bool bSightIndicatorAdded = false;
+
+	/** Bronze pointer widget has been added above the viewport panels. */
+	bool bPointerMarkAdded = false;
 
 	/** Stronghold name and "Click to enter", "Leave stronghold", a lair line, or empty when the pointer is elsewhere. */
 	FString CavePassageTip;

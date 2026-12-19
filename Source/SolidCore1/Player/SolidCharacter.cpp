@@ -470,13 +470,22 @@ ASolidHUD* ASolidCharacter::GetSolidHUD() const
 
 bool ASolidCharacter::IsMenuOverlayOpen() const
 {
+	if (UWorld* World = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->IsUiShowing())
+			{
+				return true;
+			}
+		}
+	}
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
 		return HUD->IsCompanyChoiceOpen()
 			|| HUD->IsMainMenuOpen()
 			|| HUD->IsPortalOpen()
 			|| HUD->IsSquadBuilderOpen()
-			|| HUD->IsCreditsVisible()
 			|| HUD->IsJournalVisible()
 			|| HUD->IsInventoryVisible()
 			|| HUD->IsCharacterEditorOpen()
@@ -702,6 +711,18 @@ void ASolidCharacter::ToggleMainMenuFromInput()
 	{
 		return;
 	}
+	if (UWorld* World = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->IsUiShowing())
+			{
+				GameMode->HideUi();
+				SyncCharacterStage();
+				return;
+			}
+		}
+	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
 		HUD->HandleMenuKey();
@@ -824,6 +845,18 @@ void ASolidCharacter::CloseMenuOverlayFromInput()
 			}
 		}
 		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->IsUiShowing())
+			{
+				GameMode->HideUi();
+				SyncCharacterStage();
+				return;
+			}
+		}
 	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
@@ -1762,16 +1795,24 @@ void ASolidCharacter::MainMenuConfirm()
 	}
 
 	HUD->CloseMainMenu();
-	switch (SolidMainMenu::ActionForItem(Entry.Item))
+	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
+	if (UWorld* World = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->TakeUiMenuAction(Action))
+			{
+				return;
+			}
+		}
+	}
+	switch (Action)
 	{
 	case ESolidMainMenuAction::OpenPortal:
 		HUD->OpenPortal();
 		break;
 	case ESolidMainMenuAction::ShowJournal:
 		HUD->SetJournalVisible(true);
-		break;
-	case ESolidMainMenuAction::ShowCredits:
-		HUD->SetCreditsVisible(true);
 		break;
 	case ESolidMainMenuAction::Quit:
 		HUD->OpenExitConfirm();
@@ -2712,13 +2753,19 @@ void ASolidCharacter::PollClickMovePress()
 			}
 			return;
 		}
-		if (HUD->IsCreditsVisible())
+		if (UWorld* World = GetWorld())
 		{
-			if (ReadPointerPosition(X, Y))
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				HUD->SelectChoiceAt(X, Y);
+				if (GameMode->IsUiShowing())
+				{
+					if (ReadPointerPosition(X, Y))
+					{
+						GameMode->CloseUiAt(X, Y);
+					}
+					return;
+				}
 			}
-			return;
 		}
 		if (HUD->IsCompanyChoiceOpen() && ReadPointerPosition(X, Y))
 		{

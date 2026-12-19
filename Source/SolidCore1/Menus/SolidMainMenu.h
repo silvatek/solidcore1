@@ -16,7 +16,7 @@ enum class ESolidMainMenuItem : uint8
 	ExitGame,
 };
 
-/** What confirming a menu entry does. The pawn performs the action. */
+/** What confirming a menu entry does. The pawn performs play actions. The game mode performs UI actions. */
 enum class ESolidMainMenuAction : uint8
 {
 	None,

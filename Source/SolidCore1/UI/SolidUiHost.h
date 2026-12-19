@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Menus/SolidCredits.h"
 #include "Widgets/SWidget.h"
 
 class FSolidUiPanel;
@@ -8,8 +9,8 @@ class UWorld;
 
 /**
  * The host for the game's interactive panels.
- * It puts the open panel on screen, keeps that panel there while the player uses it,
- * and takes the panel down when the panel closes.
+ * It owns the panels, puts the open panel on screen, keeps that panel there
+ * while the player uses it, and takes the panel down when the panel closes.
  * The host is the UI the player is looking at. A closed host shows no panel.
  *
  * One host owns that screen life for every panel. The game shows one interactive
@@ -21,13 +22,25 @@ class UWorld;
 class FSolidUiHost
 {
 public:
+	FSolidUiHost();
+	~FSolidUiHost();
+
 	bool IsShowing() const;
 	FSolidUiPanel* GetPanel() const;
-	void Show(UWorld* World, FSolidUiPanel& Panel);
+	FSolidCredits& GetCredits();
+	const FSolidCredits& GetCredits() const;
+
+	void ShowCredits(UWorld* World);
 	void Hide();
+	/** Close is the panel's own button. A hit takes the panel down. */
+	bool CloseAt(float X, float Y);
 
 private:
+	void Show(UWorld* World, FSolidUiPanel& Panel);
+
+	TUniquePtr<FSolidCredits> Credits;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
+	TSharedPtr<SWidget> Pointer;
 };

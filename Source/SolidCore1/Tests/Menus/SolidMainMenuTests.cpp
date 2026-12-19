@@ -64,12 +64,10 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	ASolidHUD* HUD = NewObject<ASolidHUD>();
 	TestNotNull(TEXT("hud"), HUD);
 	TestFalse(TEXT("menu closed"), HUD->IsMainMenuOpen());
-	TestFalse(TEXT("credits closed"), HUD->IsCreditsVisible());
 	TestEqual(TEXT("selection starts at Use portal"), HUD->GetMainMenuIndex(), 0);
 
 	HUD->HandleMenuKey();
 	TestTrue(TEXT("F10 opens menu"), HUD->IsMainMenuOpen());
-	TestFalse(TEXT("opening menu does not show credits"), HUD->IsCreditsVisible());
 
 	TArray<FSolidMainMenuEntry> Entries;
 	SolidMainMenu::CollectEntries(Entries);
@@ -96,16 +94,9 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes menu"), HUD->IsMainMenuOpen());
 
-	HUD->SetCreditsVisible(true);
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes credits"), HUD->IsCreditsVisible());
-	TestFalse(TEXT("closing credits does not open the menu"), HUD->IsMainMenuOpen());
-
-	HUD->HandleMenuKey();
-	HUD->SetCreditsVisible(true);
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc closes menu"), HUD->IsMainMenuOpen());
-	TestFalse(TEXT("Esc closes credits"), HUD->IsCreditsVisible());
 
 	HUD->SetJournalVisible(true);
 	TestTrue(TEXT("journal opens"), HUD->IsJournalVisible());

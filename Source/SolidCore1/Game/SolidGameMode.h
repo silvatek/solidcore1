@@ -11,6 +11,7 @@
 #include "Company/SolidCompany.h"
 #include "SolidSight.h"
 #include "Strongholds/Furnishings/SolidArrange.h"
+#include "UI/SolidUiHost.h"
 #include "SolidGameMode.generated.h"
 
 class ASolidBridge;
@@ -31,6 +32,7 @@ class USolidTerrainMap;
 class USkeletalMesh;
 class USolidCompany;
 class USolidSquad;
+enum class ESolidMainMenuAction : uint8;
 
 UCLASS()
 class SOLIDCORE1_API ASolidGameMode : public AGameModeBase
@@ -109,6 +111,17 @@ public:
 	 * The board keeps it after the last blow.
 	 */
 	const FSolidBattle* GetBattle() const { return Battle.Get(); }
+
+	/** The UI host. The game mode owns it, and the host owns the panels. */
+	FSolidUiHost& GetUiHost() { return UiHost; }
+	const FSolidUiHost& GetUiHost() const { return UiHost; }
+
+	bool IsUiShowing() const;
+	void ShowCredits();
+	void HideUi();
+	bool CloseUiAt(float X, float Y);
+	/** True when the action belongs to the UI host, such as showing credits. */
+	bool TakeUiMenuAction(ESolidMainMenuAction Action);
 
 	/** Open-world encounters after Place. Empty before the monsters are chosen. */
 	const TArray<FSolidEncounter>& GetEncounters() const { return Encounters; }
@@ -297,6 +310,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	void EnsureTerrainStreamer();
 	/** The company stronghold has no visit. Draw its shell and stand outside the gate. */
 	void ShowOpenStronghold();
@@ -450,6 +464,7 @@ protected:
 		int32& OutY) const;
 	/** Interior spawned for this tunnel visit. The world keeps the actor alive. */
 	ASolidLairInterior* LairInterior = nullptr;
+	FSolidUiHost UiHost;
 	bool bCaptainTravelApplied = false;
 	bool bCaptainPlacedInStronghold = false;
 	bool bCaptainPlacedInLair = false;

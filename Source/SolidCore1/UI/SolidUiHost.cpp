@@ -1,8 +1,141 @@
 #include "SolidUiHost.h"
 
 #include "SolidUiPanel.h"
+#include "HUD/SolidHudTheme.h"
+#include "HUD/SolidPointer.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "Rendering/DrawElements.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/SLeafWidget.h"
+
+namespace
+{
+	/** Bronze arrow above the open panel. The host paints it from the mouse each frame. */
+	class SUiPointer : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SUiPointer)
+		{
+		}
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments&, UWorld* InWorld)
+		{
+			World = InWorld;
+			SetVisibility(EVisibility::HitTestInvisible);
+		}
+
+		virtual FVector2D ComputeDesiredSize(float) const override
+		{
+			return FVector2D::ZeroVector;
+		}
+
+		virtual int32 OnPaint(
+			const FPaintArgs& Args,
+			const FGeometry& AllottedGeometry,
+			const FSlateRect& MyCullingRect,
+			FSlateWindowElementList& OutDrawElements,
+			int32 LayerId,
+			const FWidgetStyle& InWidgetStyle,
+			bool bParentEnabled) const override
+		{
+			UWorld* LiveWorld = World.Get();
+			APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+			if (!PC)
+			{
+				return LayerId;
+			}
+
+			float MouseX = 0.f;
+			float MouseY = 0.f;
+			bool bHasMouse = PC->GetMousePosition(MouseX, MouseY);
+			if (!bHasMouse)
+			{
+				if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+				{
+					FVector2D Position = FVector2D::ZeroVector;
+					bHasMouse = Viewport->GetMousePosition(Position);
+					MouseX = Position.X;
+					MouseY = Position.Y;
+				}
+			}
+			const bool bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
+			if (!SolidPointer::ShouldDraw(bHasMouse, bRightDown))
+			{
+				return LayerId;
+			}
+
+			const FVector2D Hotspot(MouseX, MouseY);
+			const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
+			{
+				for (int32 Index = 0; Index < SolidPointer::TriangleCount; ++Index)
+				{
+					const SolidPointer::FTriangle Screen = SolidPointer::Place(SolidPointer::Triangle(Index), At);
+					const float MinY = FMath::Min3(Screen.A.Y, Screen.B.Y, Screen.C.Y);
+					const float MaxY = FMath::Max3(Screen.A.Y, Screen.B.Y, Screen.C.Y);
+					const int32 FirstRow = FMath::FloorToInt(MinY);
+					const int32 LastRow = FMath::FloorToInt(MaxY);
+					for (int32 Row = FirstRow; Row <= LastRow; ++Row)
+					{
+						float Left = 0.f;
+						float Right = 0.f;
+						if (!SolidPointer::SpanAtY(Screen, static_cast<float>(Row) + 0.5f, Left, Right))
+						{
+							continue;
+						}
+						const float Width = FMath::Max(1.f, Right - Left);
+						FSlateDrawElement::MakeBox(
+							OutDrawElements,
+							LayerId,
+							AllottedGeometry.ToPaintGeometry(
+								FVector2D(Width, 1.f),
+								FSlateLayoutTransform(FVector2D(Left, static_cast<float>(Row)))),
+							White,
+							ESlateDrawEffect::None,
+							Color);
+					}
+				}
+			};
+
+			FVector2D Rim[SolidPointer::OutlineOffsetCount];
+			SolidPointer::OutlineOffsets(SolidPointer::OutlinePad, Rim);
+			for (const FVector2D& Offset : Rim)
+			{
+				PaintLayer(Hotspot + Offset, Palette.Recess);
+			}
+			FVector2D Edge[SolidPointer::OutlineOffsetCount];
+			SolidPointer::OutlineOffsets(SolidPointer::EdgePad, Edge);
+			for (const FVector2D& Offset : Edge)
+			{
+				PaintLayer(Hotspot + Offset, Palette.Bronze);
+			}
+			PaintLayer(Hotspot, Palette.BronzeBright);
+			return LayerId;
+		}
+
+	private:
+		TWeakObjectPtr<UWorld> World;
+	};
+}
+
+FSolidUiHost::FSolidUiHost()
+	: Credits(MakeUnique<FSolidCredits>())
+{
+	Credits->SetCloseHandler([this]()
+	{
+		Hide();
+	});
+}
+
+FSolidUiHost::~FSolidUiHost()
+{
+	Hide();
+}
 
 bool FSolidUiHost::IsShowing() const
 {
@@ -12,6 +145,21 @@ bool FSolidUiHost::IsShowing() const
 FSolidUiPanel* FSolidUiHost::GetPanel() const
 {
 	return Panel;
+}
+
+FSolidCredits& FSolidUiHost::GetCredits()
+{
+	return *Credits;
+}
+
+const FSolidCredits& FSolidUiHost::GetCredits() const
+{
+	return *Credits;
+}
+
+void FSolidUiHost::ShowCredits(UWorld* InWorld)
+{
+	Show(InWorld, *Credits);
 }
 
 void FSolidUiHost::Show(UWorld* InWorld, FSolidUiPanel& InPanel)
@@ -28,16 +176,36 @@ void FSolidUiHost::Show(UWorld* InWorld, FSolidUiPanel& InPanel)
 	if (UGameViewportClient* Viewport = InWorld->GetGameViewport())
 	{
 		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
+		Pointer = SNew(SUiPointer, InWorld);
+		Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
 	}
+}
+
+bool FSolidUiHost::CloseAt(const float X, const float Y)
+{
+	if (!Panel)
+	{
+		return false;
+	}
+	if (Panel->CloseContains(X, Y))
+	{
+		Hide();
+		return true;
+	}
+	return false;
 }
 
 void FSolidUiHost::Hide()
 {
-	if (Widget.IsValid())
+	if (UWorld* LiveWorld = World.Get())
 	{
-		if (UWorld* LiveWorld = World.Get())
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
 		{
-			if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+			if (Pointer.IsValid())
+			{
+				Viewport->RemoveViewportWidgetContent(Pointer.ToSharedRef());
+			}
+			if (Widget.IsValid())
 			{
 				Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
 			}
@@ -47,6 +215,7 @@ void FSolidUiHost::Hide()
 	{
 		Panel->Close();
 	}
+	Pointer.Reset();
 	Widget.Reset();
 	Panel = nullptr;
 	World.Reset();

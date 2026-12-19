@@ -4,6 +4,7 @@
 #include "SolidContentPaths.h"
 #include "SolidGameInstance.h"
 #include "SolidGameMode.h"
+#include "Menus/SolidMainMenu.h"
 #include "GameFramework/Pawn.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -94,6 +95,24 @@ bool FSolidGameModePawnResolutionTest::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("pawn is SolidCharacter or subclass"),
 		GameMode->DefaultPawnClass->IsChildOf(ASolidCharacter::StaticClass()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidGameModeCreditsTest,
+	"SolidCore1.GameMode.Credits",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidGameModeCreditsTest::RunTest(const FString& Parameters)
+{
+	ASolidGameMode* GameMode = NewObject<ASolidGameMode>();
+	UTEST_NOT_NULL(GameMode);
+	TestFalse(TEXT("the UI starts closed"), GameMode->IsUiShowing());
+	TestTrue(TEXT("credits is a UI action"), GameMode->TakeUiMenuAction(ESolidMainMenuAction::ShowCredits));
+	TestTrue(TEXT("the game mode shows credits"), GameMode->IsUiShowing());
+	TestFalse(TEXT("journal stays a play action"), GameMode->TakeUiMenuAction(ESolidMainMenuAction::ShowJournal));
+	GameMode->HideUi();
+	TestFalse(TEXT("hiding closes the UI"), GameMode->IsUiShowing());
 	return true;
 }
 

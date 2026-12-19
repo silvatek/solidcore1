@@ -5,8 +5,6 @@
 #include "SolidBuildId.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "SolidBodyParams.h"
-#include "Menus/SolidCredits.h"
-#include "UI/SolidUiHost.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidCompanySelect.h"
 #include "Inventory/SolidInventory.h"
@@ -42,10 +40,10 @@
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
-#include "EngineUtils.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
 #include "Materials/MaterialInterface.h"
@@ -655,7 +653,101 @@ namespace SolidHUDPrivate
 		}
 	};
 
+	/** Bronze arrow above a viewport panel. The HUD canvas sits under that panel. */
+	class SHudPointer : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SHudPointer)
+		{
+		}
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments&)
+		{
+			SetVisibility(EVisibility::HitTestInvisible);
+		}
+
+		void SetPointer(const FVector2D& InHotspot, const bool bInShown)
+		{
+			Hotspot = InHotspot;
+			bShown = bInShown;
+		}
+
+		virtual FVector2D ComputeDesiredSize(float) const override
+		{
+			return FVector2D::ZeroVector;
+		}
+
+		virtual int32 OnPaint(
+			const FPaintArgs& Args,
+			const FGeometry& AllottedGeometry,
+			const FSlateRect& MyCullingRect,
+			FSlateWindowElementList& OutDrawElements,
+			int32 LayerId,
+			const FWidgetStyle& InWidgetStyle,
+			bool bParentEnabled) const override
+		{
+			if (!bShown)
+			{
+				return LayerId;
+			}
+
+			const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
+			{
+				for (int32 Index = 0; Index < SolidPointer::TriangleCount; ++Index)
+				{
+					const SolidPointer::FTriangle Screen = SolidPointer::Place(SolidPointer::Triangle(Index), At);
+					const float MinY = FMath::Min3(Screen.A.Y, Screen.B.Y, Screen.C.Y);
+					const float MaxY = FMath::Max3(Screen.A.Y, Screen.B.Y, Screen.C.Y);
+					const int32 FirstRow = FMath::FloorToInt(MinY);
+					const int32 LastRow = FMath::FloorToInt(MaxY);
+					for (int32 Row = FirstRow; Row <= LastRow; ++Row)
+					{
+						float Left = 0.f;
+						float Right = 0.f;
+						if (!SolidPointer::SpanAtY(Screen, static_cast<float>(Row) + 0.5f, Left, Right))
+						{
+							continue;
+						}
+						const float Width = FMath::Max(1.f, Right - Left);
+						FSlateDrawElement::MakeBox(
+							OutDrawElements,
+							LayerId,
+							AllottedGeometry.ToPaintGeometry(
+								FVector2D(Width, 1.f),
+								FSlateLayoutTransform(FVector2D(Left, static_cast<float>(Row)))),
+							White,
+							ESlateDrawEffect::None,
+							Color);
+					}
+				}
+			};
+
+			FVector2D Rim[SolidPointer::OutlineOffsetCount];
+			SolidPointer::OutlineOffsets(SolidPointer::OutlinePad, Rim);
+			for (const FVector2D& Offset : Rim)
+			{
+				PaintLayer(Hotspot + Offset, Palette.Recess);
+			}
+			FVector2D Edge[SolidPointer::OutlineOffsetCount];
+			SolidPointer::OutlineOffsets(SolidPointer::EdgePad, Edge);
+			for (const FVector2D& Offset : Edge)
+			{
+				PaintLayer(Hotspot + Offset, Palette.Bronze);
+			}
+			PaintLayer(Hotspot, Palette.BronzeBright);
+			return LayerId;
+		}
+
+	private:
+		FVector2D Hotspot = FVector2D::ZeroVector;
+		bool bShown = false;
+	};
+
 	static TMap<ASolidHUD*, TSharedPtr<SWidget>> SightIndicators;
+	static TMap<ASolidHUD*, TSharedPtr<SHudPointer>> PointerMarks;
 	static TMap<ASolidHUD*, TArray<SolidMenuPointer::FRow>> ChoicePointerRows;
 
 	static void ForgetChoicePointerRows(ASolidHUD* HUD)
@@ -2400,9 +2492,48 @@ void ASolidHUD::RemoveSightIndicator()
 	}
 }
 
+void ASolidHUD::RemovePointerMark()
+{
+	TSharedPtr<SolidHUDPrivate::SHudPointer> Widget;
+	SolidHUDPrivate::PointerMarks.RemoveAndCopyValue(this, Widget);
+	bPointerMarkAdded = false;
+	if (!Widget.IsValid())
+	{
+		return;
+	}
+
+	if (UWorld* World = GetWorld())
+	{
+		if (UGameViewportClient* Viewport = World->GetGameViewport())
+		{
+			Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+		}
+	}
+}
+
+void ASolidHUD::EnsurePointerMark()
+{
+	if (bPointerMarkAdded)
+	{
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	if (!Viewport)
+	{
+		return;
+	}
+
+	const TSharedRef<SolidHUDPrivate::SHudPointer> Widget = SNew(SolidHUDPrivate::SHudPointer);
+	Viewport->AddViewportWidgetContent(Widget, 100);
+	SolidHUDPrivate::PointerMarks.Add(this, Widget);
+	bPointerMarkAdded = true;
+}
+
 void ASolidHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	UiHost.Hide();
+	RemovePointerMark();
 	RemoveSightIndicator();
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 	Super::EndPlay(EndPlayReason);
@@ -2415,16 +2546,6 @@ void ASolidHUD::SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows)
 
 bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 {
-	if (Credits.IsOpen())
-	{
-		if (Credits.CloseContains(X, Y))
-		{
-			SetCreditsVisible(false);
-			return true;
-		}
-		return false;
-	}
-
 	const TArray<SolidMenuPointer::FRow>* Rows = SolidHUDPrivate::ChoicePointerRows.Find(this);
 	if (!Rows)
 	{
@@ -2807,11 +2928,11 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawJournalPopup();
 	}
-	else if (MainMenu.IsOpen() && !Credits.IsOpen())
+	else if (MainMenu.IsOpen())
 	{
 		DrawMainMenuPopup();
 	}
-	else if (!CharacterEditor.IsOpen() && !Credits.IsOpen())
+	else if (!CharacterEditor.IsOpen())
 	{
 		if (UWorld* BattleWorld = GetWorld())
 		{
@@ -2864,6 +2985,11 @@ void ASolidHUD::DrawHUD()
 		{
 			bRightDown = SolidPC->IsRightMouseHeld();
 		}
+		if (bPointerMarkAdded)
+		{
+			RemovePointerMark();
+		}
+
 		if (SolidPointer::ShouldDraw(bHasMouse, bRightDown))
 		{
 			const FVector2D Hotspot(MouseX, MouseY);
@@ -3216,12 +3342,6 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (Credits.IsOpen())
-	{
-		SetCreditsVisible(false);
-		return;
-	}
-
 	MainMenu.Toggle();
 }
 
@@ -3240,7 +3360,6 @@ void ASolidHUD::CloseMenuOverlay()
 	Portal.Close();
 	StrongholdSite.Close();
 	ForgetSquadBuilderPage();
-	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Close();
@@ -3277,7 +3396,6 @@ void ASolidHUD::OpenCharacterEditor()
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
-	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Open();
@@ -3565,7 +3683,6 @@ void ASolidHUD::OpenSquadBuilder()
 	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
-	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Close();
@@ -3666,7 +3783,6 @@ void ASolidHUD::OpenPortal()
 {
 	MainMenu.Close();
 	ExitConfirm.Close();
-	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();
@@ -3712,23 +3828,6 @@ void ASolidHUD::ToggleDebugPanel()
 	bShowDebugPanel = !bShowDebugPanel;
 }
 
-void ASolidHUD::SetCreditsVisible(const bool bVisible)
-{
-	if (bVisible)
-	{
-		Credits.SetCloseHandler([this]()
-		{
-			SetCreditsVisible(false);
-		});
-		UiHost.Show(GetWorld(), Credits);
-		return;
-	}
-	if (UiHost.GetPanel() == &Credits)
-	{
-		UiHost.Hide();
-	}
-}
-
 void ASolidHUD::ToggleInventory()
 {
 	if (MessagePopup.IsOpen())
@@ -3745,7 +3844,6 @@ void ASolidHUD::ToggleInventory()
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
-	SetCreditsVisible(false);
 	Journal.Close();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
@@ -4067,7 +4165,6 @@ void ASolidHUD::DrawMainMenuPopup()
 void ASolidHUD::OpenExitConfirm()
 {
 	MainMenu.Close();
-	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();
@@ -4219,7 +4316,6 @@ void ASolidHUD::OpenStrongholdChoice(
 
 	MainMenu.Close();
 	ExitConfirm.Close();
-	SetCreditsVisible(false);
 	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();

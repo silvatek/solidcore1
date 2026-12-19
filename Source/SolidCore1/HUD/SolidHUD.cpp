@@ -6,6 +6,7 @@
 #include "Menus/SolidCharacterEditor.h"
 #include "SolidBodyParams.h"
 #include "Menus/SolidCredits.h"
+#include "Menus/SolidMessagePopup.h"
 #include "Inventory/SolidInventory.h"
 #include "Inventory/SolidStorage.h"
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
@@ -188,7 +189,8 @@ namespace SolidHUDPrivate
 		const FString& ButtonLabel = FString(),
 		SolidMenuPointer::FRow* OutButton = nullptr,
 		const FString& SecondButtonLabel = FString(),
-		SolidMenuPointer::FRow* OutSecondButton = nullptr)
+		SolidMenuPointer::FRow* OutSecondButton = nullptr,
+		const float TextScale = 1.f)
 	{
 		if (!Canvas || Lines.Num() == 0)
 		{
@@ -201,8 +203,9 @@ namespace SolidHUDPrivate
 			Font = GEngine->GetSmallFont();
 		}
 
+		const float Scale = TextScale > 0.f ? TextScale : 1.f;
 		float MaxWidth = 0.f;
-		float LineHeight = 18.f;
+		float LineHeight = 18.f * Scale;
 		for (const FString& Line : Lines)
 		{
 			float W = 0.f;
@@ -216,8 +219,8 @@ namespace SolidHUDPrivate
 				W = static_cast<float>(FMath::Max(Line.Len(), 1) * 8);
 				H = 18.f;
 			}
-			MaxWidth = FMath::Max(MaxWidth, W);
-			LineHeight = FMath::Max(LineHeight, H);
+			MaxWidth = FMath::Max(MaxWidth, W * Scale);
+			LineHeight = FMath::Max(LineHeight, H * Scale);
 		}
 
 		const float BoxPad = 22.f;
@@ -287,6 +290,7 @@ namespace SolidHUDPrivate
 			if (!Line.IsEmpty())
 			{
 				FCanvasTextItem TextItem(FVector2D(BoxX + BoxPad, Y), FText::FromString(Line), Font, Color);
+				TextItem.Scale = FVector2D(Scale, Scale);
 				TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 				Canvas->DrawItem(TextItem);
 			}
@@ -2796,7 +2800,7 @@ void ASolidHUD::DrawHUD()
 		}
 	}
 
-	if (bShowMessage)
+	if (MessagePopup.IsOpen())
 	{
 		DrawMessagePopup();
 	}
@@ -2965,21 +2969,17 @@ void ASolidHUD::SetForageTip(const FString& Tip)
 
 void ASolidHUD::ShowMessage(const TCHAR* InMessageId, const TCHAR* Text)
 {
-	MessageId = InMessageId ? InMessageId : TEXT("");
-	MessageText = Text ? Text : TEXT("");
-	bShowMessage = !MessageText.IsEmpty();
+	MessagePopup.Show(InMessageId, Text);
 }
 
 void ASolidHUD::CloseMessage()
 {
-	if (!bShowMessage)
+	if (!MessagePopup.IsOpen())
 	{
 		return;
 	}
-	const FString ClosedId = MessageId;
-	bShowMessage = false;
-	MessageId.Reset();
-	MessageText.Reset();
+	const FString ClosedId = MessagePopup.GetId();
+	MessagePopup.Close();
 	if (ClosedId.IsEmpty())
 	{
 		return;
@@ -2996,9 +2996,16 @@ void ASolidHUD::CloseMessage()
 void ASolidHUD::DrawMessagePopup() const
 {
 	TArray<FString> Lines;
-	Lines.Add(MessageText);
-	Lines.Add(TEXT("Click to close"));
-	SolidHUDPrivate::DrawCenteredPopup(Canvas, Lines, 8.f);
+	Lines.Add(MessagePopup.GetText());
+	SolidHUDPrivate::DrawCenteredPopup(
+		Canvas,
+		Lines,
+		8.f,
+		FSolidMessagePopup::CloseLabel,
+		nullptr,
+		FString(),
+		nullptr,
+		FSolidMessagePopup::TextScale);
 }
 
 bool ASolidHUD::IsCompanyChoiceOpen() const
@@ -3133,7 +3140,7 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	if (bShowMessage)
+	if (MessagePopup.IsOpen())
 	{
 		CloseMessage();
 		return;
@@ -3197,7 +3204,7 @@ void ASolidHUD::CloseMenuOverlay()
 {
 	DismissStrongholdName();
 
-	if (bShowMessage)
+	if (MessagePopup.IsOpen())
 	{
 		CloseMessage();
 		return;
@@ -3693,7 +3700,7 @@ void ASolidHUD::DrawCreditsPopup()
 
 void ASolidHUD::ToggleInventory()
 {
-	if (bShowMessage)
+	if (MessagePopup.IsOpen())
 	{
 		return;
 	}
@@ -3719,7 +3726,7 @@ void ASolidHUD::ToggleInventory()
 
 void ASolidHUD::OpenInventoryOn(const int32 Index)
 {
-	if (bShowMessage || Index < 0)
+	if (MessagePopup.IsOpen() || Index < 0)
 	{
 		return;
 	}

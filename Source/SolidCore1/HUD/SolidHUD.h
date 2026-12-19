@@ -7,6 +7,7 @@
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
+#include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidPortal.h"
 #include "Inventory/SolidInventory.h"
 #include "Journal/SolidJournal.h"
@@ -193,9 +194,9 @@ public:
 
 	/** An event message. A click, Enter, Esc, or F10 closes it. */
 	void ShowMessage(const TCHAR* MessageId, const TCHAR* Text);
-	bool IsMessageVisible() const { return bShowMessage; }
-	const FString& GetMessageText() const { return MessageText; }
-	const FString& GetMessageId() const { return MessageId; }
+	bool IsMessageVisible() const { return MessagePopup.IsOpen(); }
+	const FString& GetMessageText() const { return MessagePopup.GetText(); }
+	const FString& GetMessageId() const { return MessagePopup.GetId(); }
 	void CloseMessage();
 
 protected:
@@ -256,6 +257,9 @@ protected:
 	/** Exit Game. The confirmation owns the message and the OK and Cancel buttons. */
 	FSolidConfirmation ExitConfirm;
 
+	/** Event message. The page owns whether it is open, the id, and the line. */
+	FSolidMessagePopup MessagePopup;
+
 	/** The company stronghold's name. Enter keeps the draft. Esc and F10 leave the previous name. */
 	FSolidStrongholdName StrongholdName;
 
@@ -300,11 +304,6 @@ protected:
 
 	/** Stick or Pitch, or empty when the pointer is not over a pile within reach. */
 	FString ForageTip;
-
-	/** Event message. Empty when none is showing. */
-	bool bShowMessage = false;
-	FString MessageId;
-	FString MessageText;
 
 	/** Inventory boxes drawn last frame, in content pixels, plus where that page sits. */
 	bool bInventoryHitReady = false;

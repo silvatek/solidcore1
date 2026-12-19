@@ -8,6 +8,7 @@
 #include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
 #include "Menus/SolidMessagePopup.h"
+#include "Menus/SolidCompanySelect.h"
 #include "Menus/SolidPortal.h"
 #include "Inventory/SolidInventory.h"
 #include "Journal/SolidJournal.h"
@@ -154,12 +155,14 @@ public:
 	void SetSkeletonBoneTip(const FString& Tip);
 	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
 
-	/** The startup page. A company row loads that company. The last row creates one. */
+	/** The startup page. A company row is a pick. OK, New company, and Quit are the buttons. */
 	bool IsCompanyChoiceOpen() const;
 	int32 CompanyChoiceCount() const;
-	int32 GetCompanyChoiceIndex() const { return CompanyChoiceIndex; }
+	int32 GetCompanyChoiceIndex() const { return CompanySelect.GetIndex(); }
 	void MoveCompanyChoice(int32 Delta);
+	void MoveCompanyChoiceGroup(int32 Delta);
 	void SetCompanyChoiceIndex(int32 Index);
+	void SelectCompanyChoiceNumber(int32 Ordinal);
 	void ConfirmCompanyChoice();
 
 	/** F10. Closes an open page, including the name page and the character editor, or toggles the main menu. */
@@ -243,10 +246,8 @@ protected:
 	float SquadOriginX = 0.f;
 	float SquadOriginY = 0.f;
 
-	/** Highlighted row on the select-company page. Start new company stays highlighted as the list arrives. */
-	int32 CompanyChoiceIndex = 0;
-	/** Row count last drawn, so a late company list keeps the highlight on Start new company. */
-	int32 CompanyChoiceCountDrawn = 0;
+	/** Select-company page. The page owns the pick and the buttons. */
+	FSolidCompanySelect CompanySelect;
 
 	/** F10 main menu. The menu owns whether it is open and which row is highlighted. */
 	FSolidMainMenu MainMenu;

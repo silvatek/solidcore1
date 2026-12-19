@@ -7,6 +7,7 @@
 #include "SolidBodyParams.h"
 #include "Menus/SolidCredits.h"
 #include "Menus/SolidMessagePopup.h"
+#include "Menus/SolidCompanySelect.h"
 #include "Inventory/SolidInventory.h"
 #include "Inventory/SolidStorage.h"
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
@@ -945,6 +946,9 @@ namespace SolidHUDPrivate
 	static void DrawCompanyTable(
 		UCanvas* Canvas,
 		const int32 SelectedIndex,
+		const bool bOkLit,
+		const bool bNewLit,
+		const bool bQuitLit,
 		const TArray<FSolidCompanyListRow>& Rows,
 		TArray<SolidMenuPointer::FRow>& OutRows)
 	{
@@ -989,14 +993,8 @@ namespace SolidHUDPrivate
 		{
 			ColumnW[Column] = Measure(USolidGameInstance::CompanyColumnTitle(Column));
 		}
-		float ActionW = 0.f;
 		for (const FSolidCompanyListRow& Row : Rows)
 		{
-			if (Row.bAction)
-			{
-				ActionW = FMath::Max(ActionW, Measure(Row.Action));
-				continue;
-			}
 			const FString* Cells[] = {
 				&Row.CompanyName, &Row.PlayerTitle, &Row.CaptainLocation, &Row.Modified };
 			for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
@@ -1004,6 +1002,23 @@ namespace SolidHUDPrivate
 				ColumnW[Column] = FMath::Max(ColumnW[Column], Measure(*Cells[Column]));
 			}
 		}
+		const float ButtonH = 36.f;
+		const float ButtonGap = 16.f;
+		float OkW = 96.f;
+		float NewW = 96.f;
+		float QuitW = 96.f;
+		if (Font)
+		{
+			float TextW = 0.f;
+			float TextH = 0.f;
+			Canvas->StrLen(Font, FSolidCompanySelect::OkLabel, TextW, TextH);
+			OkW = FMath::Max(96.f, TextW + 48.f);
+			Canvas->StrLen(Font, FSolidCompanySelect::NewLabel, TextW, TextH);
+			NewW = FMath::Max(96.f, TextW + 48.f);
+			Canvas->StrLen(Font, FSolidCompanySelect::QuitLabel, TextW, TextH);
+			QuitW = FMath::Max(96.f, TextW + 48.f);
+		}
+		const float ButtonsW = OkW + NewW + QuitW + ButtonGap * 2.f;
 		float ColumnsW = 0.f;
 		for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
 		{
@@ -1015,10 +1030,10 @@ namespace SolidHUDPrivate
 		}
 
 		const FString Hint = FString::Printf(
-			TEXT("1-%d, click, Up/Down, Enter, Esc / F10"),
+			TEXT("1-%d, click, Up/Down, Left/Right, Enter"),
 			FMath::Max(Rows.Num(), 1));
 		const float ContentW = FMath::Max(
-			NumberW + FMath::Max(ColumnsW, ActionW),
+			FMath::Max(NumberW + ColumnsW, ButtonsW),
 			FMath::Max(Measure(TEXT("Select company")), Measure(Hint)));
 
 		SolidMenuPointer::FMetrics Metrics;
@@ -1033,6 +1048,14 @@ namespace SolidHUDPrivate
 		float BoxH = 0.f;
 		SolidMenuPointer::PanelBox(Metrics, BoxX, BoxY, BoxW, BoxH);
 		SolidMenuPointer::ChoiceRows(Metrics, OutRows);
+		const float BoxShift = (ButtonGap + ButtonH) * 0.5f;
+		BoxH += ButtonGap + ButtonH;
+		BoxY = (Metrics.CanvasH - BoxH) * 0.5f;
+		for (SolidMenuPointer::FRow& Row : OutRows)
+		{
+			Row.Y -= BoxShift;
+		}
+		OutRows.SetNum(Rows.Num() + FSolidCompanySelect::ButtonCount);
 
 		FCanvasTileItem Dim(
 			FVector2D(0.f, 0.f),
@@ -1082,11 +1105,6 @@ namespace SolidHUDPrivate
 			const TCHAR* Marker = bSelected ? TEXT(">") : TEXT(" ");
 			DrawAt(TextX, Y, FString::Printf(TEXT("%s  %d"), Marker, Index + 1), Color);
 			const FSolidCompanyListRow& Row = Rows[Index];
-			if (Row.bAction)
-			{
-				DrawAt(TextX + NumberW, Y, Row.Action, Color);
-				continue;
-			}
 			const FString* Cells[] = {
 				&Row.CompanyName, &Row.PlayerTitle, &Row.CaptainLocation, &Row.Modified };
 			ColumnX = TextX + NumberW;
@@ -1100,6 +1118,18 @@ namespace SolidHUDPrivate
 		const float HintY = SolidMenuPointer::LineY(
 			BoxY, Metrics, SolidMenuPointer::LeadingLines + Rows.Num() + 1);
 		DrawAt(TextX, HintY, Hint, Palette.Hint);
+
+		const float ButtonY = BoxY + BoxH - Metrics.BoxPad - ButtonH;
+		float ButtonX = BoxX + (BoxW - ButtonsW) * 0.5f;
+		auto PaintCompanyButton = [&](const int32 HitIndex, const float W, const TCHAR* Label, const bool bLit)
+		{
+			const SolidMenuPointer::FRow Drawn = DrawButton(Canvas, Font, Label, ButtonX, ButtonY, W, ButtonH, bLit, true);
+			OutRows[HitIndex] = Drawn;
+			ButtonX += W + ButtonGap;
+		};
+		PaintCompanyButton(Rows.Num(), OkW, FSolidCompanySelect::OkLabel, bOkLit);
+		PaintCompanyButton(Rows.Num() + 1, NewW, FSolidCompanySelect::NewLabel, bNewLit);
+		PaintCompanyButton(Rows.Num() + 2, QuitW, FSolidCompanySelect::QuitLabel, bQuitLit);
 	}
 
 	/** Large journal board. Time and the entry are separate columns. The close hint stays at the bottom. */
@@ -2402,8 +2432,14 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 	}
 	if (IsCompanyChoiceOpen())
 	{
+		const int32 Count = CompanySelect.GetCount();
+		if (Hit >= Count && Hit < Count + FSolidCompanySelect::ButtonCount)
+		{
+			CompanySelect.SelectButton(static_cast<ESolidCompanySelectButton>(Hit - Count));
+			return true;
+		}
 		SetCompanyChoiceIndex(Hit);
-		return GetCompanyChoiceIndex() == Hit;
+		return false;
 	}
 	if (ExitConfirm.IsOpen())
 	{
@@ -3029,49 +3065,57 @@ int32 ASolidHUD::CompanyChoiceCount() const
 			return Game->CompanyChoiceCount();
 		}
 	}
-	return 2;
+	return 0;
 }
 
 void ASolidHUD::MoveCompanyChoice(const int32 Delta)
 {
-	const int32 Count = CompanyChoiceCount();
-	if (Count <= 0)
-	{
-		CompanyChoiceIndex = 0;
-		return;
-	}
-	int32 Next = CompanyChoiceIndex + Delta;
-	if (Next < 0)
-	{
-		Next = Count - 1;
-	}
-	else if (Next >= Count)
-	{
-		Next = 0;
-	}
-	CompanyChoiceIndex = Next;
+	CompanySelect.SetCount(CompanyChoiceCount());
+	CompanySelect.Move(Delta);
+}
+
+void ASolidHUD::MoveCompanyChoiceGroup(const int32 Delta)
+{
+	CompanySelect.SetCount(CompanyChoiceCount());
+	CompanySelect.MoveGroup(Delta);
 }
 
 void ASolidHUD::SetCompanyChoiceIndex(const int32 Index)
 {
-	if (Index >= 0 && Index < CompanyChoiceCount())
-	{
-		CompanyChoiceIndex = Index;
-	}
+	CompanySelect.SetCount(CompanyChoiceCount());
+	CompanySelect.SelectCompany(Index);
+}
+
+void ASolidHUD::SelectCompanyChoiceNumber(const int32 Ordinal)
+{
+	CompanySelect.SetCount(CompanyChoiceCount());
+	CompanySelect.SelectNumber(Ordinal);
 }
 
 void ASolidHUD::ConfirmCompanyChoice()
 {
+	if (!CompanySelect.IsButtonFocused())
+	{
+		return;
+	}
+	if (CompanySelect.GetButton() == ESolidCompanySelectButton::Quit)
+	{
+		SolidExit::Perform(this, GetOwningPlayerController());
+		return;
+	}
 	if (UWorld* World = GetWorld())
 	{
 		if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
 		{
-			if (Game->IsQuitCompanyChoice(CompanyChoiceIndex))
+			if (CompanySelect.GetButton() == ESolidCompanySelectButton::New)
 			{
-				SolidExit::Perform(this, GetOwningPlayerController());
+				Game->StartNewCompany();
 				return;
 			}
-			Game->ConfirmCompanyChoice(CompanyChoiceIndex);
+			if (CompanySelect.HasCompany())
+			{
+				Game->ConfirmCompanyChoice(CompanySelect.GetIndex());
+			}
 		}
 	}
 }
@@ -3083,23 +3127,8 @@ void ASolidHUD::DrawCompanyChoice()
 	{
 		Game = World->GetGameInstance<USolidGameInstance>();
 	}
-	const int32 Count = Game ? Game->CompanyChoiceCount() : 2;
-	if (CompanyChoiceCountDrawn == 0)
-	{
-		if (CompanyChoiceIndex == 0)
-		{
-			CompanyChoiceIndex = FMath::Max(Count - 2, 0);
-		}
-	}
-	else if (Count > CompanyChoiceCountDrawn)
-	{
-		CompanyChoiceIndex += Count - CompanyChoiceCountDrawn;
-	}
-	CompanyChoiceCountDrawn = Count;
-	if (CompanyChoiceIndex < 0 || CompanyChoiceIndex >= Count)
-	{
-		CompanyChoiceIndex = FMath::Max(Count - 2, 0);
-	}
+	const int32 Count = Game ? Game->CompanyChoiceCount() : 0;
+	CompanySelect.SetCount(Count);
 	TArray<FSolidCompanyListRow> Rows;
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
@@ -3107,23 +3136,16 @@ void ASolidHUD::DrawCompanyChoice()
 		{
 			Rows.Add(Game->CompanyChoiceRow(Index));
 		}
-		else if (Index == 0)
-		{
-			FSolidCompanyListRow Start;
-			Start.bAction = true;
-			Start.Action = TEXT("Start new company");
-			Rows.Add(Start);
-		}
-		else
-		{
-			FSolidCompanyListRow Quit;
-			Quit.bAction = true;
-			Quit.Action = TEXT("Quit");
-			Rows.Add(Quit);
-		}
 	}
 	TArray<SolidMenuPointer::FRow> HitRows;
-	SolidHUDPrivate::DrawCompanyTable(Canvas, CompanyChoiceIndex, Rows, HitRows);
+	SolidHUDPrivate::DrawCompanyTable(
+		Canvas,
+		CompanySelect.GetIndex(),
+		CompanySelect.IsOkLit(),
+		CompanySelect.IsNewLit(),
+		CompanySelect.IsQuitLit(),
+		Rows,
+		HitRows);
 	SetChoicePointerRows(HitRows);
 }
 

@@ -64,13 +64,8 @@ bool FSolidCompanyChoiceLabelTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the location column"), FString(USolidGameInstance::CompanyColumnTitle(2)), FString(TEXT("Location")));
 	TestEqual(TEXT("the modified column"), FString(USolidGameInstance::CompanyColumnTitle(3)), FString(TEXT("Modified")));
 
-	TestEqual(TEXT("two actions and no companies"), USolidGameInstance::CompanyChoiceCountFor(0), 2);
-	TestEqual(TEXT("Start new company is first"), USolidGameInstance::StartNewCompanyChoice(0), 0);
-	TestEqual(TEXT("Quit is last"), USolidGameInstance::QuitCompanyChoice(0), 1);
-
-	TestEqual(TEXT("six companies and two actions"), USolidGameInstance::CompanyChoiceCountFor(6), 8);
-	TestEqual(TEXT("Start new company follows the companies"), USolidGameInstance::StartNewCompanyChoice(6), 6);
-	TestEqual(TEXT("Quit follows Start new company"), USolidGameInstance::QuitCompanyChoice(6), 7);
+	TestEqual(TEXT("no companies"), USolidGameInstance::CompanyChoiceCountFor(0), 0);
+	TestEqual(TEXT("six companies"), USolidGameInstance::CompanyChoiceCountFor(6), 6);
 	return true;
 }
 

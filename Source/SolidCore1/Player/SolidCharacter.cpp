@@ -1012,6 +1012,11 @@ void ASolidCharacter::CharacterEditorNudgeLeft()
 {
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
+		if (HUD->IsCompanyChoiceOpen())
+		{
+			HUD->MoveCompanyChoiceGroup(-1);
+			return;
+		}
 		if (HUD->IsStrongholdChoiceOpen())
 		{
 			HUD->MoveStrongholdChoiceGroup(-1);
@@ -1025,6 +1030,11 @@ void ASolidCharacter::CharacterEditorNudgeRight()
 {
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
+		if (HUD->IsCompanyChoiceOpen())
+		{
+			HUD->MoveCompanyChoiceGroup(1);
+			return;
+		}
 		if (HUD->IsStrongholdChoiceOpen())
 		{
 			HUD->MoveStrongholdChoiceGroup(1);
@@ -1443,8 +1453,7 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 		{
 			return;
 		}
-		HUD->SetCompanyChoiceIndex(Index);
-		MainMenuConfirm();
+		HUD->SelectCompanyChoiceNumber(Index);
 		return;
 	}
 	if (HUD->IsExitConfirmOpen())
@@ -2711,7 +2720,15 @@ void ASolidCharacter::PollClickMovePress()
 			}
 			return;
 		}
-		if ((HUD->IsCompanyChoiceOpen() || HUD->IsMainMenuOpen() || HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
+		if (HUD->IsCompanyChoiceOpen() && ReadPointerPosition(X, Y))
+		{
+			if (HUD->SelectChoiceAt(X, Y))
+			{
+				HUD->ConfirmCompanyChoice();
+			}
+			return;
+		}
+		if ((HUD->IsMainMenuOpen() || HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
 			&& ReadPointerPosition(X, Y)
 			&& HUD->SelectChoiceAt(X, Y))
 		{

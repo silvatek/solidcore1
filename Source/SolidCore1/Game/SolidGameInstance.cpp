@@ -449,29 +449,11 @@ const TCHAR* USolidGameInstance::CompanyColumnTitle(const int32 Index)
 	}
 }
 
-bool USolidGameInstance::IsStartNewCompanyChoice(const int32 Index) const
-{
-	return Index == StartNewCompanyChoice(CompanyChoices.Num());
-}
-
-bool USolidGameInstance::IsQuitCompanyChoice(const int32 Index) const
-{
-	return Index == QuitCompanyChoice(CompanyChoices.Num());
-}
-
 FSolidCompanyListRow USolidGameInstance::CompanyChoiceRow(const int32 Index) const
 {
 	FSolidCompanyListRow Row;
-	if (IsStartNewCompanyChoice(Index))
-	{
-		Row.bAction = true;
-		Row.Action = TEXT("Start new company");
-		return Row;
-	}
 	if (!CompanyChoices.IsValidIndex(Index))
 	{
-		Row.bAction = true;
-		Row.Action = TEXT("Quit");
 		return Row;
 	}
 	const FSolidCompanyChoice& Choice = CompanyChoices[Index];
@@ -484,17 +466,8 @@ FSolidCompanyListRow USolidGameInstance::CompanyChoiceRow(const int32 Index) con
 
 void USolidGameInstance::ConfirmCompanyChoice(const int32 Index)
 {
-	if (!bCompanyChoiceOpen || Index < 0 || Index >= CompanyChoiceCount())
+	if (!bCompanyChoiceOpen || !CompanyChoices.IsValidIndex(Index))
 	{
-		return;
-	}
-	if (IsQuitCompanyChoice(Index))
-	{
-		return;
-	}
-	if (IsStartNewCompanyChoice(Index))
-	{
-		StartNewCompany();
 		return;
 	}
 	const FSolidCompanyChoice Choice = CompanyChoices[Index];

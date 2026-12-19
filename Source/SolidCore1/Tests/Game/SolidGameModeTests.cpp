@@ -106,7 +106,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 bool FSolidGameModeCreditsTest::RunTest(const FString& Parameters)
 {
 	ASolidGameMode* GameMode = NewObject<ASolidGameMode>();
-	UTEST_NOT_NULL(GameMode);
+	UTEST_NOT_NULL(TEXT("gamemode"), GameMode);
 	TestFalse(TEXT("the UI starts closed"), GameMode->IsUiShowing());
 	TestTrue(TEXT("credits is a UI action"), GameMode->TakeUiMenuAction(ESolidMainMenuAction::ShowCredits));
 	TestTrue(TEXT("the game mode shows credits"), GameMode->IsUiShowing());

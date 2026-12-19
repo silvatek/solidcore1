@@ -2990,7 +2990,15 @@ void ASolidHUD::DrawHUD()
 			RemovePointerMark();
 		}
 
-		if (SolidPointer::ShouldDraw(bHasMouse, bRightDown))
+		bool bUiShowing = false;
+		if (UWorld* UiWorld = GetWorld())
+		{
+			if (const ASolidGameMode* GameMode = UiWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				bUiShowing = GameMode->IsUiShowing();
+			}
+		}
+		if (!bUiShowing && SolidPointer::ShouldDraw(bHasMouse, bRightDown))
 		{
 			const FVector2D Hotspot(MouseX, MouseY);
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);

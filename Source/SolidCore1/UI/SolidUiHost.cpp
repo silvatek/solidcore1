@@ -5,6 +5,7 @@
 #include "HUD/SolidPointer.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Widgets/SViewport.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Rendering/DrawElements.h"
@@ -187,7 +188,18 @@ bool FSolidUiHost::CloseAt(const float X, const float Y)
 	{
 		return false;
 	}
-	if (Panel->CloseContains(X, Y))
+	FVector2D Absolute(X, Y);
+	if (UWorld* LiveWorld = World.Get())
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
+			{
+				Absolute = ViewportWidget->GetCachedGeometry().LocalToAbsolute(FVector2D(X, Y));
+			}
+		}
+	}
+	if (Panel->CloseContains(Absolute.X, Absolute.Y))
 	{
 		Hide();
 		return true;

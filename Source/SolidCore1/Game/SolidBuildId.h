@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1079")
+#define SOLID_BUILD_ID TEXT("SC1-1080")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The game mode owns the UI host, and the host owns the credits panel.")
+#define SOLID_BUILD_NOTE TEXT("Credits Close hits the button, and the host draws the only pointer.")
 #endif

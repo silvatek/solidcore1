@@ -51,6 +51,7 @@ TSharedRef<SWidget> SolidUiLook::MenuPanel(const TSharedRef<SWidget>& Body)
 		+ SOverlay::Slot()
 		[
 			SNew(SBorder)
+			.Visibility(EVisibility::HitTestInvisible)
 			.BorderImage(White)
 			.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.72f))
 		]
@@ -59,21 +60,25 @@ TSharedRef<SWidget> SolidUiLook::MenuPanel(const TSharedRef<SWidget>& Body)
 		.VAlign(VAlign_Center)
 		[
 			SNew(SBorder)
+			.Visibility(EVisibility::SelfHitTestInvisible)
 			.BorderImage(White)
 			.BorderBackgroundColor(Palette.Bronze)
 			.Padding(FMargin(Frame.Outer))
 			[
 				SNew(SBorder)
+				.Visibility(EVisibility::SelfHitTestInvisible)
 				.BorderImage(White)
 				.BorderBackgroundColor(Palette.Recess)
 				.Padding(FMargin(Frame.Gap))
 				[
 					SNew(SBorder)
+					.Visibility(EVisibility::SelfHitTestInvisible)
 					.BorderImage(White)
 					.BorderBackgroundColor(Palette.Bronze)
 					.Padding(FMargin(Frame.Inner))
 					[
 						SNew(SBorder)
+						.Visibility(EVisibility::SelfHitTestInvisible)
 						.BorderImage(White)
 						.BorderBackgroundColor(Palette.Fill)
 						.Padding(FMargin(22.f))

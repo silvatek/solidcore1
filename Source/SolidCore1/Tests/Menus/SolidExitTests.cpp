@@ -95,11 +95,8 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	}
 
 	TestFalse(TEXT("confirmation starts closed"), HUD->IsExitConfirmOpen());
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("menu opens"), HUD->IsMainMenuOpen());
 	HUD->OpenExitConfirm();
 	TestTrue(TEXT("Exit Game asks"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("the menu is not left open"), HUD->IsMainMenuOpen());
 	TestFalse(TEXT("the confirmation is not a message"), HUD->IsMessageVisible());
 	TestTrue(TEXT("the journal is not written"), HUD->GetMessageId().IsEmpty());
 	TestEqual(TEXT("OK is selected"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Ok));
@@ -126,7 +123,6 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Cancel is selected"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Cancel));
 	TestFalse(TEXT("Cancel leaves the game running"), HUD->AcceptExitConfirm());
 	TestFalse(TEXT("Cancel closes the confirmation"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("Cancel does not open the menu"), HUD->IsMainMenuOpen());
 	TestFalse(TEXT("Cancel writes no message"), HUD->IsMessageVisible());
 
 	HUD->OpenExitConfirm();
@@ -142,12 +138,10 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	HUD->OpenExitConfirm();
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc leaves the game running"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("Esc does not open the menu"), HUD->IsMainMenuOpen());
 
 	HUD->OpenExitConfirm();
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("the menu key leaves the game running"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("the menu key does not open the menu"), HUD->IsMainMenuOpen());
 	return true;
 }
 

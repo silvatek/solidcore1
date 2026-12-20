@@ -472,7 +472,6 @@ bool FSolidSquadBuilderConfirmTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the page opens"), HUD->IsSquadBuilderOpen());
 	HUD->ConfirmSquadBuilder();
 	TestFalse(TEXT("Confirm closes the page"), HUD->IsSquadBuilderOpen());
-	TestFalse(TEXT("Confirm does not open the menu"), HUD->IsMainMenuOpen());
 	return true;
 }
 
@@ -515,7 +514,6 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the leave did not fill the squad"), Squad->GetSelectedCompanionIndices() == Selected);
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes the page"), HUD->IsSquadBuilderOpen());
-	TestFalse(TEXT("F10 does not open the menu"), HUD->IsMainMenuOpen());
 	TestFalse(TEXT("closing does not open it again"), HUD->IsSquadBuilderOpen());
 
 	TestTrue(
@@ -523,7 +521,6 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 		SolidSquadBuilder::OpenAfterStrongholdLeave(HUD, Squad, 2));
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc closes the page"), HUD->IsSquadBuilderOpen());
-	TestFalse(TEXT("Esc does not open the menu"), HUD->IsMainMenuOpen());
 	HUD->OpenSquadBuilder();
 	TestTrue(TEXT("the menu can still open Build squad"), HUD->IsSquadBuilderOpen());
 	HUD->CloseMenuOverlay();

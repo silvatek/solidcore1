@@ -75,7 +75,6 @@ bool FSolidCharacterEditorHudTest::RunTest(const FString& Parameters)
 
 	HUD->OpenCharacterEditor();
 	TestTrue(TEXT("editor opens"), HUD->IsCharacterEditorOpen());
-	TestFalse(TEXT("editor closes the menu"), HUD->IsMainMenuOpen());
 	TestEqual(TEXT("editor starts on the first companion"), HUD->GetCharacterEditorIndex(), 0);
 	TestFalse(TEXT("editor opens on the body"), HUD->IsCharacterEditorSkeleton());
 	TestEqual(
@@ -98,7 +97,6 @@ bool FSolidCharacterEditorHudTest::RunTest(const FString& Parameters)
 
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes the editor"), HUD->IsCharacterEditorOpen());
-	TestFalse(TEXT("F10 returns to the world"), HUD->IsMainMenuOpen());
 	TestFalse(TEXT("F10 clears the skeleton"), HUD->IsCharacterEditorSkeleton());
 	TestTrue(TEXT("F10 clears the bone name"), HUD->GetSkeletonBoneTip().IsEmpty());
 
@@ -107,7 +105,6 @@ bool FSolidCharacterEditorHudTest::RunTest(const FString& Parameters)
 	HUD->SetSkeletonBoneTip(TEXT("thigh_l"));
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc closes the editor"), HUD->IsCharacterEditorOpen());
-	TestFalse(TEXT("Esc returns to the world"), HUD->IsMainMenuOpen());
 	TestFalse(TEXT("Esc clears the skeleton"), HUD->IsCharacterEditorSkeleton());
 	TestTrue(TEXT("Esc clears the bone name"), HUD->GetSkeletonBoneTip().IsEmpty());
 

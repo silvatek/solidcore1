@@ -1,5 +1,8 @@
 #include "SolidMainMenu.h"
+#include "HUD/SolidHudTheme.h"
 #include "Playthrough/SolidAutoPlaythrough.h"
+#include "UI/SolidUiLook.h"
+#include "Widgets/SBoxPanel.h"
 
 void SolidMainMenu::CollectEntries(TArray<FSolidMainMenuEntry>& OutEntries)
 {
@@ -81,33 +84,67 @@ int32 SolidMainMenu::WrapIndex(const int32 Index, const int32 Delta)
 	return Wrapped;
 }
 
-bool FSolidMainMenu::IsOpen() const
-{
-	return bOpen;
-}
-
 int32 FSolidMainMenu::GetIndex() const
 {
 	return Index;
 }
 
-void FSolidMainMenu::Close()
-{
-	bOpen = false;
-}
-
 void FSolidMainMenu::Toggle()
 {
-	bOpen = !bOpen;
-	if (bOpen)
+	if (IsOpen())
 	{
-		Index = 0;
+		Close();
+		return;
 	}
+	Open();
+	Index = 0;
+}
+
+void FSolidMainMenu::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	TArray<FSolidMainMenuEntry> Entries;
+	SolidMainMenu::CollectEntries(Entries);
+
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[
+			SolidUiLook::Line(TEXT("Main Menu"), Palette.Title, SolidUiLook::TitleFont())
+		];
+
+	for (int32 Row = 0; Row < Entries.Num(); ++Row)
+	{
+		const FString Label = Entries[Row].Label;
+		Body->AddSlot()
+			.AutoHeight()
+			.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+			[
+				SolidUiLook::SelectedButton(
+					Label,
+					FOnClicked::CreateLambda([this, Row]()
+					{
+						SetIndex(Row);
+						bRowChosen = true;
+						return FReply::Handled();
+					}))
+			];
+	}
+
+	Widget = SolidUiLook::MenuPanel(Body);
 }
 
 void FSolidMainMenu::Move(const int32 Delta)
 {
 	Index = SolidMainMenu::WrapIndex(Index, Delta);
+}
+
+bool FSolidMainMenu::TakeChosenRow()
+{
+	const bool bChosen = bRowChosen;
+	bRowChosen = false;
+	return bChosen;
 }
 
 void FSolidMainMenu::SetIndex(const int32 NewIndex)

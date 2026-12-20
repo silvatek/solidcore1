@@ -68,17 +68,9 @@ bool FSolidMenuPointerHudTest::RunTest(const FString& Parameters)
 
 	ASolidHUD* HUD = NewObject<ASolidHUD>();
 	TestNotNull(TEXT("hud"), HUD);
-	HUD->HandleMenuKey();
-	HUD->SetChoicePointerRows(Rows);
 
 	const float X = Rows[2].X + 8.f;
 	const float Y = Rows[2].Y + 1.f;
-	TestTrue(TEXT("hover selects the row"), HUD->SelectChoiceAt(X, Y));
-	TestEqual(TEXT("third entry"), HUD->GetMainMenuIndex(), 2);
-	TestTrue(TEXT("hover leaves the menu open"), HUD->IsMainMenuOpen());
-
-	TestFalse(TEXT("a miss keeps the selection"), HUD->SelectChoiceAt(0.f, 0.f));
-	TestEqual(TEXT("selection unchanged"), HUD->GetMainMenuIndex(), 2);
 
 	HUD->OpenPortal();
 	HUD->SetChoicePointerRows(Rows);

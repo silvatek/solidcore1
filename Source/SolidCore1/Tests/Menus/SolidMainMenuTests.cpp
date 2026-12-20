@@ -2,6 +2,7 @@
 #include "Misc/AutomationTest.h"
 #include "SolidHUD.h"
 #include "SolidMainMenu.h"
+#include "UI/SolidUiHost.h"
 #include "Menus/SolidDebugShot.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -42,6 +43,10 @@ bool FSolidMainMenuEntriesTest::RunTest(const FString& Parameters)
 	FSolidMainMenuEntry Missing;
 	TestFalse(TEXT("no entry past the end"), SolidMainMenu::FindEntry(SolidMainMenu::EntryCount(), Missing));
 
+	FSolidMainMenu Menu;
+	TestFalse(TEXT("the menu starts closed"), Menu.IsOpen());
+	TestTrue(TEXT("the menu builds its widget"), Menu.GetWidget().IsValid());
+
 	const int32 Count = SolidMainMenu::EntryCount();
 	const int32 Last = Count - 1;
 	TestEqual(TEXT("wrap down"), SolidMainMenu::WrapIndex(0, 1), Count > 1 ? 1 : 0);
@@ -61,48 +66,46 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 {
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	TestFalse(TEXT("menu closed"), HUD->IsMainMenuOpen());
-	TestEqual(TEXT("selection starts at Use portal"), HUD->GetMainMenuIndex(), 0);
+	FSolidUiHost Host;
+	TestFalse(TEXT("menu closed"), Host.GetMainMenu().IsOpen());
+	TestEqual(TEXT("selection starts at Use portal"), Host.GetMainMenu().GetIndex(), 0);
 
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 opens menu"), HUD->IsMainMenuOpen());
+	Host.ShowMainMenu(nullptr);
+	TestTrue(TEXT("the host shows the menu"), Host.IsShowing());
+	TestTrue(TEXT("the shown panel is the menu the host owns"), Host.GetPanel() == &Host.GetMainMenu());
+	TestTrue(TEXT("showing opens the menu"), Host.GetMainMenu().IsOpen());
 
 	TArray<FSolidMainMenuEntry> Entries;
 	SolidMainMenu::CollectEntries(Entries);
 	for (int32 Index = 1; Index < Entries.Num(); ++Index)
 	{
-		HUD->MoveMainMenuSelection(1);
-		TestEqual(TEXT("down follows the list"), HUD->GetMainMenuIndex(), Index);
+		Host.GetMainMenu().Move(1);
+		TestEqual(TEXT("down follows the list"), Host.GetMainMenu().GetIndex(), Index);
 	}
-	HUD->MoveMainMenuSelection(1);
-	TestEqual(TEXT("down wraps to Use portal"), HUD->GetMainMenuIndex(), 0);
-	HUD->MoveMainMenuSelection(-1);
-	TestEqual(TEXT("up wraps to the last row"), HUD->GetMainMenuIndex(), Entries.Num() - 1);
+	Host.GetMainMenu().Move(1);
+	TestEqual(TEXT("down wraps to Use portal"), Host.GetMainMenu().GetIndex(), 0);
+	Host.GetMainMenu().Move(-1);
+	TestEqual(TEXT("up wraps to the last row"), Host.GetMainMenu().GetIndex(), Entries.Num() - 1);
 
-	HUD->SetMainMenuIndex(0);
-	TestEqual(TEXT("number key selects Use portal"), HUD->GetMainMenuIndex(), 0);
+	Host.GetMainMenu().SetIndex(0);
+	TestEqual(TEXT("number key selects Use portal"), Host.GetMainMenu().GetIndex(), 0);
 	if (Entries.Num() > 1)
 	{
-		HUD->SetMainMenuIndex(1);
-		TestEqual(TEXT("number key selects the next row"), HUD->GetMainMenuIndex(), 1);
+		Host.GetMainMenu().SetIndex(1);
+		TestEqual(TEXT("number key selects the next row"), Host.GetMainMenu().GetIndex(), 1);
 	}
-	HUD->SetMainMenuIndex(99);
-	TestEqual(TEXT("index clamps"), HUD->GetMainMenuIndex(), Entries.Num() - 1);
+	Host.GetMainMenu().SetIndex(99);
+	TestEqual(TEXT("index clamps"), Host.GetMainMenu().GetIndex(), Entries.Num() - 1);
 
-	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes menu"), HUD->IsMainMenuOpen());
+	Host.Hide();
+	TestFalse(TEXT("hiding closes the menu"), Host.GetMainMenu().IsOpen());
 
-	HUD->HandleMenuKey();
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc closes menu"), HUD->IsMainMenuOpen());
-
+	ASolidHUD* HUD = NewObject<ASolidHUD>();
+	TestNotNull(TEXT("hud"), HUD);
 	HUD->SetJournalVisible(true);
 	TestTrue(TEXT("journal opens"), HUD->IsJournalVisible());
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes journal"), HUD->IsJournalVisible());
-	TestFalse(TEXT("closing journal does not open the menu"), HUD->IsMainMenuOpen());
 
 	HUD->SetJournalVisible(true);
 	HUD->CloseMenuOverlay();
@@ -110,10 +113,8 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 
 	HUD->OpenSquadBuilder();
 	TestTrue(TEXT("squad builder opens"), HUD->IsSquadBuilderOpen());
-	TestFalse(TEXT("squad builder closes the menu"), HUD->IsMainMenuOpen());
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes the squad builder"), HUD->IsSquadBuilderOpen());
-	TestFalse(TEXT("closing the squad builder does not open the menu"), HUD->IsMainMenuOpen());
 	HUD->OpenSquadBuilder();
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc closes the squad builder"), HUD->IsSquadBuilderOpen());

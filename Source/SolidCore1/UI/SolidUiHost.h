@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Menus/SolidCredits.h"
+#include "Menus/SolidMainMenu.h"
 #include "Widgets/SWidget.h"
 
 class FSolidUiPanel;
@@ -29,8 +30,11 @@ public:
 	FSolidUiPanel* GetPanel() const;
 	FSolidCredits& GetCredits();
 	const FSolidCredits& GetCredits() const;
+	FSolidMainMenu& GetMainMenu();
+	const FSolidMainMenu& GetMainMenu() const;
 
 	void ShowCredits(UWorld* World);
+	void ShowMainMenu(UWorld* World);
 	void Hide();
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
@@ -39,6 +43,7 @@ private:
 	void Show(UWorld* World, FSolidUiPanel& Panel);
 
 	TUniquePtr<FSolidCredits> Credits;
+	TUniquePtr<FSolidMainMenu> MainMenu;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

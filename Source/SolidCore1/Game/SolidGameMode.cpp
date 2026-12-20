@@ -299,14 +299,39 @@ bool ASolidGameMode::IsUiShowing() const
 	return UiHost.IsShowing();
 }
 
+bool ASolidGameMode::IsMainMenuOpen() const
+{
+	return UiHost.GetMainMenu().IsOpen();
+}
+
+int32 ASolidGameMode::GetMainMenuIndex() const
+{
+	return UiHost.GetMainMenu().GetIndex();
+}
+
 void ASolidGameMode::ShowCredits()
 {
 	UiHost.ShowCredits(GetWorld());
 }
 
+void ASolidGameMode::ShowMainMenu()
+{
+	UiHost.ShowMainMenu(GetWorld());
+}
+
 void ASolidGameMode::HideUi()
 {
 	UiHost.Hide();
+}
+
+void ASolidGameMode::MoveMainMenuSelection(const int32 Delta)
+{
+	UiHost.GetMainMenu().Move(Delta);
+}
+
+void ASolidGameMode::SetMainMenuIndex(const int32 Index)
+{
+	UiHost.GetMainMenu().SetIndex(Index);
 }
 
 bool ASolidGameMode::CloseUiAt(const float X, const float Y)

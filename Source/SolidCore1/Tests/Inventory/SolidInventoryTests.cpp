@@ -421,17 +421,13 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	HUD->ToggleInventory();
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes the inventory"), HUD->IsInventoryVisible());
-	TestFalse(TEXT("F10 does not open the menu"), HUD->IsMainMenuOpen());
 
 	HUD->ToggleInventory();
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc closes the inventory"), HUD->IsInventoryVisible());
 
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("menu is open"), HUD->IsMainMenuOpen());
 	HUD->ToggleInventory();
-	TestTrue(TEXT("inventory replaces the menu"), HUD->IsInventoryVisible());
-	TestFalse(TEXT("menu closed"), HUD->IsMainMenuOpen());
+	TestTrue(TEXT("inventory opens"), HUD->IsInventoryVisible());
 	HUD->ToggleInventory();
 
 	HUD->SetJournalVisible(true);

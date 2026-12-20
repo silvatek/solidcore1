@@ -13,7 +13,6 @@
 #include "Journal/SolidJournal.h"
 #include "Combat/SolidBattlePanel.h"
 #include "Combat/SolidBattle.h"
-#include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
 #include "Company/SolidSquadBuilder.h"
 #include "Menus/SolidExit.h"
@@ -2594,11 +2593,6 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		SetStrongholdChoiceIndex(Hit);
 		return true;
 	}
-	if (MainMenu.IsOpen())
-	{
-		SetMainMenuIndex(Hit);
-		return true;
-	}
 	return false;
 }
 
@@ -2927,10 +2921,6 @@ void ASolidHUD::DrawHUD()
 	else if (Journal.IsOpen())
 	{
 		DrawJournalPopup();
-	}
-	else if (MainMenu.IsOpen())
-	{
-		DrawMainMenuPopup();
 	}
 	else if (!CharacterEditor.IsOpen())
 	{
@@ -3350,7 +3340,6 @@ void ASolidHUD::HandleMenuKey()
 		return;
 	}
 
-	MainMenu.Toggle();
 }
 
 void ASolidHUD::CloseMenuOverlay()
@@ -3363,7 +3352,6 @@ void ASolidHUD::CloseMenuOverlay()
 		return;
 	}
 
-	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
 	StrongholdSite.Close();
@@ -3400,7 +3388,6 @@ namespace
 
 void ASolidHUD::OpenCharacterEditor()
 {
-	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
@@ -3688,7 +3675,6 @@ void ASolidHUD::ConfirmSquadBuilder()
 
 void ASolidHUD::OpenSquadBuilder()
 {
-	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
 	Journal.Close();
@@ -3789,7 +3775,6 @@ void ASolidHUD::ScrollSquadBuilder(const float X, const float Y, const float Whe
 
 void ASolidHUD::OpenPortal()
 {
-	MainMenu.Close();
 	ExitConfirm.Close();
 	Journal.Close();
 	Inventory.Close();
@@ -3816,21 +3801,6 @@ void ASolidHUD::SetPortalIndex(const int32 Index)
 	Portal.SetIndex(Index);
 }
 
-void ASolidHUD::CloseMainMenu()
-{
-	MainMenu.Close();
-}
-
-void ASolidHUD::MoveMainMenuSelection(const int32 Delta)
-{
-	MainMenu.Move(Delta);
-}
-
-void ASolidHUD::SetMainMenuIndex(const int32 Index)
-{
-	MainMenu.SetIndex(Index);
-}
-
 void ASolidHUD::ToggleDebugPanel()
 {
 	bShowDebugPanel = !bShowDebugPanel;
@@ -3848,7 +3818,6 @@ void ASolidHUD::ToggleInventory()
 		return;
 	}
 
-	MainMenu.Close();
 	ExitConfirm.Close();
 	Portal.Close();
 	ForgetSquadBuilderPage();
@@ -4134,45 +4103,8 @@ void ASolidHUD::DrawJournalPopup() const
 	SolidHUDPrivate::DrawJournalBoard(Canvas, Rows);
 }
 
-void ASolidHUD::DrawMainMenuPopup()
-{
-	int32 MaxSquadSize = 0;
-	const USolidGameState* State = nullptr;
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			MaxSquadSize = GameMode->GetMaxSquadSize();
-			State = GameMode->GetConfiguration();
-		}
-	}
-
-	TArray<FSolidMainMenuEntry> Entries;
-	SolidMainMenu::CollectEntries(Entries);
-	TArray<FString> Labels;
-	TArray<bool> Enabled;
-	for (const FSolidMainMenuEntry& Entry : Entries)
-	{
-		Labels.Add(Entry.Label);
-		bool bEnabled = true;
-		if (Entry.Item == ESolidMainMenuItem::BuildSquad)
-		{
-			bEnabled = SolidSquadBuilder::CanOpen(MaxSquadSize);
-		}
-		else if (Entry.Item == ESolidMainMenuItem::AutoPlaythrough)
-		{
-			bEnabled = !State || FSolidAutoPlaythrough::CanStart(*State);
-		}
-		Enabled.Add(bEnabled);
-	}
-	TArray<SolidMenuPointer::FRow> Rows;
-	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Main Menu"), Labels, MainMenu.GetIndex(), Rows, &Enabled);
-	SetChoicePointerRows(Rows);
-}
-
 void ASolidHUD::OpenExitConfirm()
 {
-	MainMenu.Close();
 	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();
@@ -4322,7 +4254,6 @@ void ASolidHUD::OpenStrongholdChoice(
 		return;
 	}
 
-	MainMenu.Close();
 	ExitConfirm.Close();
 	Journal.Close();
 	Inventory.Close();

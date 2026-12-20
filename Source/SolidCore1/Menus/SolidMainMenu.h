@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
+#include "UI/SolidUiPanel.h"
 
 /** Entries shown by the F10 main menu. Order is the on-screen order. */
 enum class ESolidMainMenuItem : uint8
@@ -53,19 +54,22 @@ namespace SolidMainMenu
 	int32 WrapIndex(int32 Index, int32 Delta);
 }
 
-/** The F10 main menu. It owns whether it is open and which row is highlighted. */
-class FSolidMainMenu
+/** The F10 main menu. It owns which row is highlighted, and the widget the host shows. */
+class FSolidMainMenu : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
 	int32 GetIndex() const;
 
-	void Close();
 	void Toggle();
 	void Move(int32 Delta);
 	void SetIndex(int32 Index);
+	/** True once after a row is clicked. The next ask clears it. */
+	bool TakeChosenRow();
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
-	bool bOpen = false;
 	int32 Index = 0;
+	bool bRowChosen = false;
 };

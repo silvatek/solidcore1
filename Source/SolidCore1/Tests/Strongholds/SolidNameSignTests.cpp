@@ -390,7 +390,6 @@ bool FSolidNameSignPageTest::RunTest(const FString& Parameters)
 	HUD->OpenStrongholdName(TEXT("The Cave"));
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes the page"), HUD->IsStrongholdNameOpen());
-	TestFalse(TEXT("F10 does not open the menu"), HUD->IsMainMenuOpen());
 
 	HUD->OpenStrongholdName(TEXT("   "));
 	FString Previous = TEXT("The Cave");

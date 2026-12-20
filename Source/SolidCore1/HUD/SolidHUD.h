@@ -4,7 +4,6 @@
 #include "InputCoreTypes.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidConfirmation.h"
-#include "Menus/SolidMainMenu.h"
 #include "Menus/SolidMenuPointer.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidCompanySelect.h"
@@ -162,21 +161,14 @@ public:
 	void SelectCompanyChoiceNumber(int32 Ordinal);
 	void ConfirmCompanyChoice();
 
-	/** F10. Closes an open page, including the name page and the character editor, or toggles the main menu. */
+	/** F10. Closes an open HUD page, including the name page and the character editor. */
 	void HandleMenuKey();
 	/** Esc. Closes the menu, the exit confirmation, the portal, the squad builder, the journal, the inventory, the character editor, a stronghold choice, and the name page. */
 	void CloseMenuOverlay();
-	/** Hide the menu list. */
-	void CloseMainMenu();
-	bool IsMainMenuOpen() const { return MainMenu.IsOpen(); }
-	int32 GetMainMenuIndex() const { return MainMenu.GetIndex(); }
-	void MoveMainMenuSelection(int32 Delta);
-	void SetMainMenuIndex(int32 Index);
-
 	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
 	/**
-	 * When the main menu or the portal list is open and the point hits a row, select it.
+	 * When the portal list or the exit confirmation is open and the point hits a row, select it.
 	 * A miss leaves the keyboard selection alone.
 	 */
 	bool SelectChoiceAt(float X, float Y);
@@ -209,7 +201,6 @@ protected:
 	void DrawMessagePopup() const;
 	void DrawCharacterEditorPanel();
 	void DrawCompanyChoice();
-	void DrawMainMenuPopup();
 	void DrawPortalPopup();
 	void DrawExitConfirm();
 	void DrawStrongholdChoice();
@@ -243,9 +234,6 @@ protected:
 
 	/** Select-company page. The page owns the pick and the buttons. */
 	FSolidCompanySelect CompanySelect;
-
-	/** F10 main menu. The menu owns whether it is open and which row is highlighted. */
-	FSolidMainMenu MainMenu;
 
 	/** Town list from Use portal. The portal owns whether it is open and which place is highlighted. */
 	FSolidPortal Portal;

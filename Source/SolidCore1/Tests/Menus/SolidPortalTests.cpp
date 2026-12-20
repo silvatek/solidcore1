@@ -126,11 +126,8 @@ bool FSolidPortalHudTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("hud"), HUD);
 	TestFalse(TEXT("portal closed"), HUD->IsPortalOpen());
 
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("menu open"), HUD->IsMainMenuOpen());
 	HUD->OpenPortal();
 	TestTrue(TEXT("portal opens"), HUD->IsPortalOpen());
-	TestFalse(TEXT("menu closes"), HUD->IsMainMenuOpen());
 	TestEqual(TEXT("first town"), HUD->GetPortalIndex(), 0);
 
 	HUD->MovePortalSelection(1);
@@ -144,7 +141,6 @@ bool FSolidPortalHudTest::RunTest(const FString& Parameters)
 
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 closes the portal"), HUD->IsPortalOpen());
-	TestFalse(TEXT("closing the portal does not open the menu"), HUD->IsMainMenuOpen());
 
 	HUD->OpenPortal();
 	HUD->CloseMenuOverlay();

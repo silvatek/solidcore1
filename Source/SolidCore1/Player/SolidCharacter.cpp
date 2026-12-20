@@ -483,7 +483,6 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
 		return HUD->IsCompanyChoiceOpen()
-			|| HUD->IsMainMenuOpen()
 			|| HUD->IsPortalOpen()
 			|| HUD->IsSquadBuilderOpen()
 			|| HUD->IsJournalVisible()
@@ -725,8 +724,30 @@ void ASolidCharacter::ToggleMainMenuFromInput()
 	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
-		HUD->HandleMenuKey();
-		SyncCharacterStage();
+		const bool bHudPage = HUD->IsCompanyChoiceOpen()
+			|| HUD->IsPortalOpen()
+			|| HUD->IsSquadBuilderOpen()
+			|| HUD->IsJournalVisible()
+			|| HUD->IsInventoryVisible()
+			|| HUD->IsCharacterEditorOpen()
+			|| HUD->IsMessageVisible()
+			|| HUD->IsStrongholdChoiceOpen()
+			|| HUD->IsStrongholdNameOpen()
+			|| HUD->IsExitConfirmOpen();
+		if (bHudPage)
+		{
+			HUD->HandleMenuKey();
+			SyncCharacterStage();
+			return;
+		}
+	}
+	if (UWorld* World = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->ShowMainMenu();
+			SyncCharacterStage();
+		}
 	}
 }
 
@@ -1379,9 +1400,15 @@ void ASolidCharacter::MainMenuMoveUp()
 		{
 			HUD->MovePortalSelection(-1);
 		}
-		else if (!HUD->IsSquadBuilderOpen() && HUD->IsMainMenuOpen())
+		else if (UWorld* World = GetWorld())
 		{
-			HUD->MoveMainMenuSelection(-1);
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				if (GameMode->IsMainMenuOpen())
+				{
+					GameMode->MoveMainMenuSelection(-1);
+				}
+			}
 		}
 	}
 }
@@ -1426,9 +1453,15 @@ void ASolidCharacter::MainMenuMoveDown()
 		{
 			HUD->MovePortalSelection(1);
 		}
-		else if (!HUD->IsSquadBuilderOpen() && HUD->IsMainMenuOpen())
+		else if (UWorld* World = GetWorld())
 		{
-			HUD->MoveMainMenuSelection(1);
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				if (GameMode->IsMainMenuOpen())
+				{
+					GameMode->MoveMainMenuSelection(1);
+				}
+			}
 		}
 	}
 }
@@ -1527,12 +1560,18 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 	{
 		return;
 	}
-	if (!HUD->IsMainMenuOpen() || Index < 0 || Index >= SolidMainMenu::EntryCount())
+	if (UWorld* World = GetWorld())
 	{
-		return;
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (!GameMode->IsMainMenuOpen() || Index < 0 || Index >= SolidMainMenu::EntryCount())
+			{
+				return;
+			}
+			GameMode->SetMainMenuIndex(Index);
+			MainMenuConfirm();
+		}
 	}
-	HUD->SetMainMenuIndex(Index);
-	MainMenuConfirm();
 }
 
 void ASolidCharacter::ConfirmPortalSelection()
@@ -1762,13 +1801,18 @@ void ASolidCharacter::MainMenuConfirm()
 	{
 		return;
 	}
-	if (!HUD->IsMainMenuOpen())
+	ASolidGameMode* MenuMode = nullptr;
+	if (UWorld* World = GetWorld())
+	{
+		MenuMode = World->GetAuthGameMode<ASolidGameMode>();
+	}
+	if (!MenuMode || !MenuMode->IsMainMenuOpen())
 	{
 		return;
 	}
 
 	FSolidMainMenuEntry Entry;
-	if (!SolidMainMenu::FindEntry(HUD->GetMainMenuIndex(), Entry))
+	if (!SolidMainMenu::FindEntry(MenuMode->GetMainMenuIndex(), Entry))
 	{
 		return;
 	}
@@ -1794,7 +1838,7 @@ void ASolidCharacter::MainMenuConfirm()
 		}
 	}
 
-	HUD->CloseMainMenu();
+	MenuMode->HideUi();
 	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
 	if (UWorld* World = GetWorld())
 	{
@@ -2646,8 +2690,16 @@ bool ASolidCharacter::MenuSelectsOnHover(
 void ASolidCharacter::UpdateMenuPointerHover()
 {
 	ASolidHUD* HUD = GetSolidHUD();
+	bool bMainMenuOpen = false;
+	if (UWorld* World = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			bMainMenuOpen = GameMode->IsMainMenuOpen();
+		}
+	}
 	const bool bChoiceList = HUD && MenuSelectsOnHover(
-		HUD->IsMainMenuOpen(),
+		bMainMenuOpen,
 		HUD->IsExitConfirmOpen(),
 		HUD->IsPortalOpen(),
 		HUD->IsStrongholdChoiceOpen());
@@ -2759,7 +2811,11 @@ void ASolidCharacter::PollClickMovePress()
 			{
 				if (GameMode->IsUiShowing())
 				{
-					if (ReadPointerPosition(X, Y))
+					if (GameMode->IsMainMenuOpen() && GameMode->GetUiHost().GetMainMenu().TakeChosenRow())
+					{
+						MainMenuConfirm();
+					}
+					else if (ReadPointerPosition(X, Y))
 					{
 						GameMode->CloseUiAt(X, Y);
 					}
@@ -2775,7 +2831,7 @@ void ASolidCharacter::PollClickMovePress()
 			}
 			return;
 		}
-		if ((HUD->IsMainMenuOpen() || HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
+		if ((HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
 			&& ReadPointerPosition(X, Y)
 			&& HUD->SelectChoiceAt(X, Y))
 		{

@@ -571,8 +571,6 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 	HUD->OpenStrongholdChoice(FIntPoint(1, 2), None);
 	TestFalse(TEXT("an empty list does not ask"), HUD->IsStrongholdChoiceOpen());
 
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("the menu is open"), HUD->IsMainMenuOpen());
 	TArray<FSolidStrongholdChoice> Choices;
 	FSolidStrongholdChoice Humble;
 	Humble.Kind = ESolidStrongholdChoiceKind::Size;
@@ -593,7 +591,6 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 	const FIntPoint Cell(35, 15);
 	HUD->OpenStrongholdChoice(Cell, Choices);
 	TestTrue(TEXT("the choice asks"), HUD->IsStrongholdChoiceOpen());
-	TestFalse(TEXT("the choice closes the menu"), HUD->IsMainMenuOpen());
 	TestEqual(TEXT("the first size is selected"), HUD->GetStrongholdChoiceIndex(), 0);
 	TestEqual(TEXT("sizes and types are listed"), HUD->GetStrongholdChoiceCount(), 4);
 	TestEqual(TEXT("the choice keeps the site column"), HUD->GetStrongholdChoiceCell().X, Cell.X);
@@ -638,12 +635,10 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 
 	HUD->HandleMenuKey();
 	TestFalse(TEXT("F10 leaves the site"), HUD->IsStrongholdChoiceOpen());
-	TestFalse(TEXT("leaving the choice does not open the menu"), HUD->IsMainMenuOpen());
 
 	HUD->OpenStrongholdChoice(Cell, Choices);
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc leaves the site"), HUD->IsStrongholdChoiceOpen());
-	TestFalse(TEXT("Esc does not open the menu"), HUD->IsMainMenuOpen());
 	return true;
 }
 

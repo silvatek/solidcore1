@@ -2872,7 +2872,7 @@ void ASolidHUD::DrawHUD()
 		{
 			if (const ASolidGameMode* GameMode = UiWorld->GetAuthGameMode<ASolidGameMode>())
 			{
-				bUiShowing = GameMode->IsUiShowing();
+				bUiShowing = GameMode->GetUiManager().IsShowing();
 			}
 		}
 		if (!bUiShowing && SolidPointer::ShouldDraw(bHasMouse, bRightDown))

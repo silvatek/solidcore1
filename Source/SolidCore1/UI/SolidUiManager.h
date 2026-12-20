@@ -10,22 +10,22 @@ class FSolidUiPanel;
 class UWorld;
 
 /**
- * The host for the game's interactive panels.
+ * The manager for the game's interactive panels.
  * It owns the panels, puts the open panel on screen, keeps that panel there
  * while the player uses it, and takes the panel down when the panel closes.
- * The host is the UI the player is looking at. A closed host shows no panel.
+ * The manager is the UI the player is looking at. A closed manager shows no panel.
  *
- * One host owns that screen life for every panel. The game shows one interactive
+ * One manager owns that screen life for every panel. The game shows one interactive
  * panel at a time, so one place decides which panel is up and when it leaves.
  * A panel then stays the panel: its own state, its own look, and its own answers.
  * If each panel put itself on screen and took itself down, every panel would also
  * own the shared job of opening, covering, and closing the UI.
  */
-class FSolidUiHost
+class FSolidUiManager
 {
 public:
-	FSolidUiHost();
-	~FSolidUiHost();
+	FSolidUiManager();
+	~FSolidUiManager();
 
 	bool IsShowing() const;
 	FSolidUiPanel* GetPanel() const;
@@ -40,6 +40,8 @@ public:
 	void ShowMainMenu(UWorld* LiveWorld);
 	void ShowConfirmation(UWorld* LiveWorld, const FString& Message);
 	void Hide();
+	/** True when the action belongs to the UI, such as showing credits. */
+	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
 	/** Selects the main menu row under this point. */

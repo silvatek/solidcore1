@@ -1975,13 +1975,13 @@ bool FSolidAutoPlaythrough::TickTakePlayshot(ASolidCharacter& Captain)
 
 bool FSolidAutoPlaythrough::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
-	if (Mode.IsMainMenuOpen())
+	if (Mode.GetUiManager().GetMainMenu().IsOpen())
 	{
 		Advance();
 		return false;
 	}
 	Captain.SimulateKey(EKeys::F10);
-	if (Mode.IsMainMenuOpen())
+	if (Mode.GetUiManager().GetMainMenu().IsOpen())
 	{
 		Advance();
 	}
@@ -2003,7 +2003,7 @@ bool FSolidAutoPlaythrough::TickSelectMenuItem(
 		EKeys::Seven,
 		EKeys::Eight,
 	};
-	if (!Mode.IsMainMenuOpen())
+	if (!Mode.GetUiManager().GetMainMenu().IsOpen())
 	{
 		Advance();
 		return false;
@@ -2014,7 +2014,7 @@ bool FSolidAutoPlaythrough::TickSelectMenuItem(
 		return false;
 	}
 	Captain.SimulateKey(NumberKeys[Step.MenuNumber - 1]);
-	if (!Mode.IsMainMenuOpen())
+	if (!Mode.GetUiManager().GetMainMenu().IsOpen())
 	{
 		Advance();
 	}
@@ -2023,7 +2023,7 @@ bool FSolidAutoPlaythrough::TickSelectMenuItem(
 
 bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, const FStep& Step)
 {
-	FSolidUiPanel* Panel = Mode.GetUiHost().GetPanel();
+	FSolidUiPanel* Panel = Mode.GetUiManager().GetPanel();
 	if (!Panel || !Step.ButtonText)
 	{
 		return false;

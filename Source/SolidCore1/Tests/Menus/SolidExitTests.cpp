@@ -3,7 +3,7 @@
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidExit.h"
 #include "Menus/SolidMainMenu.h"
-#include "UI/SolidUiHost.h"
+#include "UI/SolidUiManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -86,7 +86,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 {
-	FSolidUiHost Host;
+	FSolidUiManager Host;
 	TestFalse(TEXT("confirmation starts closed"), Host.GetConfirmation().IsOpen());
 	Host.ShowConfirmation(nullptr, SolidExit::Prompt());
 	TestTrue(TEXT("Exit Game asks"), Host.GetConfirmation().IsOpen());

@@ -20,7 +20,6 @@
 #include "Towns/SolidTowns.h"
 #include "Menus/SolidDebugShot.h"
 #include "Menus/SolidExit.h"
-#include "Menus/SolidMainMenu.h"
 #include "Menus/SolidPortal.h"
 #include "Misc/CommandLine.h"
 #include "TimerManager.h"
@@ -290,116 +289,8 @@ namespace
 
 void ASolidGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	UiHost.Hide();
+	UiManager.Hide();
 	Super::EndPlay(EndPlayReason);
-}
-
-bool ASolidGameMode::IsUiShowing() const
-{
-	return UiHost.IsShowing();
-}
-
-bool ASolidGameMode::IsMainMenuOpen() const
-{
-	return UiHost.GetMainMenu().IsOpen();
-}
-
-int32 ASolidGameMode::GetMainMenuIndex() const
-{
-	return UiHost.GetMainMenu().GetIndex();
-}
-
-void ASolidGameMode::ShowCredits()
-{
-	UiHost.ShowCredits(GetWorld());
-}
-
-void ASolidGameMode::ShowMainMenu()
-{
-	UiHost.GetMainMenu().SetAvailability(GetMaxSquadSize(), GetConfiguration());
-	UiHost.ShowMainMenu(GetWorld());
-}
-
-void ASolidGameMode::ShowExitConfirm()
-{
-	UiHost.ShowConfirmation(GetWorld(), SolidExit::Prompt());
-}
-
-void ASolidGameMode::HideUi()
-{
-	UiHost.Hide();
-}
-
-bool ASolidGameMode::IsConfirmationOpen() const
-{
-	return UiHost.GetConfirmation().IsOpen();
-}
-
-int32 ASolidGameMode::GetConfirmationIndex() const
-{
-	return static_cast<int32>(UiHost.GetConfirmation().GetButton());
-}
-
-void ASolidGameMode::MoveConfirmation(const int32 Delta)
-{
-	UiHost.GetConfirmation().Move(Delta);
-}
-
-void ASolidGameMode::SetConfirmationIndex(const int32 Index)
-{
-	const int32 Clamped = FMath::Clamp(Index, 0, FSolidConfirmation::ButtonCount - 1);
-	UiHost.GetConfirmation().Select(static_cast<ESolidConfirmationButton>(Clamped));
-}
-
-bool ASolidGameMode::AcceptConfirmation()
-{
-	if (!IsConfirmationOpen())
-	{
-		return false;
-	}
-	const bool bOk = UiHost.GetConfirmation().GetButton() == ESolidConfirmationButton::Ok;
-	HideUi();
-	return bOk;
-}
-
-void ASolidGameMode::MoveMainMenuSelection(const int32 Delta)
-{
-	UiHost.GetMainMenu().Move(Delta);
-}
-
-void ASolidGameMode::SetMainMenuIndex(const int32 Index)
-{
-	UiHost.GetMainMenu().SetIndex(Index);
-}
-
-bool ASolidGameMode::CloseUiAt(const float X, const float Y)
-{
-	return UiHost.CloseAt(X, Y);
-}
-
-bool ASolidGameMode::SelectMainMenuAt(const float X, const float Y)
-{
-	return UiHost.SelectMainMenuAt(X, Y);
-}
-
-bool ASolidGameMode::SelectConfirmationAt(const float X, const float Y)
-{
-	return UiHost.SelectConfirmationAt(X, Y);
-}
-
-bool ASolidGameMode::TakeUiMenuAction(const ESolidMainMenuAction Action)
-{
-	if (Action == ESolidMainMenuAction::ShowCredits)
-	{
-		ShowCredits();
-		return true;
-	}
-	if (Action == ESolidMainMenuAction::Quit)
-	{
-		ShowExitConfirm();
-		return true;
-	}
-	return false;
 }
 
 void ASolidGameMode::BeginPlay()

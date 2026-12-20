@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1090")
+#define SOLID_BUILD_ID TEXT("SC1-1091")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Exit Game asks on the UI host, and the HUD no longer owns the confirmation.")
+#define SOLID_BUILD_NOTE TEXT("The game mode hands out the UI Manager, and callers talk to it.")
 #endif

@@ -1,5 +1,6 @@
-#include "SolidUiHost.h"
+#include "SolidUiManager.h"
 
+#include "Menus/SolidExit.h"
 #include "SolidUiPanel.h"
 #include "HUD/SolidHudTheme.h"
 #include "HUD/SolidPointer.h"
@@ -15,7 +16,7 @@
 
 namespace
 {
-	/** Bronze arrow above the open panel. The host paints it from the mouse each frame. */
+	/** Bronze arrow above the open panel. The manager paints it from the mouse each frame. */
 	class SUiPointer : public SLeafWidget
 	{
 	public:
@@ -129,7 +130,7 @@ namespace
 	};
 }
 
-FSolidUiHost::FSolidUiHost()
+FSolidUiManager::FSolidUiManager()
 	: Credits(MakeUnique<FSolidCredits>())
 	, MainMenu(MakeUnique<FSolidMainMenu>())
 	, Confirmation(MakeUnique<FSolidConfirmation>())
@@ -144,69 +145,69 @@ FSolidUiHost::FSolidUiHost()
 	});
 }
 
-FSolidUiHost::~FSolidUiHost()
+FSolidUiManager::~FSolidUiManager()
 {
 	Hide();
 }
 
-bool FSolidUiHost::IsShowing() const
+bool FSolidUiManager::IsShowing() const
 {
 	return Panel != nullptr;
 }
 
-FSolidUiPanel* FSolidUiHost::GetPanel() const
+FSolidUiPanel* FSolidUiManager::GetPanel() const
 {
 	return Panel;
 }
 
-FSolidCredits& FSolidUiHost::GetCredits()
+FSolidCredits& FSolidUiManager::GetCredits()
 {
 	return *Credits;
 }
 
-const FSolidCredits& FSolidUiHost::GetCredits() const
+const FSolidCredits& FSolidUiManager::GetCredits() const
 {
 	return *Credits;
 }
 
-FSolidMainMenu& FSolidUiHost::GetMainMenu()
+FSolidMainMenu& FSolidUiManager::GetMainMenu()
 {
 	return *MainMenu;
 }
 
-const FSolidMainMenu& FSolidUiHost::GetMainMenu() const
+const FSolidMainMenu& FSolidUiManager::GetMainMenu() const
 {
 	return *MainMenu;
 }
 
-FSolidConfirmation& FSolidUiHost::GetConfirmation()
+FSolidConfirmation& FSolidUiManager::GetConfirmation()
 {
 	return *Confirmation;
 }
 
-const FSolidConfirmation& FSolidUiHost::GetConfirmation() const
+const FSolidConfirmation& FSolidUiManager::GetConfirmation() const
 {
 	return *Confirmation;
 }
 
-void FSolidUiHost::ShowCredits(UWorld* LiveWorld)
+void FSolidUiManager::ShowCredits(UWorld* LiveWorld)
 {
 	Show(LiveWorld, *Credits);
 }
 
-void FSolidUiHost::ShowMainMenu(UWorld* LiveWorld)
+void FSolidUiManager::ShowMainMenu(UWorld* LiveWorld)
 {
 	MainMenu->SetIndex(0);
 	Show(LiveWorld, *MainMenu);
 }
 
-void FSolidUiHost::ShowConfirmation(UWorld* LiveWorld, const FString& Message)
+void FSolidUiManager::ShowConfirmation(UWorld* LiveWorld, const FString& Message)
 {
 	Confirmation->Open(Message);
 	Show(LiveWorld, *Confirmation);
 }
 
-void FSolidUiHost::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
+void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 {
 	Hide();
 	Panel = &ShownPanel;
@@ -225,7 +226,7 @@ void FSolidUiHost::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 	}
 }
 
-bool FSolidUiHost::CloseAt(const float X, const float Y)
+bool FSolidUiManager::CloseAt(const float X, const float Y)
 {
 	if (!Panel)
 	{
@@ -256,7 +257,7 @@ bool FSolidUiHost::CloseAt(const float X, const float Y)
 	return false;
 }
 
-bool FSolidUiHost::SelectMainMenuAt(const float X, const float Y)
+bool FSolidUiManager::SelectMainMenuAt(const float X, const float Y)
 {
 	if (!MainMenu.IsValid() || !MainMenu->IsOpen())
 	{
@@ -282,7 +283,7 @@ bool FSolidUiHost::SelectMainMenuAt(const float X, const float Y)
 	return MainMenu->SelectAt(Absolute.X, Absolute.Y);
 }
 
-bool FSolidUiHost::SelectConfirmationAt(const float X, const float Y)
+bool FSolidUiManager::SelectConfirmationAt(const float X, const float Y)
 {
 	if (!Confirmation.IsValid() || !Confirmation->IsOpen())
 	{
@@ -308,7 +309,22 @@ bool FSolidUiHost::SelectConfirmationAt(const float X, const float Y)
 	return Confirmation->SelectAt(Absolute.X, Absolute.Y);
 }
 
-void FSolidUiHost::Hide()
+bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuAction Action)
+{
+	if (Action == ESolidMainMenuAction::ShowCredits)
+	{
+		ShowCredits(LiveWorld);
+		return true;
+	}
+	if (Action == ESolidMainMenuAction::Quit)
+	{
+		ShowConfirmation(LiveWorld, SolidExit::Prompt());
+		return true;
+	}
+	return false;
+}
+
+void FSolidUiManager::Hide()
 {
 	if (UWorld* LiveWorld = World.Get())
 	{

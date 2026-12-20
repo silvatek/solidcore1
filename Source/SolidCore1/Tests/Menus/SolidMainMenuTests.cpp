@@ -3,7 +3,7 @@
 #include "SolidHUD.h"
 #include "SolidMainMenu.h"
 #include "SolidGameState.h"
-#include "UI/SolidUiHost.h"
+#include "UI/SolidUiManager.h"
 #include "Menus/SolidDebugShot.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -110,7 +110,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 {
-	FSolidUiHost Host;
+	FSolidUiManager Host;
 	TestFalse(TEXT("menu closed"), Host.GetMainMenu().IsOpen());
 	TestEqual(TEXT("selection starts at Use portal"), Host.GetMainMenu().GetIndex(), 0);
 

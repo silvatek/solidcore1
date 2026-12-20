@@ -11,7 +11,7 @@
 #include "Company/SolidCompany.h"
 #include "SolidSight.h"
 #include "Strongholds/Furnishings/SolidArrange.h"
-#include "UI/SolidUiHost.h"
+#include "UI/SolidUiManager.h"
 #include "SolidGameMode.generated.h"
 
 class ASolidBridge;
@@ -32,8 +32,6 @@ class USolidTerrainMap;
 class USkeletalMesh;
 class USolidCompany;
 class USolidSquad;
-enum class ESolidMainMenuAction : uint8;
-
 UCLASS()
 class SOLIDCORE1_API ASolidGameMode : public AGameModeBase
 {
@@ -112,30 +110,9 @@ public:
 	 */
 	const FSolidBattle* GetBattle() const { return Battle.Get(); }
 
-	/** The UI host. The game mode owns it, and the host owns the panels. */
-	FSolidUiHost& GetUiHost() { return UiHost; }
-	const FSolidUiHost& GetUiHost() const { return UiHost; }
-
-	bool IsUiShowing() const;
-	bool IsMainMenuOpen() const;
-	int32 GetMainMenuIndex() const;
-	void ShowCredits();
-	void ShowMainMenu();
-	void ShowExitConfirm();
-	void HideUi();
-	bool IsConfirmationOpen() const;
-	int32 GetConfirmationIndex() const;
-	void MoveConfirmation(int32 Delta);
-	void SetConfirmationIndex(int32 Index);
-	/** Closes the confirmation. True when the highlighted button is OK. */
-	bool AcceptConfirmation();
-	void MoveMainMenuSelection(int32 Delta);
-	void SetMainMenuIndex(int32 Index);
-	bool CloseUiAt(float X, float Y);
-	bool SelectMainMenuAt(float X, float Y);
-	bool SelectConfirmationAt(float X, float Y);
-	/** True when the action belongs to the UI host, such as showing credits. */
-	bool TakeUiMenuAction(ESolidMainMenuAction Action);
+	/** The UI manager. The game mode owns it, and other code asks for this reference. */
+	FSolidUiManager& GetUiManager() { return UiManager; }
+	const FSolidUiManager& GetUiManager() const { return UiManager; }
 
 	/** Open-world encounters after Place. Empty before the monsters are chosen. */
 	const TArray<FSolidEncounter>& GetEncounters() const { return Encounters; }
@@ -478,7 +455,7 @@ protected:
 		int32& OutY) const;
 	/** Interior spawned for this tunnel visit. The world keeps the actor alive. */
 	ASolidLairInterior* LairInterior = nullptr;
-	FSolidUiHost UiHost;
+	FSolidUiManager UiManager;
 	bool bCaptainTravelApplied = false;
 	bool bCaptainPlacedInStronghold = false;
 	bool bCaptainPlacedInLair = false;

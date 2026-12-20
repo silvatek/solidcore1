@@ -474,7 +474,7 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	{
 		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->IsUiShowing())
+			if (GameMode->GetUiManager().IsShowing())
 			{
 				return true;
 			}
@@ -720,7 +720,10 @@ void ASolidCharacter::ToggleMainMenuFromInput()
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			GameMode->ShowMainMenu();
+			GameMode->GetUiManager().GetMainMenu().SetAvailability(
+				GameMode->GetMaxSquadSize(),
+				GameMode->GetConfiguration());
+			GameMode->GetUiManager().ShowMainMenu(World);
 			SyncCharacterStage();
 		}
 	}
@@ -846,9 +849,9 @@ void ASolidCharacter::CloseMenuOverlayFromInput()
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->IsUiShowing())
+			if (GameMode->GetUiManager().IsShowing())
 			{
-				GameMode->HideUi();
+				GameMode->GetUiManager().Hide();
 				SyncCharacterStage();
 				return;
 			}
@@ -1371,9 +1374,9 @@ void ASolidCharacter::MainMenuMoveUp()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				if (GameMode->IsConfirmationOpen())
+				if (GameMode->GetUiManager().GetConfirmation().IsOpen())
 				{
-					GameMode->MoveConfirmation(-1);
+					GameMode->GetUiManager().GetConfirmation().Move(-1);
 					return;
 				}
 			}
@@ -1386,9 +1389,9 @@ void ASolidCharacter::MainMenuMoveUp()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				if (GameMode->IsMainMenuOpen())
+				if (GameMode->GetUiManager().GetMainMenu().IsOpen())
 				{
-					GameMode->MoveMainMenuSelection(-1);
+					GameMode->GetUiManager().GetMainMenu().Move(-1);
 				}
 			}
 		}
@@ -1431,9 +1434,9 @@ void ASolidCharacter::MainMenuMoveDown()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				if (GameMode->IsConfirmationOpen())
+				if (GameMode->GetUiManager().GetConfirmation().IsOpen())
 				{
-					GameMode->MoveConfirmation(1);
+					GameMode->GetUiManager().GetConfirmation().Move(1);
 					return;
 				}
 			}
@@ -1446,9 +1449,9 @@ void ASolidCharacter::MainMenuMoveDown()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				if (GameMode->IsMainMenuOpen())
+				if (GameMode->GetUiManager().GetMainMenu().IsOpen())
 				{
-					GameMode->MoveMainMenuSelection(1);
+					GameMode->GetUiManager().GetMainMenu().Move(1);
 				}
 			}
 		}
@@ -1515,13 +1518,13 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->IsConfirmationOpen())
+			if (GameMode->GetUiManager().GetConfirmation().IsOpen())
 			{
 				if (Index < 0 || Index >= FSolidConfirmation::ButtonCount)
 				{
 					return;
 				}
-				GameMode->SetConfirmationIndex(Index);
+				GameMode->GetUiManager().GetConfirmation().Select(static_cast<ESolidConfirmationButton>(Index));
 				ConfirmExitSelection();
 				return;
 			}
@@ -1559,11 +1562,11 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (!GameMode->IsMainMenuOpen() || Index < 0 || Index >= SolidMainMenu::EntryCount())
+			if (!GameMode->GetUiManager().GetMainMenu().IsOpen() || Index < 0 || Index >= SolidMainMenu::EntryCount())
 			{
 				return;
 			}
-			GameMode->SetMainMenuIndex(Index);
+			GameMode->GetUiManager().GetMainMenu().SetIndex(Index);
 			MainMenuConfirm();
 		}
 	}
@@ -1776,7 +1779,7 @@ void ASolidCharacter::MainMenuConfirm()
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->IsConfirmationOpen())
+			if (GameMode->GetUiManager().GetConfirmation().IsOpen())
 			{
 				ConfirmExitSelection();
 				return;
@@ -1809,13 +1812,13 @@ void ASolidCharacter::MainMenuConfirm()
 	{
 		MenuMode = World->GetAuthGameMode<ASolidGameMode>();
 	}
-	if (!MenuMode || !MenuMode->IsMainMenuOpen())
+	if (!MenuMode || !MenuMode->GetUiManager().GetMainMenu().IsOpen())
 	{
 		return;
 	}
 
 	FSolidMainMenuEntry Entry;
-	if (!SolidMainMenu::FindEntry(MenuMode->GetMainMenuIndex(), Entry))
+	if (!SolidMainMenu::FindEntry(MenuMode->GetUiManager().GetMainMenu().GetIndex(), Entry))
 	{
 		return;
 	}
@@ -1841,13 +1844,13 @@ void ASolidCharacter::MainMenuConfirm()
 		}
 	}
 
-	MenuMode->HideUi();
+	MenuMode->GetUiManager().Hide();
 	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
 	if (UWorld* World = GetWorld())
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->TakeUiMenuAction(Action))
+			if (GameMode->GetUiManager().TakeMenuAction(World, Action))
 			{
 				return;
 			}
@@ -1916,7 +1919,13 @@ void ASolidCharacter::ConfirmExitSelection()
 {
 	UWorld* World = GetWorld();
 	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->AcceptConfirmation())
+	if (!GameMode || !GameMode->GetUiManager().GetConfirmation().IsOpen())
+	{
+		return;
+	}
+	const bool bOk = GameMode->GetUiManager().GetConfirmation().GetButton() == ESolidConfirmationButton::Ok;
+	GameMode->GetUiManager().Hide();
+	if (!bOk)
 	{
 		return;
 	}
@@ -2699,8 +2708,8 @@ void ASolidCharacter::UpdateMenuPointerHover()
 	{
 		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			bMainMenuOpen = GameMode->IsMainMenuOpen();
-			bConfirmationOpen = GameMode->IsConfirmationOpen();
+			bMainMenuOpen = GameMode->GetUiManager().GetMainMenu().IsOpen();
+			bConfirmationOpen = GameMode->GetUiManager().GetConfirmation().IsOpen();
 		}
 	}
 	const bool bChoiceList = HUD && MenuSelectsOnHover(
@@ -2742,7 +2751,7 @@ void ASolidCharacter::UpdateMenuPointerHover()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				GameMode->SelectMainMenuAt(X, Y);
+				GameMode->GetUiManager().SelectMainMenuAt(X, Y);
 			}
 		}
 		return;
@@ -2753,7 +2762,7 @@ void ASolidCharacter::UpdateMenuPointerHover()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				GameMode->SelectConfirmationAt(X, Y);
+				GameMode->GetUiManager().SelectConfirmationAt(X, Y);
 			}
 		}
 		return;
@@ -2836,28 +2845,28 @@ void ASolidCharacter::PollClickMovePress()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				if (GameMode->IsUiShowing())
+				if (GameMode->GetUiManager().IsShowing())
 				{
-					if (GameMode->IsMainMenuOpen())
+					if (GameMode->GetUiManager().GetMainMenu().IsOpen())
 					{
 						if (ReadPointerPosition(X, Y)
-							&& GameMode->SelectMainMenuAt(X, Y)
-							&& GameMode->GetUiHost().GetMainMenu().ChooseCurrent()
-							&& GameMode->GetUiHost().GetMainMenu().TakeChosenRow())
+							&& GameMode->GetUiManager().SelectMainMenuAt(X, Y)
+							&& GameMode->GetUiManager().GetMainMenu().ChooseCurrent()
+							&& GameMode->GetUiManager().GetMainMenu().TakeChosenRow())
 						{
 							MainMenuConfirm();
 						}
 					}
-					else if (GameMode->IsConfirmationOpen())
+					else if (GameMode->GetUiManager().GetConfirmation().IsOpen())
 					{
-						if (ReadPointerPosition(X, Y) && GameMode->SelectConfirmationAt(X, Y))
+						if (ReadPointerPosition(X, Y) && GameMode->GetUiManager().SelectConfirmationAt(X, Y))
 						{
 							MainMenuConfirm();
 						}
 					}
 					else if (ReadPointerPosition(X, Y))
 					{
-						GameMode->CloseUiAt(X, Y);
+						GameMode->GetUiManager().CloseAt(X, Y);
 					}
 					return;
 				}

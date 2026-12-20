@@ -74,6 +74,17 @@ bool FSolidHudThemeSightMarkerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("globe meridians are opaque"), FMath::IsNearlyEqual(Globe.Meridian.A, 1.f));
 	TestTrue(TEXT("globe uses the plus gray"),
 		Globe.Meridian.Equals(Plus.Fill));
+
+	const SolidHudTheme::FDebugPanel Debug = SolidHudTheme::DebugPanel();
+	TestTrue(TEXT("debug fill matches the sight chip"), Debug.Fill.Equals(Chip.Fill));
+	TestTrue(TEXT("debug fill is semi-transparent"), Debug.Fill.A < 0.75f);
+	TestTrue(TEXT("debug corners are rounded"), Debug.CornerRadius > 0.f);
+	TestTrue(TEXT("debug ink is the sight chip ink"), Debug.Ink.Equals(FLinearColor(0.12f, 0.08f, 0.05f, 1.f)));
+
+	const SolidHudTheme::FHudChip Hud = SolidHudTheme::HudChip();
+	TestTrue(TEXT("battle-plan fill matches the sight chip"), Hud.Fill.Equals(Chip.Fill));
+	TestTrue(TEXT("battle-plan corners are rounded"), Hud.CornerRadius > 0.f);
+	TestTrue(TEXT("battle-plan ink matches the debug ink"), Hud.Ink.Equals(Debug.Ink));
 	return true;
 }
 

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1093")
+#define SOLID_BUILD_ID TEXT("SC1-1094")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Portal destinations live on the UI Manager, and the list row does not hide a subclass index.")
+#define SOLID_BUILD_NOTE TEXT("The HUD owns the sight chip, and the debug and battle-plan panels use that chip look.")
 #endif

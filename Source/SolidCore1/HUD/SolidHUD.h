@@ -12,6 +12,7 @@
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
 #include "Strongholds/SolidNameSigns.h"
+#include "Widgets/SWidget.h"
 
 #include "SolidHUD.generated.h"
 
@@ -253,8 +254,8 @@ protected:
 	/** Hover name drawn beside the pointer while the skeleton is showing. */
 	FString SkeletonBoneTip;
 
-	/** Top-right eye / eagle widget has been added to the viewport. */
-	bool bSightIndicatorAdded = false;
+	/** Top-right sight chip. The HUD creates it, keeps it on the viewport, and takes it down. */
+	TSharedPtr<SWidget> SightIndicator;
 
 	/** Bronze pointer widget has been added above the viewport panels. */
 	bool bPointerMarkAdded = false;

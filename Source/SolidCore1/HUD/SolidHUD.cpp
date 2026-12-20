@@ -318,12 +318,50 @@ namespace SolidHUDPrivate
 		}
 	}
 
+	static void DrawRoundedFill(
+		UCanvas* Canvas,
+		const float X,
+		const float Y,
+		const float W,
+		const float H,
+		const float Radius,
+		const FLinearColor& Color)
+	{
+		if (!Canvas || W <= 0.f || H <= 0.f)
+		{
+			return;
+		}
+		const float Corner = FMath::Clamp(Radius, 0.f, FMath::Min(W, H) * 0.5f);
+		const int32 FirstRow = FMath::FloorToInt(Y);
+		const int32 LastRow = FMath::CeilToInt(Y + H);
+		for (int32 Row = FirstRow; Row < LastRow; ++Row)
+		{
+			const float MidY = static_cast<float>(Row) + 0.5f;
+			float Inset = 0.f;
+			if (MidY < Y + Corner)
+			{
+				const float Dy = (Y + Corner) - MidY;
+				Inset = Corner - FMath::Sqrt(FMath::Max(0.f, Corner * Corner - Dy * Dy));
+			}
+			else if (MidY > Y + H - Corner)
+			{
+				const float Dy = MidY - (Y + H - Corner);
+				Inset = Corner - FMath::Sqrt(FMath::Max(0.f, Corner * Corner - Dy * Dy));
+			}
+			FCanvasTileItem Tile(
+				FVector2D(X + Inset, static_cast<float>(Row)),
+				FVector2D(FMath::Max(1.f, W - Inset * 2.f), 1.f),
+				Color);
+			Tile.BlendMode = SE_BLEND_Translucent;
+			Canvas->DrawItem(Tile);
+		}
+	}
+
 	/** Draw a top-left text block. Returns Y just below the block (including padding). */
 	static float DrawLines(
 		UCanvas* Canvas,
 		UFont* Font,
 		const TArray<FString>& Lines,
-		const FLinearColor& TextColor,
 		float StartY = 12.f)
 	{
 		if (!Canvas || Lines.Num() == 0)
@@ -334,6 +372,7 @@ namespace SolidHUDPrivate
 		const float PadX = 16.f;
 		const float LineGap = 2.f;
 		const float BoxPad = 6.f;
+		const SolidHudTheme::FDebugPanel Panel = SolidHudTheme::DebugPanel();
 
 		float MaxWidth = 0.f;
 		float LineHeight = 14.f;
@@ -355,18 +394,19 @@ namespace SolidHUDPrivate
 		}
 
 		const float BlockHeight = Lines.Num() * LineHeight + (Lines.Num() - 1) * LineGap;
-		FCanvasTileItem Background(
-			FVector2D(PadX - BoxPad, StartY - BoxPad * 0.5f),
-			FVector2D(MaxWidth + BoxPad * 2.f, BlockHeight + BoxPad),
-			FLinearColor(0.f, 0.f, 0.f, 0.55f));
-		Background.BlendMode = SE_BLEND_Translucent;
-		Canvas->DrawItem(Background);
+		DrawRoundedFill(
+			Canvas,
+			PadX - BoxPad,
+			StartY - BoxPad * 0.5f,
+			MaxWidth + BoxPad * 2.f,
+			BlockHeight + BoxPad,
+			Panel.CornerRadius,
+			Panel.Fill);
 
 		float Y = StartY;
 		for (const FString& Line : Lines)
 		{
-			FCanvasTextItem TextItem(FVector2D(PadX, Y), FText::FromString(Line), Font, TextColor);
-			TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+			FCanvasTextItem TextItem(FVector2D(PadX, Y), FText::FromString(Line), Font, Panel.Ink);
 			Canvas->DrawItem(TextItem);
 			Y += LineHeight + LineGap;
 		}
@@ -398,10 +438,10 @@ namespace SolidHUDPrivate
 
 		const float PadX = 16.f;
 		const float LineGap = 2.f;
-		const SolidHudTheme::FFrame Frame = SolidHudTheme::HudFrame();
-		const float BoxPad = FMath::Max(14.f, SolidHudTheme::BandThickness(Frame) + 8.f);
+		const float BoxPad = 6.f;
 		const float GapAbove = 10.f;
 		const float PanelTop = StartY + GapAbove;
+		const SolidHudTheme::FHudChip Chip = SolidHudTheme::HudChip();
 
 		const int32 ActiveSlot = Squad ? Squad->GetActiveAssignedSlot() : INDEX_NONE;
 		const int32 SlotCount = SolidBattleFormationSlots::MaxAssignedBattlePlans;
@@ -451,13 +491,10 @@ namespace SolidHUDPrivate
 		const float BoxY = PanelTop - BoxPad * 0.5f;
 		const float BoxW = ContentWidth + BoxPad * 2.f;
 		const float BoxH = BlockHeight + BoxPad;
-		DrawOakFrame(Canvas, BoxX, BoxY, BoxW, BoxH, Frame);
+		DrawRoundedFill(Canvas, BoxX, BoxY, BoxW, BoxH, Chip.CornerRadius, Chip.Fill);
 
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-		const FLinearColor TitleColor = Palette.Title;
-		const FLinearColor ActiveColor = Palette.Title;
-		const FLinearColor FilledColor = Palette.Ink;
-		const FLinearColor EmptyColor = Palette.Hint;
+		const FLinearColor FilledColor = Chip.Ink;
+		const FLinearColor EmptyColor(Chip.Ink.R, Chip.Ink.G, Chip.Ink.B, 0.45f);
 
 		float Y = PanelTop;
 		for (int32 LineIndex = 0; LineIndex < SlotLines.Num(); ++LineIndex)
@@ -468,31 +505,28 @@ namespace SolidHUDPrivate
 				&& Squad->GetAssignedBattlePlan(Slot) != nullptr;
 			const bool bFilled = !bTitle && Squad && Squad->GetAssignedBattlePlan(Slot) != nullptr;
 
-			FLinearColor Color = TitleColor;
+			FLinearColor Color = FilledColor;
 			if (!bTitle)
 			{
-				Color = bActive ? ActiveColor : (bFilled ? FilledColor : EmptyColor);
+				Color = bFilled ? FilledColor : EmptyColor;
 			}
 
 			if (bActive)
 			{
-				const float Band = SolidHudTheme::BandThickness(Frame);
 				FCanvasTileItem Highlight(
-					FVector2D(BoxX + Band + 3.f, Y - 1.f),
-					FVector2D(FMath::Max(0.f, BoxW - (Band + 3.f) * 2.f), LineHeight + 2.f),
-					FLinearColor(Palette.Bronze.R, Palette.Bronze.G, Palette.Bronze.B, 0.35f));
+					FVector2D(BoxX + 4.f, Y - 1.f),
+					FVector2D(FMath::Max(0.f, BoxW - 8.f), LineHeight + 2.f),
+					FLinearColor(Chip.Ink.R, Chip.Ink.G, Chip.Ink.B, 0.18f));
 				Highlight.BlendMode = SE_BLEND_Translucent;
 				Canvas->DrawItem(Highlight);
 
 				FCanvasTextItem MarkerItem(
-					FVector2D(PadX, Y), FText::FromString(TEXT(">")), Font, ActiveColor);
-				MarkerItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+					FVector2D(PadX, Y), FText::FromString(TEXT(">")), Font, FilledColor);
 				Canvas->DrawItem(MarkerItem);
 			}
 
 			FCanvasTextItem TextItem(
 				FVector2D(BodyX, Y), FText::FromString(SlotLines[LineIndex]), Font, Color);
-			TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
 			Canvas->DrawItem(TextItem);
 			Y += LineHeight + LineGap;
 		}
@@ -744,7 +778,6 @@ namespace SolidHUDPrivate
 		bool bShown = false;
 	};
 
-	static TMap<ASolidHUD*, TSharedPtr<SWidget>> SightIndicators;
 	static TMap<ASolidHUD*, TSharedPtr<SHudPointer>> PointerMarks;
 	static TMap<ASolidHUD*, TArray<SolidMenuPointer::FRow>> ChoicePointerRows;
 
@@ -2257,7 +2290,7 @@ namespace SolidHUDPrivate
 
 void ASolidHUD::EnsureSightIndicator()
 {
-	if (bSightIndicatorAdded)
+	if (SightIndicator.IsValid())
 	{
 		return;
 	}
@@ -2363,16 +2396,12 @@ void ASolidHUD::EnsureSightIndicator()
 		];
 
 	Viewport->AddViewportWidgetContent(Widget, 50);
-	SolidHUDPrivate::SightIndicators.Add(this, Widget);
-	bSightIndicatorAdded = true;
+	SightIndicator = Widget;
 }
 
 void ASolidHUD::RemoveSightIndicator()
 {
-	TSharedPtr<SWidget> Widget;
-	SolidHUDPrivate::SightIndicators.RemoveAndCopyValue(this, Widget);
-	bSightIndicatorAdded = false;
-	if (!Widget.IsValid())
+	if (!SightIndicator.IsValid())
 	{
 		return;
 	}
@@ -2381,9 +2410,10 @@ void ASolidHUD::RemoveSightIndicator()
 	{
 		if (UGameViewportClient* Viewport = World->GetGameViewport())
 		{
-			Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+			Viewport->RemoveViewportWidgetContent(SightIndicator.ToSharedRef());
 		}
 	}
+	SightIndicator.Reset();
 }
 
 void ASolidHUD::RemovePointerMark()
@@ -2510,7 +2540,7 @@ void ASolidHUD::DrawHUD()
 	{
 		EnsureSightIndicator();
 	}
-	else if (bSightIndicatorAdded)
+	else if (SightIndicator.IsValid())
 	{
 		RemoveSightIndicator();
 	}
@@ -2727,7 +2757,7 @@ void ASolidHUD::DrawHUD()
 		Lines.Add(TEXT("F12  Debug"));
 		Lines.Add(TEXT("RMB  Look"));
 		UFont* DebugFont = GEngine ? GEngine->GetSmallFont() : nullptr;
-		BelowTech = SolidHUDPrivate::DrawLines(Canvas, DebugFont, Lines, FLinearColor::White);
+		BelowTech = SolidHUDPrivate::DrawLines(Canvas, DebugFont, Lines);
 	}
 	}
 

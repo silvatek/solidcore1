@@ -3,8 +3,8 @@
 #include "CoreMinimal.h"
 
 /**
- * Oak board in a bronze binding, used by the menu pages and the battle-plan list.
- * The debug readout stays a plain block.
+ * Oak board in a bronze binding, used by the menu pages.
+ * The debug readout and the battle-plan list use the sight chip fill, with rounded corners.
  */
 namespace SolidHudTheme
 {
@@ -76,6 +76,31 @@ namespace SolidHudTheme
 		Chip.CornerRadius = Chip.Height * 0.5f;
 		Chip.Fill = FLinearColor(0.96f, 0.93f, 0.86f, 0.5f);
 		return Chip;
+	}
+
+	/** HUD chip: sight fill, rounded corners, dark ink. Debug readout and battle-plan list. */
+	struct FHudChip
+	{
+		float CornerRadius = 12.f;
+		FLinearColor Fill = FLinearColor(0.96f, 0.93f, 0.86f, 0.5f);
+		FLinearColor Ink = FLinearColor(0.12f, 0.08f, 0.05f, 1.f);
+	};
+
+	inline FHudChip HudChip()
+	{
+		FHudChip Chip;
+		Chip.CornerRadius = 12.f;
+		Chip.Fill = SightMarkerChip().Fill;
+		Chip.Ink = FLinearColor(0.12f, 0.08f, 0.05f, 1.f);
+		return Chip;
+	}
+
+	/** Top-left debug readout. Same chip as the battle-plan list. */
+	using FDebugPanel = FHudChip;
+
+	inline FDebugPanel DebugPanel()
+	{
+		return HudChip();
 	}
 
 	/** Solid plus behind the Falcon bird. Two bars, not a font glyph. */

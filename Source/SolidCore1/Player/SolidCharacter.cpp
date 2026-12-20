@@ -2799,9 +2799,15 @@ void ASolidCharacter::PollClickMovePress()
 			{
 				if (GameMode->IsUiShowing())
 				{
-					if (GameMode->IsMainMenuOpen() && GameMode->GetUiHost().GetMainMenu().TakeChosenRow())
+					if (GameMode->IsMainMenuOpen())
 					{
-						MainMenuConfirm();
+						if (ReadPointerPosition(X, Y)
+							&& GameMode->SelectMainMenuAt(X, Y)
+							&& GameMode->GetUiHost().GetMainMenu().ChooseCurrent()
+							&& GameMode->GetUiHost().GetMainMenu().TakeChosenRow())
+						{
+							MainMenuConfirm();
+						}
 					}
 					else if (ReadPointerPosition(X, Y))
 					{

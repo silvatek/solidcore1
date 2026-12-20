@@ -160,26 +160,16 @@ void FSolidMainMenu::RefreshRows()
 	{
 		const FString Label = Entries[Row].Label;
 		const bool bCanOpen = !bAvailabilitySet || SolidMainMenu::CanOpen(Entries[Row], MaxSquadSize, State);
-		TSharedPtr<SWidget> RowWidget;
+		FLinearColor Color = Palette.Ink;
 		if (!bCanOpen)
 		{
-			RowWidget = SolidUiLook::DisabledButton(Label);
+			Color = Palette.Hint;
 		}
 		else if (Row == Index)
 		{
-			RowWidget = SolidUiLook::SelectedButton(
-				Label,
-				FOnClicked::CreateLambda([this, Row]()
-				{
-					SetIndex(Row);
-					bRowChosen = true;
-					return FReply::Handled();
-				}));
+			Color = Palette.Title;
 		}
-		else
-		{
-			RowWidget = SolidUiLook::Line(Label, Palette.Ink, SolidUiLook::Font());
-		}
+		TSharedPtr<SWidget> RowWidget = SolidUiLook::Line(Label, Color, SolidUiLook::Font());
 		RowWidgets.Add(RowWidget);
 		Rows->AddSlot()
 			.AutoHeight()
@@ -234,4 +224,19 @@ void FSolidMainMenu::SetAvailability(const int32 NewMaxSquadSize, const USolidGa
 	MaxSquadSize = NewMaxSquadSize;
 	State = NewState;
 	RefreshRows();
+}
+
+bool FSolidMainMenu::ChooseCurrent()
+{
+	FSolidMainMenuEntry Entry;
+	if (!SolidMainMenu::FindEntry(Index, Entry))
+	{
+		return false;
+	}
+	if (bAvailabilitySet && !SolidMainMenu::CanOpen(Entry, MaxSquadSize, State))
+	{
+		return false;
+	}
+	bRowChosen = true;
+	return true;
 }

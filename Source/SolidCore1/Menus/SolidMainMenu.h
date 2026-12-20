@@ -72,6 +72,8 @@ public:
 	bool TakeChosenRow();
 	/** Selects the row under this absolute point. */
 	bool SelectAt(float X, float Y);
+	/** Chooses the current row when that row can open. */
+	bool ChooseCurrent();
 	/** Rows that cannot open draw the disabled look. */
 	void SetAvailability(int32 MaxSquadSize, const USolidGameState* State);
 

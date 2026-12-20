@@ -47,15 +47,14 @@ bool FSolidMainMenuEntriesTest::RunTest(const FString& Parameters)
 	FSolidMainMenu Menu;
 	TestFalse(TEXT("the menu starts closed"), Menu.IsOpen());
 	TestTrue(TEXT("the menu builds its widget"), Menu.GetWidget().IsValid());
-	TestTrue(TEXT("the current row is the button"), Menu.ClickButton(TEXT("Use portal")));
-	TestTrue(TEXT("that press chooses the row"), Menu.TakeChosenRow());
+	TestFalse(TEXT("a menu row is a line, not a button"), Menu.ClickButton(TEXT("Use portal")));
+	TestTrue(TEXT("choosing the current row marks it"), Menu.ChooseCurrent());
+	TestTrue(TEXT("that choice is taken"), Menu.TakeChosenRow());
 	if (Entries.Num() > 1)
 	{
-		TestFalse(TEXT("another row is a plain line"), Menu.ClickButton(Entries[1].Label));
 		Menu.SetIndex(1);
-		TestTrue(TEXT("the new current row is the button"), Menu.ClickButton(Entries[1].Label));
-		TestTrue(TEXT("that press chooses the new row"), Menu.TakeChosenRow());
-		TestFalse(TEXT("the first row is now a plain line"), Menu.ClickButton(TEXT("Use portal")));
+		TestTrue(TEXT("the new current row can be chosen"), Menu.ChooseCurrent());
+		TestTrue(TEXT("that choice is taken"), Menu.TakeChosenRow());
 	}
 	TestFalse(TEXT("a point off the rows selects nothing"), Menu.SelectAt(-1.f, -1.f));
 	TestEqual(TEXT("that miss leaves the index"), Menu.GetIndex(), Entries.Num() > 1 ? 1 : 0);
@@ -80,17 +79,17 @@ bool FSolidMainMenuEntriesTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(TEXT("the menu lists Build squad"), SquadRow != INDEX_NONE);
 	Menu.SetIndex(SquadRow);
-	TestTrue(TEXT("Build squad is the disabled button"), Menu.ClickButton(TEXT("Build squad")));
-	TestFalse(TEXT("that press does not choose Build squad"), Menu.TakeChosenRow());
+	TestFalse(TEXT("Build squad cannot be chosen yet"), Menu.ChooseCurrent());
+	TestFalse(TEXT("that miss does not choose Build squad"), Menu.TakeChosenRow());
 	if (PlayRow != INDEX_NONE)
 	{
 		Menu.SetIndex(PlayRow);
-		TestTrue(TEXT("the dimmed autoplay row is the disabled button"), Menu.ClickButton(Entries[PlayRow].Label));
-		TestFalse(TEXT("that press does not start the script"), Menu.TakeChosenRow());
+		TestFalse(TEXT("the dimmed autoplay row cannot be chosen"), Menu.ChooseCurrent());
+		TestFalse(TEXT("that miss does not start the script"), Menu.TakeChosenRow());
 	}
 	Menu.SetIndex(0);
-	TestTrue(TEXT("Use portal stays the selected button"), Menu.ClickButton(TEXT("Use portal")));
-	TestTrue(TEXT("that press still chooses Use portal"), Menu.TakeChosenRow());
+	TestTrue(TEXT("Use portal can still be chosen"), Menu.ChooseCurrent());
+	TestTrue(TEXT("that choice still chooses Use portal"), Menu.TakeChosenRow());
 
 	const int32 Count = SolidMainMenu::EntryCount();
 	const int32 Last = Count - 1;

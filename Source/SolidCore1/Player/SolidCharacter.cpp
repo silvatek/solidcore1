@@ -502,7 +502,6 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	{
 		return HUD->IsCompanyChoiceOpen()
 			|| HUD->IsSquadBuilderOpen()
-			|| HUD->IsJournalVisible()
 			|| HUD->IsInventoryVisible()
 			|| HUD->IsCharacterEditorOpen()
 			|| HUD->IsStrongholdChoiceOpen()
@@ -690,11 +689,15 @@ void ASolidCharacter::ToggleInventoryFromController()
 	}
 	if (UWorld* World = GetWorld())
 	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
 			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
 			{
 				return;
+			}
+			if (GameMode->GetUiManager().GetJournal().IsOpen())
+			{
+				GameMode->GetUiManager().Hide();
 			}
 		}
 	}
@@ -770,11 +773,15 @@ void ASolidCharacter::ToggleInventoryFromSlash()
 	}
 	if (UWorld* World = GetWorld())
 	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
 			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
 			{
 				return;
+			}
+			if (GameMode->GetUiManager().GetJournal().IsOpen())
+			{
+				GameMode->GetUiManager().Hide();
 			}
 		}
 	}
@@ -1901,9 +1908,6 @@ void ASolidCharacter::MainMenuConfirm()
 	}
 	switch (Action)
 	{
-	case ESolidMainMenuAction::ShowJournal:
-		HUD->SetJournalVisible(true);
-		break;
 	case ESolidMainMenuAction::Quit:
 		break;
 	case ESolidMainMenuAction::OpenSquad:

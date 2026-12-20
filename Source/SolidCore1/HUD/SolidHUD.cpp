@@ -786,205 +786,6 @@ namespace SolidHUDPrivate
 		PaintCompanyButton(Rows.Num() + 2, QuitW, FSolidCompanySelect::QuitLabel, bQuitLit);
 	}
 
-	/** Large journal board. Time and the entry are separate columns. The close hint stays at the bottom. */
-	static void DrawJournalBoard(UCanvas* Canvas, const TArray<USolidJournal::FRow>& Rows)
-	{
-		if (!Canvas || Rows.Num() == 0)
-		{
-			return;
-		}
-
-		UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-		if (!Font && GEngine)
-		{
-			Font = GEngine->GetSmallFont();
-		}
-
-		float StampWidth = 0.f;
-		float LineHeight = 18.f;
-		float TitleW = 0.f;
-		float TitleH = 18.f;
-		FString TitleText(USolidJournal::Title);
-		auto Measure = [Canvas, Font](const FString& Sample) -> float
-		{
-			if (Sample.IsEmpty())
-			{
-				return 0.f;
-			}
-			if (!Font)
-			{
-				return static_cast<float>(Sample.Len() * 8);
-			}
-			float W = 0.f;
-			float H = 0.f;
-			Canvas->StrLen(Font, Sample, W, H);
-			return W;
-		};
-		for (const USolidJournal::FRow& Row : Rows)
-		{
-			if (Row.Kind == USolidJournal::ERowKind::Title)
-			{
-				if (!Row.Text.IsEmpty())
-				{
-					TitleText = Row.Text;
-				}
-				continue;
-			}
-
-			float StampW = 0.f;
-			float StampH = 0.f;
-			if (Font)
-			{
-				if (!Row.Stamp.IsEmpty())
-				{
-					Canvas->StrLen(Font, Row.Stamp, StampW, StampH);
-				}
-				float TextW = 0.f;
-				float TextH = 0.f;
-				Canvas->StrLen(Font, TEXT(" "), TextW, TextH);
-				LineHeight = FMath::Max(LineHeight, TextH);
-			}
-			else
-			{
-				StampW = static_cast<float>(Row.Stamp.Len() * 8);
-				StampH = 18.f;
-			}
-			StampWidth = FMath::Max(StampWidth, StampW);
-			LineHeight = FMath::Max(LineHeight, StampH);
-		}
-		if (Font)
-		{
-			Canvas->StrLen(Font, TitleText, TitleW, TitleH);
-		}
-		else
-		{
-			TitleW = static_cast<float>(TitleText.Len() * 8);
-			TitleH = 18.f;
-		}
-
-		const float ViewW = static_cast<float>(Canvas->SizeX);
-		const float ViewH = static_cast<float>(Canvas->SizeY);
-		const float ColumnSpan = StampWidth > 0.f ? StampWidth + USolidJournal::ColumnGap : 0.f;
-		float BoardW = 0.f;
-		float BoardH = 0.f;
-		USolidJournal::BoardSize(ViewW, ViewH, 0.f, 0.f, BoardW, BoardH);
-		const float TextMax = FMath::Max(1.f, BoardW - USolidJournal::BoardPad * 2.f - ColumnSpan);
-
-		struct FPaintRow
-		{
-			const USolidJournal::FRow* Source = nullptr;
-			TArray<FString> Lines;
-		};
-		TArray<FPaintRow> Painted;
-		int32 FlowLines = 0;
-		for (const USolidJournal::FRow& Row : Rows)
-		{
-			if (Row.Kind == USolidJournal::ERowKind::Title || Row.Kind == USolidJournal::ERowKind::Hint)
-			{
-				continue;
-			}
-			FPaintRow Paint;
-			Paint.Source = &Row;
-			USolidJournal::WrapText(Row.Text, TextMax, Measure, Paint.Lines);
-			FlowLines += FMath::Max(Paint.Lines.Num(), 1);
-			Painted.Add(MoveTemp(Paint));
-		}
-		const float ContentH = static_cast<float>(FlowLines) * (LineHeight + USolidJournal::LineGap) + LineHeight;
-		USolidJournal::BoardSize(ViewW, ViewH, 0.f, ContentH, BoardW, BoardH);
-
-		const float BoxX = (static_cast<float>(Canvas->SizeX) - BoardW) * 0.5f;
-		const float BoxY = (static_cast<float>(Canvas->SizeY) - BoardH) * 0.5f;
-
-		FCanvasTileItem Dim(
-			FVector2D(0.f, 0.f),
-			FVector2D(static_cast<float>(Canvas->SizeX), static_cast<float>(Canvas->SizeY)),
-			FLinearColor(0.f, 0.f, 0.f, 0.72f));
-		Dim.BlendMode = SE_BLEND_Translucent;
-		Canvas->DrawItem(Dim);
-
-		const SolidHudTheme::FFrame Frame = SolidHudTheme::MenuFrame();
-		DrawOakFrame(Canvas, BoxX, BoxY, BoardW, BoardH, Frame);
-
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-		const float Band = SolidHudTheme::BandThickness(Frame);
-		const USolidJournal::FTitlePlate Plate = USolidJournal::TitlePlate(BoxX, BoxY, BoardW, TitleW, TitleH, Band);
-		FillRect(Canvas, Plate.X, Plate.Y, Plate.W, Plate.H, Palette.Bronze);
-		if (!TitleText.IsEmpty())
-		{
-			const float NameX = Plate.X + (Plate.W - TitleW) * 0.5f;
-			const float NameY = Plate.Y + (Plate.H - TitleH) * 0.5f;
-			FCanvasTextItem NameItem(FVector2D(NameX, NameY), FText::FromString(TitleText), Font, Palette.Title);
-			NameItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-			Canvas->DrawItem(NameItem);
-		}
-
-		const float OriginX = BoxX + USolidJournal::BoardPad;
-		const USolidJournal::FColumns Columns = USolidJournal::Columns(OriginX, StampWidth);
-		const float HintY = BoxY + BoardH - USolidJournal::BoardPad - LineHeight;
-		float Y = BoxY + USolidJournal::BoardPad;
-
-		for (const FPaintRow& Paint : Painted)
-		{
-			const USolidJournal::FRow& Row = *Paint.Source;
-			const bool bHeading = Row.Kind == USolidJournal::ERowKind::Heading;
-			const FLinearColor Color = bHeading ? Palette.Title : Palette.Ink;
-			const int32 LineCount = FMath::Max(Paint.Lines.Num(), 1);
-			for (int32 LineIndex = 0; LineIndex < LineCount; ++LineIndex)
-			{
-				// Leave the close hint. A scrollbar will cover lines that do not fit.
-				if (Y + LineHeight > HintY)
-				{
-					break;
-				}
-
-				if (LineIndex == 0 && !Row.Stamp.IsEmpty())
-				{
-					FCanvasTextItem StampItem(
-						FVector2D(Columns.StampX, Y), FText::FromString(Row.Stamp), Font, Color);
-					StampItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-					Canvas->DrawItem(StampItem);
-				}
-				if (Paint.Lines.IsValidIndex(LineIndex) && !Paint.Lines[LineIndex].IsEmpty())
-				{
-					FCanvasTextItem TextItem(
-						FVector2D(Columns.TextX, Y),
-						FText::FromString(Paint.Lines[LineIndex]),
-						Font,
-						Color);
-					TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-					Canvas->DrawItem(TextItem);
-				}
-
-				if (bHeading && LineIndex + 1 == LineCount)
-				{
-					const float RuleInset = Band + 18.f;
-					FillRect(
-						Canvas,
-						BoxX + RuleInset,
-						Y + LineHeight + USolidJournal::LineGap * 0.35f,
-						FMath::Max(0.f, BoardW - RuleInset * 2.f),
-						2.f,
-						Palette.Bronze);
-				}
-
-				Y += LineHeight + USolidJournal::LineGap;
-			}
-		}
-
-		for (const USolidJournal::FRow& Row : Rows)
-		{
-			if (Row.Kind != USolidJournal::ERowKind::Hint || Row.Text.IsEmpty())
-			{
-				continue;
-			}
-			FCanvasTextItem HintItem(
-				FVector2D(OriginX, HintY), FText::FromString(Row.Text), Font, Palette.Hint);
-			HintItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-			Canvas->DrawItem(HintItem);
-			break;
-		}
-	}
-
 	/** Oak board on the right. The same frame as the journal. The world stays visible around it. */
 	static void DrawBattleBoard(UCanvas* Canvas, const FSolidBattle& Battle)
 	{
@@ -2283,10 +2084,6 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawInventoryPopup();
 	}
-	else if (Journal.IsOpen())
-	{
-		DrawJournalPopup();
-	}
 	else if (!CharacterEditor.IsOpen())
 	{
 		if (UWorld* BattleWorld = GetWorld())
@@ -2591,7 +2388,6 @@ void ASolidHUD::CloseMenuOverlay()
 
 	StrongholdSite.Close();
 	ForgetSquadBuilderPage();
-	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
@@ -2624,7 +2420,6 @@ namespace
 void ASolidHUD::OpenCharacterEditor()
 {
 	ForgetSquadBuilderPage();
-	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Open();
 	CharacterEditorIndex = 0;
@@ -2908,7 +2703,6 @@ void ASolidHUD::ConfirmSquadBuilder()
 
 void ASolidHUD::OpenSquadBuilder()
 {
-	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
@@ -3018,7 +2812,6 @@ void ASolidHUD::ToggleInventory()
 	}
 
 	ForgetSquadBuilderPage();
-	Journal.Close();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
@@ -3251,55 +3044,6 @@ void ASolidHUD::DrawInventoryPopup()
 	SolidHUDPrivate::DrawInventoryBoard(Canvas, Page, ChestHeading, StorageCount, InventoryMarks);
 }
 
-void ASolidHUD::SetJournalVisible(const bool bVisible)
-{
-	if (bVisible)
-	{
-		Journal.Open();
-	}
-	else
-	{
-		Journal.Close();
-	}
-	if (!bVisible)
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
-		{
-			Game->RequestJournal();
-		}
-	}
-}
-
-void ASolidHUD::DrawJournalPopup() const
-{
-	USolidGameState* State = NewObject<USolidGameState>();
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (USolidGameState* Live = GameMode->GetConfiguration())
-			{
-				State = Live;
-			}
-		}
-	}
-
-	TArray<USolidJournal::FRow> Rows;
-	if (State->bJournalFromProxy)
-	{
-		State->GetJournal()->CollectRows(State->JournalEntries, Rows);
-	}
-	else
-	{
-		State->GetJournal()->CollectRows(Rows);
-	}
-	SolidHUDPrivate::DrawJournalBoard(Canvas, Rows);
-}
-
 void ASolidHUD::DrawSquadBuilderPopup()
 {
 	bSquadPageReady = false;
@@ -3408,7 +3152,6 @@ void ASolidHUD::OpenStrongholdChoice(
 		return;
 	}
 
-	Journal.Close();
 	Inventory.Close();
 	ForgetSquadBuilderPage();
 	CharacterEditor.Close();

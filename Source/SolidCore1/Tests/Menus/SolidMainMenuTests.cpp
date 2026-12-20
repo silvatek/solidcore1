@@ -144,17 +144,14 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	Host.Hide();
 	TestFalse(TEXT("hiding closes the menu"), Host.GetMainMenu().IsOpen());
 
+	Host.ShowJournal(nullptr);
+	TestTrue(TEXT("journal opens"), Host.GetJournal().IsOpen());
+	TestTrue(TEXT("the journal is an overlay"), Host.IsOverlaid());
+	Host.Hide();
+	TestFalse(TEXT("hiding closes the journal"), Host.GetJournal().IsOpen());
+
 	ASolidHUD* HUD = NewObject<ASolidHUD>();
 	TestNotNull(TEXT("hud"), HUD);
-	HUD->SetJournalVisible(true);
-	TestTrue(TEXT("journal opens"), HUD->IsJournalVisible());
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the journal"), HUD->IsJournalVisible());
-
-	HUD->SetJournalVisible(true);
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc closes journal"), HUD->IsJournalVisible());
-
 	HUD->OpenSquadBuilder();
 	TestTrue(TEXT("squad builder opens"), HUD->IsSquadBuilderOpen());
 	HUD->HandleMenuKey();

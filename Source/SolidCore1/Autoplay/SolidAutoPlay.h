@@ -58,6 +58,7 @@ public:
 		OpenFurnishingColumn,
 		ClickFurnishingRow,
 		PlaceFurnishing,
+		AddJournalRecord,
 		Custom,
 	};
 
@@ -81,7 +82,8 @@ public:
 	 * EnterLair, ExitLair, WakeInStronghold, SelectBattlePlan, AimRaven,
 	 * ChooseStronghold, BuildSquad, PortalToMarker, Pause, EnableSight,
 	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, CancelPanel,
-	 * ToggleArrange, OpenFurnishingColumn, ClickFurnishingRow, PlaceFurnishing, and Custom build one.
+	 * ToggleArrange, OpenFurnishingColumn, ClickFurnishingRow, PlaceFurnishing,
+	 * AddJournalRecord, and Custom build one.
 	 * A later helper fills the one field that row also reads.
 	 */
 	struct FStep
@@ -134,6 +136,8 @@ public:
 		int32 MenuNumber = 0;
 		/** Button label. ClickButton reads this. */
 		const TCHAR* ButtonText = nullptr;
+		/** Journal line. AddJournalRecord reads this. */
+		const TCHAR* RecordText = nullptr;
 
 		/** A walk to the chart mark of this kind and name. Summary is the row label. */
 		static constexpr FStep WalkToMarker(
@@ -461,6 +465,16 @@ public:
 			Step.Name = Summary;
 			return Step;
 		}
+
+		/** Writes one journal line. The row advances once that line is stored. */
+		static constexpr FStep AddJournalRecord(const TCHAR* Summary, const TCHAR* Text)
+		{
+			FStep Step;
+			Step.Type = EStepType::AddJournalRecord;
+			Step.Name = Summary;
+			Step.RecordText = Text;
+			return Step;
+		}
 	};
 
 	/**
@@ -517,9 +531,10 @@ public:
 	 * MenuTest's steps, in order.
 	 * Opens the main menu, pictures it, chooses Credits, pictures that panel, and closes it.
 	 * Then opens Use portal, pictures the destination list, and cancels it.
+	 * Then writes two journal lines, opens the journal, pictures it, and cancels it.
 	 */
 	static const FStep MenuTest[];
-	static constexpr int32 MenuTestCount = 14;
+	static constexpr int32 MenuTestCount = 21;
 
 	/**
 	 * Exit click's steps, in order.
@@ -702,6 +717,7 @@ private:
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain);
+	void TickAddJournalRecord(ASolidGameMode& Mode, const FStep& Step);
 	bool ClickMouth(ASolidGameMode& Mode, ASolidCharacter& Captain);
 
 	bool bRunning = false;

@@ -1,6 +1,8 @@
 #include "SolidUiManager.h"
 
 #include "SolidGameMode.h"
+#include "SolidGameInstance.h"
+#include "SolidGameState.h"
 #include "Menus/SolidExit.h"
 #include "SolidUiPanel.h"
 #include "HUD/SolidHudTheme.h"
@@ -138,6 +140,7 @@ FSolidUiManager::FSolidUiManager()
 	, Portal(MakeUnique<FSolidPortal>())
 	, FurnishingColumn(MakeUnique<FSolidFurnishingColumn>())
 	, MessagePopup(MakeUnique<FSolidMessagePopup>())
+	, Journal(MakeUnique<FSolidJournal>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -228,6 +231,16 @@ const FSolidMessagePopup& FSolidUiManager::GetMessagePopup() const
 	return *MessagePopup;
 }
 
+FSolidJournal& FSolidUiManager::GetJournal()
+{
+	return *Journal;
+}
+
+const FSolidJournal& FSolidUiManager::GetJournal() const
+{
+	return *Journal;
+}
+
 void FSolidUiManager::ShowCredits(UWorld* LiveWorld)
 {
 	Show(LiveWorld, *Credits);
@@ -262,6 +275,46 @@ void FSolidUiManager::ShowFurnishingColumn(UWorld* LiveWorld, const int32 Highli
 		Show(LiveWorld, *FurnishingColumn);
 	}
 	FurnishingColumn->SetIndex(Highlight);
+}
+
+void FSolidUiManager::ShowJournal(UWorld* LiveWorld)
+{
+	if (!Journal.IsValid())
+	{
+		return;
+	}
+	if (LiveWorld)
+	{
+		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+		{
+			Game->RequestJournal();
+		}
+	}
+
+	USolidGameState* State = nullptr;
+	if (LiveWorld)
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			State = GameMode->GetConfiguration();
+		}
+	}
+	if (!State)
+	{
+		State = NewObject<USolidGameState>();
+	}
+
+	TArray<USolidJournal::FRow> Rows;
+	if (State->bJournalFromProxy)
+	{
+		State->GetJournal()->CollectRows(State->JournalEntries, Rows);
+	}
+	else
+	{
+		State->GetJournal()->CollectRows(Rows);
+	}
+	Journal->SetRows(Rows);
+	Show(LiveWorld, *Journal);
 }
 
 void FSolidUiManager::ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text)
@@ -466,6 +519,11 @@ bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuActi
 	if (Action == ESolidMainMenuAction::OpenPortal)
 	{
 		ShowPortal(LiveWorld);
+		return true;
+	}
+	if (Action == ESolidMainMenuAction::ShowJournal)
+	{
+		ShowJournal(LiveWorld);
 		return true;
 	}
 	return false;

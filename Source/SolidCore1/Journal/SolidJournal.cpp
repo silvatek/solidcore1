@@ -3,10 +3,14 @@
 #include "SolidGameState.h"
 #include "Events/SolidEvents.h"
 #include "Events/SolidMessages.h"
+#include "HUD/SolidHudTheme.h"
 #include "Lairs/SolidLair.h"
 #include "SolidSight.h"
 #include "SolidStronghold.h"
 #include "SolidWorldTime.h"
+#include "UI/SolidUiLook.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Text/STextBlock.h"
 
 void USolidJournal::Remember(
 	const FSolidWorldTime::FStamp& When,
@@ -313,17 +317,74 @@ void USolidJournal::CollectRows(const TArray<FJournalEntry>& Lines, TArray<FRow>
 	OutRows.Add({ ERowKind::Hint, FString(), FString(CloseHint) });
 }
 
-bool FSolidJournal::IsOpen() const
+void FSolidJournal::SetRows(const TArray<USolidJournal::FRow>& InRows)
 {
-	return bOpen;
+	Rows = InRows;
+	Widget.Reset();
+	if (IsOpen())
+	{
+		BuildWidget();
+	}
 }
 
-void FSolidJournal::Open()
+void FSolidJournal::BuildWidget()
 {
-	bOpen = true;
-}
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	FString Hint;
+	for (const USolidJournal::FRow& Row : Rows)
+	{
+		if (Row.Kind == USolidJournal::ERowKind::Title)
+		{
+			Body->AddSlot()
+				.AutoHeight()
+				.Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+				[
+					SolidUiLook::Line(Row.Text.IsEmpty() ? FString(USolidJournal::Title) : Row.Text, Palette.Title, SolidUiLook::TitleFont())
+				];
+			continue;
+		}
+		if (Row.Kind == USolidJournal::ERowKind::Hint)
+		{
+			Hint = Row.Text;
+			continue;
+		}
 
-void FSolidJournal::Close()
-{
-	bOpen = false;
+		const FLinearColor Color = Row.Kind == USolidJournal::ERowKind::Heading ? Palette.Title : Palette.Ink;
+		TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
+		if (!Row.Stamp.IsEmpty())
+		{
+			Line->AddSlot()
+				.AutoWidth()
+				.Padding(FMargin(0.f, 0.f, USolidJournal::ColumnGap, 0.f))
+				[
+					SolidUiLook::Line(Row.Stamp, Color, SolidUiLook::Font())
+				];
+		}
+		Line->AddSlot()
+			.FillWidth(1.f)
+			[
+				SNew(STextBlock)
+				.Text(FText::FromString(Row.Text.IsEmpty() ? TEXT(" ") : Row.Text))
+				.Font(SolidUiLook::Font())
+				.ColorAndOpacity(Color)
+				.AutoWrapText(true)
+			];
+		Body->AddSlot()
+			.AutoHeight()
+			.Padding(FMargin(0.f, 0.f, 0.f, USolidJournal::LineGap))
+			[
+				Line
+			];
+	}
+	if (!Hint.IsEmpty())
+	{
+		Body->AddSlot()
+			.AutoHeight()
+			.Padding(FMargin(0.f, 12.f, 0.f, 0.f))
+			[
+				SolidUiLook::Line(Hint, Palette.Hint, SolidUiLook::Font())
+			];
+	}
+	Widget = SolidUiLook::MenuPanel(Body);
 }

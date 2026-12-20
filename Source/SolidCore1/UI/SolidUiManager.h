@@ -5,6 +5,7 @@
 #include "Menus/SolidCredits.h"
 #include "Menus/SolidFurnishingColumn.h"
 #include "Menus/SolidMainMenu.h"
+#include "Journal/SolidJournal.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidPortal.h"
 #include "Widgets/SWidget.h"
@@ -45,6 +46,8 @@ public:
 	const FSolidFurnishingColumn& GetFurnishingColumn() const;
 	FSolidMessagePopup& GetMessagePopup();
 	const FSolidMessagePopup& GetMessagePopup() const;
+	FSolidJournal& GetJournal();
+	const FSolidJournal& GetJournal() const;
 
 	void ShowCredits(UWorld* LiveWorld);
 	void ShowMainMenu(UWorld* LiveWorld);
@@ -52,6 +55,7 @@ public:
 	void ShowPortal(UWorld* LiveWorld);
 	void ShowFurnishingColumn(UWorld* LiveWorld, int32 Highlight);
 	void ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text);
+	void ShowJournal(UWorld* LiveWorld);
 	void Hide();
 	/** True when the action belongs to the UI, such as showing credits. */
 	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);
@@ -75,6 +79,7 @@ private:
 	TUniquePtr<FSolidPortal> Portal;
 	TUniquePtr<FSolidFurnishingColumn> FurnishingColumn;
 	TUniquePtr<FSolidMessagePopup> MessagePopup;
+	TUniquePtr<FSolidJournal> Journal;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

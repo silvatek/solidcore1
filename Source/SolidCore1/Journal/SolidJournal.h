@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 #include "SolidWorldTime.h"
+#include "UI/SolidUiPanel.h"
 #include "SolidJournal.generated.h"
 
 namespace SolidEvents
@@ -46,7 +47,7 @@ struct FJournalEntry
 
 /**
  * The play state's one journal for the session.
- * Holds the lines. The HUD paints the page from CollectRows.
+ * Holds the lines. The journal panel paints the page from CollectRows.
  * OpenLevel keeps this object when the game state keeps it.
  */
 UCLASS()
@@ -205,14 +206,15 @@ public:
 	}
 };
 
-/** The journal page. It owns whether it is open. */
-class FSolidJournal
+/** The journal page. Open, close, and the widget come from the UI panel. */
+class FSolidJournal : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
-	void Open();
-	void Close();
+	void SetRows(const TArray<USolidJournal::FRow>& Rows);
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
-	bool bOpen = false;
+	TArray<USolidJournal::FRow> Rows;
 };

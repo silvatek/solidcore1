@@ -431,12 +431,6 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("inventory opens"), HUD->IsInventoryVisible());
 	HUD->ToggleInventory();
 
-	HUD->SetJournalVisible(true);
-	HUD->ToggleInventory();
-	TestFalse(TEXT("journal closed"), HUD->IsJournalVisible());
-	TestTrue(TEXT("inventory opened over the journal"), HUD->IsInventoryVisible());
-	HUD->ToggleInventory();
-
 	HUD->OpenCharacterEditor();
 	HUD->ToggleInventory();
 	TestFalse(TEXT("character editor closed"), HUD->IsCharacterEditorOpen());

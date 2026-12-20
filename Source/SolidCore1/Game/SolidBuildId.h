@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1110")
+#define SOLID_BUILD_ID TEXT("SC1-1111")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The message popup lives on the UI Manager.")
+#define SOLID_BUILD_NOTE TEXT("The journal lives on the UI Manager, and MenuTest opens it.")
 #endif

@@ -15,6 +15,7 @@
 #include "GameFramework/PlayerController.h"
 #include "SolidGameInstance.h"
 #include "SolidGameState.h"
+#include "Journal/SolidJournal.h"
 #include "Company/SolidCaptain.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
@@ -152,6 +153,13 @@ const FStep FSolidAutoPlay::MenuTest[FSolidAutoPlay::MenuTestCount] = {
 	FStep::Pause(3.f, TEXT("Pause on the portal destinations")),
 	FStep::TakePlayshot(TEXT("Take playshot of the portal destinations")),
 	FStep::CancelPanel(TEXT("Cancel the portal destinations")),
+	FStep::AddJournalRecord(TEXT("Add the first journal record"), TEXT("The company left Iglin")),
+	FStep::AddJournalRecord(TEXT("Add the second journal record"), TEXT("The company reached the cave")),
+	FStep::OpenMainMenu(TEXT("Open the main menu for the journal")),
+	FStep::SelectMenuItem(TEXT("Select Journal"), 2),
+	FStep::Pause(3.f, TEXT("Pause on the journal")),
+	FStep::TakePlayshot(TEXT("Take playshot of the journal")),
+	FStep::CancelPanel(TEXT("Cancel the journal")),
 };
 
 const FSolidAutoPlay::FStep FSolidAutoPlay::ExitClick[FSolidAutoPlay::ExitClickCount] = {
@@ -821,6 +829,9 @@ bool FSolidAutoPlay::TickCurrent(
 		return TickClickButton(Mode, Captain, Step);
 	case EStepType::CancelPanel:
 		return TickCancelPanel(Mode, Captain);
+	case EStepType::AddJournalRecord:
+		TickAddJournalRecord(Mode, Step);
+		return false;
 	case EStepType::Custom:
 		TickCustom(Step);
 		return false;
@@ -2274,4 +2285,16 @@ bool FSolidAutoPlay::TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Capt
 		Advance();
 	}
 	return false;
+}
+
+void FSolidAutoPlay::TickAddJournalRecord(ASolidGameMode& Mode, const FStep& Step)
+{
+	USolidGameState* State = Mode.GetConfiguration();
+	if (!State || !Step.RecordText)
+	{
+		Stop();
+		return;
+	}
+	State->GetJournal()->Remember(Mode.WorldStamp(), EJournalType::Event, FString(Step.RecordText));
+	Advance();
 }

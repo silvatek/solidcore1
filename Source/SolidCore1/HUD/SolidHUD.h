@@ -6,7 +6,6 @@
 #include "Menus/SolidMenuPointer.h"
 #include "Menus/SolidCompanySelect.h"
 #include "Inventory/SolidInventory.h"
-#include "Journal/SolidJournal.h"
 #include "Company/SolidSquadBuilder.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
@@ -33,9 +32,6 @@ public:
 
 	/** White "Playshot captured" at the top of the screen for 1.5 seconds. */
 	void NotePlayshotCaptured();
-
-	bool IsJournalVisible() const { return Journal.IsOpen(); }
-	void SetJournalVisible(bool bVisible);
 
 	/** # shows the worn boxes and the pack. # again or Esc closes it. */
 	void ToggleInventory();
@@ -171,7 +167,6 @@ protected:
 	void RemoveHudHost();
 	void EnsurePointerMark();
 	void RemovePointerMark();
-	void DrawJournalPopup() const;
 	void DrawInventoryPopup();
 	void DrawCharacterEditorPanel();
 	void DrawCompanyChoice();
@@ -189,9 +184,6 @@ protected:
 	/** Rolling average window for the FPS gauge. */
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	float FpsAverageWindowSeconds = 2.f;
-
-	/** Journal page, opened from the main menu. Lists events that have fired. */
-	FSolidJournal Journal;
 
 	/** Inventory page. Worn boxes and the captain's pack. */
 	FSolidInventory Inventory;

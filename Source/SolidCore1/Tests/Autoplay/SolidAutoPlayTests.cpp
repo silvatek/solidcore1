@@ -1138,6 +1138,30 @@ bool FSolidAutoPlayScriptsTest::RunTest(const FString& Parameters)
 		TEXT("MenuTest cancels the portal destinations"),
 		static_cast<uint8>(FSolidAutoPlay::MenuTest[13].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::CancelPanel));
+	TestEqual(
+		TEXT("MenuTest writes the first journal record"),
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[14].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::AddJournalRecord));
+	TestEqual(
+		TEXT("MenuTest writes the second journal record"),
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[15].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::AddJournalRecord));
+	TestEqual(
+		TEXT("MenuTest opens the main menu for the journal"),
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[16].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::OpenMainMenu));
+	TestEqual(
+		TEXT("MenuTest chooses Journal"),
+		FSolidAutoPlay::MenuTest[17].MenuNumber,
+		2);
+	TestEqual(
+		TEXT("MenuTest pictures the journal"),
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[19].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
+	TestEqual(
+		TEXT("MenuTest cancels the journal"),
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[20].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::CancelPanel));
 
 	const FSolidAutoPlay::FScript& ExitClick = FSolidAutoPlay::Scripts[7];
 	TestEqual(TEXT("the eighth script is Exit click"), FString(ExitClick.Name), FString(TEXT("Exit click")));

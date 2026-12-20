@@ -376,7 +376,9 @@ bool FSolidUiManager::SelectAt(const float X, const float Y)
 			}
 		}
 	}
-	return Panel->SelectAt(Absolute.X, Absolute.Y);
+	const bool bSelected = Panel->SelectAt(Absolute.X, Absolute.Y);
+	RefreshShownWidget(World.Get());
+	return bSelected;
 }
 
 bool FSolidUiManager::SelectOptionWithText(const FString& Text)
@@ -385,7 +387,9 @@ bool FSolidUiManager::SelectOptionWithText(const FString& Text)
 	{
 		return false;
 	}
-	return Panel->SelectOptionWithText(Text);
+	const bool bSelected = Panel->SelectOptionWithText(Text);
+	RefreshShownWidget(World.Get());
+	return bSelected;
 }
 
 bool FSolidUiManager::Move(const int32 Delta)
@@ -395,6 +399,7 @@ bool FSolidUiManager::Move(const int32 Delta)
 		return false;
 	}
 	Panel->Move(Delta);
+	RefreshShownWidget(World.Get());
 	return true;
 }
 
@@ -405,6 +410,7 @@ bool FSolidUiManager::MoveGroup(const int32 Delta)
 		return false;
 	}
 	Panel->MoveGroup(Delta);
+	RefreshShownWidget(World.Get());
 	return true;
 }
 

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1123")
+#define SOLID_BUILD_ID TEXT("SC1-1124")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The UI Manager keeps only the common panel screen work.")
+#define SOLID_BUILD_NOTE TEXT("Selecting a company puts the rebuilt page back on screen.")
 #endif

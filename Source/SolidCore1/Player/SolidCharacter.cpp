@@ -1565,6 +1565,7 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
 			{
 				GameMode->GetUiManager().GetCompanySelect().SelectNumber(Index);
+				GameMode->GetUiManager().RefreshShownWidget(CompanyWorld);
 				return;
 			}
 		}

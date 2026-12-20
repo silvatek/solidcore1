@@ -1,5 +1,6 @@
 #include "SolidJournal.h"
 #include "SolidGameInstance.h"
+#include "SolidGameMode.h"
 #include "SolidGameState.h"
 #include "Events/SolidEvents.h"
 #include "Events/SolidMessages.h"
@@ -328,6 +329,77 @@ void FSolidJournal::SetRows(const TArray<USolidJournal::FRow>& InRows)
 	{
 		BuildWidget();
 	}
+}
+
+void FSolidJournal::CollectRows(UWorld* LiveWorld, TArray<USolidJournal::FRow>& Rows)
+{
+	USolidGameState* State = nullptr;
+	if (LiveWorld)
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			State = GameMode->GetConfiguration();
+		}
+	}
+	if (!State)
+	{
+		State = NewObject<USolidGameState>();
+	}
+	if (State->bJournalFromProxy)
+	{
+		State->GetJournal()->CollectRows(State->JournalEntries, Rows);
+	}
+	else
+	{
+		State->GetJournal()->CollectRows(Rows);
+	}
+}
+
+void FSolidJournal::LoadRows(UWorld* LiveWorld)
+{
+	if (LiveWorld)
+	{
+		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+		{
+			Game->RequestJournal();
+		}
+	}
+
+	TArray<USolidJournal::FRow> Collected;
+	CollectRows(LiveWorld, Collected);
+	SetRows(Collected);
+}
+
+bool FSolidJournal::RefreshRows(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+
+	TArray<USolidJournal::FRow> Collected;
+	CollectRows(LiveWorld, Collected);
+	if (Collected.Num() == Rows.Num())
+	{
+		bool bSame = true;
+		for (int32 Index = 0; Index < Collected.Num(); ++Index)
+		{
+			if (Collected[Index].Kind != Rows[Index].Kind
+				|| Collected[Index].Stamp != Rows[Index].Stamp
+				|| Collected[Index].Text != Rows[Index].Text)
+			{
+				bSame = false;
+				break;
+			}
+		}
+		if (bSame)
+		{
+			return false;
+		}
+	}
+
+	SetRows(Collected);
+	return true;
 }
 
 void FSolidJournal::BuildWidget()

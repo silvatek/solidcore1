@@ -297,16 +297,20 @@ void ASolidCharacter::Tick(float DeltaTime)
 		if (ASolidGameMode* ArrangeMode = ArrangeWorld->GetAuthGameMode<ASolidGameMode>())
 		{
 			FSolidUiManager& Ui = ArrangeMode->GetUiManager();
-			if (Ui.GetJournal().IsOpen())
+			if (Ui.GetJournal().IsOpen() && Ui.GetJournal().RefreshRows(ArrangeWorld))
 			{
-				Ui.RefreshJournal(ArrangeWorld);
+				Ui.RefreshShownWidget(ArrangeWorld);
 			}
 			Ui.UpdateCompanyChoice(ArrangeWorld);
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
 				{
-					Ui.ShowFurnishingColumn(ArrangeWorld, ArrangeMode->FurnishingBrowserHighlight());
+					if (Ui.GetPanel() != &Ui.GetFurnishingColumn())
+					{
+						Ui.Show(ArrangeWorld, Ui.GetFurnishingColumn());
+					}
+					Ui.GetFurnishingColumn().SetIndex(ArrangeMode->FurnishingBrowserHighlight());
 				}
 				else if (Ui.GetFurnishingColumn().IsOpen())
 				{
@@ -766,7 +770,8 @@ void ASolidCharacter::ToggleMainMenuFromInput()
 			GameMode->GetUiManager().GetMainMenu().SetAvailability(
 				GameMode->GetMaxSquadSize(),
 				GameMode->GetConfiguration());
-			GameMode->GetUiManager().ShowMainMenu(World);
+			GameMode->GetUiManager().GetMainMenu().SetIndex(0);
+			GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetMainMenu());
 			SyncCharacterStage();
 		}
 	}
@@ -1788,7 +1793,12 @@ void ASolidCharacter::MainMenuConfirm()
 		{
 			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
 			{
-				GameMode->GetUiManager().ConfirmCompanyChoice();
+				FSolidCompanySelect& Choice = GameMode->GetUiManager().GetCompanySelect();
+				if (Choice.Confirm(CompanyWorld)
+					&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
+				{
+					GameMode->GetUiManager().Hide();
+				}
 				return;
 			}
 		}
@@ -2940,7 +2950,15 @@ void ASolidCharacter::PollClickMovePress()
 					else if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
 					{
 						ReadPointerPosition(X, Y);
-						GameMode->GetUiManager().ClickCompanyChoice(X, Y);
+						FSolidCompanySelect& Choice = GameMode->GetUiManager().GetCompanySelect();
+						const bool bChosen = Choice.TakeChosen();
+						const bool bButton = GameMode->GetUiManager().SelectAt(X, Y);
+						if ((bChosen || bButton)
+							&& Choice.Confirm(World)
+							&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
+						{
+							GameMode->GetUiManager().Hide();
+						}
 					}
 					else if (ReadPointerPosition(X, Y))
 					{

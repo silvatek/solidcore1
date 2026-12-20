@@ -22,7 +22,8 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("the manager owns a closed furnishing column"), Manager.GetFurnishingColumn().IsOpen());
 	TestFalse(TEXT("the furnishing column is not an overlay"), Manager.GetFurnishingColumn().IsOverlay());
 	TestTrue(TEXT("the furnishing column builds its widget"), Manager.GetFurnishingColumn().GetWidget().IsValid());
-	Manager.ShowFurnishingColumn(nullptr, 1);
+	Manager.Show(nullptr, Manager.GetFurnishingColumn());
+	Manager.GetFurnishingColumn().SetIndex(1);
 	TestTrue(TEXT("the manager shows the furnishing column"), Manager.GetFurnishingColumn().IsOpen());
 	TestTrue(TEXT("the shown panel is the furnishing column"), Manager.GetPanel() == &Manager.GetFurnishingColumn());
 	TestEqual(TEXT("the shown column keeps the highlight"), Manager.GetFurnishingColumn().GetIndex(), 1);
@@ -33,7 +34,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.Hide();
 	TestFalse(TEXT("hiding an empty manager leaves it empty"), Manager.IsOverlaid());
 
-	Manager.ShowCredits(nullptr);
+	Manager.Show(nullptr, Manager.GetCredits());
 	TestTrue(TEXT("the manager shows the credits panel"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the credits the manager owns"), Manager.GetPanel() == &Manager.GetCredits());
 	TestTrue(TEXT("showing opens the panel"), Manager.GetCredits().IsOpen());
@@ -43,7 +44,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("hiding clears the manager"), Manager.IsOverlaid());
 	TestFalse(TEXT("hiding closes the panel"), Manager.GetCredits().IsOpen());
 
-	Manager.ShowCredits(nullptr);
+	Manager.Show(nullptr, Manager.GetCredits());
 	TestFalse(TEXT("a miss leaves the panel up"), Manager.CloseAt(-1.f, -1.f));
 	TestTrue(TEXT("the manager still shows credits after a miss"), Manager.IsOverlaid());
 	Manager.Hide();
@@ -58,35 +59,41 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the journal builds its widget"), Manager.GetJournal().GetWidget().IsValid());
 	TestTrue(TEXT("Close is on the journal"), Manager.GetJournal().ClickButton(FSolidJournal::CloseLabel));
 	TestFalse(TEXT("Close takes the journal down"), Manager.GetJournal().IsOpen());
-	Manager.ShowJournal(nullptr);
-	Manager.RefreshJournal(nullptr);
+	Manager.GetJournal().LoadRows(nullptr);
+	Manager.Show(nullptr, Manager.GetJournal());
+	TestFalse(TEXT("refresh leaves unchanged journal rows"), Manager.GetJournal().RefreshRows(nullptr));
 	TestTrue(TEXT("refresh leaves the open journal up"), Manager.GetJournal().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the journal"), Manager.GetJournal().IsOpen());
-	Manager.RefreshJournal(nullptr);
-	TestFalse(TEXT("refresh leaves a closed journal closed"), Manager.GetJournal().IsOpen());
+	TestFalse(TEXT("refresh leaves a closed journal closed"), Manager.GetJournal().RefreshRows(nullptr));
+	TestFalse(TEXT("a closed journal stays closed"), Manager.GetJournal().IsOpen());
 
 	TestFalse(TEXT("the manager owns a closed company choice"), Manager.GetCompanySelect().IsOpen());
-	Manager.ShowCompanyChoice(nullptr);
+	Manager.GetCompanySelect().LoadRows(nullptr);
+	Manager.Show(nullptr, Manager.GetCompanySelect());
 	TestTrue(TEXT("the manager shows the company choice"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the company choice"), Manager.GetPanel() == &Manager.GetCompanySelect());
 	TestTrue(TEXT("the company choice builds its widget"), Manager.GetCompanySelect().GetWidget().IsValid());
 	TestFalse(TEXT("a miss leaves the company choice"), Manager.SelectAt(-1.f, -1.f));
-	Manager.RefreshCompanyChoice(nullptr);
+	TestFalse(TEXT("refresh leaves an unchanged company list"), Manager.GetCompanySelect().RefreshRows(nullptr));
 	TestTrue(TEXT("refresh leaves the open company choice up"), Manager.GetCompanySelect().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the company choice"), Manager.GetCompanySelect().IsOpen());
-	Manager.RefreshCompanyChoice(nullptr);
-	TestFalse(TEXT("refresh leaves a closed company choice closed"), Manager.GetCompanySelect().IsOpen());
-	Manager.ShowCompanyChoice(nullptr);
-	TestFalse(TEXT("confirm waits for a focused button"), Manager.ConfirmCompanyChoice());
+	TestFalse(TEXT("refresh leaves a closed company choice closed"), Manager.GetCompanySelect().RefreshRows(nullptr));
+	TestFalse(TEXT("a closed company choice stays closed"), Manager.GetCompanySelect().IsOpen());
+	Manager.GetCompanySelect().LoadRows(nullptr);
+	Manager.Show(nullptr, Manager.GetCompanySelect());
+	TestFalse(TEXT("confirm waits for a focused button"), Manager.GetCompanySelect().Confirm(nullptr));
 	TestTrue(TEXT("company choice takes Left and Right"), Manager.MoveGroup(1));
 	TestTrue(TEXT("Right moves company choice to the buttons"), Manager.GetCompanySelect().IsButtonFocused());
-	TestTrue(TEXT("a company click stays on the page"), Manager.ClickCompanyChoice(-1.f, -1.f));
+	TestFalse(TEXT("a miss leaves the company choice unchosen"), Manager.GetCompanySelect().TakeChosen());
+	TestFalse(TEXT("a miss selects no company button"), Manager.SelectAt(-1.f, -1.f));
+	TestTrue(TEXT("a company click stays on the page"), Manager.GetCompanySelect().IsOpen());
 	Manager.UpdateCompanyChoice(nullptr);
 	TestFalse(TEXT("update hides company choice when the game is not choosing"), Manager.GetCompanySelect().IsOpen());
 
-	Manager.ShowMainMenu(nullptr);
+	Manager.GetMainMenu().SetIndex(0);
+	Manager.Show(nullptr, Manager.GetMainMenu());
 	TestTrue(TEXT("the manager selects a menu option by its text"), Manager.SelectOptionWithText(TEXT("Journal")));
 	TestEqual(TEXT("that text selects the journal row"), Manager.GetMainMenu().GetIndex(), 1);
 	TestFalse(TEXT("missing text selects nothing"), Manager.SelectOptionWithText(TEXT("Missing")));
@@ -95,7 +102,8 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.Hide();
 	TestFalse(TEXT("a closed manager takes no move"), Manager.Move(1));
 
-	Manager.ShowConfirmation(nullptr, TEXT("Exit the game?"));
+	Manager.GetConfirmation().Open(TEXT("Exit the game?"));
+	Manager.Show(nullptr, Manager.GetConfirmation());
 	TestTrue(TEXT("the manager shows the confirmation panel"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the confirmation the manager owns"), Manager.GetPanel() == &Manager.GetConfirmation());
 	TestEqual(TEXT("the confirmation keeps its message"), Manager.GetConfirmation().GetMessage(), FString(TEXT("Exit the game?")));

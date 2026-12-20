@@ -114,7 +114,8 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("menu closed"), Host.GetMainMenu().IsOpen());
 	TestEqual(TEXT("selection starts at Use portal"), Host.GetMainMenu().GetIndex(), 0);
 
-	Host.ShowMainMenu(nullptr);
+	Host.GetMainMenu().SetIndex(0);
+	Host.Show(nullptr, Host.GetMainMenu());
 	TestTrue(TEXT("the host shows the menu"), Host.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the menu the host owns"), Host.GetPanel() == &Host.GetMainMenu());
 	TestTrue(TEXT("showing opens the menu"), Host.GetMainMenu().IsOpen());
@@ -144,7 +145,8 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	Host.Hide();
 	TestFalse(TEXT("hiding closes the menu"), Host.GetMainMenu().IsOpen());
 
-	Host.ShowJournal(nullptr);
+	Host.GetJournal().LoadRows(nullptr);
+	Host.Show(nullptr, Host.GetJournal());
 	TestTrue(TEXT("journal opens"), Host.GetJournal().IsOpen());
 	TestTrue(TEXT("the journal is an overlay"), Host.IsOverlaid());
 	Host.Hide();

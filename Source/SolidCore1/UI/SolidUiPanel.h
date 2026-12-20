@@ -30,7 +30,9 @@ public:
 	TSharedPtr<SWidget> GetWidget();
 
 	int32 GetIndex() const;
-	void Move(int32 Delta);
+	virtual void Move(int32 Delta);
+	/** Moves between groups on this panel. A list panel stays on its rows. */
+	virtual void MoveGroup(int32 Delta);
 	void SetIndex(int32 Index);
 	/** True once after a row is chosen. The next ask clears it. */
 	bool TakeChosenRow();

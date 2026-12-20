@@ -1,6 +1,9 @@
 #include "SolidCompanySelect.h"
 
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "HUD/SolidHudTheme.h"
+#include "Menus/SolidExit.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
@@ -73,6 +76,63 @@ void FSolidCompanySelect::SetRows(const TArray<FSolidCompanyListRow>& Next)
 {
 	Rows = Next;
 	SetCount(Rows.Num());
+}
+
+void FSolidCompanySelect::CollectRows(UWorld* LiveWorld, TArray<FSolidCompanyListRow>& OutRows)
+{
+	OutRows.Reset();
+	if (!LiveWorld)
+	{
+		return;
+	}
+	if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+	{
+		const int32 Count = Game->CompanyChoiceCount();
+		for (int32 Row = 0; Row < Count; ++Row)
+		{
+			OutRows.Add(Game->CompanyChoiceRow(Row));
+		}
+	}
+}
+
+void FSolidCompanySelect::LoadRows(UWorld* LiveWorld)
+{
+	TArray<FSolidCompanyListRow> Collected;
+	CollectRows(LiveWorld, Collected);
+	SetRows(Collected);
+}
+
+bool FSolidCompanySelect::RefreshRows(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+
+	TArray<FSolidCompanyListRow> Collected;
+	CollectRows(LiveWorld, Collected);
+	if (Collected.Num() == Rows.Num())
+	{
+		bool bSame = true;
+		for (int32 Row = 0; Row < Collected.Num(); ++Row)
+		{
+			if (Collected[Row].CompanyName != Rows[Row].CompanyName
+				|| Collected[Row].PlayerTitle != Rows[Row].PlayerTitle
+				|| Collected[Row].CaptainLocation != Rows[Row].CaptainLocation
+				|| Collected[Row].Modified != Rows[Row].Modified)
+			{
+				bSame = false;
+				break;
+			}
+		}
+		if (bSame)
+		{
+			return false;
+		}
+	}
+
+	SetRows(Collected);
+	return true;
 }
 
 void FSolidCompanySelect::SetCount(const int32 NewCount)
@@ -225,6 +285,36 @@ bool FSolidCompanySelect::TakeChosen()
 	const bool bWasChosen = bChosen;
 	bChosen = false;
 	return bWasChosen;
+}
+
+bool FSolidCompanySelect::Confirm(UWorld* LiveWorld)
+{
+	if (!IsOpen() || !IsButtonFocused())
+	{
+		return false;
+	}
+	if (Button == ESolidCompanySelectButton::Quit)
+	{
+		APlayerController* Player = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+		SolidExit::Perform(LiveWorld, Player);
+		return true;
+	}
+	USolidGameInstance* Game = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	if (!Game)
+	{
+		return false;
+	}
+	if (Button == ESolidCompanySelectButton::New)
+	{
+		Game->StartNewCompany();
+		return true;
+	}
+	if (HasCompany())
+	{
+		Game->ConfirmCompanyChoice(Index);
+		return true;
+	}
+	return false;
 }
 
 void FSolidCompanySelect::RefreshPage()

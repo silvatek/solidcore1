@@ -26,7 +26,7 @@ public:
 
 	void Open(const FString& Message);
 	void Select(ESolidConfirmationButton Button);
-	void Move(int32 Delta);
+	virtual void Move(int32 Delta) override;
 	/** Selects the button under this absolute point. */
 	virtual bool SelectAt(float X, float Y) override;
 	virtual bool SelectOptionWithText(const FString& Text) override;

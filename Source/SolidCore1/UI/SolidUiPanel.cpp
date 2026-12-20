@@ -111,6 +111,10 @@ void FSolidUiPanel::Move(const int32 Delta)
 	RefreshRows();
 }
 
+void FSolidUiPanel::MoveGroup(const int32)
+{
+}
+
 void FSolidUiPanel::SetIndex(const int32 NewIndex)
 {
 	const int32 Count = GetRowCount();

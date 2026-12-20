@@ -75,7 +75,8 @@ bool FSolidMenuPointerHudTest::RunTest(const FString& Parameters)
 	const float Y = Rows[2].Y + 1.f;
 
 	FSolidUiManager Manager;
-	Manager.ShowPortal(nullptr);
+	Manager.GetPortal().SetIndex(0);
+	Manager.Show(nullptr, Manager.GetPortal());
 	TestFalse(TEXT("a point off the portal rows selects nothing"), Manager.SelectAt(-1.f, -1.f));
 	TestEqual(TEXT("that miss leaves the first town"), Manager.GetPortal().GetIndex(), 0);
 	TestTrue(TEXT("portal stays open"), Manager.GetPortal().IsOpen());

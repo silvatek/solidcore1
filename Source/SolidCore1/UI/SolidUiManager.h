@@ -55,25 +55,12 @@ public:
 	FSolidInventory& GetInventory();
 	const FSolidInventory& GetInventory() const;
 
-	void ShowCredits(UWorld* LiveWorld);
-	void ShowMainMenu(UWorld* LiveWorld);
-	void ShowConfirmation(UWorld* LiveWorld, const FString& Message);
-	void ShowPortal(UWorld* LiveWorld);
-	void ShowFurnishingColumn(UWorld* LiveWorld, int32 Highlight);
 	void ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text);
-	void ShowJournal(UWorld* LiveWorld);
-	void ShowCompanyChoice(UWorld* LiveWorld);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
-	/** Rebuilds the open company choice when the proxy list arrives. */
-	void RefreshCompanyChoice(UWorld* LiveWorld);
 	/** Shows, refreshes, or hides company choice from the game instance. */
 	void UpdateCompanyChoice(UWorld* LiveWorld);
-	/** Confirms the focused company button. True when that confirm ran. */
-	bool ConfirmCompanyChoice();
-	/** A click on the open company choice. A button hit confirms. */
-	bool ClickCompanyChoice(float X, float Y);
-	/** Rebuilds the open journal from the current lines. The proxy answer can arrive after the page opens. */
-	void RefreshJournal(UWorld* LiveWorld);
+	/** Puts the open panel's current widget on screen. */
+	void RefreshShownWidget(UWorld* LiveWorld);
 	void Hide();
 	/** True when the action belongs to the UI, such as showing credits. */
 	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);

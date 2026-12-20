@@ -267,189 +267,6 @@ const FSolidInventory& FSolidUiManager::GetInventory() const
 	return *Inventory;
 }
 
-void FSolidUiManager::ShowCredits(UWorld* LiveWorld)
-{
-	Show(LiveWorld, *Credits);
-}
-
-void FSolidUiManager::ShowMainMenu(UWorld* LiveWorld)
-{
-	MainMenu->SetIndex(0);
-	Show(LiveWorld, *MainMenu);
-}
-
-void FSolidUiManager::ShowConfirmation(UWorld* LiveWorld, const FString& Message)
-{
-	Confirmation->Open(Message);
-	Show(LiveWorld, *Confirmation);
-}
-
-void FSolidUiManager::ShowPortal(UWorld* LiveWorld)
-{
-	Portal->SetIndex(0);
-	Show(LiveWorld, *Portal);
-}
-
-void FSolidUiManager::ShowFurnishingColumn(UWorld* LiveWorld, const int32 Highlight)
-{
-	if (!FurnishingColumn.IsValid())
-	{
-		return;
-	}
-	if (Panel != FurnishingColumn.Get())
-	{
-		Show(LiveWorld, *FurnishingColumn);
-	}
-	FurnishingColumn->SetIndex(Highlight);
-}
-
-namespace
-{
-	void CollectJournalRows(UWorld* LiveWorld, TArray<USolidJournal::FRow>& Rows)
-	{
-		USolidGameState* State = nullptr;
-		if (LiveWorld)
-		{
-			if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
-			{
-				State = GameMode->GetConfiguration();
-			}
-		}
-		if (!State)
-		{
-			State = NewObject<USolidGameState>();
-		}
-		if (State->bJournalFromProxy)
-		{
-			State->GetJournal()->CollectRows(State->JournalEntries, Rows);
-		}
-		else
-		{
-			State->GetJournal()->CollectRows(Rows);
-		}
-	}
-
-	bool SameJournalRows(const TArray<USolidJournal::FRow>& Left, const TArray<USolidJournal::FRow>& Right)
-	{
-		if (Left.Num() != Right.Num())
-		{
-			return false;
-		}
-		for (int32 Index = 0; Index < Left.Num(); ++Index)
-		{
-			if (Left[Index].Kind != Right[Index].Kind
-				|| Left[Index].Stamp != Right[Index].Stamp
-				|| Left[Index].Text != Right[Index].Text)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-}
-
-void FSolidUiManager::ShowJournal(UWorld* LiveWorld)
-{
-	if (!Journal.IsValid())
-	{
-		return;
-	}
-	if (LiveWorld)
-	{
-		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
-		{
-			Game->RequestJournal();
-		}
-	}
-
-	TArray<USolidJournal::FRow> Rows;
-	CollectJournalRows(LiveWorld, Rows);
-	Journal->SetRows(Rows);
-	Show(LiveWorld, *Journal);
-}
-
-void FSolidUiManager::ShowCompanyChoice(UWorld* LiveWorld)
-{
-	if (!CompanySelect.IsValid())
-	{
-		return;
-	}
-
-	TArray<FSolidCompanyListRow> Rows;
-	if (LiveWorld)
-	{
-		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
-		{
-			const int32 Count = Game->CompanyChoiceCount();
-			for (int32 Index = 0; Index < Count; ++Index)
-			{
-				Rows.Add(Game->CompanyChoiceRow(Index));
-			}
-		}
-	}
-	CompanySelect->SetRows(Rows);
-	Show(LiveWorld, *CompanySelect);
-}
-
-namespace
-{
-	bool SameCompanyRows(const TArray<FSolidCompanyListRow>& Left, const TArray<FSolidCompanyListRow>& Right)
-	{
-		if (Left.Num() != Right.Num())
-		{
-			return false;
-		}
-		for (int32 Index = 0; Index < Left.Num(); ++Index)
-		{
-			if (Left[Index].CompanyName != Right[Index].CompanyName
-				|| Left[Index].PlayerTitle != Right[Index].PlayerTitle
-				|| Left[Index].CaptainLocation != Right[Index].CaptainLocation
-				|| Left[Index].Modified != Right[Index].Modified)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	void CollectCompanyRows(UWorld* LiveWorld, TArray<FSolidCompanyListRow>& Rows)
-	{
-		Rows.Reset();
-		if (!LiveWorld)
-		{
-			return;
-		}
-		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
-		{
-			const int32 Count = Game->CompanyChoiceCount();
-			for (int32 Index = 0; Index < Count; ++Index)
-			{
-				Rows.Add(Game->CompanyChoiceRow(Index));
-			}
-		}
-	}
-}
-
-void FSolidUiManager::RefreshCompanyChoice(UWorld* LiveWorld)
-{
-	if (!CompanySelect.IsValid() || Panel != CompanySelect.Get() || !CompanySelect->IsOpen())
-	{
-		return;
-	}
-
-	TArray<FSolidCompanyListRow> Rows;
-	CollectCompanyRows(LiveWorld, Rows);
-	if (SameCompanyRows(CompanySelect->GetRows(), Rows))
-	{
-		return;
-	}
-
-	TSharedPtr<SWidget> OldWidget = Widget;
-	CompanySelect->SetRows(Rows);
-	Widget = CompanySelect->GetWidget();
-	ReplaceShownWidget(LiveWorld, OldWidget);
-}
-
 void FSolidUiManager::UpdateCompanyChoice(UWorld* LiveWorld)
 {
 	USolidGameInstance* Game = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
@@ -457,11 +274,15 @@ void FSolidUiManager::UpdateCompanyChoice(UWorld* LiveWorld)
 	{
 		if (!CompanySelect.IsValid() || !CompanySelect->IsOpen())
 		{
-			ShowCompanyChoice(LiveWorld);
+			CompanySelect->LoadRows(LiveWorld);
+			Show(LiveWorld, *CompanySelect);
 		}
 		else
 		{
-			RefreshCompanyChoice(LiveWorld);
+			if (CompanySelect->RefreshRows(LiveWorld))
+			{
+				RefreshShownWidget(LiveWorld);
+			}
 		}
 		return;
 	}
@@ -471,72 +292,15 @@ void FSolidUiManager::UpdateCompanyChoice(UWorld* LiveWorld)
 	}
 }
 
-bool FSolidUiManager::ConfirmCompanyChoice()
+void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
 {
-	if (!CompanySelect.IsValid() || !CompanySelect->IsOpen() || !CompanySelect->IsButtonFocused())
-	{
-		return false;
-	}
-	if (CompanySelect->GetButton() == ESolidCompanySelectButton::Quit)
-	{
-		UWorld* LiveWorld = World.Get();
-		APlayerController* Player = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-		SolidExit::Perform(LiveWorld, Player);
-		return true;
-	}
-	UWorld* LiveWorld = World.Get();
-	USolidGameInstance* Game = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
-	if (!Game)
-	{
-		return false;
-	}
-	if (CompanySelect->GetButton() == ESolidCompanySelectButton::New)
-	{
-		Game->StartNewCompany();
-		Hide();
-		return true;
-	}
-	if (CompanySelect->HasCompany())
-	{
-		Game->ConfirmCompanyChoice(CompanySelect->GetIndex());
-		Hide();
-		return true;
-	}
-	return false;
-}
-
-bool FSolidUiManager::ClickCompanyChoice(const float X, const float Y)
-{
-	if (!CompanySelect.IsValid() || !CompanySelect->IsOpen())
-	{
-		return false;
-	}
-	const bool bChosen = CompanySelect->TakeChosen();
-	const bool bButton = SelectAt(X, Y);
-	if (bChosen || bButton)
-	{
-		ConfirmCompanyChoice();
-	}
-	return true;
-}
-
-void FSolidUiManager::RefreshJournal(UWorld* LiveWorld)
-{
-	if (!Journal.IsValid() || Panel != Journal.Get() || !Journal->IsOpen())
-	{
-		return;
-	}
-
-	TArray<USolidJournal::FRow> Rows;
-	CollectJournalRows(LiveWorld, Rows);
-	if (SameJournalRows(Journal->GetRows(), Rows))
+	if (!Panel || !Panel->IsOpen())
 	{
 		return;
 	}
 
 	TSharedPtr<SWidget> OldWidget = Widget;
-	Journal->SetRows(Rows);
-	Widget = Journal->GetWidget();
+	Widget = Panel->GetWidget();
 	ReplaceShownWidget(LiveWorld, OldWidget);
 }
 
@@ -660,19 +424,9 @@ bool FSolidUiManager::SelectOptionWithText(const FString& Text)
 
 bool FSolidUiManager::Move(const int32 Delta)
 {
-	if (!IsOverlaid())
+	if (!IsOverlaid() || !Panel)
 	{
 		return false;
-	}
-	if (CompanySelect.IsValid() && CompanySelect->IsOpen())
-	{
-		CompanySelect->Move(Delta);
-		return true;
-	}
-	if (Confirmation.IsValid() && Confirmation->IsOpen())
-	{
-		Confirmation->Move(Delta);
-		return true;
 	}
 	Panel->Move(Delta);
 	return true;
@@ -680,14 +434,11 @@ bool FSolidUiManager::Move(const int32 Delta)
 
 bool FSolidUiManager::MoveGroup(const int32 Delta)
 {
-	if (!IsOverlaid())
+	if (!IsOverlaid() || !Panel)
 	{
 		return false;
 	}
-	if (CompanySelect.IsValid() && CompanySelect->IsOpen())
-	{
-		CompanySelect->MoveGroup(Delta);
-	}
+	Panel->MoveGroup(Delta);
 	return true;
 }
 
@@ -695,22 +446,25 @@ bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuActi
 {
 	if (Action == ESolidMainMenuAction::ShowCredits)
 	{
-		ShowCredits(LiveWorld);
+		Show(LiveWorld, *Credits);
 		return true;
 	}
 	if (Action == ESolidMainMenuAction::Quit)
 	{
-		ShowConfirmation(LiveWorld, SolidExit::Prompt());
+		Confirmation->Open(SolidExit::Prompt());
+		Show(LiveWorld, *Confirmation);
 		return true;
 	}
 	if (Action == ESolidMainMenuAction::OpenPortal)
 	{
-		ShowPortal(LiveWorld);
+		Portal->SetIndex(0);
+		Show(LiveWorld, *Portal);
 		return true;
 	}
 	if (Action == ESolidMainMenuAction::ShowJournal)
 	{
-		ShowJournal(LiveWorld);
+		Journal->LoadRows(LiveWorld);
+		Show(LiveWorld, *Journal);
 		return true;
 	}
 	return false;

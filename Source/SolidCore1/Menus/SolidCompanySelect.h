@@ -40,9 +40,15 @@ public:
 
 	void SetRows(const TArray<FSolidCompanyListRow>& Rows);
 	const TArray<FSolidCompanyListRow>& GetRows() const { return Rows; }
+	/** Collects the current company list from the world. */
+	static void CollectRows(UWorld* LiveWorld, TArray<FSolidCompanyListRow>& Rows);
+	/** Loads the current company list. */
+	void LoadRows(UWorld* LiveWorld);
+	/** Reloads the open page when the list has changed. True when the rows changed. */
+	bool RefreshRows(UWorld* LiveWorld);
 	void SetCount(int32 Count);
-	void Move(int32 Delta);
-	void MoveGroup(int32 Delta);
+	virtual void Move(int32 Delta) override;
+	virtual void MoveGroup(int32 Delta) override;
 	void SelectNumber(int32 Ordinal);
 	void SelectCompany(int32 Index);
 	void SelectButton(ESolidCompanySelectButton Button);
@@ -51,6 +57,8 @@ public:
 	virtual bool SelectOptionWithText(const FString& Text) override;
 	/** True once after a button click. The next ask clears it. */
 	bool TakeChosen();
+	/** Confirms the focused button. True when that confirm ran. Quit leaves the page up. */
+	bool Confirm(UWorld* LiveWorld);
 
 protected:
 	virtual void BuildWidget() override;

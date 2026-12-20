@@ -213,6 +213,12 @@ public:
 
 	void SetRows(const TArray<USolidJournal::FRow>& Rows);
 	const TArray<USolidJournal::FRow>& GetRows() const { return Rows; }
+	/** Collects the current journal lines from the world. */
+	static void CollectRows(UWorld* LiveWorld, TArray<USolidJournal::FRow>& Rows);
+	/** Asks for the proxy journal, then loads the current lines. */
+	void LoadRows(UWorld* LiveWorld);
+	/** Reloads the open page when the lines have changed. True when the widget was rebuilt. */
+	bool RefreshRows(UWorld* LiveWorld);
 
 protected:
 	virtual void BuildWidget() override;

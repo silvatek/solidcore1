@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1121")
+#define SOLID_BUILD_ID TEXT("SC1-1122")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The UI Manager selects the open panel under the pointer.")
+#define SOLID_BUILD_NOTE TEXT("Panels own their show, move, refresh, and company confirm.")
 #endif

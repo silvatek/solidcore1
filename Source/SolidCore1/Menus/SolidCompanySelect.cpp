@@ -179,11 +179,11 @@ void FSolidCompanySelect::SelectButton(const ESolidCompanySelectButton Which)
 
 bool FSolidCompanySelect::SelectAt(const float X, const float Y)
 {
-	for (int32 RowIndex = 0; RowIndex < RowWidgets.Num(); ++RowIndex)
+	for (int32 Choice = 0; Choice < RowWidgets.Num(); ++Choice)
 	{
-		if (SolidUiLook::Contains(RowWidgets[RowIndex], X, Y))
+		if (SolidUiLook::Contains(RowWidgets[Choice], X, Y))
 		{
-			SelectCompany(RowIndex);
+			SelectCompany(Choice);
 			return false;
 		}
 	}
@@ -255,11 +255,11 @@ void FSolidCompanySelect::BuildWidget()
 			Header
 		];
 
-	for (int32 RowIndex = 0; RowIndex < Rows.Num(); ++RowIndex)
+	for (int32 Choice = 0; Choice < Rows.Num(); ++Choice)
 	{
-		const bool bSelected = IsListFocused() && RowIndex == Index;
+		const bool bSelected = IsListFocused() && Choice == Index;
 		const FLinearColor Color = bSelected ? Palette.Title : Palette.Ink;
-		const FSolidCompanyListRow& Row = Rows[RowIndex];
+		const FSolidCompanyListRow& Row = Rows[Choice];
 		const FString* Cells[] = {
 			&Row.CompanyName, &Row.PlayerTitle, &Row.CaptainLocation, &Row.Modified };
 		TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
@@ -271,7 +271,7 @@ void FSolidCompanySelect::BuildWidget()
 				.WidthOverride(48.f)
 				[
 					SolidUiLook::Line(
-						FString::Printf(TEXT("%s  %d"), bSelected ? TEXT(">") : TEXT(" "), RowIndex + 1),
+						FString::Printf(TEXT("%s  %d"), bSelected ? TEXT(">") : TEXT(" "), Choice + 1),
 						Color,
 						Font)
 				]

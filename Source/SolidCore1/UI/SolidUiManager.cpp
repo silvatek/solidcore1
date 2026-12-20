@@ -1,9 +1,5 @@
 #include "SolidUiManager.h"
 
-#include "SolidGameMode.h"
-#include "SolidGameInstance.h"
-#include "SolidGameState.h"
-#include "Menus/SolidExit.h"
 #include "SolidUiPanel.h"
 #include "HUD/SolidHudTheme.h"
 #include "HUD/SolidPointer.h"
@@ -267,31 +263,6 @@ const FSolidInventory& FSolidUiManager::GetInventory() const
 	return *Inventory;
 }
 
-void FSolidUiManager::UpdateCompanyChoice(UWorld* LiveWorld)
-{
-	USolidGameInstance* Game = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
-	if (Game && Game->IsCompanyChoiceOpen())
-	{
-		if (!CompanySelect.IsValid() || !CompanySelect->IsOpen())
-		{
-			CompanySelect->LoadRows(LiveWorld);
-			Show(LiveWorld, *CompanySelect);
-		}
-		else
-		{
-			if (CompanySelect->RefreshRows(LiveWorld))
-			{
-				RefreshShownWidget(LiveWorld);
-			}
-		}
-		return;
-	}
-	if (CompanySelect.IsValid() && CompanySelect->IsOpen())
-	{
-		Hide();
-	}
-}
-
 void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
 {
 	if (!Panel || !Panel->IsOpen())
@@ -304,41 +275,36 @@ void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
 	ReplaceShownWidget(LiveWorld, OldWidget);
 }
 
-void FSolidUiManager::ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text)
-{
-	if (!MessagePopup.IsValid())
-	{
-		return;
-	}
-	Hide();
-	MessagePopup->Show(MessageId, Text);
-	if (!MessagePopup->IsOpen())
-	{
-		return;
-	}
-	Panel = MessagePopup.Get();
-	Widget = Panel->GetWidget();
-	World = LiveWorld;
-	if (!LiveWorld || !Widget.IsValid())
-	{
-		return;
-	}
-	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-	{
-		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
-		if (Panel->IsOverlay())
-		{
-			Pointer = SNew(SUiPointer, LiveWorld);
-			Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
-		}
-	}
-}
-
 void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 {
-	Hide();
+	if (Panel == &ShownPanel)
+	{
+		if (UWorld* PreviousWorld = World.Get())
+		{
+			if (UGameViewportClient* Viewport = PreviousWorld->GetGameViewport())
+			{
+				if (Pointer.IsValid())
+				{
+					Viewport->RemoveViewportWidgetContent(Pointer.ToSharedRef());
+				}
+				if (Widget.IsValid())
+				{
+					Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+				}
+			}
+		}
+		Pointer.Reset();
+		Widget.Reset();
+	}
+	else
+	{
+		Hide();
+	}
 	Panel = &ShownPanel;
-	Panel->Open();
+	if (!Panel->IsOpen())
+	{
+		Panel->Open();
+	}
 	Widget = Panel->GetWidget();
 	World = LiveWorld;
 	if (!LiveWorld || !Widget.IsValid())
@@ -442,34 +408,6 @@ bool FSolidUiManager::MoveGroup(const int32 Delta)
 	return true;
 }
 
-bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuAction Action)
-{
-	if (Action == ESolidMainMenuAction::ShowCredits)
-	{
-		Show(LiveWorld, *Credits);
-		return true;
-	}
-	if (Action == ESolidMainMenuAction::Quit)
-	{
-		Confirmation->Open(SolidExit::Prompt());
-		Show(LiveWorld, *Confirmation);
-		return true;
-	}
-	if (Action == ESolidMainMenuAction::OpenPortal)
-	{
-		Portal->SetIndex(0);
-		Show(LiveWorld, *Portal);
-		return true;
-	}
-	if (Action == ESolidMainMenuAction::ShowJournal)
-	{
-		Journal->LoadRows(LiveWorld);
-		Show(LiveWorld, *Journal);
-		return true;
-	}
-	return false;
-}
-
 void FSolidUiManager::ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget)
 {
 	if (!LiveWorld || OldWidget == Widget)
@@ -492,12 +430,6 @@ void FSolidUiManager::ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWi
 void FSolidUiManager::Hide()
 {
 	UWorld* LiveWorld = World.Get();
-	FString ClosedMessageId;
-	const bool bClosingMessage = MessagePopup.IsValid() && Panel == MessagePopup.Get() && MessagePopup->IsOpen();
-	if (bClosingMessage)
-	{
-		ClosedMessageId = MessagePopup->GetId();
-	}
 	if (LiveWorld)
 	{
 		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
@@ -520,11 +452,4 @@ void FSolidUiManager::Hide()
 	Widget.Reset();
 	Panel = nullptr;
 	World.Reset();
-	if (bClosingMessage && !ClosedMessageId.IsEmpty() && LiveWorld)
-	{
-		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->NoteMessageClosed(*ClosedMessageId);
-		}
-	}
 }

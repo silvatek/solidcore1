@@ -14,7 +14,7 @@ public:
 	const FString& GetText() const;
 	const FString& GetId() const;
 
-	void Show(const TCHAR* MessageId, const TCHAR* Text);
+	void Show(const TCHAR* MessageId, const TCHAR* Text, UWorld* LiveWorld = nullptr);
 	virtual void Close() override;
 
 protected:
@@ -23,4 +23,5 @@ protected:
 private:
 	FString MessageId;
 	FString MessageText;
+	TWeakObjectPtr<UWorld> World;
 };

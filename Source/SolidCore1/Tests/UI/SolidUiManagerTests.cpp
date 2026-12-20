@@ -49,11 +49,12 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the manager still shows credits after a miss"), Manager.IsOverlaid());
 	Manager.Hide();
 
-	TestTrue(TEXT("credits is a UI action"), Manager.TakeMenuAction(nullptr, ESolidMainMenuAction::ShowCredits));
+	Manager.Show(nullptr, Manager.GetCredits());
 	TestTrue(TEXT("that action shows credits"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is credits"), Manager.GetPanel() == &Manager.GetCredits());
 	Manager.Hide();
-	TestTrue(TEXT("journal is a UI action"), Manager.TakeMenuAction(nullptr, ESolidMainMenuAction::ShowJournal));
+	Manager.GetJournal().LoadRows(nullptr);
+	Manager.Show(nullptr, Manager.GetJournal());
 	TestTrue(TEXT("that action shows the journal"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the journal"), Manager.GetPanel() == &Manager.GetJournal());
 	TestTrue(TEXT("the journal builds its widget"), Manager.GetJournal().GetWidget().IsValid());
@@ -89,8 +90,8 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("a miss leaves the company choice unchosen"), Manager.GetCompanySelect().TakeChosen());
 	TestFalse(TEXT("a miss selects no company button"), Manager.SelectAt(-1.f, -1.f));
 	TestTrue(TEXT("a company click stays on the page"), Manager.GetCompanySelect().IsOpen());
-	Manager.UpdateCompanyChoice(nullptr);
-	TestFalse(TEXT("update hides company choice when the game is not choosing"), Manager.GetCompanySelect().IsOpen());
+	Manager.Hide();
+	TestFalse(TEXT("hiding takes company choice down when the game is not choosing"), Manager.GetCompanySelect().IsOpen());
 
 	Manager.GetMainMenu().SetIndex(0);
 	Manager.Show(nullptr, Manager.GetMainMenu());

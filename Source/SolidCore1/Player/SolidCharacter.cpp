@@ -301,7 +301,23 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				Ui.RefreshShownWidget(ArrangeWorld);
 			}
-			Ui.UpdateCompanyChoice(ArrangeWorld);
+			USolidGameInstance* ChoiceGame = ArrangeWorld->GetGameInstance<USolidGameInstance>();
+			if (ChoiceGame && ChoiceGame->IsCompanyChoiceOpen())
+			{
+				if (!Ui.GetCompanySelect().IsOpen())
+				{
+					Ui.GetCompanySelect().LoadRows(ArrangeWorld);
+					Ui.Show(ArrangeWorld, Ui.GetCompanySelect());
+				}
+				else if (Ui.GetCompanySelect().RefreshRows(ArrangeWorld))
+				{
+					Ui.RefreshShownWidget(ArrangeWorld);
+				}
+			}
+			else if (Ui.GetCompanySelect().IsOpen())
+			{
+				Ui.Hide();
+			}
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
@@ -1906,19 +1922,46 @@ void ASolidCharacter::MainMenuConfirm()
 
 	MenuMode->GetUiManager().Hide();
 	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().TakeMenuAction(World, Action))
-			{
-				return;
-			}
-		}
-	}
 	switch (Action)
 	{
+	case ESolidMainMenuAction::ShowCredits:
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetCredits());
+			}
+		}
+		break;
 	case ESolidMainMenuAction::Quit:
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().GetConfirmation().Open(SolidExit::Prompt());
+				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetConfirmation());
+			}
+		}
+		break;
+	case ESolidMainMenuAction::OpenPortal:
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().GetPortal().SetIndex(0);
+				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetPortal());
+			}
+		}
+		break;
+	case ESolidMainMenuAction::ShowJournal:
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().GetJournal().LoadRows(World);
+				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetJournal());
+			}
+		}
 		break;
 	case ESolidMainMenuAction::OpenSquad:
 		if (UWorld* World = GetWorld())

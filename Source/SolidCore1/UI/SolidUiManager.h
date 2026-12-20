@@ -55,15 +55,10 @@ public:
 	FSolidInventory& GetInventory();
 	const FSolidInventory& GetInventory() const;
 
-	void ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
-	/** Shows, refreshes, or hides company choice from the game instance. */
-	void UpdateCompanyChoice(UWorld* LiveWorld);
 	/** Puts the open panel's current widget on screen. */
 	void RefreshShownWidget(UWorld* LiveWorld);
 	void Hide();
-	/** True when the action belongs to the UI, such as showing credits. */
-	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
 	/** Selects the open panel under this point. */

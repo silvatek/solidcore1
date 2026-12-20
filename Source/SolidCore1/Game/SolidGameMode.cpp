@@ -1544,7 +1544,11 @@ void ASolidGameMode::PresentEventResult(const SolidEvents::FResult& Result)
 		if (UWorld* World = GetWorld())
 		{
 			const TCHAR* Text = SolidMessages::TextFor(Result.MessageId);
-			UiManager.ShowMessage(World, Result.MessageId, Text ? Text : TEXT(""));
+			UiManager.GetMessagePopup().Show(Result.MessageId, Text ? Text : TEXT(""), World);
+			if (UiManager.GetMessagePopup().IsOpen())
+			{
+				UiManager.Show(World, UiManager.GetMessagePopup());
+			}
 		}
 	}
 	if (Result.bEnterStronghold)

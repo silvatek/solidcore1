@@ -141,7 +141,8 @@ bool FSolidPortalManagerTest::RunTest(const FString& Parameters)
 	Manager.GetPortal().SetIndex(99);
 	TestEqual(TEXT("index clamps"), Manager.GetPortal().GetIndex(), SolidPortal::TownCount() - 1);
 
-	TestTrue(TEXT("Use portal is a UI action"), Manager.TakeMenuAction(nullptr, ESolidMainMenuAction::OpenPortal));
+	Manager.GetPortal().SetIndex(0);
+	Manager.Show(nullptr, Manager.GetPortal());
 	TestTrue(TEXT("that action shows the portal"), Manager.GetPortal().IsOpen());
 	TestEqual(TEXT("that action starts at the first town"), Manager.GetPortal().GetIndex(), 0);
 

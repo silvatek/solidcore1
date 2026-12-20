@@ -1,5 +1,7 @@
 #include "SolidMessagePopup.h"
 
+#include "Engine/World.h"
+#include "SolidGameMode.h"
 #include "HUD/SolidHudTheme.h"
 #include "Styling/CoreStyle.h"
 #include "UI/SolidUiLook.h"
@@ -17,8 +19,9 @@ const FString& FSolidMessagePopup::GetId() const
 	return MessageId;
 }
 
-void FSolidMessagePopup::Show(const TCHAR* InMessageId, const TCHAR* Text)
+void FSolidMessagePopup::Show(const TCHAR* InMessageId, const TCHAR* Text, UWorld* LiveWorld)
 {
+	World = LiveWorld;
 	MessageId = InMessageId ? InMessageId : TEXT("");
 	MessageText = Text ? Text : TEXT("");
 	if (MessageText.IsEmpty())
@@ -33,11 +36,22 @@ void FSolidMessagePopup::Show(const TCHAR* InMessageId, const TCHAR* Text)
 
 void FSolidMessagePopup::Close()
 {
+	const FString ClosedId = MessageId;
+	const bool bWasOpen = IsOpen();
+	UWorld* LiveWorld = World.Get();
 	FSolidUiPanel::Close();
 	MessageId.Reset();
 	MessageText.Reset();
 	Widget.Reset();
 	CloseButton.Reset();
+	World.Reset();
+	if (bWasOpen && !ClosedId.IsEmpty() && LiveWorld)
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->NoteMessageClosed(*ClosedId);
+		}
+	}
 }
 
 void FSolidMessagePopup::BuildWidget()

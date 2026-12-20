@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1109")
+#define SOLID_BUILD_ID TEXT("SC1-1110")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The script runner is Auto play, in the Autoplay folder.")
+#define SOLID_BUILD_NOTE TEXT("The message popup lives on the UI Manager.")
 #endif

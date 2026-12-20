@@ -1,24 +1,26 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/SolidUiPanel.h"
 
-/** An event message. A click, Enter, or Esc closes it. The page owns the id and the line. */
-class FSolidMessagePopup
+/** An event message. A click, Enter, or Esc closes it. The panel owns the id and the line. */
+class FSolidMessagePopup : public FSolidUiPanel
 {
 public:
 	inline static constexpr const TCHAR* CloseLabel = TEXT("Close");
 	/** The message is drawn a quarter larger than the other centered popups. */
 	inline static constexpr float TextScale = 1.25f;
 
-	bool IsOpen() const;
 	const FString& GetText() const;
 	const FString& GetId() const;
 
 	void Show(const TCHAR* MessageId, const TCHAR* Text);
-	void Close();
+	virtual void Close() override;
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
-	bool bOpen = false;
 	FString MessageId;
 	FString MessageText;
 };

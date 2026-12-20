@@ -505,7 +505,6 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 			|| HUD->IsJournalVisible()
 			|| HUD->IsInventoryVisible()
 			|| HUD->IsCharacterEditorOpen()
-			|| HUD->IsMessageVisible()
 			|| HUD->IsStrongholdChoiceOpen()
 			|| HUD->IsStrongholdNameOpen();
 	}
@@ -689,6 +688,16 @@ void ASolidCharacter::ToggleInventoryFromController()
 	{
 		return;
 	}
+	if (UWorld* World = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
+			{
+				return;
+			}
+		}
+	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
 		HUD->ToggleInventory();
@@ -758,6 +767,16 @@ void ASolidCharacter::ToggleInventoryFromSlash()
 	if (!SolidInventory::IsToggleKey(EKeys::Slash, bShift))
 	{
 		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
+			{
+				return;
+			}
+		}
 	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
@@ -1794,15 +1813,15 @@ void ASolidCharacter::MainMenuConfirm()
 		}
 		return;
 	}
-	if (HUD->IsMessageVisible())
-	{
-		HUD->CloseMessage();
-		return;
-	}
 	if (UWorld* World = GetWorld())
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
+			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
+			{
+				GameMode->GetUiManager().Hide();
+				return;
+			}
 			if (GameMode->GetUiManager().GetConfirmation().IsOpen())
 			{
 				ConfirmExitSelection();
@@ -2827,12 +2846,15 @@ void ASolidCharacter::PollClickMovePress()
 		return;
 	}
 
-	if (ASolidHUD* MessageHUD = GetSolidHUD())
+	if (UWorld* MessageWorld = GetWorld())
 	{
-		if (MessageHUD->IsMessageVisible())
+		if (ASolidGameMode* MessageMode = MessageWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			MessageHUD->CloseMessage();
-			return;
+			if (MessageMode->GetUiManager().GetMessagePopup().IsOpen())
+			{
+				MessageMode->GetUiManager().Hide();
+				return;
+			}
 		}
 	}
 
@@ -3029,6 +3051,16 @@ void ASolidCharacter::PollClickMovePress()
 	const int32 StorageIndex = StorageContainerUnderPointer();
 	if (StorageIndex != INDEX_NONE)
 	{
+		if (UWorld* StorageWorld = GetWorld())
+		{
+			if (const ASolidGameMode* StorageMode = StorageWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				if (StorageMode->GetUiManager().GetMessagePopup().IsOpen())
+				{
+					return;
+				}
+			}
+		}
 		if (ASolidHUD* StorageHUD = GetSolidHUD())
 		{
 			StorageHUD->OpenInventoryOn(StorageIndex);

@@ -443,13 +443,6 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("inventory opened over the editor"), HUD->IsInventoryVisible());
 	HUD->ToggleInventory();
 
-	HUD->ShowMessage(TEXT("00000001"), TEXT("You are killed by monsters"));
-	HUD->ToggleInventory();
-	TestTrue(TEXT("a message stays up"), HUD->IsMessageVisible());
-	TestFalse(TEXT("/ waits until the message closes"), HUD->IsInventoryVisible());
-	HUD->CloseMessage();
-	HUD->ToggleInventory();
-	TestTrue(TEXT("/ opens after the message"), HUD->IsInventoryVisible());
 	return true;
 }
 

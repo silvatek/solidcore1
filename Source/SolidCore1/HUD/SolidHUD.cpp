@@ -7,7 +7,6 @@
 #include "SolidBuildId.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "SolidBodyParams.h"
-#include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidCompanySelect.h"
 #include "Inventory/SolidInventory.h"
 #include "Inventory/SolidStorage.h"
@@ -2302,11 +2301,6 @@ void ASolidHUD::DrawHUD()
 		}
 	}
 
-	if (MessagePopup.IsOpen())
-	{
-		DrawMessagePopup();
-	}
-
 	if (APlayerController* PC = GetOwningPlayerController())
 	{
 		float MouseX = 0.f;
@@ -2482,47 +2476,6 @@ void ASolidHUD::SetForageTip(const FString& Tip)
 	ForageTip = Tip;
 }
 
-void ASolidHUD::ShowMessage(const TCHAR* InMessageId, const TCHAR* Text)
-{
-	MessagePopup.Show(InMessageId, Text);
-}
-
-void ASolidHUD::CloseMessage()
-{
-	if (!MessagePopup.IsOpen())
-	{
-		return;
-	}
-	const FString ClosedId = MessagePopup.GetId();
-	MessagePopup.Close();
-	if (ClosedId.IsEmpty())
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->NoteMessageClosed(*ClosedId);
-		}
-	}
-}
-
-void ASolidHUD::DrawMessagePopup() const
-{
-	TArray<FString> Lines;
-	Lines.Add(MessagePopup.GetText());
-	SolidHUDPrivate::DrawCenteredPopup(
-		Canvas,
-		Lines,
-		8.f,
-		FSolidMessagePopup::CloseLabel,
-		nullptr,
-		FString(),
-		nullptr,
-		FSolidMessagePopup::TextScale);
-}
-
 bool ASolidHUD::IsCompanyChoiceOpen() const
 {
 	if (const UWorld* World = GetWorld())
@@ -2635,12 +2588,6 @@ void ASolidHUD::HandleMenuKey()
 void ASolidHUD::CloseMenuOverlay()
 {
 	DismissStrongholdName();
-
-	if (MessagePopup.IsOpen())
-	{
-		CloseMessage();
-		return;
-	}
 
 	StrongholdSite.Close();
 	ForgetSquadBuilderPage();
@@ -3064,10 +3011,6 @@ void ASolidHUD::ToggleDebugPanel()
 
 void ASolidHUD::ToggleInventory()
 {
-	if (MessagePopup.IsOpen())
-	{
-		return;
-	}
 	if (Inventory.IsOpen())
 	{
 		Inventory.Close();
@@ -3086,7 +3029,7 @@ void ASolidHUD::ToggleInventory()
 
 void ASolidHUD::OpenInventoryOn(const int32 Index)
 {
-	if (MessagePopup.IsOpen() || Index < 0)
+	if (Index < 0)
 	{
 		return;
 	}

@@ -1,5 +1,6 @@
 #include "SolidUiManager.h"
 
+#include "SolidGameMode.h"
 #include "Menus/SolidExit.h"
 #include "SolidUiPanel.h"
 #include "HUD/SolidHudTheme.h"
@@ -136,12 +137,17 @@ FSolidUiManager::FSolidUiManager()
 	, Confirmation(MakeUnique<FSolidConfirmation>())
 	, Portal(MakeUnique<FSolidPortal>())
 	, FurnishingColumn(MakeUnique<FSolidFurnishingColumn>())
+	, MessagePopup(MakeUnique<FSolidMessagePopup>())
 {
 	Credits->SetCloseHandler([this]()
 	{
 		Hide();
 	});
 	Confirmation->SetCloseHandler([this]()
+	{
+		Hide();
+	});
+	MessagePopup->SetCloseHandler([this]()
 	{
 		Hide();
 	});
@@ -212,6 +218,16 @@ const FSolidFurnishingColumn& FSolidUiManager::GetFurnishingColumn() const
 	return *FurnishingColumn;
 }
 
+FSolidMessagePopup& FSolidUiManager::GetMessagePopup()
+{
+	return *MessagePopup;
+}
+
+const FSolidMessagePopup& FSolidUiManager::GetMessagePopup() const
+{
+	return *MessagePopup;
+}
+
 void FSolidUiManager::ShowCredits(UWorld* LiveWorld)
 {
 	Show(LiveWorld, *Credits);
@@ -246,6 +262,36 @@ void FSolidUiManager::ShowFurnishingColumn(UWorld* LiveWorld, const int32 Highli
 		Show(LiveWorld, *FurnishingColumn);
 	}
 	FurnishingColumn->SetIndex(Highlight);
+}
+
+void FSolidUiManager::ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text)
+{
+	if (!MessagePopup.IsValid())
+	{
+		return;
+	}
+	Hide();
+	MessagePopup->Show(MessageId, Text);
+	if (!MessagePopup->IsOpen())
+	{
+		return;
+	}
+	Panel = MessagePopup.Get();
+	Widget = Panel->GetWidget();
+	World = LiveWorld;
+	if (!LiveWorld || !Widget.IsValid())
+	{
+		return;
+	}
+	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+	{
+		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
+		if (Panel->IsOverlay())
+		{
+			Pointer = SNew(SUiPointer, LiveWorld);
+			Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
+		}
+	}
 }
 
 void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
@@ -427,7 +473,14 @@ bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuActi
 
 void FSolidUiManager::Hide()
 {
-	if (UWorld* LiveWorld = World.Get())
+	UWorld* LiveWorld = World.Get();
+	FString ClosedMessageId;
+	const bool bClosingMessage = MessagePopup.IsValid() && Panel == MessagePopup.Get() && MessagePopup->IsOpen();
+	if (bClosingMessage)
+	{
+		ClosedMessageId = MessagePopup->GetId();
+	}
+	if (LiveWorld)
 	{
 		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
 		{
@@ -449,4 +502,11 @@ void FSolidUiManager::Hide()
 	Widget.Reset();
 	Panel = nullptr;
 	World.Reset();
+	if (bClosingMessage && !ClosedMessageId.IsEmpty() && LiveWorld)
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->NoteMessageClosed(*ClosedMessageId);
+		}
+	}
 }

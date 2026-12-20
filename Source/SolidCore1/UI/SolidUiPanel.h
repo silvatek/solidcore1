@@ -21,7 +21,7 @@ public:
 
 	bool IsOpen() const;
 	void Open();
-	void Close();
+	virtual void Close();
 
 	/** True when this panel covers play. A panel is an overlay unless it says otherwise. */
 	virtual bool IsOverlay() const;

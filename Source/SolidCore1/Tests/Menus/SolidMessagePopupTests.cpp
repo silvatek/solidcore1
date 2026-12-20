@@ -23,6 +23,8 @@ bool FSolidMessagePopupPageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the page keeps the line"), Page.GetText(), FString(TEXT("You are killed by monsters")));
 	TestEqual(TEXT("the button reads Close"), FString(FSolidMessagePopup::CloseLabel), FString(TEXT("Close")));
 	TestTrue(TEXT("the message is larger than the other popups"), FSolidMessagePopup::TextScale > 1.f);
+	TestTrue(TEXT("the open page builds a widget"), Page.GetWidget().IsValid());
+	TestTrue(TEXT("Close is on the page"), Page.ClickButton(FSolidMessagePopup::CloseLabel));
 
 	Page.Show(SolidMessages::IdDrivenFromVillage, TEXT(""));
 	TestFalse(TEXT("an empty line leaves the page closed"), Page.IsOpen());

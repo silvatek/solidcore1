@@ -280,7 +280,7 @@ namespace
 		const USolidCompany* Company = Mode.GetCompany();
 		const FSolidStronghold* Hold = Company ? Company->GetStronghold() : nullptr;
 		return HUD
-			&& !HUD->IsMessageVisible()
+			&& !Mode.GetUiManager().GetMessagePopup().IsOpen()
 			&& State
 			&& Hold
 			&& SolidStrongholdTransition::CompanyChestOpen(*State, Hold, Mode.IsInStronghold());
@@ -1583,8 +1583,14 @@ bool FSolidAutoPlay::TickCloseMessage(
 	ASolidCharacter& Captain,
 	const FStep& Step)
 {
-	ASolidHUD* HUD = HudOf(Captain);
-	if (!HUD || !HUD->IsMessageVisible() || !Step.MessageId || HUD->GetMessageId() != Step.MessageId)
+	ASolidGameMode* Mode = Captain.GetWorld() ? Captain.GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!Mode)
+	{
+		WaitAccumulated = 0.f;
+		return false;
+	}
+	const FSolidMessagePopup& Message = Mode->GetUiManager().GetMessagePopup();
+	if (!Message.IsOpen() || !Step.MessageId || Message.GetId() != Step.MessageId)
 	{
 		WaitAccumulated = 0.f;
 		return false;
@@ -1594,7 +1600,7 @@ bool FSolidAutoPlay::TickCloseMessage(
 	{
 		return false;
 	}
-	HUD->CloseMessage();
+	Mode->GetUiManager().Hide();
 	Advance();
 	return false;
 }

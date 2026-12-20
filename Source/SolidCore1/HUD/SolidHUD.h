@@ -4,7 +4,6 @@
 #include "InputCoreTypes.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidMenuPointer.h"
-#include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidCompanySelect.h"
 #include "Inventory/SolidInventory.h"
 #include "Journal/SolidJournal.h"
@@ -167,13 +166,6 @@ public:
 	void SetForageTip(const FString& Tip);
 	const FString& GetForageTip() const { return ForageTip; }
 
-	/** An event message. A click, Enter, or Esc closes it. */
-	void ShowMessage(const TCHAR* MessageId, const TCHAR* Text);
-	bool IsMessageVisible() const { return MessagePopup.IsOpen(); }
-	const FString& GetMessageText() const { return MessagePopup.GetText(); }
-	const FString& GetMessageId() const { return MessagePopup.GetId(); }
-	void CloseMessage();
-
 protected:
 	void EnsureHudHost();
 	void RemoveHudHost();
@@ -181,7 +173,6 @@ protected:
 	void RemovePointerMark();
 	void DrawJournalPopup() const;
 	void DrawInventoryPopup();
-	void DrawMessagePopup() const;
 	void DrawCharacterEditorPanel();
 	void DrawCompanyChoice();
 	void DrawStrongholdChoice();
@@ -215,9 +206,6 @@ protected:
 
 	/** Select-company page. The page owns the pick and the buttons. */
 	FSolidCompanySelect CompanySelect;
-
-	/** Event message. The page owns whether it is open, the id, and the line. */
-	FSolidMessagePopup MessagePopup;
 
 	/** The company stronghold's name. Enter keeps the draft. Esc leaves the previous name. */
 	FSolidStrongholdName StrongholdName;

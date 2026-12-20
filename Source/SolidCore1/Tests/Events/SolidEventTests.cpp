@@ -7,6 +7,7 @@
 #include "Company/SolidCaptain.h"
 #include "SolidHUD.h"
 #include "SolidGameMode.h"
+#include "Menus/SolidMessagePopup.h"
 #include "Journal/SolidJournal.h"
 #include "Lairs/SolidLair.h"
 #include "SolidSight.h"
@@ -653,22 +654,18 @@ bool FSolidEventsMessageTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("a second close does not travel again"), ClosedAgain.bEnterStronghold);
 	TestTrue(TEXT("the cave stays open"), State.bStrongholdsEnabled);
 
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	if (HUD)
-	{
-		TestFalse(TEXT("no message yet"), HUD->IsMessageVisible());
-		HUD->ShowMessage(SolidMessages::IdKilledByMonsters, SolidMessages::TextFor(SolidMessages::IdKilledByMonsters));
-		TestTrue(TEXT("the message is showing"), HUD->IsMessageVisible());
-		TestEqual(
-			TEXT("the board shows the monster line"),
-			HUD->GetMessageText(),
-			FString(TEXT("You are killed by monsters")));
-		TestEqual(TEXT("the board keeps the message id"), HUD->GetMessageId(), FString(SolidMessages::IdKilledByMonsters));
-		HUD->CloseMessage();
-		TestFalse(TEXT("the message closes"), HUD->IsMessageVisible());
-		TestTrue(TEXT("a closed board clears the text"), HUD->GetMessageText().IsEmpty());
-	}
+	FSolidMessagePopup Message;
+	TestFalse(TEXT("no message yet"), Message.IsOpen());
+	Message.Show(SolidMessages::IdKilledByMonsters, SolidMessages::TextFor(SolidMessages::IdKilledByMonsters));
+	TestTrue(TEXT("the message is showing"), Message.IsOpen());
+	TestEqual(
+		TEXT("the board shows the monster line"),
+		Message.GetText(),
+		FString(TEXT("You are killed by monsters")));
+	TestEqual(TEXT("the board keeps the message id"), Message.GetId(), FString(SolidMessages::IdKilledByMonsters));
+	Message.Close();
+	TestFalse(TEXT("the message closes"), Message.IsOpen());
+	TestTrue(TEXT("a closed board clears the text"), Message.GetText().IsEmpty());
 	return true;
 }
 
@@ -810,20 +807,16 @@ bool FSolidEventsDrivenFromVillageTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("the return fires once"), ReturnedAgain.bFired);
 	TestFalse(TEXT("a second entry shows no message"), ReturnedAgain.bShowMessage);
 
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	if (HUD)
-	{
-		HUD->ShowMessage(SolidMessages::IdDrivenFromVillage, SolidMessages::TextFor(SolidMessages::IdDrivenFromVillage));
-		TestEqual(
-			TEXT("the board shows the village line"),
-			HUD->GetMessageText(),
-			FString(TEXT("You are driven from the village")));
-		TestEqual(
-			TEXT("the board keeps the village message id"),
-			HUD->GetMessageId(),
-			FString(SolidMessages::IdDrivenFromVillage));
-	}
+	FSolidMessagePopup Message;
+	Message.Show(SolidMessages::IdDrivenFromVillage, SolidMessages::TextFor(SolidMessages::IdDrivenFromVillage));
+	TestEqual(
+		TEXT("the board shows the village line"),
+		Message.GetText(),
+		FString(TEXT("You are driven from the village")));
+	TestEqual(
+		TEXT("the board keeps the village message id"),
+		Message.GetId(),
+		FString(SolidMessages::IdDrivenFromVillage));
 	return true;
 }
 

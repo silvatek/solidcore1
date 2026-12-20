@@ -1543,14 +1543,8 @@ void ASolidGameMode::PresentEventResult(const SolidEvents::FResult& Result)
 	{
 		if (UWorld* World = GetWorld())
 		{
-			if (APlayerController* PC = World->GetFirstPlayerController())
-			{
-				if (ASolidHUD* HUD = Cast<ASolidHUD>(PC->GetHUD()))
-				{
-					const TCHAR* Text = SolidMessages::TextFor(Result.MessageId);
-					HUD->ShowMessage(Result.MessageId, Text ? Text : TEXT(""));
-				}
-			}
+			const TCHAR* Text = SolidMessages::TextFor(Result.MessageId);
+			UiManager.ShowMessage(World, Result.MessageId, Text ? Text : TEXT(""));
 		}
 	}
 	if (Result.bEnterStronghold)

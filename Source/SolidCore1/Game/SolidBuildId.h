@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1088")
+#define SOLID_BUILD_ID TEXT("SC1-1089")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Menu options are lines, and a closed row uses the hint colour.")
+#define SOLID_BUILD_NOTE TEXT("Menu lines show their numbers, and the selected row swaps its colours.")
 #endif

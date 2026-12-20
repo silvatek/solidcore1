@@ -158,18 +158,17 @@ void FSolidMainMenu::RefreshRows()
 	SolidMainMenu::CollectEntries(Entries);
 	for (int32 Row = 0; Row < Entries.Num(); ++Row)
 	{
-		const FString Label = Entries[Row].Label;
+		const FString Label = FString::Printf(TEXT("%d %s"), Row + 1, *Entries[Row].Label);
 		const bool bCanOpen = !bAvailabilitySet || SolidMainMenu::CanOpen(Entries[Row], MaxSquadSize, State);
-		FLinearColor Color = Palette.Ink;
-		if (!bCanOpen)
+		TSharedPtr<SWidget> RowWidget;
+		if (bCanOpen && Row == Index)
 		{
-			Color = Palette.Hint;
+			RowWidget = SolidUiLook::SelectedLine(Label);
 		}
-		else if (Row == Index)
+		else
 		{
-			Color = Palette.Title;
+			RowWidget = SolidUiLook::Line(Label, bCanOpen ? Palette.Ink : Palette.Hint, SolidUiLook::Font());
 		}
-		TSharedPtr<SWidget> RowWidget = SolidUiLook::Line(Label, Color, SolidUiLook::Font());
 		RowWidgets.Add(RowWidget);
 		Rows->AddSlot()
 			.AutoHeight()

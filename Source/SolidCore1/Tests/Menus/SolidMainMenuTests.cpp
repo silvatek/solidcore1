@@ -47,7 +47,7 @@ bool FSolidMainMenuEntriesTest::RunTest(const FString& Parameters)
 	FSolidMainMenu Menu;
 	TestFalse(TEXT("the menu starts closed"), Menu.IsOpen());
 	TestTrue(TEXT("the menu builds its widget"), Menu.GetWidget().IsValid());
-	TestFalse(TEXT("a menu row is a line, not a button"), Menu.ClickButton(TEXT("Use portal")));
+	TestFalse(TEXT("a menu row is a line, not a button"), Menu.ClickButton(TEXT("1 Use portal")));
 	TestTrue(TEXT("choosing the current row marks it"), Menu.ChooseCurrent());
 	TestTrue(TEXT("that choice is taken"), Menu.TakeChosenRow());
 	if (Entries.Num() > 1)

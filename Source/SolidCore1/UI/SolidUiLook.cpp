@@ -25,6 +25,19 @@ TSharedRef<STextBlock> SolidUiLook::Line(const FString& Text, const FLinearColor
 		.ColorAndOpacity(Color);
 }
 
+TSharedRef<SWidget> SolidUiLook::SelectedLine(const FString& Text)
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+	return SNew(SBorder)
+		.BorderImage(White)
+		.BorderBackgroundColor(Palette.Title)
+		.Padding(FMargin(8.f, 2.f))
+		[
+			Line(Text, Palette.Fill, Font())
+		];
+}
+
 TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked Clicked)
 {
 	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();

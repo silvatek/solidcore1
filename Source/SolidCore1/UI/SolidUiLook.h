@@ -18,6 +18,9 @@ namespace SolidUiLook
 
 	TSharedRef<STextBlock> Line(const FString& Text, const FLinearColor& Color, const FSlateFontInfo& LineFont);
 
+	/** A menu line with the title fill behind dark text. */
+	TSharedRef<SWidget> SelectedLine(const FString& Text);
+
 	TSharedRef<SButton> SelectedButton(const FString& Label, FOnClicked Clicked);
 
 	/** The same button, dimmed, and it does not take a click. */

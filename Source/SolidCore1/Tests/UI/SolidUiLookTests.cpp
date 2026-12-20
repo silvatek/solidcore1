@@ -20,6 +20,9 @@ bool FSolidUiLookTest::RunTest(const FString& Parameters)
 		SolidUiLook::TitleFont());
 	TestEqual(TEXT("a line keeps its text"), Line->GetText().ToString(), FString(TEXT("Credits")));
 
+	const TSharedRef<SWidget> Selected = SolidUiLook::SelectedLine(TEXT("1 Use portal"));
+	TestTrue(TEXT("a selected line is a widget"), Selected->GetType() != NAME_None);
+
 	const TSharedRef<SButton> Button = SolidUiLook::SelectedButton(
 		TEXT("Close"),
 		FOnClicked::CreateLambda([]()

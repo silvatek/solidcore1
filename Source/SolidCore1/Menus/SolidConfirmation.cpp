@@ -128,9 +128,9 @@ bool FSolidConfirmation::SelectAt(const float X, const float Y)
 	return false;
 }
 
-bool FSolidConfirmation::ButtonAbsoluteCenter(const ESolidConfirmationButton Button, FVector2D& OutCenter) const
+bool FSolidConfirmation::ButtonAbsoluteCenter(const ESolidConfirmationButton Choice, FVector2D& OutCenter) const
 {
-	const int32 Index = static_cast<int32>(Button);
+	const int32 Index = static_cast<int32>(Choice);
 	if (!ButtonWidgets.IsValidIndex(Index) || !ButtonWidgets[Index].IsValid())
 	{
 		return false;

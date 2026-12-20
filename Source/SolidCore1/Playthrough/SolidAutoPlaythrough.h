@@ -481,7 +481,7 @@ public:
 
 	/**
 	 * Exit click's steps, in order.
-	 * Opens Exit Game and presses Cancel with the pointer.
+	 * Opens Exit Game and presses Cancel with a Slate mouse press, then the captain's click poll.
 	 */
 	static const FStep ExitClick[];
 	static constexpr int32 ExitClickCount = 5;

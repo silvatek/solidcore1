@@ -8,6 +8,9 @@
 #include "Menus/SolidConfirmation.h"
 #include "Engine/GameViewportClient.h"
 #include "Widgets/SViewport.h"
+#include "Widgets/SWindow.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Input/Events.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "SolidGameInstance.h"
@@ -2067,7 +2070,39 @@ bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, ASolidCharacte
 			return false;
 		}
 		const FVector2D Local = ViewportWidget->GetCachedGeometry().AbsoluteToLocal(Absolute);
-		Captain.SimulateLeftClick(Local.X, Local.Y);
+		if (FSlateApplication::IsInitialized())
+		{
+			TSharedPtr<SWindow> Window = Viewport->GetWindow();
+			TSharedPtr<FGenericWindow> NativeWindow = Window.IsValid() ? Window->GetNativeWindow() : nullptr;
+			FSlateApplication::Get().SetCursorPos(Absolute);
+			TSet<FKey> Pressed;
+			Pressed.Add(EKeys::LeftMouseButton);
+			const FPointerEvent Down(
+				0,
+				0,
+				Absolute,
+				Absolute,
+				Pressed,
+				EKeys::LeftMouseButton,
+				0.f,
+				FModifierKeysState());
+			FSlateApplication::Get().ProcessMouseButtonDownEvent(NativeWindow, Down);
+			Captain.SimulateLeftClick(Local.X, Local.Y);
+			const FPointerEvent Up(
+				0,
+				0,
+				Absolute,
+				Absolute,
+				TSet<FKey>(),
+				EKeys::LeftMouseButton,
+				0.f,
+				FModifierKeysState());
+			FSlateApplication::Get().ProcessMouseButtonUpEvent(Up);
+		}
+		else
+		{
+			Captain.SimulateLeftClick(Local.X, Local.Y);
+		}
 		if (!Mode.GetUiManager().GetConfirmation().IsOpen())
 		{
 			Advance();

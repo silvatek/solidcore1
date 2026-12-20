@@ -45,12 +45,12 @@ void USolidHudHost::EnsureSightChip()
 		return;
 	}
 
-	if (UCanvasPanelSlot* Slot = Root->AddChildToCanvas(SightChip))
+	if (UCanvasPanelSlot* CanvasSlot = Root->AddChildToCanvas(SightChip))
 	{
-		Slot->SetAnchors(FAnchors(1.f, 0.f, 1.f, 0.f));
-		Slot->SetAlignment(FVector2D(1.f, 0.f));
-		Slot->SetPosition(FVector2D(-16.f, 16.f));
-		Slot->SetAutoSize(true);
+		CanvasSlot->SetAnchors(FAnchors(1.f, 0.f, 1.f, 0.f));
+		CanvasSlot->SetAlignment(FVector2D(1.f, 0.f));
+		CanvasSlot->SetPosition(FVector2D(-16.f, 16.f));
+		CanvasSlot->SetAutoSize(true);
 	}
 	SightChip->SetVisibility(USolidSightChip::HudVisibility());
 }

@@ -436,7 +436,7 @@ public:
 
 	/** Named scripts. The runner still walks Script, which is Full-playthrough. */
 	static const FScript Scripts[];
-	static constexpr int32 ScriptsCount = 7;
+	static constexpr int32 ScriptsCount = 8;
 
 	/** Full-playthrough's steps, in order. */
 	static const FStep Script[];
@@ -478,6 +478,13 @@ public:
 	 */
 	static const FStep MenuTest[];
 	static constexpr int32 MenuTestCount = 14;
+
+	/**
+	 * Exit click's steps, in order.
+	 * Opens Exit Game and presses Cancel with the pointer.
+	 */
+	static const FStep ExitClick[];
+	static constexpr int32 ExitClickCount = 5;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -640,7 +647,7 @@ private:
 	bool TickTakePlayshot(ASolidCharacter& Captain);
 	bool TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
-	bool TickClickButton(ASolidGameMode& Mode, const FStep& Step);
+	bool TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool ClickMouth(ASolidGameMode& Mode, ASolidCharacter& Captain);
 

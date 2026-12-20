@@ -5,6 +5,9 @@
 #include "SolidClickMove.h"
 #include "SolidGameMode.h"
 #include "UI/SolidUiPanel.h"
+#include "Menus/SolidConfirmation.h"
+#include "Engine/GameViewportClient.h"
+#include "Widgets/SViewport.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "SolidGameInstance.h"
@@ -148,6 +151,14 @@ const FStep FSolidAutoPlaythrough::MenuTest[FSolidAutoPlaythrough::MenuTestCount
 	FStep::CancelPanel(TEXT("Cancel the portal destinations")),
 };
 
+const FSolidAutoPlaythrough::FStep FSolidAutoPlaythrough::ExitClick[FSolidAutoPlaythrough::ExitClickCount] = {
+	FStep::Pause(3.f, TEXT("Pause")),
+	FStep::OpenMainMenu(TEXT("Open the main menu")),
+	FStep::SelectMenuItem(TEXT("Select Exit Game"), 7),
+	FStep::Pause(1.f, TEXT("Pause on the Exit Game dialog")),
+	FStep::ClickButton(TEXT("Click Cancel"), TEXT("Cancel")),
+};
+
 const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPlaythrough::ScriptsCount] = {
 	{ TEXT("Full-playthrough"), Script, ScriptCount, true, true },
 	{ TEXT("Companion parade"), Parade, ParadeCount, false, false },
@@ -156,6 +167,7 @@ const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPl
 	{ TEXT("Cave-stop"), CaveStop, CaveStopCount, false, false },
 	{ TEXT("Stronghold-resume"), StrongholdResume, StrongholdResumeCount, false, false },
 	{ TEXT("MenuTest"), MenuTest, MenuTestCount, false, false },
+	{ TEXT("Exit click"), ExitClick, ExitClickCount, false, false },
 };
 
 namespace
@@ -779,7 +791,7 @@ bool FSolidAutoPlaythrough::TickCurrent(
 	case EStepType::SelectMenuItem:
 		return TickSelectMenuItem(Mode, Captain, Step);
 	case EStepType::ClickButton:
-		return TickClickButton(Mode, Step);
+		return TickClickButton(Mode, Captain, Step);
 	case EStepType::CancelPanel:
 		return TickCancelPanel(Mode, Captain);
 	case EStepType::Custom:
@@ -2029,11 +2041,37 @@ bool FSolidAutoPlaythrough::TickSelectMenuItem(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, const FStep& Step)
+bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step)
 {
 	FSolidUiPanel* Panel = Mode.GetUiManager().GetPanel();
 	if (!Panel || !Step.ButtonText)
 	{
+		return false;
+	}
+	if (Mode.GetUiManager().GetConfirmation().IsOpen())
+	{
+		const ESolidConfirmationButton Choice =
+			FCString::Strcmp(Step.ButtonText, FSolidConfirmation::Label(ESolidConfirmationButton::Cancel)) == 0
+			? ESolidConfirmationButton::Cancel
+			: ESolidConfirmationButton::Ok;
+		FVector2D Absolute = FVector2D::ZeroVector;
+		if (!Mode.GetUiManager().GetConfirmation().ButtonAbsoluteCenter(Choice, Absolute))
+		{
+			return false;
+		}
+		UWorld* World = Mode.GetWorld();
+		UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+		TSharedPtr<SViewport> ViewportWidget = Viewport ? Viewport->GetGameViewportWidget() : nullptr;
+		if (!ViewportWidget.IsValid())
+		{
+			return false;
+		}
+		const FVector2D Local = ViewportWidget->GetCachedGeometry().AbsoluteToLocal(Absolute);
+		Captain.SimulateLeftClick(Local.X, Local.Y);
+		if (!Mode.GetUiManager().GetConfirmation().IsOpen())
+		{
+			Advance();
+		}
 		return false;
 	}
 	if (Panel->ClickButton(Step.ButtonText))

@@ -128,6 +128,23 @@ bool FSolidConfirmation::SelectAt(const float X, const float Y)
 	return false;
 }
 
+bool FSolidConfirmation::ButtonAbsoluteCenter(const ESolidConfirmationButton Button, FVector2D& OutCenter) const
+{
+	const int32 Index = static_cast<int32>(Button);
+	if (!ButtonWidgets.IsValidIndex(Index) || !ButtonWidgets[Index].IsValid())
+	{
+		return false;
+	}
+	const FGeometry& Geometry = ButtonWidgets[Index]->GetCachedGeometry();
+	const FVector2D Size = Geometry.GetLocalSize();
+	if (Size.X <= 0.f || Size.Y <= 0.f)
+	{
+		return false;
+	}
+	OutCenter = Geometry.LocalToAbsolute(Size * 0.5f);
+	return true;
+}
+
 bool FSolidConfirmation::TakeChosen()
 {
 	const bool bWasChosen = bChosen;

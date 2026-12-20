@@ -1001,7 +1001,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("seven scripts"), FSolidAutoPlaythrough::ScriptsCount, 7);
+	TestEqual(TEXT("eight scripts"), FSolidAutoPlaythrough::ScriptsCount, 8);
 
 	const FSolidAutoPlaythrough::FScript& Full = FSolidAutoPlaythrough::Scripts[0];
 	TestEqual(TEXT("the first script is Full-playthrough"), FString(Full.Name), FString(TEXT("Full-playthrough")));
@@ -1138,6 +1138,14 @@ bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 		TEXT("MenuTest cancels the portal destinations"),
 		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[13].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::CancelPanel));
+
+	const FSolidAutoPlaythrough::FScript& ExitClick = FSolidAutoPlaythrough::Scripts[7];
+	TestEqual(TEXT("the eighth script is Exit click"), FString(ExitClick.Name), FString(TEXT("Exit click")));
+	TestTrue(TEXT("Exit click uses its own list"), ExitClick.Steps == FSolidAutoPlaythrough::ExitClick);
+	TestEqual(TEXT("Exit click has its steps"), ExitClick.StepCount, FSolidAutoPlaythrough::ExitClickCount);
+	TestFalse(TEXT("Exit click stays off the menu"), ExitClick.bOnMenu);
+	TestEqual(TEXT("Exit click chooses Exit Game"), FSolidAutoPlaythrough::ExitClick[2].MenuNumber, 7);
+	TestEqual(TEXT("Exit click presses Cancel"), FString(FSolidAutoPlaythrough::ExitClick[4].ButtonText), FString(TEXT("Cancel")));
 	return true;
 }
 

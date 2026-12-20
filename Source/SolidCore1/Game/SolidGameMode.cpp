@@ -1371,14 +1371,14 @@ void ASolidGameMode::TryLaunchAutoplay()
 	{
 		return;
 	}
-	FSolidAutoPlaythrough& Play = Instance->GetAutoPlaythrough();
+	FSolidAutoPlay& Play = Instance->GetAutoPlay();
 	FString AutoplayName;
-	if (Play.HasHandledLaunch() || !FSolidAutoPlaythrough::LaunchName(FCommandLine::Get(), AutoplayName))
+	if (Play.HasHandledLaunch() || !FSolidAutoPlay::LaunchName(FCommandLine::Get(), AutoplayName))
 	{
 		return;
 	}
 	USolidGameState* State = GetConfiguration();
-	const int32 ScriptIndex = FSolidAutoPlaythrough::FindScript(*AutoplayName);
+	const int32 ScriptIndex = FSolidAutoPlay::FindScript(*AutoplayName);
 	if (State && Play.BeginLaunch(*State, ScriptIndex))
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Autoplay launch: %s"), *AutoplayName);
@@ -1439,7 +1439,7 @@ void ASolidGameMode::RefreshEvents()
 	{
 		if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
 		{
-			Instance->GetAutoPlaythrough().NoteCaptainPlace(*State, Location);
+			Instance->GetAutoPlay().NoteCaptainPlace(*State, Location);
 		}
 	}
 	EnsureCompanion();
@@ -1455,11 +1455,11 @@ void ASolidGameMode::RefreshEvents()
 bool ASolidGameMode::QuitIfRequested()
 {
 	USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>();
-	if (!Instance || !Instance->GetAutoPlaythrough().ShouldQuit())
+	if (!Instance || !Instance->GetAutoPlay().ShouldQuit())
 	{
 		return false;
 	}
-	Instance->GetAutoPlaythrough().ClearQuit();
+	Instance->GetAutoPlay().ClearQuit();
 	APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	SolidExit::Perform(this, Player);
 	return true;
@@ -1469,7 +1469,7 @@ void ASolidGameMode::NotePlayshotWritten()
 {
 	if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
 	{
-		Instance->GetAutoPlaythrough().ReleaseQuitHold();
+		Instance->GetAutoPlay().ReleaseQuitHold();
 		QuitIfRequested();
 	}
 	if (!bQuitAfterDebugShot)

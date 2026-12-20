@@ -1,4 +1,4 @@
-#include "SolidAutoPlaythrough.h"
+#include "SolidAutoPlay.h"
 
 #include "SolidCharacter.h"
 #include "SolidCore1.h"
@@ -54,10 +54,10 @@ namespace
 	};
 }
 
-using FStep = FSolidAutoPlaythrough::FStep;
-using EWalk = FSolidAutoPlaythrough::EWalk;
+using FStep = FSolidAutoPlay::FStep;
+using EWalk = FSolidAutoPlay::EWalk;
 
-const FStep FSolidAutoPlaythrough::Script[FSolidAutoPlaythrough::ScriptCount] = {
+const FStep FSolidAutoPlay::Script[FSolidAutoPlay::ScriptCount] = {
 	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
 	FStep::WakeInStronghold(TEXT("Wake in the cave")),
 	FStep::DisableEncounter(TEXT("Disable the Iglin Bridge encounter"), TEXT("Iglin Bridge")),
@@ -91,7 +91,7 @@ const FStep FSolidAutoPlaythrough::Script[FSolidAutoPlaythrough::ScriptCount] = 
 	FStep::BuildSquad(TEXT("Build squad Quinn"), TEXT("Quinn")).ClosePage(),
 };
 
-const FStep FSolidAutoPlaythrough::Parade[FSolidAutoPlaythrough::ParadeCount] = {
+const FStep FSolidAutoPlay::Parade[FSolidAutoPlay::ParadeCount] = {
 	FStep::PortalToMarker(
 		TEXT("Portal to Dragongate"),
 		ESolidWorldChartMarkKind::Town,
@@ -106,7 +106,7 @@ const FStep FSolidAutoPlaythrough::Parade[FSolidAutoPlaythrough::ParadeCount] = 
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
-const FStep FSolidAutoPlaythrough::DragongateLook[FSolidAutoPlaythrough::DragongateLookCount] = {
+const FStep FSolidAutoPlay::DragongateLook[FSolidAutoPlay::DragongateLookCount] = {
 	FStep::PortalToMarker(
 		TEXT("Portal to Dragongate"),
 		ESolidWorldChartMarkKind::Town,
@@ -119,25 +119,25 @@ const FStep FSolidAutoPlaythrough::DragongateLook[FSolidAutoPlaythrough::Dragong
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
-const FStep FSolidAutoPlaythrough::Playshot[FSolidAutoPlaythrough::PlayshotCount] = {
+const FStep FSolidAutoPlay::Playshot[FSolidAutoPlay::PlayshotCount] = {
 	FStep::Pause(3.f, TEXT("Pause")),
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
-const FStep FSolidAutoPlaythrough::CaveStop[FSolidAutoPlaythrough::CaveStopCount] = {
+const FStep FSolidAutoPlay::CaveStop[FSolidAutoPlay::CaveStopCount] = {
 	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
 	FStep::WakeInStronghold(TEXT("Wake in the cave")),
 	FStep::Pause(3.f, TEXT("Pause")),
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
-const FStep FSolidAutoPlaythrough::StrongholdResume[FSolidAutoPlaythrough::StrongholdResumeCount] = {
+const FStep FSolidAutoPlay::StrongholdResume[FSolidAutoPlay::StrongholdResumeCount] = {
 	FStep::WakeInStronghold(TEXT("Wake in the stronghold")),
 	FStep::Pause(3.f, TEXT("Pause")),
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
-const FStep FSolidAutoPlaythrough::MenuTest[FSolidAutoPlaythrough::MenuTestCount] = {
+const FStep FSolidAutoPlay::MenuTest[FSolidAutoPlay::MenuTestCount] = {
 	FStep::Pause(3.f, TEXT("Pause")),
 	FStep::OpenMainMenu(TEXT("Open the main menu")),
 	FStep::Pause(3.f, TEXT("Pause on the main menu")),
@@ -154,7 +154,7 @@ const FStep FSolidAutoPlaythrough::MenuTest[FSolidAutoPlaythrough::MenuTestCount
 	FStep::CancelPanel(TEXT("Cancel the portal destinations")),
 };
 
-const FSolidAutoPlaythrough::FStep FSolidAutoPlaythrough::ExitClick[FSolidAutoPlaythrough::ExitClickCount] = {
+const FSolidAutoPlay::FStep FSolidAutoPlay::ExitClick[FSolidAutoPlay::ExitClickCount] = {
 	FStep::Pause(3.f, TEXT("Pause")),
 	FStep::OpenMainMenu(TEXT("Open the main menu")),
 	FStep::SelectMenuItem(TEXT("Select Exit Game"), 7),
@@ -162,7 +162,7 @@ const FSolidAutoPlaythrough::FStep FSolidAutoPlaythrough::ExitClick[FSolidAutoPl
 	FStep::ClickButton(TEXT("Click Cancel"), TEXT("Cancel")),
 };
 
-const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPlaythrough::ScriptsCount] = {
+const FSolidAutoPlay::FScript FSolidAutoPlay::Scripts[FSolidAutoPlay::ScriptsCount] = {
 	{ TEXT("Full-playthrough"), Script, ScriptCount, true, true },
 	{ TEXT("Companion parade"), Parade, ParadeCount, false, false },
 	{ TEXT("Dragongate look"), DragongateLook, DragongateLookCount, false, false },
@@ -174,7 +174,7 @@ const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPl
 	{ TEXT("Furniture management"), Furniture, FurnitureCount, false, false },
 };
 
-const FSolidAutoPlaythrough::FStep FSolidAutoPlaythrough::Furniture[FSolidAutoPlaythrough::FurnitureCount] = {
+const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureCount] = {
 	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
 	FStep::WakeInStronghold(TEXT("Wake in the cave")),
 	FStep::ToggleArrange(TEXT("Start arrange furniture")),
@@ -198,7 +198,7 @@ namespace
 	/** Inside one tunnel cell. The next center, a full cell away, stays ahead. */
 	constexpr float LairArriveCm = SolidLair::CellCm * 0.45f;
 	/**
-	 * The walk stops within FSolidAutoPlaythrough::ArriveCm of the chart mark.
+	 * The walk stops within FSolidAutoPlay::ArriveCm of the chart mark.
 	 * The opening stands on the grass side of that mark.
 	 */
 	constexpr float MouthReachCm = 600.f;
@@ -348,7 +348,7 @@ namespace
 		const FVector Here = Captain.GetActorLocation();
 		const FVector At = MeshCenter(*Mesh);
 		float Yaw = 0.f;
-		if (!FSolidAutoPlaythrough::TrailYawDeg(FVector2D(At.X - Here.X, At.Y - Here.Y), 0.f, Yaw))
+		if (!FSolidAutoPlay::TrailYawDeg(FVector2D(At.X - Here.X, At.Y - Here.Y), 0.f, Yaw))
 		{
 			return false;
 		}
@@ -422,7 +422,7 @@ namespace
 
 }
 
-bool FSolidAutoPlaythrough::CraftTorch(SolidInventory::FLoadout& Loadout, SolidStorage::FContainer& Chest)
+bool FSolidAutoPlay::CraftTorch(SolidInventory::FLoadout& Loadout, SolidStorage::FContainer& Chest)
 {
 	const int32 Stick = SolidStorage::Index(1, 1);
 	const int32 Pitch = SolidStorage::Index(0, 2);
@@ -449,7 +449,7 @@ bool FSolidAutoPlaythrough::CraftTorch(SolidInventory::FLoadout& Loadout, SolidS
 	return SolidInventory::Move(&Chest, Loadout, CraftSlot(1), ChestCell(Pitch));
 }
 
-bool FSolidAutoPlaythrough::EquipItem(
+bool FSolidAutoPlay::EquipItem(
 	SolidInventory::FLoadout& Loadout,
 	SolidStorage::FContainer* Chest,
 	const TCHAR* ItemId,
@@ -503,12 +503,12 @@ bool FSolidAutoPlaythrough::EquipItem(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::CanStart(const USolidGameState& State)
+bool FSolidAutoPlay::CanStart(const USolidGameState& State)
 {
 	return CanStart(State, 0);
 }
 
-bool FSolidAutoPlaythrough::CanStart(const USolidGameState& State, const int32 ScriptIndex)
+bool FSolidAutoPlay::CanStart(const USolidGameState& State, const int32 ScriptIndex)
 {
 	if (ScriptIndex < 0 || ScriptIndex >= ScriptsCount)
 	{
@@ -518,15 +518,15 @@ bool FSolidAutoPlaythrough::CanStart(const USolidGameState& State, const int32 S
 	{
 		return true;
 	}
-	return !State.bAutoPlaythroughDim;
+	return !State.bAutoPlayDim;
 }
 
-void FSolidAutoPlaythrough::Start(USolidGameState& State)
+void FSolidAutoPlay::Start(USolidGameState& State)
 {
 	Start(State, 0);
 }
 
-void FSolidAutoPlaythrough::Start(USolidGameState&, const int32 ScriptIndex)
+void FSolidAutoPlay::Start(USolidGameState&, const int32 ScriptIndex)
 {
 	RunningScript = 0;
 	if (ScriptIndex >= 0 && ScriptIndex < ScriptsCount)
@@ -548,7 +548,7 @@ void FSolidAutoPlaythrough::Start(USolidGameState&, const int32 ScriptIndex)
 	NoteStepStart();
 }
 
-bool FSolidAutoPlaythrough::LaunchName(const TCHAR* CommandLine, FString& OutName)
+bool FSolidAutoPlay::LaunchName(const TCHAR* CommandLine, FString& OutName)
 {
 	OutName.Reset();
 	if (!CommandLine)
@@ -558,7 +558,7 @@ bool FSolidAutoPlaythrough::LaunchName(const TCHAR* CommandLine, FString& OutNam
 	return FParse::Value(CommandLine, TEXT("Autoplay="), OutName) && !OutName.IsEmpty();
 }
 
-int32 FSolidAutoPlaythrough::FindScript(const TCHAR* Name)
+int32 FSolidAutoPlay::FindScript(const TCHAR* Name)
 {
 	if (!Name)
 	{
@@ -574,12 +574,12 @@ int32 FSolidAutoPlaythrough::FindScript(const TCHAR* Name)
 	return INDEX_NONE;
 }
 
-const TCHAR* FSolidAutoPlaythrough::RunningName() const
+const TCHAR* FSolidAutoPlay::RunningName() const
 {
 	return Running().Name;
 }
 
-bool FSolidAutoPlaythrough::BeginLaunch(USolidGameState& State, const int32 ScriptIndex)
+bool FSolidAutoPlay::BeginLaunch(USolidGameState& State, const int32 ScriptIndex)
 {
 	if (bLaunchHandled)
 	{
@@ -596,7 +596,7 @@ bool FSolidAutoPlaythrough::BeginLaunch(USolidGameState& State, const int32 Scri
 	return true;
 }
 
-void FSolidAutoPlaythrough::RequestQuit()
+void FSolidAutoPlay::RequestQuit()
 {
 	if (bQuitRequested)
 	{
@@ -606,7 +606,7 @@ void FSolidAutoPlaythrough::RequestQuit()
 	UE_LOG(LogSolid, Warning, TEXT("Autoplay quit requested"));
 }
 
-void FSolidAutoPlaythrough::ClearQuit()
+void FSolidAutoPlay::ClearQuit()
 {
 	if (!bQuitRequested)
 	{
@@ -616,7 +616,7 @@ void FSolidAutoPlaythrough::ClearQuit()
 	UE_LOG(LogSolid, Warning, TEXT("Autoplay quit cleared"));
 }
 
-void FSolidAutoPlaythrough::HoldQuitUntilPlayshotWritten()
+void FSolidAutoPlay::HoldQuitUntilPlayshotWritten()
 {
 	if (bHoldQuitForPlayshot)
 	{
@@ -626,7 +626,7 @@ void FSolidAutoPlaythrough::HoldQuitUntilPlayshotWritten()
 	UE_LOG(LogSolid, Warning, TEXT("Autoplay playshot hold set"));
 }
 
-void FSolidAutoPlaythrough::ReleaseQuitHold()
+void FSolidAutoPlay::ReleaseQuitHold()
 {
 	if (!bHoldQuitForPlayshot)
 	{
@@ -636,7 +636,7 @@ void FSolidAutoPlaythrough::ReleaseQuitHold()
 	UE_LOG(LogSolid, Warning, TEXT("Autoplay playshot hold cleared"));
 }
 
-const FSolidAutoPlaythrough::FScript& FSolidAutoPlaythrough::Running() const
+const FSolidAutoPlay::FScript& FSolidAutoPlay::Running() const
 {
 	if (RunningScript < 0 || RunningScript >= ScriptsCount || !Scripts[RunningScript].Steps)
 	{
@@ -645,29 +645,29 @@ const FSolidAutoPlaythrough::FScript& FSolidAutoPlaythrough::Running() const
 	return Scripts[RunningScript];
 }
 
-void FSolidAutoPlaythrough::NoteCaptainPlace(USolidGameState& State, const FVector& Location)
+void FSolidAutoPlay::NoteCaptainPlace(USolidGameState& State, const FVector& Location)
 {
-	if (State.bAutoPlaythroughDim || !State.bAutoPlaythroughPlaced)
+	if (State.bAutoPlayDim || !State.bAutoPlayPlaced)
 	{
 		return;
 	}
-	if (!State.bAutoPlaythroughAnchorValid)
+	if (!State.bAutoPlayAnchorValid)
 	{
-		State.AutoPlaythroughAnchor = Location;
-		State.bAutoPlaythroughAnchorValid = true;
+		State.AutoPlayAnchor = Location;
+		State.bAutoPlayAnchorValid = true;
 		return;
 	}
-	if (FVector::Dist2D(State.AutoPlaythroughAnchor, Location) > MovedCm)
+	if (FVector::Dist2D(State.AutoPlayAnchor, Location) > MovedCm)
 	{
-		State.bAutoPlaythroughDim = true;
+		State.bAutoPlayDim = true;
 	}
 }
 
-void FSolidAutoPlaythrough::Stop(const TCHAR* Reason)
+void FSolidAutoPlay::Stop(const TCHAR* Reason)
 {
 	if (bRunning)
 	{
-		UE_LOG(LogSolid, Warning, TEXT("Auto playthrough stop: %s"), Reason ? Reason : TEXT("no reason given"));
+		UE_LOG(LogSolid, Warning, TEXT("Auto play stop: %s"), Reason ? Reason : TEXT("no reason given"));
 	}
 	NoteStepEnd();
 	bRunning = false;
@@ -679,7 +679,7 @@ void FSolidAutoPlaythrough::Stop(const TCHAR* Reason)
 	}
 }
 
-void FSolidAutoPlaythrough::NoteWait(const TCHAR* Reason)
+void FSolidAutoPlay::NoteWait(const TCHAR* Reason)
 {
 	if (WaitReason == Reason)
 	{
@@ -688,11 +688,11 @@ void FSolidAutoPlaythrough::NoteWait(const TCHAR* Reason)
 	WaitReason = Reason;
 	if (Reason)
 	{
-		UE_LOG(LogSolid, Warning, TEXT("Auto playthrough wait: %s"), Reason);
+		UE_LOG(LogSolid, Warning, TEXT("Auto play wait: %s"), Reason);
 	}
 }
 
-void FSolidAutoPlaythrough::NoteStepStart()
+void FSolidAutoPlay::NoteStepStart()
 {
 	const FScript& ScriptRun = Running();
 	if (!bRunning || LoggedStep == StepIndex || StepIndex < 0 || StepIndex >= ScriptRun.StepCount || !ScriptRun.Steps)
@@ -700,21 +700,21 @@ void FSolidAutoPlaythrough::NoteStepStart()
 		return;
 	}
 	LoggedStep = StepIndex;
-	UE_LOG(LogSolid, Warning, TEXT("Auto playthrough start %d: %s"), StepIndex + 1, ScriptRun.Steps[StepIndex].Name);
+	UE_LOG(LogSolid, Warning, TEXT("Auto play start %d: %s"), StepIndex + 1, ScriptRun.Steps[StepIndex].Name);
 }
 
-void FSolidAutoPlaythrough::NoteStepEnd()
+void FSolidAutoPlay::NoteStepEnd()
 {
 	const FScript& ScriptRun = Running();
 	if (LoggedStep < 0 || LoggedStep >= ScriptRun.StepCount || !ScriptRun.Steps)
 	{
 		return;
 	}
-	UE_LOG(LogSolid, Warning, TEXT("Auto playthrough end %d: %s"), LoggedStep + 1, ScriptRun.Steps[LoggedStep].Name);
+	UE_LOG(LogSolid, Warning, TEXT("Auto play end %d: %s"), LoggedStep + 1, ScriptRun.Steps[LoggedStep].Name);
 	LoggedStep = INDEX_NONE;
 }
 
-void FSolidAutoPlaythrough::Tick(const float DeltaSeconds, ASolidGameMode& Mode, ASolidCharacter& Captain)
+void FSolidAutoPlay::Tick(const float DeltaSeconds, ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	if (!bRunning)
 	{
@@ -758,7 +758,7 @@ void FSolidAutoPlaythrough::Tick(const float DeltaSeconds, ASolidGameMode& Mode,
 	ApplyAimRaven(DeltaSeconds, Captain);
 }
 
-bool FSolidAutoPlaythrough::TickCurrent(
+bool FSolidAutoPlay::TickCurrent(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -830,9 +830,9 @@ bool FSolidAutoPlaythrough::TickCurrent(
 	}
 }
 
-void FSolidAutoPlaythrough::Advance(const TCHAR* Reason)
+void FSolidAutoPlay::Advance(const TCHAR* Reason)
 {
-	UE_LOG(LogSolid, Warning, TEXT("Auto playthrough advance: %s"), Reason ? Reason : TEXT("no reason given"));
+	UE_LOG(LogSolid, Warning, TEXT("Auto play advance: %s"), Reason ? Reason : TEXT("no reason given"));
 	NoteStepEnd();
 	++StepIndex;
 	ResetWalk();
@@ -844,7 +844,7 @@ void FSolidAutoPlaythrough::Advance(const TCHAR* Reason)
 	NoteStepStart();
 }
 
-void FSolidAutoPlaythrough::ResetWalk()
+void FSolidAutoPlay::ResetWalk()
 {
 	FurnishingHex = 0;
 	bWalkReady = false;
@@ -858,7 +858,7 @@ void FSolidAutoPlaythrough::ResetWalk()
 	WaitAccumulated = 0.f;
 }
 
-void FSolidAutoPlaythrough::NoteDistance(const float DeltaSeconds, const float DistanceCm)
+void FSolidAutoPlay::NoteDistance(const float DeltaSeconds, const float DistanceCm)
 {
 	if (!bHasBestDistance || DistanceCm < BestDistanceCm - ProgressCm)
 	{
@@ -875,7 +875,7 @@ void FSolidAutoPlaythrough::NoteDistance(const float DeltaSeconds, const float D
 	}
 }
 
-bool FSolidAutoPlaythrough::BuildWalk(
+bool FSolidAutoPlay::BuildWalk(
 	const ASolidGameMode& Mode,
 	const FVector& CaptainLocation,
 	const FStep& Step)
@@ -903,7 +903,7 @@ bool FSolidAutoPlaythrough::BuildWalk(
 		UE_LOG(
 			LogSolid,
 			Warning,
-			TEXT("Auto playthrough mark lookup failed: kind %d name %s"),
+			TEXT("Auto play mark lookup failed: kind %d name %s"),
 			static_cast<int32>(Step.MarkKind),
 			Step.MarkName ? Step.MarkName : TEXT("(null)"));
 		Stop(TEXT("mark lookup failed"));
@@ -929,7 +929,7 @@ bool FSolidAutoPlaythrough::BuildWalk(
 	UE_LOG(
 		LogSolid,
 		Warning,
-		TEXT("Auto playthrough walk ready: mark (%.0f, %.0f) from (%.0f, %.0f)"),
+		TEXT("Auto play walk ready: mark (%.0f, %.0f) from (%.0f, %.0f)"),
 		WorldXY.X,
 		WorldXY.Y,
 		CaptainLocation.X,
@@ -937,7 +937,7 @@ bool FSolidAutoPlaythrough::BuildWalk(
 	return true;
 }
 
-bool FSolidAutoPlaythrough::TickWalk(
+bool FSolidAutoPlay::TickWalk(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -979,7 +979,7 @@ bool FSolidAutoPlaythrough::TickWalk(
 	return Steer(DeltaSeconds, Captain, Target, true);
 }
 
-bool FSolidAutoPlaythrough::Steer(
+bool FSolidAutoPlay::Steer(
 	const float DeltaSeconds,
 	ASolidCharacter& Captain,
 	const FVector2D& Target,
@@ -1009,7 +1009,7 @@ bool FSolidAutoPlaythrough::Steer(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::FollowPoints(
+bool FSolidAutoPlay::FollowPoints(
 	const float DeltaSeconds,
 	const FVector2D& Here,
 	FVector2D& OutTarget,
@@ -1048,7 +1048,7 @@ bool FSolidAutoPlaythrough::FollowPoints(
 	return true;
 }
 
-bool FSolidAutoPlaythrough::BuildHexWalk(
+bool FSolidAutoPlay::BuildHexWalk(
 	const ASolidGameMode& Mode,
 	const SolidStrongholdGrid::FCell* Cells,
 	const int32 Count)
@@ -1078,7 +1078,7 @@ bool FSolidAutoPlaythrough::BuildHexWalk(
 	return bWalkReady;
 }
 
-bool FSolidAutoPlaythrough::LairCells(
+bool FSolidAutoPlay::LairCells(
 	const TCHAR* LairId,
 	const FIntPoint From,
 	const FIntPoint To,
@@ -1154,7 +1154,7 @@ bool FSolidAutoPlaythrough::LairCells(
 	return OutCells.Num() > 0;
 }
 
-bool FSolidAutoPlaythrough::LairCells(
+bool FSolidAutoPlay::LairCells(
 	const TCHAR* LairId,
 	const TCHAR FromEnd,
 	const TCHAR ToEnd,
@@ -1168,7 +1168,7 @@ bool FSolidAutoPlaythrough::LairCells(
 	return LairCells(LairId, SolidLair::CellOf(FromEnd), SolidLair::CellOf(ToEnd), OutCells);
 }
 
-bool FSolidAutoPlaythrough::TrailYawDeg(
+bool FSolidAutoPlay::TrailYawDeg(
 	const FVector2D& Movement,
 	const float YawOffsetDeg,
 	float& OutYaw)
@@ -1181,7 +1181,7 @@ bool FSolidAutoPlaythrough::TrailYawDeg(
 	return true;
 }
 
-int32 FSolidAutoPlaythrough::BattlePlanSlot(const USolidSquad& Squad, const TCHAR* PlanName)
+int32 FSolidAutoPlay::BattlePlanSlot(const USolidSquad& Squad, const TCHAR* PlanName)
 {
 	if (!PlanName || !PlanName[0])
 	{
@@ -1198,7 +1198,7 @@ int32 FSolidAutoPlaythrough::BattlePlanSlot(const USolidSquad& Squad, const TCHA
 	return INDEX_NONE;
 }
 
-bool FSolidAutoPlaythrough::BuildLairWalk(
+bool FSolidAutoPlay::BuildLairWalk(
 	const ASolidGameMode& Mode,
 	const FVector& CaptainLocation,
 	const FStep& Step)
@@ -1246,7 +1246,7 @@ bool FSolidAutoPlaythrough::BuildLairWalk(
 	return bWalkReady;
 }
 
-bool FSolidAutoPlaythrough::TickWalkTo(
+bool FSolidAutoPlay::TickWalkTo(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1266,7 +1266,7 @@ bool FSolidAutoPlaythrough::TickWalkTo(
 	}
 }
 
-bool FSolidAutoPlaythrough::TickHexWalk(
+bool FSolidAutoPlay::TickHexWalk(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1291,14 +1291,14 @@ bool FSolidAutoPlaythrough::TickHexWalk(
 	return false;
 }
 
-void FSolidAutoPlaythrough::TickCustom(const FStep& Step)
+void FSolidAutoPlay::TickCustom(const FStep& Step)
 {
 	// A later custom row switches on Step.CustomId.
 	(void)Step;
 	Stop();
 }
 
-void FSolidAutoPlaythrough::TickWakeInStronghold(const ASolidGameMode& Mode)
+void FSolidAutoPlay::TickWakeInStronghold(const ASolidGameMode& Mode)
 {
 	if (Mode.HasPlacedCaptainInStronghold())
 	{
@@ -1307,7 +1307,7 @@ void FSolidAutoPlaythrough::TickWakeInStronghold(const ASolidGameMode& Mode)
 	}
 }
 
-bool FSolidAutoPlaythrough::TickCraftItem(
+bool FSolidAutoPlay::TickCraftItem(
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
 	const FStep& Step)
@@ -1358,7 +1358,7 @@ bool FSolidAutoPlaythrough::TickCraftItem(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickEquipItem(
+bool FSolidAutoPlay::TickEquipItem(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1405,7 +1405,7 @@ bool FSolidAutoPlaythrough::TickEquipItem(
 	return false;
 }
 
-void FSolidAutoPlaythrough::TickDisableEncounter(ASolidGameMode& Mode, const FStep& Step)
+void FSolidAutoPlay::TickDisableEncounter(ASolidGameMode& Mode, const FStep& Step)
 {
 	if (!Step.EncounterName)
 	{
@@ -1416,7 +1416,7 @@ void FSolidAutoPlaythrough::TickDisableEncounter(ASolidGameMode& Mode, const FSt
 	Advance();
 }
 
-bool FSolidAutoPlaythrough::ClickMouth(ASolidGameMode& Mode, ASolidCharacter& Captain)
+bool FSolidAutoPlay::ClickMouth(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	UWorld* World = Mode.GetWorld();
 	ASolidStrongholdInterior* Interior = FindInterior(World);
@@ -1428,7 +1428,7 @@ bool FSolidAutoPlaythrough::ClickMouth(ASolidGameMode& Mode, ASolidCharacter& Ca
 	return Instance && Instance->WantsStrongholdExit();
 }
 
-bool FSolidAutoPlaythrough::TickExit(
+bool FSolidAutoPlay::TickExit(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain)
@@ -1450,7 +1450,7 @@ bool FSolidAutoPlaythrough::TickExit(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickWalkLair(
+bool FSolidAutoPlay::TickWalkLair(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1476,7 +1476,7 @@ bool FSolidAutoPlaythrough::TickWalkLair(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickEnterLair(
+bool FSolidAutoPlay::TickEnterLair(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1541,7 +1541,7 @@ bool FSolidAutoPlaythrough::TickEnterLair(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickExitLair(
+bool FSolidAutoPlay::TickExitLair(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1578,7 +1578,7 @@ bool FSolidAutoPlaythrough::TickExitLair(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickCloseMessage(
+bool FSolidAutoPlay::TickCloseMessage(
 	const float DeltaSeconds,
 	ASolidCharacter& Captain,
 	const FStep& Step)
@@ -1599,7 +1599,7 @@ bool FSolidAutoPlaythrough::TickCloseMessage(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickSelectBattlePlan(
+bool FSolidAutoPlay::TickSelectBattlePlan(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	const FStep& Step)
@@ -1649,7 +1649,7 @@ bool FSolidAutoPlaythrough::TickSelectBattlePlan(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickAimRaven(const float DeltaSeconds, const FStep& Step)
+bool FSolidAutoPlay::TickAimRaven(const float DeltaSeconds, const FStep& Step)
 {
 	bAimRavenHeld = true;
 	RavenPitchDeg = Step.PitchDeg;
@@ -1664,7 +1664,7 @@ bool FSolidAutoPlaythrough::TickAimRaven(const float DeltaSeconds, const FStep& 
 	return false;
 }
 
-void FSolidAutoPlaythrough::ApplyAimRaven(const float DeltaSeconds, ASolidCharacter& Captain)
+void FSolidAutoPlay::ApplyAimRaven(const float DeltaSeconds, ASolidCharacter& Captain)
 {
 	if (!bAimRavenHeld)
 	{
@@ -1691,7 +1691,7 @@ void FSolidAutoPlaythrough::ApplyAimRaven(const float DeltaSeconds, ASolidCharac
 	Captain.AimRaven(RavenPitchDeg, YawDeg, RavenArmCm);
 }
 
-bool FSolidAutoPlaythrough::TickChooseStronghold(
+bool FSolidAutoPlay::TickChooseStronghold(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1740,7 +1740,7 @@ bool FSolidAutoPlaythrough::TickChooseStronghold(
 		}
 		if (!SiteMark)
 		{
-			UE_LOG(LogSolid, Error, TEXT("Auto playthrough: no stronghold site within 4m of the captain."));
+			UE_LOG(LogSolid, Error, TEXT("Auto play: no stronghold site within 4m of the captain."));
 			Stop(TEXT("no stronghold site within 4m"));
 			return false;
 		}
@@ -1809,7 +1809,7 @@ bool FSolidAutoPlaythrough::TickChooseStronghold(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickBuildSquad(
+bool FSolidAutoPlay::TickBuildSquad(
 	const float DeltaSeconds,
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -1921,7 +1921,7 @@ bool FSolidAutoPlaythrough::TickBuildSquad(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickPortal(
+bool FSolidAutoPlay::TickPortal(
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
 	const FStep& Step)
@@ -1969,7 +1969,7 @@ bool FSolidAutoPlaythrough::TickPortal(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickPause(const float DeltaSeconds, const FStep& Step)
+bool FSolidAutoPlay::TickPause(const float DeltaSeconds, const FStep& Step)
 {
 	WaitAccumulated += DeltaSeconds;
 	if (WaitAccumulated < Step.PauseSeconds)
@@ -1980,14 +1980,14 @@ bool FSolidAutoPlaythrough::TickPause(const float DeltaSeconds, const FStep& Ste
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickEnableSight(ASolidCharacter& Captain, const FStep& Step)
+bool FSolidAutoPlay::TickEnableSight(ASolidCharacter& Captain, const FStep& Step)
 {
 	Captain.SetSight(Step.Sight);
 	Advance();
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickFaceDirection(
+bool FSolidAutoPlay::TickFaceDirection(
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
 	const FStep& Step)
@@ -2013,7 +2013,7 @@ bool FSolidAutoPlaythrough::TickFaceDirection(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickTakePlayshot(ASolidCharacter& Captain)
+bool FSolidAutoPlay::TickTakePlayshot(ASolidCharacter& Captain)
 {
 	HoldQuitUntilPlayshotWritten();
 	Captain.TakePlayshot();
@@ -2021,7 +2021,7 @@ bool FSolidAutoPlaythrough::TickTakePlayshot(ASolidCharacter& Captain)
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain)
+bool FSolidAutoPlay::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	if (Mode.GetUiManager().GetMainMenu().IsOpen())
 	{
@@ -2036,7 +2036,7 @@ bool FSolidAutoPlaythrough::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharact
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain)
+bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	const bool bWasOn = Mode.IsArrangingFurniture();
 	Mode.ToggleArrangeFurniture(false);
@@ -2083,7 +2083,7 @@ namespace
 	}
 }
 
-bool FSolidAutoPlaythrough::TickOpenFurnishingColumn(ASolidGameMode& Mode, ASolidCharacter& Captain)
+bool FSolidAutoPlay::TickOpenFurnishingColumn(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	if (Mode.IsFurnishingBrowserOpen())
 	{
@@ -2103,7 +2103,7 @@ bool FSolidAutoPlaythrough::TickOpenFurnishingColumn(ASolidGameMode& Mode, ASoli
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickClickFurnishingRow(
+bool FSolidAutoPlay::TickClickFurnishingRow(
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
 	const FStep& Step)
@@ -2134,7 +2134,7 @@ bool FSolidAutoPlaythrough::TickClickFurnishingRow(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain)
+bool FSolidAutoPlay::TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	if (!Mode.IsHoldingFurnishing())
 	{
@@ -2150,7 +2150,7 @@ bool FSolidAutoPlaythrough::TickPlaceFurnishing(ASolidGameMode& Mode, ASolidChar
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickSelectMenuItem(
+bool FSolidAutoPlay::TickSelectMenuItem(
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
 	const FStep& Step)
@@ -2183,7 +2183,7 @@ bool FSolidAutoPlaythrough::TickSelectMenuItem(
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step)
+bool FSolidAutoPlay::TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step)
 {
 	FSolidUiPanel* Panel = Mode.GetUiManager().GetPanel();
 	if (!Panel || !Step.ButtonText)
@@ -2255,7 +2255,7 @@ bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, ASolidCharacte
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain)
+bool FSolidAutoPlay::TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	if (!Mode.GetUiManager().IsOverlaid())
 	{

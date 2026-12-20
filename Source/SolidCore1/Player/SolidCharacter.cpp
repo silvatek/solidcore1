@@ -51,7 +51,7 @@
 #include "Company/SolidCompany.h"
 #include "SolidGameMode.h"
 #include "SolidGameInstance.h"
-#include "Playthrough/SolidAutoPlaythrough.h"
+#include "Autoplay/SolidAutoPlay.h"
 #include "Character/SolidCharacterStage.h"
 #include "HUD/SolidHUD.h"
 #include "Inventory/SolidInventory.h"
@@ -260,7 +260,7 @@ void ASolidCharacter::OnRep_PlayerState()
 void ASolidCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (IsAutoPlaythroughRunning())
+	if (IsAutoPlayRunning())
 	{
 		if (bIsSprinting)
 		{
@@ -273,8 +273,8 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				if (USolidGameInstance* Instance = World->GetGameInstance<USolidGameInstance>())
 				{
-					Instance->GetAutoPlaythrough().Tick(DeltaTime, *GameMode, *this);
-					if (!Instance->IsAutoPlaythroughRunning())
+					Instance->GetAutoPlay().Tick(DeltaTime, *GameMode, *this);
+					if (!Instance->IsAutoPlayRunning())
 					{
 						ClearClickMove();
 						ReleaseRightMouse();
@@ -696,22 +696,22 @@ void ASolidCharacter::ToggleInventoryFromController()
 	}
 }
 
-bool ASolidCharacter::IsAutoPlaythroughRunning() const
+bool ASolidCharacter::IsAutoPlayRunning() const
 {
 	const UWorld* World = GetWorld();
 	const USolidGameInstance* Instance = World ? World->GetGameInstance<USolidGameInstance>() : nullptr;
-	return Instance && Instance->IsAutoPlaythroughRunning();
+	return Instance && Instance->IsAutoPlayRunning();
 }
 
-bool ASolidCharacter::StopAutoPlaythrough(const TCHAR* Reason)
+bool ASolidCharacter::StopAutoPlay(const TCHAR* Reason)
 {
 	UWorld* World = GetWorld();
 	USolidGameInstance* Instance = World ? World->GetGameInstance<USolidGameInstance>() : nullptr;
-	if (!Instance || !Instance->IsAutoPlaythroughRunning())
+	if (!Instance || !Instance->IsAutoPlayRunning())
 	{
 		return false;
 	}
-	Instance->GetAutoPlaythrough().Stop(Reason);
+	Instance->GetAutoPlay().Stop(Reason);
 	ClearClickMove();
 	ReleaseRightMouse();
 	return true;
@@ -721,7 +721,7 @@ void ASolidCharacter::ToggleMainMenuFromInput()
 {
 	const bool bFromScript = bScriptInput || bScriptKey;
 	bScriptKey = false;
-	if (!bFromScript && StopAutoPlaythrough(TEXT("main menu key")))
+	if (!bFromScript && StopAutoPlay(TEXT("main menu key")))
 	{
 		return;
 	}
@@ -827,7 +827,7 @@ void ASolidCharacter::TakePlayshot()
 		const bool bStamped = Text.IsEmpty() || SolidPlayshot::StampHudFile(FilePath, Text);
 		if (Game)
 		{
-			Game->GetAutoPlaythrough().ReleaseQuitHold();
+			Game->GetAutoPlay().ReleaseQuitHold();
 		}
 		if (PlayshotMode)
 		{
@@ -844,7 +844,7 @@ void ASolidCharacter::TakePlayshot()
 
 void ASolidCharacter::CloseMenuOverlayFromInput()
 {
-	if (StopAutoPlaythrough(TEXT("close menu overlay")))
+	if (StopAutoPlay(TEXT("close menu overlay")))
 	{
 		return;
 	}
@@ -1746,7 +1746,7 @@ void ASolidCharacter::MainMenuConfirm()
 {
 	const bool bFromScript = bScriptInput || bScriptKey;
 	bScriptKey = false;
-	if (IsAutoPlaythroughRunning() && !bFromScript)
+	if (IsAutoPlayRunning() && !bFromScript)
 	{
 		return;
 	}
@@ -1852,7 +1852,7 @@ void ASolidCharacter::MainMenuConfirm()
 	{
 		return;
 	}
-	if (Entry.Item == ESolidMainMenuItem::AutoPlaythrough)
+	if (Entry.Item == ESolidMainMenuItem::AutoPlay)
 	{
 		const USolidGameState* State = nullptr;
 		if (UWorld* World = GetWorld())
@@ -1862,7 +1862,7 @@ void ASolidCharacter::MainMenuConfirm()
 				State = GameMode->GetConfiguration();
 			}
 		}
-		if (State && !FSolidAutoPlaythrough::CanStart(*State))
+		if (State && !FSolidAutoPlay::CanStart(*State))
 		{
 			return;
 		}
@@ -1906,7 +1906,7 @@ void ASolidCharacter::MainMenuConfirm()
 			}
 		}
 		break;
-	case ESolidMainMenuAction::StartAutoPlaythrough:
+	case ESolidMainMenuAction::StartAutoPlay:
 		if (UWorld* World = GetWorld())
 		{
 			if (USolidGameInstance* Instance = World->GetGameInstance<USolidGameInstance>())
@@ -1915,7 +1915,7 @@ void ASolidCharacter::MainMenuConfirm()
 				{
 					bIsSprinting = false;
 					ApplyWalkSpeed();
-					Instance->GetAutoPlaythrough().Start(*State);
+					Instance->GetAutoPlay().Start(*State);
 				}
 			}
 		}
@@ -2037,7 +2037,7 @@ void ASolidCharacter::Move(const FInputActionValue& Value)
 	{
 		return;
 	}
-	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlaythroughRunning()))
+	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
 	{
 		return;
 	}
@@ -2072,7 +2072,7 @@ void ASolidCharacter::AddTrueSightMove(const FVector2D& Stick)
 
 void ASolidCharacter::Look(const FInputActionValue& Value)
 {
-	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlaythroughRunning()))
+	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
 	{
 		return;
 	}
@@ -2815,7 +2815,7 @@ void ASolidCharacter::PollClickMovePress()
 	{
 		bDown = PlayerController->IsLeftMouseHeld();
 	}
-	if (IsAutoPlaythroughRunning() && !bScriptInput)
+	if (IsAutoPlayRunning() && !bScriptInput)
 	{
 		SolidClickMove::ConsumePress(bClickSawRelease, bLeftMouseWasDown, bDown);
 		return;
@@ -3233,7 +3233,7 @@ void ASolidCharacter::TickClickMove()
 
 void ASolidCharacter::UpdatePointerMouseLook()
 {
-	if (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlaythroughRunning())
+	if (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning())
 	{
 		return;
 	}
@@ -3264,7 +3264,7 @@ void ASolidCharacter::UpdatePointerMouseLook()
 
 void ASolidCharacter::StartJump()
 {
-	if (IsArrangingFurniture() || IsMenuOverlayOpen() || IsAutoPlaythroughRunning())
+	if (IsArrangingFurniture() || IsMenuOverlayOpen() || IsAutoPlayRunning())
 	{
 		return;
 	}
@@ -3339,7 +3339,7 @@ void ASolidCharacter::Zoom(const FInputActionValue& Value)
 
 void ASolidCharacter::StartSprint()
 {
-	if (IsArrangingFurniture() || IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlaythroughRunning())
+	if (IsArrangingFurniture() || IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning())
 	{
 		return;
 	}

@@ -213,7 +213,7 @@ class LandTests(unittest.TestCase):
     def test_rebase_conflict_posts_on_the_pushed_commit(self) -> None:
         fake = Fake()
         fake.rebase_code = 1
-        fake.rebase_detail = "Source/SolidCore1/Playthrough/SolidAutoPlaythrough.cpp"
+        fake.rebase_detail = "Source/SolidCore1/Autoplay/SolidAutoPlay.cpp"
         outcome = land("builder-1", fake)
         self.assertFalse(outcome.ok)
         self.assertEqual(
@@ -221,7 +221,7 @@ class LandTests(unittest.TestCase):
             [(
                 "abc",
                 False,
-                "Rebase conflict.\nSource/SolidCore1/Playthrough/SolidAutoPlaythrough.cpp",
+                "Rebase conflict.\nSource/SolidCore1/Autoplay/SolidAutoPlay.cpp",
             )],
         )
         self.assertIn("abort", fake.calls)

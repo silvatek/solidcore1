@@ -48,13 +48,13 @@ def has_any(low, words):
 def fallback(p, text, token, low, lineno):
     if "DungeonLevel" in p:
         return HEX, "Hex on the Meagre cave floor"
-    if p.endswith("SolidAutoPlaythroughTests.cpp") and "one cell" in low:
+    if p.endswith("SolidAutoPlayTests.cpp") and "one cell" in low:
         return LAIR, "Square on the lair floor plan"
-    if "Playthrough/SolidAutoPlaythrough.cpp" in p:
+    if "Autoplay/SolidAutoPlay.cpp" in p:
         if "MazeCols" in text or "LairCells" in text or (759 <= lineno <= 920):
             return LAIR, "Square on the lair floor plan"
         return HEX, "Hex on a stronghold floor"
-    if p.endswith("SolidAutoPlaythrough.h"):
+    if p.endswith("SolidAutoPlay.h"):
         return HEX, "Hex on a stronghold floor"
     hex_markers = (
         "fourteen-cell", "fourteen cell", "catalogue row", "one cell each",
@@ -200,7 +200,7 @@ def classify(path, text, token, lineno):
         if "FHex" in text or "FCell" in text:
             return HEX, "Hex on a stronghold floor"
         return WORLD, "Column and row on the 128 by 64 world chart"
-    if "/Playthrough/" in p:
+    if "/Autoplay/" in p:
         if "FCell" in text or "Hex" in text:
             return HEX, "Hex on a stronghold floor"
         if "Lair" in text or "SolidLair" in text:

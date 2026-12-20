@@ -215,9 +215,9 @@ protected:
 	/** Raven sight. Frame the captain and the companions who are out. */
 	void FrameRavenSquad(float DeltaTime);
 	void ToggleMainMenuFromInput();
-	bool IsAutoPlaythroughRunning() const;
+	bool IsAutoPlayRunning() const;
 	/** Player Esc and F10. True when a running script was stopped. */
-	bool StopAutoPlaythrough(const TCHAR* Reason);
+	bool StopAutoPlay(const TCHAR* Reason);
 	void ToggleInventoryFromSlash();
 	void ToggleInventoryFromController();
 	void ToggleDebugPanelFromInput();

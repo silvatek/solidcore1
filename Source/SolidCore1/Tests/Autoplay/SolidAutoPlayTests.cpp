@@ -8,7 +8,7 @@
 #include "Events/SolidEncounter.h"
 #include "Events/SolidEncounters.h"
 #include "Lairs/SolidLair.h"
-#include "Playthrough/SolidAutoPlaythrough.h"
+#include "Autoplay/SolidAutoPlay.h"
 #include "Sight/SolidSight.h"
 #include "SolidCharacter.h"
 #include "SolidGameInstance.h"
@@ -19,11 +19,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughStepsTest,
-	"SolidCore1.AutoPlaythrough.Steps",
+	FSolidAutoPlayStepsTest,
+	"SolidCore1.AutoPlay.Steps",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayStepsTest::RunTest(const FString& Parameters)
 {
 	const TCHAR* Names[] = {
 		TEXT("Walk to Iglin Bridge encounter"),
@@ -46,39 +46,39 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 		TEXT("Walk to Kanfold"),
 		TEXT("Walk to Dragongate"),
 	};
-	const FSolidAutoPlaythrough::EStepType Types[] = {
-		FSolidAutoPlaythrough::EStepType::WalkTo,
-		FSolidAutoPlaythrough::EStepType::WakeInStronghold,
-		FSolidAutoPlaythrough::EStepType::DisableEncounter,
-		FSolidAutoPlaythrough::EStepType::MoveTo,
-		FSolidAutoPlaythrough::EStepType::CraftItem,
-		FSolidAutoPlaythrough::EStepType::EquipItem,
-		FSolidAutoPlaythrough::EStepType::EquipItem,
-		FSolidAutoPlaythrough::EStepType::MoveTo,
-		FSolidAutoPlaythrough::EStepType::ExitStronghold,
-		FSolidAutoPlaythrough::EStepType::TakePlayshot,
-		FSolidAutoPlaythrough::EStepType::WalkTo,
-		FSolidAutoPlaythrough::EStepType::CloseMessage,
-		FSolidAutoPlaythrough::EStepType::WalkTo,
-		FSolidAutoPlaythrough::EStepType::EnterLair,
-		FSolidAutoPlaythrough::EStepType::MoveTo,
-		FSolidAutoPlaythrough::EStepType::ExitLair,
-		FSolidAutoPlaythrough::EStepType::WalkTo,
-		FSolidAutoPlaythrough::EStepType::WalkTo,
-		FSolidAutoPlaythrough::EStepType::WalkTo,
+	const FSolidAutoPlay::EStepType Types[] = {
+		FSolidAutoPlay::EStepType::WalkTo,
+		FSolidAutoPlay::EStepType::WakeInStronghold,
+		FSolidAutoPlay::EStepType::DisableEncounter,
+		FSolidAutoPlay::EStepType::MoveTo,
+		FSolidAutoPlay::EStepType::CraftItem,
+		FSolidAutoPlay::EStepType::EquipItem,
+		FSolidAutoPlay::EStepType::EquipItem,
+		FSolidAutoPlay::EStepType::MoveTo,
+		FSolidAutoPlay::EStepType::ExitStronghold,
+		FSolidAutoPlay::EStepType::TakePlayshot,
+		FSolidAutoPlay::EStepType::WalkTo,
+		FSolidAutoPlay::EStepType::CloseMessage,
+		FSolidAutoPlay::EStepType::WalkTo,
+		FSolidAutoPlay::EStepType::EnterLair,
+		FSolidAutoPlay::EStepType::MoveTo,
+		FSolidAutoPlay::EStepType::ExitLair,
+		FSolidAutoPlay::EStepType::WalkTo,
+		FSolidAutoPlay::EStepType::WalkTo,
+		FSolidAutoPlay::EStepType::WalkTo,
 	};
 	TestTrue(
 		TEXT("each named row has a type"),
 		UE_ARRAY_COUNT(Types) == UE_ARRAY_COUNT(Names));
 	TestTrue(
 		TEXT("the script holds those rows"),
-		FSolidAutoPlaythrough::ScriptCount >= static_cast<int32>(UE_ARRAY_COUNT(Names)));
+		FSolidAutoPlay::ScriptCount >= static_cast<int32>(UE_ARRAY_COUNT(Names)));
 
-	const FSolidAutoPlaythrough::FStep& EncounterWalk = FSolidAutoPlaythrough::Script[0];
+	const FSolidAutoPlay::FStep& EncounterWalk = FSolidAutoPlay::Script[0];
 	TestEqual(
 		TEXT("the opening row walks to a mark"),
 		static_cast<uint8>(EncounterWalk.Walk),
-		static_cast<uint8>(FSolidAutoPlaythrough::EWalk::Marker));
+		static_cast<uint8>(FSolidAutoPlay::EWalk::Marker));
 	TestEqual(
 		TEXT("that mark is an encounter"),
 		static_cast<uint8>(EncounterWalk.MarkKind),
@@ -102,20 +102,20 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	};
 	for (int32 TownIndex = 0; TownIndex < UE_ARRAY_COUNT(TownWalks); ++TownIndex)
 	{
-		const FSolidAutoPlaythrough::FStep* TownWalk = nullptr;
-		for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptCount; ++Index)
+		const FSolidAutoPlay::FStep* TownWalk = nullptr;
+		for (int32 Index = 0; Index < FSolidAutoPlay::ScriptCount; ++Index)
 		{
-			if (FCString::Strcmp(FSolidAutoPlaythrough::Script[Index].Name, TownWalks[TownIndex]) == 0)
+			if (FCString::Strcmp(FSolidAutoPlay::Script[Index].Name, TownWalks[TownIndex]) == 0)
 			{
-				TownWalk = &FSolidAutoPlaythrough::Script[Index];
+				TownWalk = &FSolidAutoPlay::Script[Index];
 				break;
 			}
 		}
 		TestTrue(TEXT("the script walks to that town"), TownWalk != nullptr);
 		TestEqual(
 			TEXT("the town walk is a marker walk"),
-			static_cast<uint8>(TownWalk ? TownWalk->Walk : FSolidAutoPlaythrough::EWalk::Hexes),
-			static_cast<uint8>(FSolidAutoPlaythrough::EWalk::Marker));
+			static_cast<uint8>(TownWalk ? TownWalk->Walk : FSolidAutoPlay::EWalk::Hexes),
+			static_cast<uint8>(FSolidAutoPlay::EWalk::Marker));
 		TestEqual(
 			TEXT("that mark is a town"),
 			static_cast<uint8>(TownWalk ? TownWalk->MarkKind : ESolidWorldChartMarkKind::Encounter),
@@ -126,20 +126,20 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 			FString(TownMarks[TownIndex]));
 	}
 
-	const FSolidAutoPlaythrough::FStep* TunnelWalk = nullptr;
-	for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptCount; ++Index)
+	const FSolidAutoPlay::FStep* TunnelWalk = nullptr;
+	for (int32 Index = 0; Index < FSolidAutoPlay::ScriptCount; ++Index)
 	{
-		if (FCString::Strcmp(FSolidAutoPlaythrough::Script[Index].Name, TEXT("Walk to the Iglin tunnels")) == 0)
+		if (FCString::Strcmp(FSolidAutoPlay::Script[Index].Name, TEXT("Walk to the Iglin tunnels")) == 0)
 		{
-			TunnelWalk = &FSolidAutoPlaythrough::Script[Index];
+			TunnelWalk = &FSolidAutoPlay::Script[Index];
 			break;
 		}
 	}
 	TestTrue(TEXT("the script walks to the Iglin tunnels"), TunnelWalk != nullptr);
 	TestEqual(
 		TEXT("the tunnels walk is a marker walk"),
-		static_cast<uint8>(TunnelWalk ? TunnelWalk->Walk : FSolidAutoPlaythrough::EWalk::Hexes),
-		static_cast<uint8>(FSolidAutoPlaythrough::EWalk::Marker));
+		static_cast<uint8>(TunnelWalk ? TunnelWalk->Walk : FSolidAutoPlay::EWalk::Hexes),
+		static_cast<uint8>(FSolidAutoPlay::EWalk::Marker));
 	TestEqual(
 		TEXT("that mark is a lair entrance"),
 		static_cast<uint8>(TunnelWalk ? TunnelWalk->MarkKind : ESolidWorldChartMarkKind::Town),
@@ -153,9 +153,9 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Names); ++Index)
 	{
 		int32 Found = INDEX_NONE;
-		for (int32 StepIndex = Search; StepIndex < FSolidAutoPlaythrough::ScriptCount; ++StepIndex)
+		for (int32 StepIndex = Search; StepIndex < FSolidAutoPlay::ScriptCount; ++StepIndex)
 		{
-			if (FCString::Strcmp(FSolidAutoPlaythrough::Script[StepIndex].Name, Names[Index]) == 0)
+			if (FCString::Strcmp(FSolidAutoPlay::Script[StepIndex].Name, Names[Index]) == 0)
 			{
 				Found = StepIndex;
 				break;
@@ -168,23 +168,23 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 		}
 		TestEqual(
 			TEXT("step type"),
-			static_cast<uint8>(FSolidAutoPlaythrough::Script[Found].Type),
+			static_cast<uint8>(FSolidAutoPlay::Script[Found].Type),
 			static_cast<uint8>(Types[Index]));
 		Search = Found + 1;
 	}
 
 	TestTrue(
 		TEXT("a stuck step stops after 4 seconds"),
-		FMath::IsNearlyEqual(FSolidAutoPlaythrough::StallSeconds, 4.f));
+		FMath::IsNearlyEqual(FSolidAutoPlay::StallSeconds, 4.f));
 	TestTrue(
 		TEXT("a message stays up for one second"),
-		FMath::IsNearlyEqual(FSolidAutoPlaythrough::MessagePauseSeconds, 1.f));
-	const FSolidAutoPlaythrough::FStep* Close = nullptr;
-	for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptCount; ++Index)
+		FMath::IsNearlyEqual(FSolidAutoPlay::MessagePauseSeconds, 1.f));
+	const FSolidAutoPlay::FStep* Close = nullptr;
+	for (int32 Index = 0; Index < FSolidAutoPlay::ScriptCount; ++Index)
 	{
-		if (FSolidAutoPlaythrough::Script[Index].Type == FSolidAutoPlaythrough::EStepType::CloseMessage)
+		if (FSolidAutoPlay::Script[Index].Type == FSolidAutoPlay::EStepType::CloseMessage)
 		{
-			Close = &FSolidAutoPlaythrough::Script[Index];
+			Close = &FSolidAutoPlay::Script[Index];
 			break;
 		}
 	}
@@ -192,12 +192,12 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	TestTrue(
 		TEXT("the driven-out close uses that pause"),
 		Close && FMath::IsNearlyEqual(Close->PauseSeconds, 1.f));
-	const FSolidAutoPlaythrough::FStep* Disable = nullptr;
-	for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptCount; ++Index)
+	const FSolidAutoPlay::FStep* Disable = nullptr;
+	for (int32 Index = 0; Index < FSolidAutoPlay::ScriptCount; ++Index)
 	{
-		if (FSolidAutoPlaythrough::Script[Index].Type == FSolidAutoPlaythrough::EStepType::DisableEncounter)
+		if (FSolidAutoPlay::Script[Index].Type == FSolidAutoPlay::EStepType::DisableEncounter)
 		{
-			Disable = &FSolidAutoPlaythrough::Script[Index];
+			Disable = &FSolidAutoPlay::Script[Index];
 			break;
 		}
 	}
@@ -207,12 +207,12 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 		Disable ? FString(Disable->EncounterName) : FString(),
 		FString(TEXT("Iglin Bridge")));
 
-	const FSolidAutoPlaythrough::FStep* Enter = nullptr;
-	const FSolidAutoPlaythrough::FStep* Run = nullptr;
-	const FSolidAutoPlaythrough::FStep* Leave = nullptr;
-	for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptCount; ++Index)
+	const FSolidAutoPlay::FStep* Enter = nullptr;
+	const FSolidAutoPlay::FStep* Run = nullptr;
+	const FSolidAutoPlay::FStep* Leave = nullptr;
+	for (int32 Index = 0; Index < FSolidAutoPlay::ScriptCount; ++Index)
 	{
-		const FSolidAutoPlaythrough::FStep& Step = FSolidAutoPlaythrough::Script[Index];
+		const FSolidAutoPlay::FStep& Step = FSolidAutoPlay::Script[Index];
 		if (FCString::Strcmp(Step.Name, TEXT("Enter the Iglin tunnels")) == 0)
 		{
 			Enter = &Step;
@@ -259,7 +259,7 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	TArray<FIntPoint> RunCells;
 	TestTrue(
 		TEXT("the straight run joins the mouths"),
-		FSolidAutoPlaythrough::LairCells(
+		FSolidAutoPlay::LairCells(
 			SolidLair::IdIglinTunnels,
 			SolidLair::Entrance,
 			SolidLair::Exit,
@@ -275,7 +275,7 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	TArray<FIntPoint> Back;
 	TestTrue(
 		TEXT("the run walks back to the Iglin Tunnels Entrance"),
-		FSolidAutoPlaythrough::LairCells(
+		FSolidAutoPlay::LairCells(
 			SolidLair::IdIglinTunnels,
 			SolidLair::Exit,
 			SolidLair::Entrance,
@@ -293,7 +293,7 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	TArray<FIntPoint> Same;
 	TestTrue(
 		TEXT("a mouth path can stay on that mouth"),
-		FSolidAutoPlaythrough::LairCells(
+		FSolidAutoPlay::LairCells(
 			SolidLair::IdIglinTunnels,
 			SolidLair::Entrance,
 			SolidLair::Entrance,
@@ -303,7 +303,7 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	TArray<FIntPoint> Missing;
 	TestFalse(
 		TEXT("an unknown lair has no path"),
-		FSolidAutoPlaythrough::LairCells(
+		FSolidAutoPlay::LairCells(
 			TEXT("00000000"),
 			SolidLair::Entrance,
 			SolidLair::Exit,
@@ -311,7 +311,7 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 	TArray<FIntPoint> Rock;
 	TestFalse(
 		TEXT("rock is not a path"),
-		FSolidAutoPlaythrough::LairCells(
+		FSolidAutoPlay::LairCells(
 			SolidLair::IdIglinTunnels,
 			FIntPoint(MouthX.X - 1, MouthX.Y),
 			MouthY,
@@ -321,11 +321,11 @@ bool FSolidAutoPlaythroughStepsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughMenuTest,
-	"SolidCore1.AutoPlaythrough.Menu",
+	FSolidAutoPlayMenuTest,
+	"SolidCore1.AutoPlay.Menu",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughMenuTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayMenuTest::RunTest(const FString& Parameters)
 {
 	const TCHAR* Labels[] = {
 		TEXT("Use portal"),
@@ -341,7 +341,7 @@ bool FSolidAutoPlaythroughMenuTest::RunTest(const FString& Parameters)
 		ESolidMainMenuItem::Journal,
 		ESolidMainMenuItem::BuildSquad,
 		ESolidMainMenuItem::CharacterEditor,
-		ESolidMainMenuItem::AutoPlaythrough,
+		ESolidMainMenuItem::AutoPlay,
 		ESolidMainMenuItem::Credits,
 		ESolidMainMenuItem::ExitGame,
 	};
@@ -350,7 +350,7 @@ bool FSolidAutoPlaythroughMenuTest::RunTest(const FString& Parameters)
 		ESolidMainMenuAction::ShowJournal,
 		ESolidMainMenuAction::OpenSquad,
 		ESolidMainMenuAction::OpenCharacterEditor,
-		ESolidMainMenuAction::StartAutoPlaythrough,
+		ESolidMainMenuAction::StartAutoPlay,
 		ESolidMainMenuAction::ShowCredits,
 		ESolidMainMenuAction::Quit,
 	};
@@ -376,7 +376,7 @@ bool FSolidAutoPlaythroughMenuTest::RunTest(const FString& Parameters)
 			static_cast<uint8>(Actions[Index]));
 	}
 
-	TestEqual(TEXT("the HUD line"), FString(FSolidAutoPlaythrough::Label()), FString(TEXT("Auto playthrough")));
+	TestEqual(TEXT("the HUD line"), FString(FSolidAutoPlay::Label()), FString(TEXT("Auto play")));
 	TestEqual(TEXT("key 5 is Full-playthrough"), Entries[4].Label, FString(TEXT("Full-playthrough")));
 	TestEqual(TEXT("key 6 is Credits"), Entries[5].Label, FString(TEXT("Credits")));
 	TestEqual(TEXT("key 7 is Exit Game"), Entries[6].Label, FString(TEXT("Exit Game")));
@@ -390,11 +390,11 @@ bool FSolidAutoPlaythroughMenuTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughDimTest,
-	"SolidCore1.AutoPlaythrough.Dim",
+	FSolidAutoPlayDimTest,
+	"SolidCore1.AutoPlay.Dim",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughDimTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayDimTest::RunTest(const FString& Parameters)
 {
 	USolidGameState* Spawned = NewObject<USolidGameState>();
 	USolidCaptain* SpawnedCaptain = NewObject<USolidCaptain>();
@@ -405,23 +405,23 @@ bool FSolidAutoPlaythroughDimTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	TestTrue(TEXT("a new game can start"), FSolidAutoPlaythrough::CanStart(*Spawned));
-	TestFalse(TEXT("the row starts bright"), Spawned->bAutoPlaythroughDim);
+	TestTrue(TEXT("a new game can start"), FSolidAutoPlay::CanStart(*Spawned));
+	TestFalse(TEXT("the row starts bright"), Spawned->bAutoPlayDim);
 	SolidEvents::NotifyOccupiedTown(*Spawned, *SpawnedCaptain, SolidTowns::Iglin);
-	TestTrue(TEXT("arriving in Iglin leaves the row available"), FSolidAutoPlaythrough::CanStart(*Spawned));
-	TestFalse(TEXT("spawn does not dim the row"), Spawned->bAutoPlaythroughDim);
+	TestTrue(TEXT("arriving in Iglin leaves the row available"), FSolidAutoPlay::CanStart(*Spawned));
+	TestFalse(TEXT("spawn does not dim the row"), Spawned->bAutoPlayDim);
 
 	SolidEvents::NotifyOccupiedTown(*Spawned, *SpawnedCaptain, INDEX_NONE);
-	TestFalse(TEXT("leaving Iglin dims the row"), FSolidAutoPlaythrough::CanStart(*Spawned));
-	TestTrue(TEXT("the flag stays set"), Spawned->bAutoPlaythroughDim);
+	TestFalse(TEXT("leaving Iglin dims the row"), FSolidAutoPlay::CanStart(*Spawned));
+	TestTrue(TEXT("the flag stays set"), Spawned->bAutoPlayDim);
 	SolidEvents::NotifyOccupiedTown(*Spawned, *SpawnedCaptain, SolidTowns::Iglin);
-	TestFalse(TEXT("walking back into Iglin leaves the row dim"), FSolidAutoPlaythrough::CanStart(*Spawned));
+	TestFalse(TEXT("walking back into Iglin leaves the row dim"), FSolidAutoPlay::CanStart(*Spawned));
 
 	USolidGameState* Portaled = NewObject<USolidGameState>();
 	USolidCaptain* PortaledCaptain = NewObject<USolidCaptain>();
 	SolidEvents::NotifyOccupiedTown(*Portaled, *PortaledCaptain, SolidTowns::Iglin);
 	SolidEvents::NotifyOccupiedTown(*Portaled, *PortaledCaptain, SolidTowns::Relion);
-	TestTrue(TEXT("a portal out of Iglin dims the row"), Portaled->bAutoPlaythroughDim);
+	TestTrue(TEXT("a portal out of Iglin dims the row"), Portaled->bAutoPlayDim);
 
 	USolidGameState* Stepped = NewObject<USolidGameState>();
 	USolidCaptain* SteppedCaptain = NewObject<USolidCaptain>();
@@ -431,66 +431,66 @@ bool FSolidAutoPlaythroughDimTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	FSolidAutoPlaythrough Steps;
+	FSolidAutoPlay Steps;
 	Steps.NoteCaptainPlace(*Stepped, FVector::ZeroVector);
 	Steps.NoteCaptainPlace(*Stepped, FVector(0.f, 5000.f, 0.f));
-	TestFalse(TEXT("a place before arrival is not a move"), Stepped->bAutoPlaythroughDim);
+	TestFalse(TEXT("a place before arrival is not a move"), Stepped->bAutoPlayDim);
 	SolidEvents::NotifyOccupiedTown(*Stepped, *SteppedCaptain, SolidTowns::Iglin);
 	const FVector Arrival(100.f, 200.f, 0.f);
 	Steps.NoteCaptainPlace(*Stepped, Arrival);
-	TestFalse(TEXT("the arrival place is not a move"), Stepped->bAutoPlaythroughDim);
-	Steps.NoteCaptainPlace(*Stepped, Arrival + FVector(FSolidAutoPlaythrough::MovedCm + 1.f, 0.f, 0.f));
-	TestTrue(TEXT("a step away dims the row"), Stepped->bAutoPlaythroughDim);
-	TestFalse(TEXT("Full-playthrough cannot start after a move"), FSolidAutoPlaythrough::CanStart(*Stepped));
-	TestTrue(TEXT("Companion parade can start after a move"), FSolidAutoPlaythrough::CanStart(*Stepped, 1));
+	TestFalse(TEXT("the arrival place is not a move"), Stepped->bAutoPlayDim);
+	Steps.NoteCaptainPlace(*Stepped, Arrival + FVector(FSolidAutoPlay::MovedCm + 1.f, 0.f, 0.f));
+	TestTrue(TEXT("a step away dims the row"), Stepped->bAutoPlayDim);
+	TestFalse(TEXT("Full-playthrough cannot start after a move"), FSolidAutoPlay::CanStart(*Stepped));
+	TestTrue(TEXT("Companion parade can start after a move"), FSolidAutoPlay::CanStart(*Stepped, 1));
 
 	USolidGameState* Started = NewObject<USolidGameState>();
 	USolidCaptain* StartedCaptain = NewObject<USolidCaptain>();
-	FSolidAutoPlaythrough Play;
+	FSolidAutoPlay Play;
 	TestFalse(TEXT("the script is idle"), Play.IsRunning());
 	Play.Start(*Started);
 	TestTrue(TEXT("choosing the row starts the script"), Play.IsRunning());
-	TestFalse(TEXT("choosing the row leaves it bright"), Started->bAutoPlaythroughDim);
-	TestTrue(TEXT("a second start is still allowed"), FSolidAutoPlaythrough::CanStart(*Started));
+	TestFalse(TEXT("choosing the row leaves it bright"), Started->bAutoPlayDim);
+	TestTrue(TEXT("a second start is still allowed"), FSolidAutoPlay::CanStart(*Started));
 	Play.Stop();
 	TestFalse(TEXT("Esc clears the script"), Play.IsRunning());
-	TestFalse(TEXT("Esc before a move leaves the flag clear"), Started->bAutoPlaythroughDim);
-	TestTrue(TEXT("Esc before a move leaves the row available"), FSolidAutoPlaythrough::CanStart(*Started));
+	TestFalse(TEXT("Esc before a move leaves the flag clear"), Started->bAutoPlayDim);
+	TestTrue(TEXT("Esc before a move leaves the row available"), FSolidAutoPlay::CanStart(*Started));
 
 	Play.Start(*Started);
 	SolidEvents::NotifyOccupiedTown(*Started, *StartedCaptain, SolidTowns::Iglin);
 	Play.NoteCaptainPlace(*Started, Arrival);
-	Play.NoteCaptainPlace(*Started, Arrival + FVector(FSolidAutoPlaythrough::MovedCm + 10.f, 0.f, 0.f));
+	Play.NoteCaptainPlace(*Started, Arrival + FVector(FSolidAutoPlay::MovedCm + 10.f, 0.f, 0.f));
 	TestTrue(TEXT("a script move leaves the script running"), Play.IsRunning());
-	TestTrue(TEXT("a script move dims a later start"), Started->bAutoPlaythroughDim);
+	TestTrue(TEXT("a script move dims a later start"), Started->bAutoPlayDim);
 	SolidEvents::NotifyOccupiedTown(*Started, *StartedCaptain, INDEX_NONE);
 	TestTrue(TEXT("leaving Iglin does not stop a running script"), Play.IsRunning());
 
 	Play.Stop();
 	TestFalse(TEXT("Esc clears the script after a move"), Play.IsRunning());
-	TestFalse(TEXT("the dim row does not start again"), FSolidAutoPlaythrough::CanStart(*Started));
+	TestFalse(TEXT("the dim row does not start again"), FSolidAutoPlay::CanStart(*Started));
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughLaunchTest,
-	"SolidCore1.AutoPlaythrough.Launch",
+	FSolidAutoPlayLaunchTest,
+	"SolidCore1.AutoPlay.Launch",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayLaunchTest::RunTest(const FString& Parameters)
 {
 	FString Name;
 	TestTrue(
 		TEXT("-Autoplay=Full-playthrough names that script"),
-		FSolidAutoPlaythrough::LaunchName(TEXT("-Autoplay=Full-playthrough"), Name));
+		FSolidAutoPlay::LaunchName(TEXT("-Autoplay=Full-playthrough"), Name));
 	TestEqual(TEXT("the name is Full-playthrough"), Name, FString(TEXT("Full-playthrough")));
-	TestEqual(TEXT("that name is the first script"), FSolidAutoPlaythrough::FindScript(*Name), 0);
+	TestEqual(TEXT("that name is the first script"), FSolidAutoPlay::FindScript(*Name), 0);
 
 	TestTrue(
 		TEXT("a quoted name keeps its space"),
-		FSolidAutoPlaythrough::LaunchName(TEXT("-Autoplay=\"Companion parade\""), Name));
+		FSolidAutoPlay::LaunchName(TEXT("-Autoplay=\"Companion parade\""), Name));
 	TestEqual(TEXT("the name is Companion parade"), Name, FString(TEXT("Companion parade")));
-	TestEqual(TEXT("that name is the second script"), FSolidAutoPlaythrough::FindScript(*Name), 1);
+	TestEqual(TEXT("that name is the second script"), FSolidAutoPlay::FindScript(*Name), 1);
 
 	FString CompanyId;
 	TestTrue(
@@ -509,9 +509,9 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 		TEXT("a missing command line names no company"),
 		USolidGameInstance::LaunchCompanyId(nullptr, CompanyId));
 
-	TestFalse(TEXT("an ordinary launch names nothing"), FSolidAutoPlaythrough::LaunchName(TEXT("-log"), Name));
-	TestFalse(TEXT("a missing command line names nothing"), FSolidAutoPlaythrough::LaunchName(nullptr, Name));
-	TestEqual(TEXT("an unknown name has no script"), FSolidAutoPlaythrough::FindScript(TEXT("Missing")), INDEX_NONE);
+	TestFalse(TEXT("an ordinary launch names nothing"), FSolidAutoPlay::LaunchName(TEXT("-log"), Name));
+	TestFalse(TEXT("a missing command line names nothing"), FSolidAutoPlay::LaunchName(nullptr, Name));
+	TestEqual(TEXT("an unknown name has no script"), FSolidAutoPlay::FindScript(TEXT("Missing")), INDEX_NONE);
 
 	USolidGameState* State = NewObject<USolidGameState>();
 	TestNotNull(TEXT("play state"), State);
@@ -519,7 +519,7 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	FSolidAutoPlaythrough Play;
+	FSolidAutoPlay Play;
 	Play.Start(*State, 1);
 	TestTrue(TEXT("the named script is running"), Play.IsRunning());
 	TestEqual(
@@ -540,7 +540,7 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 		FString(Play.RunningName()),
 		FString(TEXT("Companion parade")));
 	TestFalse(TEXT("a running launch does not quit yet"), Play.ShouldQuit());
-	FSolidAutoPlaythrough MenuStop;
+	FSolidAutoPlay MenuStop;
 	MenuStop.Start(*State);
 	MenuStop.Stop();
 	TestFalse(TEXT("stopping a menu script does not quit"), MenuStop.ShouldQuit());
@@ -554,7 +554,7 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 	Play.ClearQuit();
 	TestFalse(TEXT("the quit is asked for once"), Play.ShouldQuit());
 
-	FSolidAutoPlaythrough Held;
+	FSolidAutoPlay Held;
 	TestTrue(TEXT("a held launch starts"), Held.BeginLaunch(*State, 1));
 	Held.HoldQuitUntilPlayshotWritten();
 	Held.Stop();
@@ -562,7 +562,7 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 	Held.ReleaseQuitHold();
 	TestTrue(TEXT("the written playshot lets the quit through"), Held.ShouldQuit());
 
-	FSolidAutoPlaythrough Unknown;
+	FSolidAutoPlay Unknown;
 	TestFalse(TEXT("an unknown script does not start"), Unknown.BeginLaunch(*State, INDEX_NONE));
 	TestFalse(TEXT("an unknown script leaves the runner idle"), Unknown.IsRunning());
 	TestTrue(TEXT("an unknown script is still remembered"), Unknown.HasHandledLaunch());
@@ -572,11 +572,11 @@ bool FSolidAutoPlaythroughLaunchTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughKeysTest,
-	"SolidCore1.AutoPlaythrough.Keys",
+	FSolidAutoPlayKeysTest,
+	"SolidCore1.AutoPlay.Keys",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughKeysTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayKeysTest::RunTest(const FString& Parameters)
 {
 	ASolidCharacter* Character = NewObject<ASolidCharacter>();
 	TestNotNull(TEXT("character"), Character);
@@ -599,11 +599,11 @@ bool FSolidAutoPlaythroughKeysTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughTorchTest,
-	"SolidCore1.AutoPlaythrough.Torch",
+	FSolidAutoPlayTorchTest,
+	"SolidCore1.AutoPlay.Torch",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughTorchTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayTorchTest::RunTest(const FString& Parameters)
 {
 	SolidInventory::FLoadout Loadout;
 	SolidInventory::Clear(Loadout);
@@ -627,17 +627,17 @@ bool FSolidAutoPlaythroughTorchTest::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("the body starts in rags"), Loadout.Worn[Body].Is(SolidItemType::IdRags));
 	TestTrue(TEXT("the hands start empty"), Loadout.Worn[Main].IsEmpty());
-	TestTrue(TEXT("one stick and one pitch make a torch"), FSolidAutoPlaythrough::CraftTorch(Loadout, Chest));
+	TestTrue(TEXT("one stick and one pitch make a torch"), FSolidAutoPlay::CraftTorch(Loadout, Chest));
 	TestTrue(
 		TEXT("the torch goes to the off-hand"),
-		FSolidAutoPlaythrough::EquipItem(
+		FSolidAutoPlay::EquipItem(
 			Loadout,
 			&Chest,
 			SolidItemType::IdTorch,
 			SolidInventory::ESlot::OffHand));
 	TestTrue(
 		TEXT("the rusty sword goes to the main hand"),
-		FSolidAutoPlaythrough::EquipItem(
+		FSolidAutoPlay::EquipItem(
 			Loadout,
 			&Chest,
 			SolidItemType::IdRustySword,
@@ -680,11 +680,11 @@ bool FSolidAutoPlaythroughTorchTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughDisableEncounterTest,
-	"SolidCore1.AutoPlaythrough.DisableEncounter",
+	FSolidAutoPlayDisableEncounterTest,
+	"SolidCore1.AutoPlay.DisableEncounter",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughDisableEncounterTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayDisableEncounterTest::RunTest(const FString& Parameters)
 {
 	USolidGameState* State = NewObject<USolidGameState>();
 	TestNotNull(TEXT("play state"), State);
@@ -710,37 +710,37 @@ bool FSolidAutoPlaythroughDisableEncounterTest::RunTest(const FString& Parameter
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughKanfoldShowTest,
-	"SolidCore1.AutoPlaythrough.KanfoldShow",
+	FSolidAutoPlayKanfoldShowTest,
+	"SolidCore1.AutoPlay.KanfoldShow",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughKanfoldShowTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayKanfoldShowTest::RunTest(const FString& Parameters)
 {
-	const FSolidAutoPlaythrough::FStep Aim = FSolidAutoPlaythrough::FStep::AimRaven(
+	const FSolidAutoPlay::FStep Aim = FSolidAutoPlay::FStep::AimRaven(
 		TEXT("Aim raven high behind the squad"),
-		FSolidAutoPlaythrough::HighTrailPitchDeg,
-		FSolidAutoPlaythrough::HighTrailArmCm);
+		FSolidAutoPlay::HighTrailPitchDeg,
+		FSolidAutoPlay::HighTrailArmCm);
 	TestEqual(
 		TEXT("AimRaven type"),
 		static_cast<uint8>(Aim.Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::AimRaven));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::AimRaven));
 	TestTrue(
 		TEXT("high trail looks down"),
 		Aim.PitchDeg < 0.f
-		&& FMath::IsNearlyEqual(Aim.PitchDeg, FSolidAutoPlaythrough::HighTrailPitchDeg));
+		&& FMath::IsNearlyEqual(Aim.PitchDeg, FSolidAutoPlay::HighTrailPitchDeg));
 	TestTrue(
 		TEXT("high trail pulls the boom out"),
 		Aim.ArmCm > 450.f
-		&& FMath::IsNearlyEqual(Aim.ArmCm, FSolidAutoPlaythrough::HighTrailArmCm));
+		&& FMath::IsNearlyEqual(Aim.ArmCm, FSolidAutoPlay::HighTrailArmCm));
 	TestTrue(TEXT("high trail stays behind the captain"), FMath::IsNearlyZero(Aim.YawOffsetDeg));
 
-	const FSolidAutoPlaythrough::FStep Form = FSolidAutoPlaythrough::FStep::SelectBattlePlan(
+	const FSolidAutoPlay::FStep Form = FSolidAutoPlay::FStep::SelectBattlePlan(
 		TEXT("Form Tight mob"),
 		TEXT("Tight mob"));
 	TestEqual(
 		TEXT("SelectBattlePlan type"),
 		static_cast<uint8>(Form.Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::SelectBattlePlan));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::SelectBattlePlan));
 	TestEqual(TEXT("plan name"), FString(Form.PlanName), FString(TEXT("Tight mob")));
 
 	const TCHAR* Plans[] = {
@@ -754,22 +754,22 @@ bool FSolidAutoPlaythroughKanfoldShowTest::RunTest(const FString& Parameters)
 	int32 AimIndex = INDEX_NONE;
 	int32 PlanIndex = 0;
 	int32 LastPlan = INDEX_NONE;
-	for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptCount; ++Index)
+	for (int32 Index = 0; Index < FSolidAutoPlay::ScriptCount; ++Index)
 	{
-		const FSolidAutoPlaythrough::FStep& Step = FSolidAutoPlaythrough::Script[Index];
+		const FSolidAutoPlay::FStep& Step = FSolidAutoPlay::Script[Index];
 		if (FCString::Strcmp(Step.Name, TEXT("Walk to Kanfold")) == 0)
 		{
 			Kanfold = Index;
 		}
-		else if (Step.Type == FSolidAutoPlaythrough::EStepType::AimRaven && AimIndex == INDEX_NONE)
+		else if (Step.Type == FSolidAutoPlay::EStepType::AimRaven && AimIndex == INDEX_NONE)
 		{
 			AimIndex = Index;
 			TestTrue(
 				TEXT("Kanfold aims the high trail"),
-				FMath::IsNearlyEqual(Step.PitchDeg, FSolidAutoPlaythrough::HighTrailPitchDeg)
-				&& FMath::IsNearlyEqual(Step.ArmCm, FSolidAutoPlaythrough::HighTrailArmCm));
+				FMath::IsNearlyEqual(Step.PitchDeg, FSolidAutoPlay::HighTrailPitchDeg)
+				&& FMath::IsNearlyEqual(Step.ArmCm, FSolidAutoPlay::HighTrailArmCm));
 		}
-		else if (Step.Type == FSolidAutoPlaythrough::EStepType::SelectBattlePlan)
+		else if (Step.Type == FSolidAutoPlay::EStepType::SelectBattlePlan)
 		{
 			TestTrue(TEXT("those plans follow Kanfold"), Kanfold != INDEX_NONE && Index > Kanfold);
 			if (PlanIndex < UE_ARRAY_COUNT(Plans))
@@ -793,22 +793,22 @@ bool FSolidAutoPlaythroughKanfoldShowTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughPausesTest,
-	"SolidCore1.AutoPlaythrough.Pauses",
+	FSolidAutoPlayPausesTest,
+	"SolidCore1.AutoPlay.Pauses",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughPausesTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayPausesTest::RunTest(const FString& Parameters)
 {
 	TestTrue(
 		TEXT("the default hold is one second"),
-		FMath::IsNearlyEqual(FSolidAutoPlaythrough::DefaultPauseSeconds, 1.f));
+		FMath::IsNearlyEqual(FSolidAutoPlay::DefaultPauseSeconds, 1.f));
 	TestTrue(
 		TEXT("a message uses that hold"),
 		FMath::IsNearlyEqual(
-			FSolidAutoPlaythrough::MessagePauseSeconds,
-			FSolidAutoPlaythrough::DefaultPauseSeconds));
+			FSolidAutoPlay::MessagePauseSeconds,
+			FSolidAutoPlay::DefaultPauseSeconds));
 
-	const FSolidAutoPlaythrough::FStep Sword = FSolidAutoPlaythrough::FStep::EquipItem(
+	const FSolidAutoPlay::FStep Sword = FSolidAutoPlay::FStep::EquipItem(
 		TEXT("Equip the sword"),
 		SolidItemType::IdRustySword,
 		SolidInventory::ESlot::MainHand)
@@ -816,32 +816,32 @@ bool FSolidAutoPlaythroughPausesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("ClosePage marks the close"), Sword.bClosePage);
 	TestTrue(
 		TEXT("ClosePage holds one second"),
-		FMath::IsNearlyEqual(Sword.PauseSeconds, FSolidAutoPlaythrough::DefaultPauseSeconds));
+		FMath::IsNearlyEqual(Sword.PauseSeconds, FSolidAutoPlay::DefaultPauseSeconds));
 
-	const FSolidAutoPlaythrough::FStep Aim = FSolidAutoPlaythrough::FStep::AimRaven(
+	const FSolidAutoPlay::FStep Aim = FSolidAutoPlay::FStep::AimRaven(
 		TEXT("Aim raven high behind the squad"),
-		FSolidAutoPlaythrough::HighTrailPitchDeg,
-		FSolidAutoPlaythrough::HighTrailArmCm);
+		FSolidAutoPlay::HighTrailPitchDeg,
+		FSolidAutoPlay::HighTrailArmCm);
 	TestTrue(
 		TEXT("AimRaven holds one second"),
-		FMath::IsNearlyEqual(Aim.PauseSeconds, FSolidAutoPlaythrough::DefaultPauseSeconds));
+		FMath::IsNearlyEqual(Aim.PauseSeconds, FSolidAutoPlay::DefaultPauseSeconds));
 
-	const FSolidAutoPlaythrough::FStep Form = FSolidAutoPlaythrough::FStep::SelectBattlePlan(
+	const FSolidAutoPlay::FStep Form = FSolidAutoPlay::FStep::SelectBattlePlan(
 		TEXT("Form Tight mob"),
 		TEXT("Tight mob"));
 	TestTrue(
 		TEXT("SelectBattlePlan holds one second"),
-		FMath::IsNearlyEqual(Form.PauseSeconds, FSolidAutoPlaythrough::DefaultPauseSeconds));
+		FMath::IsNearlyEqual(Form.PauseSeconds, FSolidAutoPlay::DefaultPauseSeconds));
 
 	bool bFoundSword = false;
-	for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptCount; ++Index)
+	for (int32 Index = 0; Index < FSolidAutoPlay::ScriptCount; ++Index)
 	{
-		const FSolidAutoPlaythrough::FStep& Step = FSolidAutoPlaythrough::Script[Index];
+		const FSolidAutoPlay::FStep& Step = FSolidAutoPlay::Script[Index];
 		if (Step.PauseSeconds > 0.f)
 		{
 			TestTrue(
 				TEXT("a hold is one second"),
-				FMath::IsNearlyEqual(Step.PauseSeconds, FSolidAutoPlaythrough::DefaultPauseSeconds));
+				FMath::IsNearlyEqual(Step.PauseSeconds, FSolidAutoPlay::DefaultPauseSeconds));
 		}
 		if (FCString::Strcmp(Step.Name, TEXT("Equip the sword")) == 0)
 		{
@@ -849,7 +849,7 @@ bool FSolidAutoPlaythroughPausesTest::RunTest(const FString& Parameters)
 			TestTrue(TEXT("the cave sword closes the page"), Step.bClosePage);
 			TestTrue(
 				TEXT("the cave sword waits before that close"),
-				FMath::IsNearlyEqual(Step.PauseSeconds, FSolidAutoPlaythrough::DefaultPauseSeconds));
+				FMath::IsNearlyEqual(Step.PauseSeconds, FSolidAutoPlay::DefaultPauseSeconds));
 		}
 	}
 	TestTrue(TEXT("the cave sword is in the script"), bFoundSword);
@@ -857,41 +857,41 @@ bool FSolidAutoPlaythroughPausesTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughTrailYawTest,
-	"SolidCore1.AutoPlaythrough.TrailYaw",
+	FSolidAutoPlayTrailYawTest,
+	"SolidCore1.AutoPlay.TrailYaw",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughTrailYawTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayTrailYawTest::RunTest(const FString& Parameters)
 {
 	float Yaw = 45.f;
 	TestFalse(
 		TEXT("a stand leaves the yaw"),
-		FSolidAutoPlaythrough::TrailYawDeg(FVector2D::ZeroVector, 0.f, Yaw));
+		FSolidAutoPlay::TrailYawDeg(FVector2D::ZeroVector, 0.f, Yaw));
 	TestTrue(TEXT("that stand yaw stays"), FMath::IsNearlyEqual(Yaw, 45.f));
 
 	TestTrue(
 		TEXT("east looks east"),
-		FSolidAutoPlaythrough::TrailYawDeg(FVector2D(1.f, 0.f), 0.f, Yaw));
+		FSolidAutoPlay::TrailYawDeg(FVector2D(1.f, 0.f), 0.f, Yaw));
 	TestTrue(TEXT("east yaw"), FMath::IsNearlyEqual(Yaw, 0.f));
 
 	TestTrue(
 		TEXT("north looks north"),
-		FSolidAutoPlaythrough::TrailYawDeg(FVector2D(0.f, 1.f), 0.f, Yaw));
+		FSolidAutoPlay::TrailYawDeg(FVector2D(0.f, 1.f), 0.f, Yaw));
 	TestTrue(TEXT("north yaw"), FMath::IsNearlyEqual(Yaw, 90.f));
 
 	TestTrue(
 		TEXT("an offset turns from the walk"),
-		FSolidAutoPlaythrough::TrailYawDeg(FVector2D(1.f, 0.f), 10.f, Yaw));
+		FSolidAutoPlay::TrailYawDeg(FVector2D(1.f, 0.f), 10.f, Yaw));
 	TestTrue(TEXT("offset yaw"), FMath::IsNearlyEqual(Yaw, 10.f));
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughStage4Test,
-	"SolidCore1.AutoPlaythrough.Stage4",
+	FSolidAutoPlayStage4Test,
+	"SolidCore1.AutoPlay.Stage4",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughStage4Test::RunTest(const FString& Parameters)
+bool FSolidAutoPlayStage4Test::RunTest(const FString& Parameters)
 {
 	const TCHAR* Names[] = {
 		TEXT("Walk to Dragongate"),
@@ -903,28 +903,28 @@ bool FSolidAutoPlaythroughStage4Test::RunTest(const FString& Parameters)
 		TEXT("Build squad Morgan"),
 		TEXT("Build squad Quinn"),
 	};
-	const FSolidAutoPlaythrough::EStepType Types[] = {
-		FSolidAutoPlaythrough::EStepType::WalkTo,
-		FSolidAutoPlaythrough::EStepType::WalkTo,
-		FSolidAutoPlaythrough::EStepType::ChooseStronghold,
-		FSolidAutoPlaythrough::EStepType::WakeInStronghold,
-		FSolidAutoPlaythrough::EStepType::ExitStronghold,
-		FSolidAutoPlaythrough::EStepType::BuildSquad,
-		FSolidAutoPlaythrough::EStepType::BuildSquad,
-		FSolidAutoPlaythrough::EStepType::BuildSquad,
+	const FSolidAutoPlay::EStepType Types[] = {
+		FSolidAutoPlay::EStepType::WalkTo,
+		FSolidAutoPlay::EStepType::WalkTo,
+		FSolidAutoPlay::EStepType::ChooseStronghold,
+		FSolidAutoPlay::EStepType::WakeInStronghold,
+		FSolidAutoPlay::EStepType::ExitStronghold,
+		FSolidAutoPlay::EStepType::BuildSquad,
+		FSolidAutoPlay::EStepType::BuildSquad,
+		FSolidAutoPlay::EStepType::BuildSquad,
 	};
 	TestTrue(
 		TEXT("each named row has a type"),
 		UE_ARRAY_COUNT(Types) == UE_ARRAY_COUNT(Names));
 
 	int32 Search = 0;
-	const FSolidAutoPlaythrough::FStep* FoundSteps[UE_ARRAY_COUNT(Names)] = {};
+	const FSolidAutoPlay::FStep* FoundSteps[UE_ARRAY_COUNT(Names)] = {};
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Names); ++Index)
 	{
 		int32 Found = INDEX_NONE;
-		for (int32 StepIndex = Search; StepIndex < FSolidAutoPlaythrough::ScriptCount; ++StepIndex)
+		for (int32 StepIndex = Search; StepIndex < FSolidAutoPlay::ScriptCount; ++StepIndex)
 		{
-			if (FCString::Strcmp(FSolidAutoPlaythrough::Script[StepIndex].Name, Names[Index]) == 0)
+			if (FCString::Strcmp(FSolidAutoPlay::Script[StepIndex].Name, Names[Index]) == 0)
 			{
 				Found = StepIndex;
 				break;
@@ -935,7 +935,7 @@ bool FSolidAutoPlaythroughStage4Test::RunTest(const FString& Parameters)
 		{
 			return false;
 		}
-		FoundSteps[Index] = &FSolidAutoPlaythrough::Script[Found];
+		FoundSteps[Index] = &FSolidAutoPlay::Script[Found];
 		TestEqual(
 			TEXT("stage 4 step type"),
 			static_cast<uint8>(FoundSteps[Index]->Type),
@@ -943,11 +943,11 @@ bool FSolidAutoPlaythroughStage4Test::RunTest(const FString& Parameters)
 		Search = Found + 1;
 	}
 
-	const FSolidAutoPlaythrough::FStep* Site = FoundSteps[1];
+	const FSolidAutoPlay::FStep* Site = FoundSteps[1];
 	TestEqual(
 		TEXT("the site walk is a marker walk"),
 		static_cast<uint8>(Site->Walk),
-		static_cast<uint8>(FSolidAutoPlaythrough::EWalk::Marker));
+		static_cast<uint8>(FSolidAutoPlay::EWalk::Marker));
 	TestEqual(
 		TEXT("that mark is a stronghold site"),
 		static_cast<uint8>(Site->MarkKind),
@@ -957,7 +957,7 @@ bool FSolidAutoPlaythroughStage4Test::RunTest(const FString& Parameters)
 		FString(Site->MarkName),
 		FString(TEXT("Imperious")));
 
-	const FSolidAutoPlaythrough::FStep* Choice = FoundSteps[2];
+	const FSolidAutoPlay::FStep* Choice = FoundSteps[2];
 	TestEqual(
 		TEXT("the choice is Imperious"),
 		static_cast<uint8>(Choice->StrongholdSize),
@@ -967,21 +967,21 @@ bool FSolidAutoPlaythroughStage4Test::RunTest(const FString& Parameters)
 		static_cast<uint8>(Choice->StrongholdType),
 		static_cast<uint8>(ESolidStrongholdType::Tower));
 
-	const FSolidAutoPlaythrough::FStep* LeaveTower = FoundSteps[4];
+	const FSolidAutoPlay::FStep* LeaveTower = FoundSteps[4];
 	TestEqual(
 		TEXT("wake goes straight to the leave"),
 		static_cast<uint8>(LeaveTower->Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::ExitStronghold));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::ExitStronghold));
 	float DoorYaw = 0.f;
 	TestTrue(
 		TEXT("a door on -X has a look"),
-		FSolidAutoPlaythrough::TrailYawDeg(FVector2D(-1.f, 0.f), 0.f, DoorYaw));
+		FSolidAutoPlay::TrailYawDeg(FVector2D(-1.f, 0.f), 0.f, DoorYaw));
 	TestTrue(TEXT("the leave looks back at that door"), FMath::IsNearlyEqual(FMath::Abs(DoorYaw), 180.f, 0.1f));
 
 	const TCHAR* Companions[] = { TEXT("Max"), TEXT("Morgan"), TEXT("Quinn") };
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Companions); ++Index)
 	{
-		const FSolidAutoPlaythrough::FStep* Place = FoundSteps[5 + Index];
+		const FSolidAutoPlay::FStep* Place = FoundSteps[5 + Index];
 		TestEqual(
 			TEXT("squad companion"),
 			FString(Place->CompanionName),
@@ -990,206 +990,206 @@ bool FSolidAutoPlaythroughStage4Test::RunTest(const FString& Parameters)
 			TEXT("Quinn is the last page close"),
 			Index < 2 ? !Place->bClosePage : Place->bClosePage);
 	}
-	TestEqual(TEXT("Quinn is the last row"), Search, FSolidAutoPlaythrough::ScriptCount);
+	TestEqual(TEXT("Quinn is the last row"), Search, FSolidAutoPlay::ScriptCount);
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughScriptsTest,
-	"SolidCore1.AutoPlaythrough.Scripts",
+	FSolidAutoPlayScriptsTest,
+	"SolidCore1.AutoPlay.Scripts",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayScriptsTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("nine scripts"), FSolidAutoPlaythrough::ScriptsCount, 9);
+	TestEqual(TEXT("nine scripts"), FSolidAutoPlay::ScriptsCount, 9);
 
-	const FSolidAutoPlaythrough::FScript& Full = FSolidAutoPlaythrough::Scripts[0];
+	const FSolidAutoPlay::FScript& Full = FSolidAutoPlay::Scripts[0];
 	TestEqual(TEXT("the first script is Full-playthrough"), FString(Full.Name), FString(TEXT("Full-playthrough")));
-	TestTrue(TEXT("Full-playthrough uses the opening list"), Full.Steps == FSolidAutoPlaythrough::Script);
-	TestEqual(TEXT("Full-playthrough has every opening step"), Full.StepCount, FSolidAutoPlaythrough::ScriptCount);
+	TestTrue(TEXT("Full-playthrough uses the opening list"), Full.Steps == FSolidAutoPlay::Script);
+	TestEqual(TEXT("Full-playthrough has every opening step"), Full.StepCount, FSolidAutoPlay::ScriptCount);
 	TestTrue(TEXT("Full-playthrough is on the menu"), Full.bOnMenu);
 	TestTrue(TEXT("Full-playthrough disables after a move"), Full.bDisableAfterMove);
 
-	const FSolidAutoPlaythrough::FScript& Parade = FSolidAutoPlaythrough::Scripts[1];
+	const FSolidAutoPlay::FScript& Parade = FSolidAutoPlay::Scripts[1];
 	TestEqual(TEXT("the second script is Companion parade"), FString(Parade.Name), FString(TEXT("Companion parade")));
-	TestTrue(TEXT("Companion parade uses its own list"), Parade.Steps == FSolidAutoPlaythrough::Parade);
-	TestEqual(TEXT("Companion parade has its steps"), Parade.StepCount, FSolidAutoPlaythrough::ParadeCount);
+	TestTrue(TEXT("Companion parade uses its own list"), Parade.Steps == FSolidAutoPlay::Parade);
+	TestEqual(TEXT("Companion parade has its steps"), Parade.StepCount, FSolidAutoPlay::ParadeCount);
 	TestFalse(TEXT("Companion parade stays off the menu"), Parade.bOnMenu);
 	TestFalse(TEXT("Companion parade stays available after a move"), Parade.bDisableAfterMove);
 
-	const FSolidAutoPlaythrough::FScript& Look = FSolidAutoPlaythrough::Scripts[2];
+	const FSolidAutoPlay::FScript& Look = FSolidAutoPlay::Scripts[2];
 	TestEqual(TEXT("the third script is Dragongate look"), FString(Look.Name), FString(TEXT("Dragongate look")));
-	TestTrue(TEXT("Dragongate look uses its own list"), Look.Steps == FSolidAutoPlaythrough::DragongateLook);
-	TestEqual(TEXT("Dragongate look has its steps"), Look.StepCount, FSolidAutoPlaythrough::DragongateLookCount);
+	TestTrue(TEXT("Dragongate look uses its own list"), Look.Steps == FSolidAutoPlay::DragongateLook);
+	TestEqual(TEXT("Dragongate look has its steps"), Look.StepCount, FSolidAutoPlay::DragongateLookCount);
 	TestFalse(TEXT("Dragongate look stays off the menu"), Look.bOnMenu);
 	TestFalse(TEXT("Dragongate look stays available after a move"), Look.bDisableAfterMove);
 
-	const FSolidAutoPlaythrough::FScript& Shot = FSolidAutoPlaythrough::Scripts[3];
+	const FSolidAutoPlay::FScript& Shot = FSolidAutoPlay::Scripts[3];
 	TestEqual(TEXT("the fourth script is Playshot"), FString(Shot.Name), FString(TEXT("Playshot")));
-	TestTrue(TEXT("Playshot uses its own list"), Shot.Steps == FSolidAutoPlaythrough::Playshot);
-	TestEqual(TEXT("Playshot has its steps"), Shot.StepCount, FSolidAutoPlaythrough::PlayshotCount);
+	TestTrue(TEXT("Playshot uses its own list"), Shot.Steps == FSolidAutoPlay::Playshot);
+	TestEqual(TEXT("Playshot has its steps"), Shot.StepCount, FSolidAutoPlay::PlayshotCount);
 	TestFalse(TEXT("Playshot stays off the menu"), Shot.bOnMenu);
 	TestFalse(TEXT("Playshot stays available after a move"), Shot.bDisableAfterMove);
 	TestEqual(
 		TEXT("Playshot waits first"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Playshot[0].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
-	TestTrue(TEXT("the wait is three seconds"), FMath::IsNearlyEqual(FSolidAutoPlaythrough::Playshot[0].PauseSeconds, 3.f));
+		static_cast<uint8>(FSolidAutoPlay::Playshot[0].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
+	TestTrue(TEXT("the wait is three seconds"), FMath::IsNearlyEqual(FSolidAutoPlay::Playshot[0].PauseSeconds, 3.f));
 	TestEqual(
 		TEXT("Playshot captures last"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Playshot[1].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::Playshot[1].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 
-	const FSolidAutoPlaythrough::FScript& Cave = FSolidAutoPlaythrough::Scripts[4];
+	const FSolidAutoPlay::FScript& Cave = FSolidAutoPlay::Scripts[4];
 	TestEqual(TEXT("the fifth script is Cave-stop"), FString(Cave.Name), FString(TEXT("Cave-stop")));
-	TestTrue(TEXT("Cave-stop uses its own list"), Cave.Steps == FSolidAutoPlaythrough::CaveStop);
-	TestEqual(TEXT("Cave-stop has its steps"), Cave.StepCount, FSolidAutoPlaythrough::CaveStopCount);
+	TestTrue(TEXT("Cave-stop uses its own list"), Cave.Steps == FSolidAutoPlay::CaveStop);
+	TestEqual(TEXT("Cave-stop has its steps"), Cave.StepCount, FSolidAutoPlay::CaveStopCount);
 	TestFalse(TEXT("Cave-stop stays off the menu"), Cave.bOnMenu);
 	TestFalse(TEXT("Cave-stop stays available after a move"), Cave.bDisableAfterMove);
 	TestEqual(
 		TEXT("Cave-stop walks to the bridge first"),
-		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[0].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::WalkTo));
+		static_cast<uint8>(FSolidAutoPlay::CaveStop[0].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::WalkTo));
 	TestEqual(
 		TEXT("the bridge is an encounter"),
-		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[0].MarkKind),
+		static_cast<uint8>(FSolidAutoPlay::CaveStop[0].MarkKind),
 		static_cast<uint8>(ESolidWorldChartMarkKind::Encounter));
 	TestEqual(
 		TEXT("the encounter is Iglin Bridge"),
-		FString(FSolidAutoPlaythrough::CaveStop[0].MarkName),
+		FString(FSolidAutoPlay::CaveStop[0].MarkName),
 		FString(TEXT("Iglin Bridge")));
 	TestEqual(
 		TEXT("Cave-stop then waits to wake"),
-		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[1].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::WakeInStronghold));
+		static_cast<uint8>(FSolidAutoPlay::CaveStop[1].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::WakeInStronghold));
 	TestEqual(
 		TEXT("Cave-stop pauses before the picture"),
-		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[2].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
+		static_cast<uint8>(FSolidAutoPlay::CaveStop[2].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
 	TestTrue(
 		TEXT("that pause is three seconds"),
-		FMath::IsNearlyEqual(FSolidAutoPlaythrough::CaveStop[2].PauseSeconds, 3.f));
+		FMath::IsNearlyEqual(FSolidAutoPlay::CaveStop[2].PauseSeconds, 3.f));
 	TestEqual(
 		TEXT("Cave-stop captures last"),
-		static_cast<uint8>(FSolidAutoPlaythrough::CaveStop[3].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::CaveStop[3].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 
-	const FSolidAutoPlaythrough::FScript& Resume = FSolidAutoPlaythrough::Scripts[5];
+	const FSolidAutoPlay::FScript& Resume = FSolidAutoPlay::Scripts[5];
 	TestEqual(TEXT("the sixth script is Stronghold-resume"), FString(Resume.Name), FString(TEXT("Stronghold-resume")));
-	TestTrue(TEXT("Stronghold-resume uses its own list"), Resume.Steps == FSolidAutoPlaythrough::StrongholdResume);
-	TestEqual(TEXT("Stronghold-resume has its steps"), Resume.StepCount, FSolidAutoPlaythrough::StrongholdResumeCount);
+	TestTrue(TEXT("Stronghold-resume uses its own list"), Resume.Steps == FSolidAutoPlay::StrongholdResume);
+	TestEqual(TEXT("Stronghold-resume has its steps"), Resume.StepCount, FSolidAutoPlay::StrongholdResumeCount);
 	TestFalse(TEXT("Stronghold-resume stays off the menu"), Resume.bOnMenu);
 	TestFalse(TEXT("Stronghold-resume stays available after a move"), Resume.bDisableAfterMove);
 	TestEqual(
 		TEXT("Stronghold-resume waits to wake first"),
-		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[0].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::WakeInStronghold));
+		static_cast<uint8>(FSolidAutoPlay::StrongholdResume[0].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::WakeInStronghold));
 	TestEqual(
 		TEXT("Stronghold-resume pauses before the picture"),
-		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[1].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
+		static_cast<uint8>(FSolidAutoPlay::StrongholdResume[1].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
 	TestTrue(
 		TEXT("that pause is three seconds"),
-		FMath::IsNearlyEqual(FSolidAutoPlaythrough::StrongholdResume[1].PauseSeconds, 3.f));
+		FMath::IsNearlyEqual(FSolidAutoPlay::StrongholdResume[1].PauseSeconds, 3.f));
 	TestEqual(
 		TEXT("Stronghold-resume captures last"),
-		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[2].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::StrongholdResume[2].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 
-	const FSolidAutoPlaythrough::FScript& MenuTest = FSolidAutoPlaythrough::Scripts[6];
+	const FSolidAutoPlay::FScript& MenuTest = FSolidAutoPlay::Scripts[6];
 	TestEqual(TEXT("the seventh script is MenuTest"), FString(MenuTest.Name), FString(TEXT("MenuTest")));
-	TestTrue(TEXT("MenuTest uses its own list"), MenuTest.Steps == FSolidAutoPlaythrough::MenuTest);
-	TestEqual(TEXT("MenuTest has its steps"), MenuTest.StepCount, FSolidAutoPlaythrough::MenuTestCount);
+	TestTrue(TEXT("MenuTest uses its own list"), MenuTest.Steps == FSolidAutoPlay::MenuTest);
+	TestEqual(TEXT("MenuTest has its steps"), MenuTest.StepCount, FSolidAutoPlay::MenuTestCount);
 	TestFalse(TEXT("MenuTest stays off the menu"), MenuTest.bOnMenu);
 	TestFalse(TEXT("MenuTest stays available after a move"), MenuTest.bDisableAfterMove);
 	TestEqual(
 		TEXT("MenuTest opens the main menu"),
-		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[1].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenMainMenu));
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[1].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::OpenMainMenu));
 	TestEqual(
 		TEXT("MenuTest pictures the main menu"),
-		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[3].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[3].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	TestEqual(
 		TEXT("MenuTest chooses Credits"),
-		FSolidAutoPlaythrough::MenuTest[4].MenuNumber,
+		FSolidAutoPlay::MenuTest[4].MenuNumber,
 		6);
 	TestEqual(
 		TEXT("MenuTest pictures credits"),
-		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[6].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[6].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	TestEqual(
 		TEXT("MenuTest closes credits with Close"),
-		FString(FSolidAutoPlaythrough::MenuTest[7].ButtonText),
+		FString(FSolidAutoPlay::MenuTest[7].ButtonText),
 		FString(TEXT("Close")));
 	TestEqual(
 		TEXT("MenuTest opens the main menu again"),
-		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[8].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenMainMenu));
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[8].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::OpenMainMenu));
 	TestEqual(
 		TEXT("MenuTest chooses Use portal"),
-		FSolidAutoPlaythrough::MenuTest[10].MenuNumber,
+		FSolidAutoPlay::MenuTest[10].MenuNumber,
 		1);
 	TestEqual(
 		TEXT("MenuTest pictures the portal destinations"),
-		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[12].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[12].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	TestEqual(
 		TEXT("MenuTest cancels the portal destinations"),
-		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[13].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::CancelPanel));
+		static_cast<uint8>(FSolidAutoPlay::MenuTest[13].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::CancelPanel));
 
-	const FSolidAutoPlaythrough::FScript& ExitClick = FSolidAutoPlaythrough::Scripts[7];
+	const FSolidAutoPlay::FScript& ExitClick = FSolidAutoPlay::Scripts[7];
 	TestEqual(TEXT("the eighth script is Exit click"), FString(ExitClick.Name), FString(TEXT("Exit click")));
-	TestTrue(TEXT("Exit click uses its own list"), ExitClick.Steps == FSolidAutoPlaythrough::ExitClick);
-	TestEqual(TEXT("Exit click has its steps"), ExitClick.StepCount, FSolidAutoPlaythrough::ExitClickCount);
+	TestTrue(TEXT("Exit click uses its own list"), ExitClick.Steps == FSolidAutoPlay::ExitClick);
+	TestEqual(TEXT("Exit click has its steps"), ExitClick.StepCount, FSolidAutoPlay::ExitClickCount);
 	TestFalse(TEXT("Exit click stays off the menu"), ExitClick.bOnMenu);
-	TestEqual(TEXT("Exit click chooses Exit Game"), FSolidAutoPlaythrough::ExitClick[2].MenuNumber, 7);
-	TestEqual(TEXT("Exit click presses Cancel"), FString(FSolidAutoPlaythrough::ExitClick[4].ButtonText), FString(TEXT("Cancel")));
+	TestEqual(TEXT("Exit click chooses Exit Game"), FSolidAutoPlay::ExitClick[2].MenuNumber, 7);
+	TestEqual(TEXT("Exit click presses Cancel"), FString(FSolidAutoPlay::ExitClick[4].ButtonText), FString(TEXT("Cancel")));
 
-	const FSolidAutoPlaythrough::FScript& Furniture = FSolidAutoPlaythrough::Scripts[8];
+	const FSolidAutoPlay::FScript& Furniture = FSolidAutoPlay::Scripts[8];
 	TestEqual(TEXT("the ninth script is Furniture management"), FString(Furniture.Name), FString(TEXT("Furniture management")));
-	TestTrue(TEXT("Furniture management uses its own list"), Furniture.Steps == FSolidAutoPlaythrough::Furniture);
-	TestEqual(TEXT("Furniture management has its steps"), Furniture.StepCount, FSolidAutoPlaythrough::FurnitureCount);
+	TestTrue(TEXT("Furniture management uses its own list"), Furniture.Steps == FSolidAutoPlay::Furniture);
+	TestEqual(TEXT("Furniture management has its steps"), Furniture.StepCount, FSolidAutoPlay::FurnitureCount);
 	TestFalse(TEXT("Furniture management stays off the menu"), Furniture.bOnMenu);
 	TestEqual(
 		TEXT("Furniture management starts arrange"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[2].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::ToggleArrange));
+		static_cast<uint8>(FSolidAutoPlay::Furniture[2].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::ToggleArrange));
 	TestEqual(
 		TEXT("Furniture management opens the furnishing column"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[3].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenFurnishingColumn));
+		static_cast<uint8>(FSolidAutoPlay::Furniture[3].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::OpenFurnishingColumn));
 	TestEqual(
 		TEXT("Furniture management pictures the furnishing column"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[5].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
-	TestEqual(TEXT("Furniture management chooses Small Table"), FSolidAutoPlaythrough::Furniture[6].MenuNumber, 4);
+		static_cast<uint8>(FSolidAutoPlay::Furniture[5].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
+	TestEqual(TEXT("Furniture management chooses Small Table"), FSolidAutoPlay::Furniture[6].MenuNumber, 4);
 	TestEqual(
 		TEXT("Furniture management puts the table down"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[8].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::PlaceFurnishing));
+		static_cast<uint8>(FSolidAutoPlay::Furniture[8].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::PlaceFurnishing));
 	TestEqual(
 		TEXT("Furniture management leaves arrange"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[11].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::ToggleArrange));
+		static_cast<uint8>(FSolidAutoPlay::Furniture[11].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::ToggleArrange));
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughParadeTest,
-	"SolidCore1.AutoPlaythrough.Parade",
+	FSolidAutoPlayParadeTest,
+	"SolidCore1.AutoPlay.Parade",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughParadeTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayParadeTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("seven parade steps"), FSolidAutoPlaythrough::ParadeCount, 7);
-	const FSolidAutoPlaythrough::FStep* Steps = FSolidAutoPlaythrough::Parade;
+	TestEqual(TEXT("seven parade steps"), FSolidAutoPlay::ParadeCount, 7);
+	const FSolidAutoPlay::FStep* Steps = FSolidAutoPlay::Parade;
 
 	TestEqual(
 		TEXT("portal comes first"),
 		static_cast<uint8>(Steps[0].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::PortalToMarker));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::PortalToMarker));
 	TestEqual(
 		TEXT("the mark is a town"),
 		static_cast<uint8>(Steps[0].MarkKind),
@@ -1201,14 +1201,14 @@ bool FSolidAutoPlaythroughParadeTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("Sam is placed"),
 		static_cast<uint8>(Steps[1].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::BuildSquad));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::BuildSquad));
 	TestEqual(TEXT("the companion is Sam"), FString(Steps[1].CompanionName), FString(TEXT("Sam")));
 	TestTrue(TEXT("Sam closes the squad builder"), Steps[1].bClosePage);
 
 	TestEqual(
 		TEXT("the facing is set"),
 		static_cast<uint8>(Steps[2].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::FaceDirection));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::FaceDirection));
 	TestTrue(
 		TEXT("facing south"),
 		FMath::IsNearlyEqual(Steps[2].FacingYawDeg, SolidTowns::SignFacesSouthYawDeg));
@@ -1216,13 +1216,13 @@ bool FSolidAutoPlaythroughParadeTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the formation is selected"),
 		static_cast<uint8>(Steps[3].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::SelectBattlePlan));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::SelectBattlePlan));
 	TestEqual(TEXT("the formation is Parade"), FString(Steps[3].PlanName), FString(TEXT("Parade")));
 
 	TestEqual(
 		TEXT("sight is enabled"),
 		static_cast<uint8>(Steps[4].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::EnableSight));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::EnableSight));
 	TestEqual(
 		TEXT("the sight is True"),
 		static_cast<uint8>(Steps[4].Sight),
@@ -1231,30 +1231,30 @@ bool FSolidAutoPlaythroughParadeTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the wait is its own step"),
 		static_cast<uint8>(Steps[5].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
 	TestTrue(TEXT("the wait is three seconds"), FMath::IsNearlyEqual(Steps[5].PauseSeconds, 3.f));
 
 	TestEqual(
 		TEXT("the playshot is last"),
 		static_cast<uint8>(Steps[6].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughDragongateLookTest,
-	"SolidCore1.AutoPlaythrough.DragongateLook",
+	FSolidAutoPlayDragongateLookTest,
+	"SolidCore1.AutoPlay.DragongateLook",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughDragongateLookTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayDragongateLookTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("five look steps"), FSolidAutoPlaythrough::DragongateLookCount, 5);
-	const FSolidAutoPlaythrough::FStep* Steps = FSolidAutoPlaythrough::DragongateLook;
+	TestEqual(TEXT("five look steps"), FSolidAutoPlay::DragongateLookCount, 5);
+	const FSolidAutoPlay::FStep* Steps = FSolidAutoPlay::DragongateLook;
 
 	TestEqual(
 		TEXT("portal comes first"),
 		static_cast<uint8>(Steps[0].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::PortalToMarker));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::PortalToMarker));
 	TestEqual(
 		TEXT("the mark is a town"),
 		static_cast<uint8>(Steps[0].MarkKind),
@@ -1266,7 +1266,7 @@ bool FSolidAutoPlaythroughDragongateLookTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the facing is set"),
 		static_cast<uint8>(Steps[1].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::FaceDirection));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::FaceDirection));
 	TestTrue(
 		TEXT("facing south"),
 		FMath::IsNearlyEqual(Steps[1].FacingYawDeg, SolidTowns::SignFacesSouthYawDeg));
@@ -1274,7 +1274,7 @@ bool FSolidAutoPlaythroughDragongateLookTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("sight is enabled"),
 		static_cast<uint8>(Steps[2].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::EnableSight));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::EnableSight));
 	TestEqual(
 		TEXT("the sight is True"),
 		static_cast<uint8>(Steps[2].Sight),
@@ -1283,61 +1283,61 @@ bool FSolidAutoPlaythroughDragongateLookTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the wait is its own step"),
 		static_cast<uint8>(Steps[3].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::Pause));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
 	TestTrue(TEXT("the wait is three seconds"), FMath::IsNearlyEqual(Steps[3].PauseSeconds, 3.f));
 
 	TestEqual(
 		TEXT("the playshot is last"),
 		static_cast<uint8>(Steps[4].Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughOpenMainMenuTest,
-	"SolidCore1.AutoPlaythrough.OpenMainMenu",
+	FSolidAutoPlayOpenMainMenuTest,
+	"SolidCore1.AutoPlay.OpenMainMenu",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughOpenMainMenuTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayOpenMainMenuTest::RunTest(const FString& Parameters)
 {
-	const FSolidAutoPlaythrough::FStep Step = FSolidAutoPlaythrough::FStep::OpenMainMenu(TEXT("Open the main menu"));
+	const FSolidAutoPlay::FStep Step = FSolidAutoPlay::FStep::OpenMainMenu(TEXT("Open the main menu"));
 	TestEqual(
 		TEXT("the row opens the main menu"),
 		static_cast<uint8>(Step.Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenMainMenu));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::OpenMainMenu));
 	TestEqual(TEXT("the row keeps its name"), FString(Step.Name), FString(TEXT("Open the main menu")));
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughSelectMenuItemTest,
-	"SolidCore1.AutoPlaythrough.SelectMenuItem",
+	FSolidAutoPlaySelectMenuItemTest,
+	"SolidCore1.AutoPlay.SelectMenuItem",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughSelectMenuItemTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlaySelectMenuItemTest::RunTest(const FString& Parameters)
 {
-	const FSolidAutoPlaythrough::FStep Step = FSolidAutoPlaythrough::FStep::SelectMenuItem(TEXT("Select Credits"), 6);
+	const FSolidAutoPlay::FStep Step = FSolidAutoPlay::FStep::SelectMenuItem(TEXT("Select Credits"), 6);
 	TestEqual(
 		TEXT("the row selects a menu item"),
 		static_cast<uint8>(Step.Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::SelectMenuItem));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::SelectMenuItem));
 	TestEqual(TEXT("the row keeps its name"), FString(Step.Name), FString(TEXT("Select Credits")));
 	TestEqual(TEXT("the row presses 6"), Step.MenuNumber, 6);
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidAutoPlaythroughClickButtonTest,
-	"SolidCore1.AutoPlaythrough.ClickButton",
+	FSolidAutoPlayClickButtonTest,
+	"SolidCore1.AutoPlay.ClickButton",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidAutoPlaythroughClickButtonTest::RunTest(const FString& Parameters)
+bool FSolidAutoPlayClickButtonTest::RunTest(const FString& Parameters)
 {
-	const FSolidAutoPlaythrough::FStep Step = FSolidAutoPlaythrough::FStep::ClickButton(TEXT("Close credits"), TEXT("Close"));
+	const FSolidAutoPlay::FStep Step = FSolidAutoPlay::FStep::ClickButton(TEXT("Close credits"), TEXT("Close"));
 	TestEqual(
 		TEXT("the row clicks a button"),
 		static_cast<uint8>(Step.Type),
-		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::ClickButton));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::ClickButton));
 	TestEqual(TEXT("the row keeps its name"), FString(Step.Name), FString(TEXT("Close credits")));
 	TestEqual(TEXT("the row names Close"), FString(Step.ButtonText), FString(TEXT("Close")));
 	return true;

@@ -22,10 +22,10 @@ namespace SolidStrongholdGrid
 }
 
 /**
- * Plays the opening from a script. The game instance keeps this object,
+ * Runs a named autoplay script. The game instance keeps this object,
  * so a level load keeps the same script.
  */
-class FSolidAutoPlaythrough
+class FSolidAutoPlay
 {
 public:
 	/** What a script row does. The fields on that row are the ones this type reads. */
@@ -540,7 +540,7 @@ public:
 	static constexpr float HighTrailArmCm = 2200.f;
 
 	/** The F10 row and the HUD line. */
-	static const TCHAR* Label() { return TEXT("Auto playthrough"); }
+	static const TCHAR* Label() { return TEXT("Auto play"); }
 
 	/** No progress toward the current point for this long stops the script. */
 	static constexpr float StallSeconds = 4.f;

@@ -11,7 +11,7 @@ enum class ESolidMainMenuItem : uint8
 	Journal,
 	BuildSquad,
 	CharacterEditor,
-	AutoPlaythrough,
+	AutoPlay,
 	DebugShot,
 	Credits,
 	ExitGame,
@@ -26,7 +26,7 @@ enum class ESolidMainMenuAction : uint8
 	ShowCredits,
 	OpenSquad,
 	OpenCharacterEditor,
-	StartAutoPlaythrough,
+	StartAutoPlay,
 	TakeDebugShot,
 	Quit,
 };

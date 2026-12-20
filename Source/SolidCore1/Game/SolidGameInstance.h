@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/GameInstance.h"
-#include "Playthrough/SolidAutoPlaythrough.h"
+#include "Autoplay/SolidAutoPlay.h"
 #include "SolidTravelSession.h"
 #include "SolidWorldTime.h"
 #include "SolidGameInstance.generated.h"
@@ -144,9 +144,9 @@ public:
 	void RequestCompanyList();
 
 	/** The opening script. OpenLevel keeps this instance, and this object with it. */
-	FSolidAutoPlaythrough& GetAutoPlaythrough() { return AutoPlaythrough; }
-	const FSolidAutoPlaythrough& GetAutoPlaythrough() const { return AutoPlaythrough; }
-	bool IsAutoPlaythroughRunning() const { return AutoPlaythrough.IsRunning(); }
+	FSolidAutoPlay& GetAutoPlay() { return AutoPlay; }
+	const FSolidAutoPlay& GetAutoPlay() const { return AutoPlay; }
+	bool IsAutoPlayRunning() const { return AutoPlay.IsRunning(); }
 
 	void Capture(const FSolidTravelSession& InSession);
 	bool HasSession() const { return bHasSession; }
@@ -203,7 +203,7 @@ private:
 	FSolidWorldTime WorldTime;
 
 	/** The opening script. A level load keeps this instance, so the script stays. */
-	FSolidAutoPlaythrough AutoPlaythrough;
+	FSolidAutoPlay AutoPlay;
 
 	/** Set at startup until a company is chosen. A level load keeps this instance. */
 	bool bCompanyChoiceOpen = false;

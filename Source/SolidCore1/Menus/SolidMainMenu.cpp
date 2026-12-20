@@ -1,7 +1,7 @@
 #include "SolidMainMenu.h"
 #include "Company/SolidSquadBuilder.h"
 #include "Game/SolidGameState.h"
-#include "Playthrough/SolidAutoPlaythrough.h"
+#include "Autoplay/SolidAutoPlay.h"
 
 void SolidMainMenu::CollectEntries(TArray<FSolidMainMenuEntry>& OutEntries)
 {
@@ -10,14 +10,14 @@ void SolidMainMenu::CollectEntries(TArray<FSolidMainMenuEntry>& OutEntries)
 	OutEntries.Add({ ESolidMainMenuItem::Journal, TEXT("Journal") });
 	OutEntries.Add({ ESolidMainMenuItem::BuildSquad, TEXT("Build squad") });
 	OutEntries.Add({ ESolidMainMenuItem::CharacterEditor, TEXT("Character editor") });
-	for (int32 Index = 0; Index < FSolidAutoPlaythrough::ScriptsCount; ++Index)
+	for (int32 Index = 0; Index < FSolidAutoPlay::ScriptsCount; ++Index)
 	{
-		const FSolidAutoPlaythrough::FScript& Script = FSolidAutoPlaythrough::Scripts[Index];
+		const FSolidAutoPlay::FScript& Script = FSolidAutoPlay::Scripts[Index];
 		if (!Script.bOnMenu || !Script.Name)
 		{
 			continue;
 		}
-		OutEntries.Add({ ESolidMainMenuItem::AutoPlaythrough, Script.Name });
+		OutEntries.Add({ ESolidMainMenuItem::AutoPlay, Script.Name });
 	}
 	OutEntries.Add({ ESolidMainMenuItem::Credits, TEXT("Credits") });
 	OutEntries.Add({ ESolidMainMenuItem::ExitGame, TEXT("Exit Game") });
@@ -54,8 +54,8 @@ ESolidMainMenuAction SolidMainMenu::ActionForItem(const ESolidMainMenuItem Item)
 		return ESolidMainMenuAction::OpenSquad;
 	case ESolidMainMenuItem::CharacterEditor:
 		return ESolidMainMenuAction::OpenCharacterEditor;
-	case ESolidMainMenuItem::AutoPlaythrough:
-		return ESolidMainMenuAction::StartAutoPlaythrough;
+	case ESolidMainMenuItem::AutoPlay:
+		return ESolidMainMenuAction::StartAutoPlay;
 	case ESolidMainMenuItem::DebugShot:
 		return ESolidMainMenuAction::TakeDebugShot;
 	case ESolidMainMenuItem::Credits:
@@ -89,18 +89,18 @@ bool SolidMainMenu::CanOpen(const FSolidMainMenuEntry& Entry, const int32 MaxSqu
 	{
 		return SolidSquadBuilder::CanOpen(MaxSquadSize);
 	}
-	if (Entry.Item == ESolidMainMenuItem::AutoPlaythrough)
+	if (Entry.Item == ESolidMainMenuItem::AutoPlay)
 	{
 		if (!State)
 		{
 			return true;
 		}
-		for (int32 ScriptIndex = 0; ScriptIndex < FSolidAutoPlaythrough::ScriptsCount; ++ScriptIndex)
+		for (int32 ScriptIndex = 0; ScriptIndex < FSolidAutoPlay::ScriptsCount; ++ScriptIndex)
 		{
-			const FSolidAutoPlaythrough::FScript& Script = FSolidAutoPlaythrough::Scripts[ScriptIndex];
+			const FSolidAutoPlay::FScript& Script = FSolidAutoPlay::Scripts[ScriptIndex];
 			if (Script.Name && Entry.Label == Script.Name)
 			{
-				return FSolidAutoPlaythrough::CanStart(*State, ScriptIndex);
+				return FSolidAutoPlay::CanStart(*State, ScriptIndex);
 			}
 		}
 		return false;

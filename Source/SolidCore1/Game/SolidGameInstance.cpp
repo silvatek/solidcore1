@@ -424,7 +424,7 @@ void USolidGameInstance::OnStart()
 		return;
 	}
 	FString AutoplayName;
-	if (GIsAutomationTesting || FSolidAutoPlaythrough::LaunchName(FCommandLine::Get(), AutoplayName))
+	if (GIsAutomationTesting || FSolidAutoPlay::LaunchName(FCommandLine::Get(), AutoplayName))
 	{
 		RequestWorld();
 		return;

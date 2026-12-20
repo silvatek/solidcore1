@@ -62,7 +62,7 @@ bool FSolidMainMenuEntriesTest::RunTest(const FString& Parameters)
 	USolidGameState* State = NewObject<USolidGameState>();
 	TestNotNull(TEXT("state"), State);
 	State->MaxSquadSize = 1;
-	State->bAutoPlaythroughDim = true;
+	State->bAutoPlayDim = true;
 	Menu.SetAvailability(State->MaxSquadSize, State);
 	int32 SquadRow = INDEX_NONE;
 	int32 PlayRow = INDEX_NONE;
@@ -72,7 +72,7 @@ bool FSolidMainMenuEntriesTest::RunTest(const FString& Parameters)
 		{
 			SquadRow = Row;
 		}
-		if (Entries[Row].Item == ESolidMainMenuItem::AutoPlaythrough)
+		if (Entries[Row].Item == ESolidMainMenuItem::AutoPlay)
 		{
 			PlayRow = Row;
 		}

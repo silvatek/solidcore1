@@ -22,7 +22,7 @@
 #include "SolidSight.h"
 #include "SolidGameMode.h"
 #include "SolidGameInstance.h"
-#include "Playthrough/SolidAutoPlaythrough.h"
+#include "Autoplay/SolidAutoPlay.h"
 #include "SolidGameState.h"
 #include "SolidPlayerController.h"
 #include "Company/SolidCompanionCharacter.h"
@@ -2227,9 +2227,9 @@ void ASolidHUD::DrawHUD()
 		{
 			if (const USolidGameInstance* Instance = LineWorld->GetGameInstance<USolidGameInstance>())
 			{
-				if (Instance->IsAutoPlaythroughRunning())
+				if (Instance->IsAutoPlayRunning())
 				{
-					const FString Line(FSolidAutoPlaythrough::Label());
+					const FString Line(FSolidAutoPlay::Label());
 					float TextW = 0.f;
 					float TextH = 14.f;
 					Canvas->StrLen(Font, Line, TextW, TextH);

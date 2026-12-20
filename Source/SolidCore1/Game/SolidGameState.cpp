@@ -428,15 +428,15 @@ FResult NotifyOccupiedTown(
 
 	Captain.OccupiedTown = TownId;
 	// The new-game arrival is none into Iglin. That place is not a move.
-	if (PreviousTown == INDEX_NONE && TownId == SolidTowns::Iglin && !State.bAutoPlaythroughDim)
+	if (PreviousTown == INDEX_NONE && TownId == SolidTowns::Iglin && !State.bAutoPlayDim)
 	{
-		State.bAutoPlaythroughPlaced = true;
-		State.bAutoPlaythroughAnchorValid = false;
+		State.bAutoPlayPlaced = true;
+		State.bAutoPlayAnchorValid = false;
 	}
 	// Leaving Iglin is a move, including a portal.
 	if (PreviousTown == SolidTowns::Iglin && TownId != SolidTowns::Iglin)
 	{
-		State.bAutoPlaythroughDim = true;
+		State.bAutoPlayDim = true;
 	}
 	if (TownId == INDEX_NONE)
 	{

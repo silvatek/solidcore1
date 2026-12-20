@@ -60,12 +60,12 @@ public:
 	 * A captain move sets it: a step from the Iglin arrival, or leaving Iglin.
 	 * Choosing the row does not. The spawn from none into Iglin leaves it clear.
 	 */
-	bool bAutoPlaythroughDim = false;
+	bool bAutoPlayDim = false;
 	/** The new game has arrived in Iglin. Position samples start at that place. */
-	bool bAutoPlaythroughPlaced = false;
+	bool bAutoPlayPlaced = false;
 	/** The arrival place is stored. A later sample can count as a move. */
-	bool bAutoPlaythroughAnchorValid = false;
-	FVector AutoPlaythroughAnchor = FVector::ZeroVector;
+	bool bAutoPlayAnchorValid = false;
+	FVector AutoPlayAnchor = FVector::ZeroVector;
 	/** Strongholds start closed. A size unlock or EnableCave opens them. */
 	bool bStrongholdsEnabled = false;
 	/**
@@ -75,7 +75,7 @@ public:
 	TArray<const TCHAR*, TInlineAllocator<SolidEvents::MaxEnabledLairs>> EnabledLairs;
 	/**
 	 * Encounter names ChooseMonsters skips. A new game has none.
-	 * The Auto playthrough can disable Iglin Bridge after the cave wake.
+	 * The Auto play can disable Iglin Bridge after the cave wake.
 	 */
 	TArray<const TCHAR*, TInlineAllocator<8>> DisabledEncounters;
 	bool bFired[SolidEvents::MaxEvents] = {};

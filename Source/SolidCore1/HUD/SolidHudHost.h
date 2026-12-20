@@ -9,7 +9,11 @@
  * The HUD creates it, keeps it on the viewport, and takes it down.
  * Clicks pass through to the world.
  */
+class UCanvasPanelSlot;
+class USolidBattlePlanChip;
+class USolidDebugChip;
 class USolidSightChip;
+class USolidSquad;
 
 UCLASS()
 class SOLIDCORE1_API USolidHudHost : public UUserWidget
@@ -26,14 +30,46 @@ public:
 	/** The sight chip on this host. Null until the chip has been shown. */
 	USolidSightChip* GetSightChip() const { return SightChip; }
 
+	/**
+	 * Shows the battle-plan list under the debug readout when the squad has two or more plans.
+	 * BelowTech is the Y just under that readout. The character editor hides the list.
+	 */
+	void SetBattlePlanChip(const USolidSquad* Squad, float BelowTech, bool bCharacterEditorOpen);
+
+	/** The battle-plan chip on this host. Null until the chip has been shown. */
+	USolidBattlePlanChip* GetBattlePlanChip() const { return BattlePlanChip; }
+
+	/**
+	 * Shows or hides the top-left debug readout.
+	 * Returns the Y just under that readout, or 12 when the readout is hidden.
+	 */
+	float SetDebugChip(const TArray<FString>& Lines, bool bVisible);
+
+	/** The debug chip on this host. Null until the chip has been shown. */
+	USolidDebugChip* GetDebugChip() const { return DebugChip; }
+
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeConstruct() override;
 
 private:
 	void EnsureSightChip();
+	void EnsureBattlePlanChip();
+	void EnsureDebugChip();
 
 	/** Top-right sight oval. The host creates it and keeps it. */
 	UPROPERTY()
 	TObjectPtr<USolidSightChip> SightChip;
+
+	/** Top-left battle-plan list. The host creates it and keeps it. */
+	UPROPERTY()
+	TObjectPtr<USolidBattlePlanChip> BattlePlanChip;
+
+	/** Canvas slot for the battle-plan list, so the host can place it under the debug readout. */
+	UPROPERTY()
+	TObjectPtr<UCanvasPanelSlot> BattlePlanSlot;
+
+	/** Top-left debug readout. The host creates it and keeps it. */
+	UPROPERTY()
+	TObjectPtr<USolidDebugChip> DebugChip;
 };

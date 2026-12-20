@@ -1,5 +1,9 @@
 #include "HUD/SolidHudHost.h"
 
+#include "BattlePlans/SolidBattlePlan.h"
+#include "Company/SolidSquad.h"
+#include "HUD/SolidBattlePlanChip.h"
+#include "HUD/SolidDebugChip.h"
 #include "HUD/SolidSightChip.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
@@ -67,4 +71,114 @@ void USolidHudHost::SetSightChipVisible(const bool bVisible)
 	}
 
 	SightChip->SetVisibility(bVisible ? USolidSightChip::HudVisibility() : ESlateVisibility::Collapsed);
+}
+
+void USolidHudHost::EnsureBattlePlanChip()
+{
+	if (BattlePlanChip || !WidgetTree)
+	{
+		return;
+	}
+
+	UCanvasPanel* Root = Cast<UCanvasPanel>(WidgetTree->RootWidget);
+	if (!Root)
+	{
+		return;
+	}
+
+	BattlePlanChip = CreateWidget<USolidBattlePlanChip>(this, USolidBattlePlanChip::StaticClass());
+	if (!BattlePlanChip)
+	{
+		return;
+	}
+
+	BattlePlanSlot = Root->AddChildToCanvas(BattlePlanChip);
+	if (BattlePlanSlot)
+	{
+		BattlePlanSlot->SetAnchors(FAnchors(0.f, 0.f, 0.f, 0.f));
+		BattlePlanSlot->SetAlignment(FVector2D(0.f, 0.f));
+		BattlePlanSlot->SetAutoSize(true);
+	}
+	BattlePlanChip->SetVisibility(USolidBattlePlanChip::HudVisibility());
+}
+
+void USolidHudHost::SetBattlePlanChip(const USolidSquad* Squad, const float BelowTech, const bool bCharacterEditorOpen)
+{
+	const bool bShow = !bCharacterEditorOpen
+		&& SolidBattlePlanList::IsShown(Squad ? Squad->GetAssignedCount() : 0);
+	if (bShow)
+	{
+		EnsureBattlePlanChip();
+	}
+	if (!BattlePlanChip)
+	{
+		return;
+	}
+
+	if (bShow)
+	{
+		BattlePlanChip->Refresh(Squad);
+		if (BattlePlanSlot)
+		{
+			BattlePlanSlot->SetPosition(FVector2D(10.f, BelowTech + 7.f));
+		}
+	}
+	BattlePlanChip->SetVisibility(bShow ? USolidBattlePlanChip::HudVisibility() : ESlateVisibility::Collapsed);
+}
+
+void USolidHudHost::EnsureDebugChip()
+{
+	if (DebugChip || !WidgetTree)
+	{
+		return;
+	}
+
+	UCanvasPanel* Root = Cast<UCanvasPanel>(WidgetTree->RootWidget);
+	if (!Root)
+	{
+		return;
+	}
+
+	DebugChip = CreateWidget<USolidDebugChip>(this, USolidDebugChip::StaticClass());
+	if (!DebugChip)
+	{
+		return;
+	}
+
+	if (UCanvasPanelSlot* CanvasSlot = Root->AddChildToCanvas(DebugChip))
+	{
+		CanvasSlot->SetAnchors(FAnchors(0.f, 0.f, 0.f, 0.f));
+		CanvasSlot->SetAlignment(FVector2D(0.f, 0.f));
+		CanvasSlot->SetPosition(FVector2D(10.f, 9.f));
+		CanvasSlot->SetAutoSize(true);
+	}
+	DebugChip->SetVisibility(USolidDebugChip::HudVisibility());
+}
+
+float USolidHudHost::SetDebugChip(const TArray<FString>& Lines, const bool bVisible)
+{
+	if (bVisible)
+	{
+		EnsureDebugChip();
+	}
+	if (!DebugChip)
+	{
+		return 12.f;
+	}
+
+	if (bVisible)
+	{
+		DebugChip->Refresh(Lines);
+		DebugChip->ForceLayoutPrepass();
+		float Height = DebugChip->GetDesiredSize().Y;
+		if (Height <= 0.f)
+		{
+			Height = static_cast<float>(Lines.Num()) * 16.f + 6.f;
+		}
+		DebugChip->SetVisibility(USolidDebugChip::HudVisibility());
+		return 9.f + Height;
+	}
+
+	DebugChip->SetVisibility(ESlateVisibility::Collapsed);
+	return 12.f;
 }

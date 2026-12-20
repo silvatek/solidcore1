@@ -1,5 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
+#include "HUD/SolidBattlePlanChip.h"
+#include "HUD/SolidDebugChip.h"
 #include "HUD/SolidHudHost.h"
 #include "HUD/SolidSightChip.h"
 #include "SolidHUD.h"
@@ -25,6 +27,14 @@ bool FSolidHudHostVisibilityTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the sight chip ignores hits"),
 		USolidSightChip::HudVisibility(),
+		ESlateVisibility::HitTestInvisible);
+	TestEqual(
+		TEXT("the battle-plan chip ignores hits"),
+		USolidBattlePlanChip::HudVisibility(),
+		ESlateVisibility::HitTestInvisible);
+	TestEqual(
+		TEXT("the debug chip ignores hits"),
+		USolidDebugChip::HudVisibility(),
 		ESlateVisibility::HitTestInvisible);
 	return true;
 }

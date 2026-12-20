@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Menus/SolidCompanySelect.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
 #include "Menus/SolidFurnishingColumn.h"
@@ -48,6 +49,8 @@ public:
 	const FSolidMessagePopup& GetMessagePopup() const;
 	FSolidJournal& GetJournal();
 	const FSolidJournal& GetJournal() const;
+	FSolidCompanySelect& GetCompanySelect();
+	const FSolidCompanySelect& GetCompanySelect() const;
 
 	void ShowCredits(UWorld* LiveWorld);
 	void ShowMainMenu(UWorld* LiveWorld);
@@ -56,6 +59,9 @@ public:
 	void ShowFurnishingColumn(UWorld* LiveWorld, int32 Highlight);
 	void ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text);
 	void ShowJournal(UWorld* LiveWorld);
+	void ShowCompanyChoice(UWorld* LiveWorld);
+	/** Rebuilds the open company choice when the proxy list arrives. */
+	void RefreshCompanyChoice(UWorld* LiveWorld);
 	/** Rebuilds the open journal from the current lines. The proxy answer can arrive after the page opens. */
 	void RefreshJournal(UWorld* LiveWorld);
 	void Hide();
@@ -71,6 +77,8 @@ public:
 	bool SelectPortalAt(float X, float Y);
 	/** Selects the furnishing row under this point. */
 	bool SelectFurnishingAt(float X, float Y);
+	/** Selects the company row or button under this point. True when the hit is a button. */
+	bool SelectCompanyAt(float X, float Y);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
@@ -82,6 +90,7 @@ private:
 	TUniquePtr<FSolidFurnishingColumn> FurnishingColumn;
 	TUniquePtr<FSolidMessagePopup> MessagePopup;
 	TUniquePtr<FSolidJournal> Journal;
+	TUniquePtr<FSolidCompanySelect> CompanySelect;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

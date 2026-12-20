@@ -4,7 +4,6 @@
 #include "InputCoreTypes.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidMenuPointer.h"
-#include "Menus/SolidCompanySelect.h"
 #include "Inventory/SolidInventory.h"
 #include "Company/SolidSquadBuilder.h"
 #include "GameFramework/HUD.h"
@@ -132,16 +131,6 @@ public:
 	void SetSkeletonBoneTip(const FString& Tip);
 	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
 
-	/** The startup page. A company row is a pick. OK, New company, and Quit are the buttons. */
-	bool IsCompanyChoiceOpen() const;
-	int32 CompanyChoiceCount() const;
-	int32 GetCompanyChoiceIndex() const { return CompanySelect.GetIndex(); }
-	void MoveCompanyChoice(int32 Delta);
-	void MoveCompanyChoiceGroup(int32 Delta);
-	void SetCompanyChoiceIndex(int32 Index);
-	void SelectCompanyChoiceNumber(int32 Ordinal);
-	void ConfirmCompanyChoice();
-
 	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
 	/** Esc. Closes the squad builder, the journal, the inventory, the character editor, a stronghold choice, and the name page. */
@@ -169,7 +158,6 @@ protected:
 	void RemovePointerMark();
 	void DrawInventoryPopup();
 	void DrawCharacterEditorPanel();
-	void DrawCompanyChoice();
 	void DrawStrongholdChoice();
 	void DrawStrongholdName();
 	void DrawSquadBuilderPopup();
@@ -195,9 +183,6 @@ protected:
 	SolidSquadBuilder::FPage SquadPage;
 	float SquadOriginX = 0.f;
 	float SquadOriginY = 0.f;
-
-	/** Select-company page. The page owns the pick and the buttons. */
-	FSolidCompanySelect CompanySelect;
 
 	/** The company stronghold's name. Enter keeps the draft. Esc leaves the previous name. */
 	FSolidStrongholdName StrongholdName;

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Game/SolidGameInstance.h"
+#include "UI/SolidUiPanel.h"
 
 /** The three buttons under the company list. OK loads the selected company. */
 enum class ESolidCompanySelectButton : uint8
@@ -14,11 +16,12 @@ enum class ESolidCompanySelectButton : uint8
  * The select-company page. The list holds existing companies.
  * OK, New company, and Quit are buttons. The page owns the cursor and the pick.
  */
-class FSolidCompanySelect
+class FSolidCompanySelect : public FSolidUiPanel
 {
 public:
 	static constexpr int32 ButtonCount = 3;
 
+	inline static constexpr const TCHAR* Title = TEXT("Select company");
 	inline static constexpr const TCHAR* OkLabel = TEXT("OK");
 	inline static constexpr const TCHAR* NewLabel = TEXT("New company");
 	inline static constexpr const TCHAR* QuitLabel = TEXT("Quit");
@@ -35,12 +38,21 @@ public:
 	bool IsNewLit() const;
 	bool IsQuitLit() const;
 
+	void SetRows(const TArray<FSolidCompanyListRow>& Rows);
+	const TArray<FSolidCompanyListRow>& GetRows() const { return Rows; }
 	void SetCount(int32 Count);
 	void Move(int32 Delta);
 	void MoveGroup(int32 Delta);
 	void SelectNumber(int32 Ordinal);
 	void SelectCompany(int32 Index);
 	void SelectButton(ESolidCompanySelectButton Button);
+	/** True when the point hits a company row or a button. A button hit is a confirm. */
+	bool SelectAt(float X, float Y);
+	/** True once after a button click. The next ask clears it. */
+	bool TakeChosen();
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
 	enum class EGroup : uint8
@@ -50,9 +62,13 @@ private:
 	};
 
 	void EnterButtons();
+	void RefreshPage();
 
+	TArray<FSolidCompanyListRow> Rows;
+	TArray<TSharedPtr<SWidget>> ButtonWidgets;
 	int32 Count = 0;
 	int32 Index = INDEX_NONE;
 	EGroup Group = EGroup::List;
 	ESolidCompanySelectButton Button = ESolidCompanySelectButton::New;
+	bool bChosen = false;
 };

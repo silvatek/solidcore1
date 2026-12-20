@@ -40,6 +40,8 @@ bool FSolidCompanySelectPageTest::RunTest(const FString& Parameters)
 	Page.SelectNumber(0);
 	TestEqual(TEXT("a number key picks that company"), Page.GetIndex(), 0);
 	TestEqual(TEXT("the new-company label"), FString(FSolidCompanySelect::NewLabel), FString(TEXT("New company")));
+	TestTrue(TEXT("the company choice is a UI panel"), Page.GetWidget().IsValid());
+	TestFalse(TEXT("a miss leaves the company choice"), Page.SelectAt(-1.f, -1.f));
 	return true;
 }
 

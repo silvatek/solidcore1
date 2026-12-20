@@ -63,6 +63,7 @@
 #include "SolidBodyParams.h"
 #include "Company/SolidSquadBuilder.h"
 #include "Menus/SolidConfirmation.h"
+#include "Menus/SolidCompanySelect.h"
 #include "Menus/SolidExit.h"
 #include "Menus/SolidPortal.h"
 #include "SolidNameLabel.h"
@@ -300,6 +301,24 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				Ui.RefreshJournal(ArrangeWorld);
 			}
+			if (USolidGameInstance* Game = ArrangeWorld->GetGameInstance<USolidGameInstance>())
+			{
+				if (Game->IsCompanyChoiceOpen())
+				{
+					if (!Ui.GetCompanySelect().IsOpen())
+					{
+						Ui.ShowCompanyChoice(ArrangeWorld);
+					}
+					else
+					{
+						Ui.RefreshCompanyChoice(ArrangeWorld);
+					}
+				}
+				else if (Ui.GetCompanySelect().IsOpen())
+				{
+					Ui.Hide();
+				}
+			}
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
@@ -504,8 +523,7 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	}
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
-		return HUD->IsCompanyChoiceOpen()
-			|| HUD->IsSquadBuilderOpen()
+		return HUD->IsSquadBuilderOpen()
 			|| HUD->IsInventoryVisible()
 			|| HUD->IsCharacterEditorOpen()
 			|| HUD->IsStrongholdChoiceOpen()
@@ -1091,13 +1109,19 @@ void ASolidCharacter::InventoryContainerNext()
 
 void ASolidCharacter::CharacterEditorNudgeLeft()
 {
+	if (UWorld* CompanyWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			{
+				GameMode->GetUiManager().GetCompanySelect().MoveGroup(-1);
+				return;
+			}
+		}
+	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
-		if (HUD->IsCompanyChoiceOpen())
-		{
-			HUD->MoveCompanyChoiceGroup(-1);
-			return;
-		}
 		if (HUD->IsStrongholdChoiceOpen())
 		{
 			HUD->MoveStrongholdChoiceGroup(-1);
@@ -1109,13 +1133,19 @@ void ASolidCharacter::CharacterEditorNudgeLeft()
 
 void ASolidCharacter::CharacterEditorNudgeRight()
 {
+	if (UWorld* CompanyWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			{
+				GameMode->GetUiManager().GetCompanySelect().MoveGroup(1);
+				return;
+			}
+		}
+	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
-		if (HUD->IsCompanyChoiceOpen())
-		{
-			HUD->MoveCompanyChoiceGroup(1);
-			return;
-		}
 		if (HUD->IsStrongholdChoiceOpen())
 		{
 			HUD->MoveStrongholdChoiceGroup(1);
@@ -1402,13 +1432,19 @@ void ASolidCharacter::MainMenuMoveUp()
 			}
 		}
 	}
+	if (UWorld* CompanyWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			{
+				GameMode->GetUiManager().GetCompanySelect().Move(-1);
+				return;
+			}
+		}
+	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
-		if (HUD->IsCompanyChoiceOpen())
-		{
-			HUD->MoveCompanyChoice(-1);
-			return;
-		}
 		if (HUD->IsCharacterEditorOpen())
 		{
 			HUD->MoveCharacterEditorSlider(-1);
@@ -1463,13 +1499,19 @@ void ASolidCharacter::MainMenuMoveDown()
 			}
 		}
 	}
+	if (UWorld* CompanyWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			{
+				GameMode->GetUiManager().GetCompanySelect().Move(1);
+				return;
+			}
+		}
+	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
-		if (HUD->IsCompanyChoiceOpen())
-		{
-			HUD->MoveCompanyChoice(1);
-			return;
-		}
 		if (HUD->IsCharacterEditorOpen())
 		{
 			HUD->MoveCharacterEditorSlider(1);
@@ -1551,18 +1593,20 @@ void ASolidCharacter::MainMenuChoose8()
 
 void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 {
+	if (UWorld* CompanyWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			{
+				GameMode->GetUiManager().GetCompanySelect().SelectNumber(Index);
+				return;
+			}
+		}
+	}
 	ASolidHUD* HUD = GetSolidHUD();
 	if (!HUD)
 	{
-		return;
-	}
-	if (HUD->IsCompanyChoiceOpen())
-	{
-		if (Index < 0 || Index >= HUD->CompanyChoiceCount())
-		{
-			return;
-		}
-		HUD->SelectCompanyChoiceNumber(Index);
 		return;
 	}
 	if (UWorld* World = GetWorld())
@@ -1794,14 +1838,43 @@ void ASolidCharacter::MainMenuConfirm()
 		}
 		return;
 	}
+	if (UWorld* CompanyWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			FSolidCompanySelect& Page = GameMode->GetUiManager().GetCompanySelect();
+			if (Page.IsOpen())
+			{
+				if (!Page.IsButtonFocused())
+				{
+					return;
+				}
+				if (Page.GetButton() == ESolidCompanySelectButton::Quit)
+				{
+					SolidExit::Perform(this, Cast<APlayerController>(GetController()));
+					return;
+				}
+				if (USolidGameInstance* Game = CompanyWorld->GetGameInstance<USolidGameInstance>())
+				{
+					if (Page.GetButton() == ESolidCompanySelectButton::New)
+					{
+						Game->StartNewCompany();
+						GameMode->GetUiManager().Hide();
+						return;
+					}
+					if (Page.HasCompany())
+					{
+						Game->ConfirmCompanyChoice(Page.GetIndex());
+						GameMode->GetUiManager().Hide();
+					}
+				}
+				return;
+			}
+		}
+	}
 	ASolidHUD* HUD = GetSolidHUD();
 	if (!HUD)
 	{
-		return;
-	}
-	if (HUD->IsCompanyChoiceOpen())
-	{
-		HUD->ConfirmCompanyChoice();
 		return;
 	}
 	if (HUD->IsStrongholdNameOpen())
@@ -2943,6 +3016,16 @@ void ASolidCharacter::PollClickMovePress()
 							ConfirmPortalSelection();
 						}
 					}
+					else if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+					{
+						const bool bChosen = GameMode->GetUiManager().GetCompanySelect().TakeChosen();
+						const bool bButton = ReadPointerPosition(X, Y)
+							&& GameMode->GetUiManager().SelectCompanyAt(X, Y);
+						if (bChosen || bButton)
+						{
+							MainMenuConfirm();
+						}
+					}
 					else if (ReadPointerPosition(X, Y))
 					{
 						GameMode->GetUiManager().CloseAt(X, Y);
@@ -2950,14 +3033,6 @@ void ASolidCharacter::PollClickMovePress()
 					return;
 				}
 			}
-		}
-		if (HUD->IsCompanyChoiceOpen() && ReadPointerPosition(X, Y))
-		{
-			if (HUD->SelectChoiceAt(X, Y))
-			{
-				HUD->ConfirmCompanyChoice();
-			}
-			return;
 		}
 	}
 

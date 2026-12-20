@@ -66,6 +66,19 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.RefreshJournal(nullptr);
 	TestFalse(TEXT("refresh leaves a closed journal closed"), Manager.GetJournal().IsOpen());
 
+	TestFalse(TEXT("the manager owns a closed company choice"), Manager.GetCompanySelect().IsOpen());
+	Manager.ShowCompanyChoice(nullptr);
+	TestTrue(TEXT("the manager shows the company choice"), Manager.IsOverlaid());
+	TestTrue(TEXT("the shown panel is the company choice"), Manager.GetPanel() == &Manager.GetCompanySelect());
+	TestTrue(TEXT("the company choice builds its widget"), Manager.GetCompanySelect().GetWidget().IsValid());
+	TestFalse(TEXT("a miss leaves the company choice"), Manager.SelectCompanyAt(-1.f, -1.f));
+	Manager.RefreshCompanyChoice(nullptr);
+	TestTrue(TEXT("refresh leaves the open company choice up"), Manager.GetCompanySelect().IsOpen());
+	Manager.Hide();
+	TestFalse(TEXT("hiding closes the company choice"), Manager.GetCompanySelect().IsOpen());
+	Manager.RefreshCompanyChoice(nullptr);
+	TestFalse(TEXT("refresh leaves a closed company choice closed"), Manager.GetCompanySelect().IsOpen());
+
 	Manager.ShowConfirmation(nullptr, TEXT("Exit the game?"));
 	TestTrue(TEXT("the manager shows the confirmation panel"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the confirmation the manager owns"), Manager.GetPanel() == &Manager.GetConfirmation());

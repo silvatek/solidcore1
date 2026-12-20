@@ -1,5 +1,11 @@
 #include "SolidCompanySelect.h"
 
+#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiLook.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
+
 const TCHAR* FSolidCompanySelect::Label(const ESolidCompanySelectButton Which)
 {
 	switch (Which)
@@ -63,6 +69,12 @@ bool FSolidCompanySelect::IsQuitLit() const
 	return Group == EGroup::Button && Button == ESolidCompanySelectButton::Quit;
 }
 
+void FSolidCompanySelect::SetRows(const TArray<FSolidCompanyListRow>& Next)
+{
+	Rows = Next;
+	SetCount(Rows.Num());
+}
+
 void FSolidCompanySelect::SetCount(const int32 NewCount)
 {
 	Count = FMath::Max(NewCount, 0);
@@ -74,6 +86,7 @@ void FSolidCompanySelect::SetCount(const int32 NewCount)
 			Button = ESolidCompanySelectButton::New;
 		}
 	}
+	RefreshPage();
 }
 
 void FSolidCompanySelect::Move(const int32 Delta)
@@ -96,6 +109,7 @@ void FSolidCompanySelect::Move(const int32 Delta)
 		{
 			Button = Delta > 0 ? ESolidCompanySelectButton::New : ESolidCompanySelectButton::Quit;
 		}
+		RefreshPage();
 		return;
 	}
 	if (Count <= 0)
@@ -105,6 +119,7 @@ void FSolidCompanySelect::Move(const int32 Delta)
 	if (!HasCompany())
 	{
 		Index = Delta < 0 ? Count - 1 : 0;
+		RefreshPage();
 		return;
 	}
 	int32 Next = Index + Delta;
@@ -114,6 +129,7 @@ void FSolidCompanySelect::Move(const int32 Delta)
 		Next += Count;
 	}
 	Index = Next;
+	RefreshPage();
 }
 
 void FSolidCompanySelect::EnterButtons()
@@ -131,9 +147,11 @@ void FSolidCompanySelect::MoveGroup(const int32 Delta)
 	if (Group == EGroup::List)
 	{
 		EnterButtons();
+		RefreshPage();
 		return;
 	}
 	Group = EGroup::List;
+	RefreshPage();
 }
 
 void FSolidCompanySelect::SelectNumber(const int32 Ordinal)
@@ -149,10 +167,190 @@ void FSolidCompanySelect::SelectCompany(const int32 NewIndex)
 	}
 	Index = NewIndex;
 	Group = EGroup::List;
+	RefreshPage();
 }
 
 void FSolidCompanySelect::SelectButton(const ESolidCompanySelectButton Which)
 {
 	Group = EGroup::Button;
 	Button = Which;
+	RefreshPage();
+}
+
+bool FSolidCompanySelect::SelectAt(const float X, const float Y)
+{
+	for (int32 RowIndex = 0; RowIndex < RowWidgets.Num(); ++RowIndex)
+	{
+		if (SolidUiLook::Contains(RowWidgets[RowIndex], X, Y))
+		{
+			SelectCompany(RowIndex);
+			return false;
+		}
+	}
+	for (int32 ButtonIndex = 0; ButtonIndex < ButtonWidgets.Num(); ++ButtonIndex)
+	{
+		if (SolidUiLook::Contains(ButtonWidgets[ButtonIndex], X, Y))
+		{
+			SelectButton(static_cast<ESolidCompanySelectButton>(ButtonIndex));
+			return true;
+		}
+	}
+	return false;
+}
+
+bool FSolidCompanySelect::TakeChosen()
+{
+	const bool bWasChosen = bChosen;
+	bChosen = false;
+	return bWasChosen;
+}
+
+void FSolidCompanySelect::RefreshPage()
+{
+	Widget.Reset();
+	if (IsOpen())
+	{
+		BuildWidget();
+	}
+}
+
+void FSolidCompanySelect::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateFontInfo Font = SolidUiLook::Font();
+	RowWidgets.Reset();
+	ButtonWidgets.Reset();
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+		[
+			SolidUiLook::Line(Title, Palette.Title, SolidUiLook::TitleFont())
+		];
+
+	TSharedRef<SHorizontalBox> Header = SNew(SHorizontalBox);
+	Header->AddSlot()
+		.AutoWidth()
+		.Padding(FMargin(0.f, 0.f, 28.f, 0.f))
+		[
+			SNew(SBox)
+			.WidthOverride(48.f)
+			[
+				SolidUiLook::Line(TEXT(" "), Palette.Title, Font)
+			]
+		];
+	for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
+	{
+		Header->AddSlot()
+			.AutoWidth()
+			.Padding(FMargin(0.f, 0.f, 28.f, 0.f))
+			[
+				SolidUiLook::Line(USolidGameInstance::CompanyColumnTitle(Column), Palette.Title, Font)
+			];
+	}
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[
+			Header
+		];
+
+	for (int32 RowIndex = 0; RowIndex < Rows.Num(); ++RowIndex)
+	{
+		const bool bSelected = IsListFocused() && RowIndex == Index;
+		const FLinearColor Color = bSelected ? Palette.Title : Palette.Ink;
+		const FSolidCompanyListRow& Row = Rows[RowIndex];
+		const FString* Cells[] = {
+			&Row.CompanyName, &Row.PlayerTitle, &Row.CaptainLocation, &Row.Modified };
+		TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
+		Line->AddSlot()
+			.AutoWidth()
+			.Padding(FMargin(0.f, 0.f, 28.f, 0.f))
+			[
+				SNew(SBox)
+				.WidthOverride(48.f)
+				[
+					SolidUiLook::Line(
+						FString::Printf(TEXT("%s  %d"), bSelected ? TEXT(">") : TEXT(" "), RowIndex + 1),
+						Color,
+						Font)
+				]
+			];
+		for (int32 Column = 0; Column < USolidGameInstance::CompanyColumnCount; ++Column)
+		{
+			Line->AddSlot()
+				.AutoWidth()
+				.Padding(FMargin(0.f, 0.f, 28.f, 0.f))
+				[
+					SolidUiLook::Line(*Cells[Column], Color, Font)
+				];
+		}
+		RowWidgets.Add(Line);
+		Body->AddSlot()
+			.AutoHeight()
+			.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+			[
+				Line
+			];
+	}
+
+	const FString Hint = FString::Printf(
+		TEXT("1-%d, click, Up/Down, Left/Right, Enter"),
+		FMath::Max(Rows.Num(), 1));
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 12.f, 0.f, 16.f))
+		[
+			SolidUiLook::Line(Hint, Palette.Hint, Font)
+		];
+
+	TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
+	auto AddButton = [&](const ESolidCompanySelectButton Which, const bool bLit, const bool bEnabled)
+	{
+		TSharedPtr<SWidget> Choice;
+		if (!bEnabled)
+		{
+			Choice = SolidUiLook::DisabledButton(Label(Which));
+		}
+		else if (bLit)
+		{
+			Choice = SolidUiLook::SelectedButton(
+				Label(Which),
+				FOnClicked::CreateLambda([this, Which]()
+				{
+					SelectButton(Which);
+					bChosen = true;
+					return FReply::Handled();
+				}));
+		}
+		else
+		{
+			Choice = SolidUiLook::UnselectedButton(
+				Label(Which),
+				FOnClicked::CreateLambda([this, Which]()
+				{
+					SelectButton(Which);
+					bChosen = true;
+					return FReply::Handled();
+				}));
+		}
+		ButtonWidgets.Add(Choice);
+		Buttons->AddSlot()
+			.AutoWidth()
+			.Padding(FMargin(12.f, 0.f))
+			[
+				Choice.ToSharedRef()
+			];
+	};
+	AddButton(ESolidCompanySelectButton::Ok, IsOkLit(), HasCompany());
+	AddButton(ESolidCompanySelectButton::New, IsNewLit(), true);
+	AddButton(ESolidCompanySelectButton::Quit, IsQuitLit(), true);
+	Body->AddSlot()
+		.AutoHeight()
+		.HAlign(HAlign_Center)
+		[
+			Buttons
+		];
+
+	Widget = SolidUiLook::MenuPanel(Body);
 }

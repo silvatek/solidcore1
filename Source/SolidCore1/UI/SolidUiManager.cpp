@@ -141,6 +141,7 @@ FSolidUiManager::FSolidUiManager()
 	, FurnishingColumn(MakeUnique<FSolidFurnishingColumn>())
 	, MessagePopup(MakeUnique<FSolidMessagePopup>())
 	, Journal(MakeUnique<FSolidJournal>())
+	, CompanySelect(MakeUnique<FSolidCompanySelect>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -245,6 +246,16 @@ const FSolidJournal& FSolidUiManager::GetJournal() const
 	return *Journal;
 }
 
+FSolidCompanySelect& FSolidUiManager::GetCompanySelect()
+{
+	return *CompanySelect;
+}
+
+const FSolidCompanySelect& FSolidUiManager::GetCompanySelect() const
+{
+	return *CompanySelect;
+}
+
 void FSolidUiManager::ShowCredits(UWorld* LiveWorld)
 {
 	Show(LiveWorld, *Credits);
@@ -344,6 +355,102 @@ void FSolidUiManager::ShowJournal(UWorld* LiveWorld)
 	CollectJournalRows(LiveWorld, Rows);
 	Journal->SetRows(Rows);
 	Show(LiveWorld, *Journal);
+}
+
+void FSolidUiManager::ShowCompanyChoice(UWorld* LiveWorld)
+{
+	if (!CompanySelect.IsValid())
+	{
+		return;
+	}
+
+	TArray<FSolidCompanyListRow> Rows;
+	if (LiveWorld)
+	{
+		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+		{
+			const int32 Count = Game->CompanyChoiceCount();
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				Rows.Add(Game->CompanyChoiceRow(Index));
+			}
+		}
+	}
+	CompanySelect->SetRows(Rows);
+	Show(LiveWorld, *CompanySelect);
+}
+
+namespace
+{
+	bool SameCompanyRows(const TArray<FSolidCompanyListRow>& Left, const TArray<FSolidCompanyListRow>& Right)
+	{
+		if (Left.Num() != Right.Num())
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Left.Num(); ++Index)
+		{
+			if (Left[Index].CompanyName != Right[Index].CompanyName
+				|| Left[Index].PlayerTitle != Right[Index].PlayerTitle
+				|| Left[Index].CaptainLocation != Right[Index].CaptainLocation
+				|| Left[Index].Modified != Right[Index].Modified)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	void CollectCompanyRows(UWorld* LiveWorld, TArray<FSolidCompanyListRow>& Rows)
+	{
+		Rows.Reset();
+		if (!LiveWorld)
+		{
+			return;
+		}
+		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+		{
+			const int32 Count = Game->CompanyChoiceCount();
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				Rows.Add(Game->CompanyChoiceRow(Index));
+			}
+		}
+	}
+}
+
+void FSolidUiManager::RefreshCompanyChoice(UWorld* LiveWorld)
+{
+	if (!CompanySelect.IsValid() || Panel != CompanySelect.Get() || !CompanySelect->IsOpen())
+	{
+		return;
+	}
+
+	TArray<FSolidCompanyListRow> Rows;
+	CollectCompanyRows(LiveWorld, Rows);
+	if (SameCompanyRows(CompanySelect->GetRows(), Rows))
+	{
+		return;
+	}
+
+	TSharedPtr<SWidget> OldWidget = Widget;
+	CompanySelect->SetRows(Rows);
+	Widget = CompanySelect->GetWidget();
+	if (!LiveWorld || OldWidget == Widget)
+	{
+		return;
+	}
+	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+	{
+		if (OldWidget.IsValid())
+		{
+			Viewport->RemoveViewportWidgetContent(OldWidget.ToSharedRef());
+		}
+		if (Widget.IsValid())
+		{
+			Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
+		}
+	}
 }
 
 void FSolidUiManager::RefreshJournal(UWorld* LiveWorld)
@@ -565,6 +672,32 @@ bool FSolidUiManager::SelectFurnishingAt(const float X, const float Y)
 		}
 	}
 	return FurnishingColumn->SelectAt(Absolute.X, Absolute.Y);
+}
+
+bool FSolidUiManager::SelectCompanyAt(const float X, const float Y)
+{
+	if (!CompanySelect.IsValid() || !CompanySelect->IsOpen())
+	{
+		return false;
+	}
+	FVector2D Absolute(X, Y);
+	if (FSlateApplication::IsInitialized())
+	{
+		Absolute = FSlateApplication::Get().GetCursorPos();
+	}
+	else if (UWorld* LiveWorld = World.Get())
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
+			{
+				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
+				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
+				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
+			}
+		}
+	}
+	return CompanySelect->SelectAt(Absolute.X, Absolute.Y);
 }
 
 bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuAction Action)

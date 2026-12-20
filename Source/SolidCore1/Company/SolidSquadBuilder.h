@@ -295,6 +295,8 @@ private:
 
 	bool bDragging = false;
 	SolidSquadBuilder::FDrag Drag;
+	bool bShownDragging = false;
+	FString ShownDragLabel;
 	SolidSquadBuilder::FPage Page;
 	TArray<TSharedPtr<SWidget>> VocationWidgets;
 	TArray<TSharedPtr<SWidget>> FormationWidgets;

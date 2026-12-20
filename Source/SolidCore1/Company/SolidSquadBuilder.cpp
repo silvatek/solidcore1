@@ -933,7 +933,9 @@ bool FSolidSquadBuilder::Refresh(UWorld* LiveWorld)
 		{
 			bSame = Next.Keys[Index].Label == Page.Keys[Index].Label;
 		}
-		if (bSame)
+		if (bSame
+			&& bShownDragging == bDragging
+			&& ShownDragLabel == Drag.Label)
 		{
 			Page = Next;
 			return false;
@@ -990,8 +992,11 @@ void FSolidSquadBuilder::BuildWidget()
 		CompanyWidgets.Add(Line);
 		CompanyRows->AddSlot().AutoHeight()[Line];
 	}
-	CompanyBoxWidget = CompanyRows;
-	Company->AddSlot().AutoHeight()[CompanyRows];
+	CompanyBoxWidget = SNew(SBox)
+		.MinDesiredWidth(SolidSquadBuilder::ListW)
+		.MinDesiredHeight(SolidSquadBuilder::ViewH)
+		[CompanyRows];
+	Company->AddSlot().AutoHeight()[CompanyBoxWidget.ToSharedRef()];
 
 	TSharedRef<SVerticalBox> Squad = SNew(SVerticalBox);
 	Squad->AddSlot().AutoHeight()[SolidUiLook::Line(TEXT("Squad"), Palette.Title, Font)];
@@ -1006,8 +1011,11 @@ void FSolidSquadBuilder::BuildWidget()
 		SquadWidgets.Add(Line);
 		SquadRows->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))[Line];
 	}
-	SquadFrameWidget = SquadRows;
-	Squad->AddSlot().AutoHeight()[SquadRows];
+	SquadFrameWidget = SNew(SBox)
+		.MinDesiredWidth(SolidSquadBuilder::ColumnW)
+		.MinDesiredHeight(SolidSquadBuilder::ViewH)
+		[SquadRows];
+	Squad->AddSlot().AutoHeight()[SquadFrameWidget.ToSharedRef()];
 
 	TSharedRef<SVerticalBox> Plans = SNew(SVerticalBox);
 	Plans->AddSlot().AutoHeight()[SolidUiLook::Line(TEXT("Plans"), Palette.Title, Font)];
@@ -1033,8 +1041,11 @@ void FSolidSquadBuilder::BuildWidget()
 		PlanWidgets.Add(Line);
 		PlanRows->AddSlot().AutoHeight()[Line];
 	}
-	PlansBoxWidget = PlanRows;
-	Plans->AddSlot().AutoHeight()[PlanRows];
+	PlansBoxWidget = SNew(SBox)
+		.MinDesiredWidth(SolidSquadBuilder::ListW)
+		.MinDesiredHeight(SolidSquadBuilder::ViewH)
+		[PlanRows];
+	Plans->AddSlot().AutoHeight()[PlansBoxWidget.ToSharedRef()];
 	for (int32 Slot = 0; Slot < Page.Keys.Num(); ++Slot)
 	{
 		const SolidSquadBuilder::FEntry& Key = Page.Keys[Slot];
@@ -1051,12 +1062,14 @@ void FSolidSquadBuilder::BuildWidget()
 	Columns->AddSlot().AutoWidth()[Plans];
 	Body->AddSlot().AutoHeight()[Columns];
 
-	if (IsDragging() && !Drag.Label.IsEmpty())
+	bShownDragging = IsDragging();
+	ShownDragLabel = Drag.Label;
+	if (bShownDragging && !ShownDragLabel.IsEmpty())
 	{
 		Body->AddSlot()
 			.AutoHeight()
 			.Padding(FMargin(0.f, 8.f, 0.f, 0.f))
-			[SolidUiLook::Line(Drag.Label, Palette.Title, Font)];
+			[SolidUiLook::SelectedLine(ShownDragLabel)];
 	}
 
 	ConfirmWidget = SolidUiLook::UnselectedButton(

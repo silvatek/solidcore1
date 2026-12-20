@@ -10,11 +10,32 @@
 #include "HUD/SolidHudTheme.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
 
 namespace
 {
+	TSharedRef<SWidget> ListFrame(const TSharedRef<SWidget>& Inner, const SolidHudTheme::FPalette& Palette)
+	{
+		const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+		return SNew(SBorder)
+			.BorderImage(White)
+			.BorderBackgroundColor(Palette.Bronze)
+			.Padding(FMargin(2.f))
+			[
+				SNew(SBorder)
+				.BorderImage(White)
+				.BorderBackgroundColor(Palette.Recess)
+				.Padding(FMargin(6.f))
+				[
+					Inner
+				]
+			];
+	}
+
 	bool MatchesVocation(const ESolidVocation Vocation, const SolidSquadBuilder::EVocationFilter Filter)
 	{
 		switch (Filter)
@@ -758,18 +779,42 @@ void FSolidSquadBuilder::Close()
 	CancelDrag();
 	Page = SolidSquadBuilder::FPage();
 	Widget.Reset();
+	ApplyPointer();
 }
 
 void FSolidSquadBuilder::BeginDrag(const SolidSquadBuilder::FDrag& Next)
 {
 	bDragging = true;
 	Drag = Next;
+	ApplyPointer();
 }
 
 void FSolidSquadBuilder::CancelDrag()
 {
 	bDragging = false;
 	Drag = SolidSquadBuilder::FDrag();
+	ApplyPointer();
+}
+
+void FSolidSquadBuilder::ApplyPointer()
+{
+	if (!FSlateApplication::IsInitialized())
+	{
+		return;
+	}
+	FSlateApplication::Get().SetCursor(
+		IsOpen() && IsDragging() ? EMouseCursor::None : EMouseCursor::Default);
+}
+
+FMargin FSolidSquadBuilder::DragGhostPadding() const
+{
+	if (!Widget.IsValid() || !FSlateApplication::IsInitialized())
+	{
+		return FMargin(0.f);
+	}
+	const FVector2D Local = Widget->GetCachedGeometry().AbsoluteToLocal(
+		FSlateApplication::Get().GetCursorPos());
+	return FMargin(Local.X, Local.Y, 0.f, 0.f);
 }
 
 void FSolidSquadBuilder::PointerAbsolute(float& X, float& Y) const
@@ -880,6 +925,7 @@ bool FSolidSquadBuilder::Refresh(UWorld* LiveWorld)
 	{
 		return false;
 	}
+	ApplyPointer();
 
 	const USolidSquad* Squad = nullptr;
 	int32 MaxSquadSize = 0;
@@ -1057,20 +1103,13 @@ void FSolidSquadBuilder::BuildWidget()
 		Plans->AddSlot().AutoHeight()[Line];
 	}
 
-	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 16.f, 0.f))[Company];
-	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 16.f, 0.f))[Squad];
-	Columns->AddSlot().AutoWidth()[Plans];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 12.f, 0.f))[ListFrame(Company, Palette)];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 12.f, 0.f))[ListFrame(Squad, Palette)];
+	Columns->AddSlot().AutoWidth()[ListFrame(Plans, Palette)];
 	Body->AddSlot().AutoHeight()[Columns];
 
 	bShownDragging = IsDragging();
 	ShownDragLabel = Drag.Label;
-	if (bShownDragging && !ShownDragLabel.IsEmpty())
-	{
-		Body->AddSlot()
-			.AutoHeight()
-			.Padding(FMargin(0.f, 8.f, 0.f, 0.f))
-			[SolidUiLook::SelectedLine(ShownDragLabel)];
-	}
 
 	ConfirmWidget = SolidUiLook::UnselectedButton(
 		SolidSquadBuilder::ConfirmLabel,
@@ -1084,7 +1123,34 @@ void FSolidSquadBuilder::BuildWidget()
 		.Padding(FMargin(0.f, 12.f, 0.f, 0.f))
 		[ConfirmWidget.ToSharedRef()];
 
-	Widget = SolidUiLook::MenuPanel(Body);
+	TSharedRef<SWidget> Panel = SolidUiLook::MenuPanel(Body);
+	if (bShownDragging && !ShownDragLabel.IsEmpty())
+	{
+		Widget = SNew(SOverlay)
+			.Cursor(EMouseCursor::None)
+			+ SOverlay::Slot()
+			[
+				Panel
+			]
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Left)
+			.VAlign(VAlign_Top)
+			.Padding(TAttribute<FMargin>::CreateLambda([this]()
+			{
+				return DragGhostPadding();
+			}))
+			[
+				SNew(SBox)
+				.Visibility(EVisibility::HitTestInvisible)
+				[
+					SolidUiLook::SelectedLine(ShownDragLabel)
+				]
+			];
+	}
+	else
+	{
+		Widget = Panel;
+	}
 }
 
 void FSolidSquadBuilder::Press(float X, float Y, UWorld* LiveWorld)

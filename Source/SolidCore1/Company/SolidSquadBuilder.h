@@ -292,6 +292,8 @@ protected:
 private:
 	SolidSquadBuilder::FHit HitAt(float X, float Y) const;
 	void PointerAbsolute(float& X, float& Y) const;
+	void ApplyPointer();
+	FMargin DragGhostPadding() const;
 
 	bool bDragging = false;
 	SolidSquadBuilder::FDrag Drag;

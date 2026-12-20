@@ -37,6 +37,8 @@ struct FSolidMainMenuEntry
 	FString Label;
 };
 
+class USolidGameState;
+
 namespace SolidMainMenu
 {
 	/** Menu on Xbox, Options on PlayStation. The same key as F10. */
@@ -52,6 +54,9 @@ namespace SolidMainMenu
 
 	/** Move Index by Delta and wrap inside the entry list. */
 	int32 WrapIndex(int32 Index, int32 Delta);
+
+	/** False when this row cannot open yet. */
+	bool CanOpen(const FSolidMainMenuEntry& Entry, int32 MaxSquadSize, const USolidGameState* State);
 }
 
 /** The F10 main menu. It owns which row is highlighted, and the widget the host shows. */
@@ -65,11 +70,22 @@ public:
 	void SetIndex(int32 Index);
 	/** True once after a row is clicked. The next ask clears it. */
 	bool TakeChosenRow();
+	/** Selects the row under this absolute point. */
+	bool SelectAt(float X, float Y);
+	/** Rows that cannot open draw the disabled look. */
+	void SetAvailability(int32 MaxSquadSize, const USolidGameState* State);
 
 protected:
 	virtual void BuildWidget() override;
 
 private:
+	void RefreshRows();
+
 	int32 Index = 0;
 	bool bRowChosen = false;
+	bool bAvailabilitySet = false;
+	int32 MaxSquadSize = 0;
+	const USolidGameState* State = nullptr;
+	TSharedPtr<SVerticalBox> Rows;
+	TArray<TSharedPtr<SWidget>> RowWidgets;
 };

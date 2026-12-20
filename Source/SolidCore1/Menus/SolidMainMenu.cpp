@@ -1,4 +1,6 @@
 #include "SolidMainMenu.h"
+#include "Company/SolidSquadBuilder.h"
+#include "Game/SolidGameState.h"
 #include "HUD/SolidHudTheme.h"
 #include "Playthrough/SolidAutoPlaythrough.h"
 #include "UI/SolidUiLook.h"
@@ -84,6 +86,31 @@ int32 SolidMainMenu::WrapIndex(const int32 Index, const int32 Delta)
 	return Wrapped;
 }
 
+bool SolidMainMenu::CanOpen(const FSolidMainMenuEntry& Entry, const int32 MaxSquadSize, const USolidGameState* State)
+{
+	if (Entry.Item == ESolidMainMenuItem::BuildSquad)
+	{
+		return SolidSquadBuilder::CanOpen(MaxSquadSize);
+	}
+	if (Entry.Item == ESolidMainMenuItem::AutoPlaythrough)
+	{
+		if (!State)
+		{
+			return true;
+		}
+		for (int32 ScriptIndex = 0; ScriptIndex < FSolidAutoPlaythrough::ScriptsCount; ++ScriptIndex)
+		{
+			const FSolidAutoPlaythrough::FScript& Script = FSolidAutoPlaythrough::Scripts[ScriptIndex];
+			if (Script.Name && Entry.Label == Script.Name)
+			{
+				return FSolidAutoPlaythrough::CanStart(*State, ScriptIndex);
+			}
+		}
+		return false;
+	}
+	return true;
+}
+
 int32 FSolidMainMenu::GetIndex() const
 {
 	return Index;
@@ -103,25 +130,40 @@ void FSolidMainMenu::Toggle()
 void FSolidMainMenu::BuildWidget()
 {
 	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-	TArray<FSolidMainMenuEntry> Entries;
-	SolidMainMenu::CollectEntries(Entries);
-
-	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
-	Body->AddSlot()
+	Rows = SNew(SVerticalBox);
+	Rows->AddSlot()
 		.AutoHeight()
 		.Padding(FMargin(0.f, 0.f, 0.f, 8.f))
 		[
 			SolidUiLook::Line(TEXT("Main Menu"), Palette.Title, SolidUiLook::TitleFont())
 		];
+	RefreshRows();
+	Widget = SolidUiLook::MenuPanel(Rows.ToSharedRef());
+}
 
+void FSolidMainMenu::RefreshRows()
+{
+	if (!Rows.IsValid())
+	{
+		return;
+	}
+	while (Rows->NumSlots() > 1)
+	{
+		Rows->RemoveSlot(Rows->GetSlot(1).GetWidget());
+	}
+	RowWidgets.Reset();
+
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	TArray<FSolidMainMenuEntry> Entries;
+	SolidMainMenu::CollectEntries(Entries);
 	for (int32 Row = 0; Row < Entries.Num(); ++Row)
 	{
 		const FString Label = Entries[Row].Label;
-		Body->AddSlot()
-			.AutoHeight()
-			.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
-			[
-				SolidUiLook::SelectedButton(
+		const bool bCanOpen = !bAvailabilitySet || SolidMainMenu::CanOpen(Entries[Row], MaxSquadSize, State);
+		TSharedRef<SWidget> RowWidget = !bCanOpen
+			? SolidUiLook::DisabledButton(Label)
+			: Row == Index
+				? SolidUiLook::SelectedButton(
 					Label,
 					FOnClicked::CreateLambda([this, Row]()
 					{
@@ -129,15 +171,34 @@ void FSolidMainMenu::BuildWidget()
 						bRowChosen = true;
 						return FReply::Handled();
 					}))
+				: SolidUiLook::Line(Label, Palette.Ink, SolidUiLook::Font());
+		RowWidgets.Add(RowWidget);
+		Rows->AddSlot()
+			.AutoHeight()
+			.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+			[
+				RowWidget
 			];
 	}
+}
 
-	Widget = SolidUiLook::MenuPanel(Body);
+bool FSolidMainMenu::SelectAt(const float X, const float Y)
+{
+	for (int32 Row = 0; Row < RowWidgets.Num(); ++Row)
+	{
+		if (SolidUiLook::Contains(RowWidgets[Row], X, Y))
+		{
+			SetIndex(Row);
+			return true;
+		}
+	}
+	return false;
 }
 
 void FSolidMainMenu::Move(const int32 Delta)
 {
 	Index = SolidMainMenu::WrapIndex(Index, Delta);
+	RefreshRows();
 }
 
 bool FSolidMainMenu::TakeChosenRow()
@@ -156,4 +217,13 @@ void FSolidMainMenu::SetIndex(const int32 NewIndex)
 		return;
 	}
 	Index = FMath::Clamp(NewIndex, 0, Count - 1);
+	RefreshRows();
+}
+
+void FSolidMainMenu::SetAvailability(const int32 NewMaxSquadSize, const USolidGameState* NewState)
+{
+	bAvailabilitySet = true;
+	MaxSquadSize = NewMaxSquadSize;
+	State = NewState;
+	RefreshRows();
 }

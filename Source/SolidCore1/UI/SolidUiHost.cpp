@@ -235,6 +235,32 @@ bool FSolidUiHost::CloseAt(const float X, const float Y)
 	return false;
 }
 
+bool FSolidUiHost::SelectMainMenuAt(const float X, const float Y)
+{
+	if (!MainMenu.IsValid() || !MainMenu->IsOpen())
+	{
+		return false;
+	}
+	FVector2D Absolute(X, Y);
+	if (FSlateApplication::IsInitialized())
+	{
+		Absolute = FSlateApplication::Get().GetCursorPos();
+	}
+	else if (UWorld* LiveWorld = World.Get())
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
+			{
+				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
+				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
+				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
+			}
+		}
+	}
+	return MainMenu->SelectAt(Absolute.X, Absolute.Y);
+}
+
 void FSolidUiHost::Hide()
 {
 	if (UWorld* LiveWorld = World.Get())

@@ -125,6 +125,7 @@ public:
 	void MoveMainMenuSelection(int32 Delta);
 	void SetMainMenuIndex(int32 Index);
 	bool CloseUiAt(float X, float Y);
+	bool SelectMainMenuAt(float X, float Y);
 	/** True when the action belongs to the UI host, such as showing credits. */
 	bool TakeUiMenuAction(ESolidMainMenuAction Action);
 

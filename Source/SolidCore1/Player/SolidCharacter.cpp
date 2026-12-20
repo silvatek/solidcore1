@@ -2708,6 +2708,17 @@ void ASolidCharacter::UpdateMenuPointerHover()
 	}
 	bMenuPointerSampled = true;
 	MenuPointerSample = Position;
+	if (bMainMenuOpen)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->SelectMainMenuAt(X, Y);
+			}
+		}
+		return;
+	}
 	HUD->SelectChoiceAt(X, Y);
 }
 

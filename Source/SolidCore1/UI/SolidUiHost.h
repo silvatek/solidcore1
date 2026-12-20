@@ -38,6 +38,8 @@ public:
 	void Hide();
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
+	/** Selects the main menu row under this point. */
+	bool SelectMainMenuAt(float X, float Y);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);

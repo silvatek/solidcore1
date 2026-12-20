@@ -28,6 +28,9 @@ bool FSolidUiLookTest::RunTest(const FString& Parameters)
 		}));
 	TestTrue(TEXT("a selected button is a widget"), Button->GetChildren() != nullptr);
 
+	const TSharedRef<SButton> Disabled = SolidUiLook::DisabledButton(TEXT("Build squad"));
+	TestFalse(TEXT("a disabled button does not take a click"), Disabled->IsEnabled());
+
 	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
 	const TSharedRef<SWidget> Panel = SolidUiLook::MenuPanel(Body);
 	TestTrue(TEXT("the menu panel is a widget"), Panel->GetType() != NAME_None);

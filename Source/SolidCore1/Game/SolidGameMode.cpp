@@ -316,6 +316,7 @@ void ASolidGameMode::ShowCredits()
 
 void ASolidGameMode::ShowMainMenu()
 {
+	UiHost.GetMainMenu().SetAvailability(GetMaxSquadSize(), GetConfiguration());
 	UiHost.ShowMainMenu(GetWorld());
 }
 
@@ -337,6 +338,11 @@ void ASolidGameMode::SetMainMenuIndex(const int32 Index)
 bool ASolidGameMode::CloseUiAt(const float X, const float Y)
 {
 	return UiHost.CloseAt(X, Y);
+}
+
+bool ASolidGameMode::SelectMainMenuAt(const float X, const float Y)
+{
+	return UiHost.SelectMainMenuAt(X, Y);
 }
 
 bool ASolidGameMode::TakeUiMenuAction(const ESolidMainMenuAction Action)

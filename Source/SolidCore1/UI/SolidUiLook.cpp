@@ -42,6 +42,22 @@ TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked
 		];
 }
 
+TSharedRef<SButton> SolidUiLook::DisabledButton(const FString& Label)
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	return SNew(SButton)
+		.IsEnabled(false)
+		.ButtonColorAndOpacity(FLinearColor(Palette.Bronze.R, Palette.Bronze.G, Palette.Bronze.B, 0.4f))
+		.ContentPadding(FMargin(24.f, 8.f))
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(Label))
+			.Font(Font())
+			.ColorAndOpacity(FLinearColor(Palette.Ink.R, Palette.Ink.G, Palette.Ink.B, 0.4f))
+			.Justification(ETextJustify::Center)
+		];
+}
+
 TSharedRef<SWidget> SolidUiLook::MenuPanel(const TSharedRef<SWidget>& Body)
 {
 	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();

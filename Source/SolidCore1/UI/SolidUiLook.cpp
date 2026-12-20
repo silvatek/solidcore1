@@ -55,6 +55,23 @@ TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked
 		];
 }
 
+TSharedRef<SButton> SolidUiLook::UnselectedButton(const FString& Label, FOnClicked Clicked)
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	return SNew(SButton)
+		.ButtonColorAndOpacity(Palette.Fill)
+		.ContentPadding(FMargin(24.f, 8.f))
+		.ClickMethod(EButtonClickMethod::MouseDown)
+		.OnClicked(Clicked)
+		[
+			SNew(STextBlock)
+			.Text(FText::FromString(Label))
+			.Font(Font())
+			.ColorAndOpacity(Palette.Ink)
+			.Justification(ETextJustify::Center)
+		];
+}
+
 TSharedRef<SButton> SolidUiLook::DisabledButton(const FString& Label)
 {
 	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();

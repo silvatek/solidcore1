@@ -34,6 +34,14 @@ bool FSolidUiHostTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("a miss leaves the panel up"), Host.CloseAt(-1.f, -1.f));
 	TestTrue(TEXT("the host still shows credits after a miss"), Host.IsShowing());
 	Host.Hide();
+
+	Host.ShowConfirmation(nullptr, TEXT("Exit the game?"));
+	TestTrue(TEXT("the host shows the confirmation panel"), Host.IsShowing());
+	TestTrue(TEXT("the shown panel is the confirmation the host owns"), Host.GetPanel() == &Host.GetConfirmation());
+	TestEqual(TEXT("the confirmation keeps its message"), Host.GetConfirmation().GetMessage(), FString(TEXT("Exit the game?")));
+	TestTrue(TEXT("OK is the selected button"), Host.GetConfirmation().ClickButton(TEXT("OK")));
+	Host.Hide();
+	TestFalse(TEXT("hiding closes the confirmation"), Host.GetConfirmation().IsOpen());
 	return true;
 }
 

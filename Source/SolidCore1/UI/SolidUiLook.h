@@ -9,7 +9,7 @@
 
 /**
  * The shared menu look: the dim overlay, the oak board in the bronze binding,
- * a line of text, the selected button, and the disabled button.
+ * a line of text, the selected button, the unselected button, and the disabled button.
  */
 namespace SolidUiLook
 {
@@ -22,6 +22,9 @@ namespace SolidUiLook
 	TSharedRef<SWidget> SelectedLine(const FString& Text);
 
 	TSharedRef<SButton> SelectedButton(const FString& Label, FOnClicked Clicked);
+
+	/** The same button shape, with ink text on the oak fill. */
+	TSharedRef<SButton> UnselectedButton(const FString& Label, FOnClicked Clicked);
 
 	/** The same button, dimmed, and it does not take a click. */
 	TSharedRef<SButton> DisabledButton(const FString& Label);

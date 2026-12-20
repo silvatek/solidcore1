@@ -3,7 +3,6 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "Menus/SolidCharacterEditor.h"
-#include "Menus/SolidConfirmation.h"
 #include "Menus/SolidMenuPointer.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidCompanySelect.h"
@@ -72,15 +71,6 @@ public:
 	int32 GetPortalIndex() const { return Portal.GetIndex(); }
 	void MovePortalSelection(int32 Delta);
 	void SetPortalIndex(int32 Index);
-
-	/** Exit Game asks before it closes. OK is the first button. */
-	void OpenExitConfirm();
-	bool IsExitConfirmOpen() const { return ExitConfirm.IsOpen(); }
-	int32 GetExitConfirmIndex() const { return static_cast<int32>(ExitConfirm.GetButton()); }
-	void MoveExitConfirm(int32 Delta);
-	void SetExitConfirmIndex(int32 Index);
-	/** Closes the page. True when the highlighted button is OK. */
-	bool AcceptExitConfirm();
 
 	/** A stronghold site asked for a size and a type. Esc closes it and leaves the site. */
 	void OpenStrongholdChoice(FIntPoint Cell, const TArray<FSolidStrongholdChoice>& Choices);
@@ -202,7 +192,6 @@ protected:
 	void DrawCharacterEditorPanel();
 	void DrawCompanyChoice();
 	void DrawPortalPopup();
-	void DrawExitConfirm();
 	void DrawStrongholdChoice();
 	void DrawStrongholdName();
 	void DrawSquadBuilderPopup();
@@ -237,9 +226,6 @@ protected:
 
 	/** Town list from Use portal. The portal owns whether it is open and which place is highlighted. */
 	FSolidPortal Portal;
-
-	/** Exit Game. The confirmation owns the message and the OK and Cancel buttons. */
-	FSolidConfirmation ExitConfirm;
 
 	/** Event message. The page owns whether it is open, the id, and the line. */
 	FSolidMessagePopup MessagePopup;

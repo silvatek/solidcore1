@@ -320,9 +320,46 @@ void ASolidGameMode::ShowMainMenu()
 	UiHost.ShowMainMenu(GetWorld());
 }
 
+void ASolidGameMode::ShowExitConfirm()
+{
+	UiHost.ShowConfirmation(GetWorld(), SolidExit::Prompt());
+}
+
 void ASolidGameMode::HideUi()
 {
 	UiHost.Hide();
+}
+
+bool ASolidGameMode::IsConfirmationOpen() const
+{
+	return UiHost.GetConfirmation().IsOpen();
+}
+
+int32 ASolidGameMode::GetConfirmationIndex() const
+{
+	return static_cast<int32>(UiHost.GetConfirmation().GetButton());
+}
+
+void ASolidGameMode::MoveConfirmation(const int32 Delta)
+{
+	UiHost.GetConfirmation().Move(Delta);
+}
+
+void ASolidGameMode::SetConfirmationIndex(const int32 Index)
+{
+	const int32 Clamped = FMath::Clamp(Index, 0, FSolidConfirmation::ButtonCount - 1);
+	UiHost.GetConfirmation().Select(static_cast<ESolidConfirmationButton>(Clamped));
+}
+
+bool ASolidGameMode::AcceptConfirmation()
+{
+	if (!IsConfirmationOpen())
+	{
+		return false;
+	}
+	const bool bOk = UiHost.GetConfirmation().GetButton() == ESolidConfirmationButton::Ok;
+	HideUi();
+	return bOk;
 }
 
 void ASolidGameMode::MoveMainMenuSelection(const int32 Delta)
@@ -345,11 +382,21 @@ bool ASolidGameMode::SelectMainMenuAt(const float X, const float Y)
 	return UiHost.SelectMainMenuAt(X, Y);
 }
 
+bool ASolidGameMode::SelectConfirmationAt(const float X, const float Y)
+{
+	return UiHost.SelectConfirmationAt(X, Y);
+}
+
 bool ASolidGameMode::TakeUiMenuAction(const ESolidMainMenuAction Action)
 {
 	if (Action == ESolidMainMenuAction::ShowCredits)
 	{
 		ShowCredits();
+		return true;
+	}
+	if (Action == ESolidMainMenuAction::Quit)
+	{
+		ShowExitConfirm();
 		return true;
 	}
 	return false;

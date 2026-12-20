@@ -1,13 +1,12 @@
 #include "SolidConfirmation.h"
 
+#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiLook.h"
+#include "Widgets/SBoxPanel.h"
+
 const TCHAR* FSolidConfirmation::Label(const ESolidConfirmationButton Button)
 {
 	return Button == ESolidConfirmationButton::Ok ? TEXT("OK") : TEXT("Cancel");
-}
-
-bool FSolidConfirmation::IsOpen() const
-{
-	return bOpen;
 }
 
 const FString& FSolidConfirmation::GetMessage() const
@@ -22,19 +21,17 @@ ESolidConfirmationButton FSolidConfirmation::GetButton() const
 
 void FSolidConfirmation::Open(const FString& Message)
 {
-	bOpen = true;
 	MessageText = Message;
 	Button = ESolidConfirmationButton::Ok;
-}
-
-void FSolidConfirmation::Close()
-{
-	bOpen = false;
+	FSolidUiPanel::Open();
+	Widget.Reset();
+	BuildWidget();
 }
 
 void FSolidConfirmation::Select(const ESolidConfirmationButton Next)
 {
 	Button = Next;
+	RefreshButtons();
 }
 
 void FSolidConfirmation::Move(const int32 Delta)
@@ -46,4 +43,91 @@ void FSolidConfirmation::Move(const int32 Delta)
 		Wrapped += ButtonCount;
 	}
 	Button = static_cast<ESolidConfirmationButton>(Wrapped);
+	RefreshButtons();
+}
+
+void FSolidConfirmation::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	Body = SNew(SVerticalBox);
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 16.f))
+		[
+			SolidUiLook::Line(MessageText, Palette.Title, SolidUiLook::TitleFont())
+		];
+	Buttons = SNew(SHorizontalBox);
+	Body->AddSlot()
+		.AutoHeight()
+		.HAlign(HAlign_Center)
+		[
+			Buttons.ToSharedRef()
+		];
+	RefreshButtons();
+	Widget = SolidUiLook::MenuPanel(Body.ToSharedRef());
+}
+
+void FSolidConfirmation::RefreshButtons()
+{
+	if (!Buttons.IsValid())
+	{
+		return;
+	}
+	Buttons->ClearChildren();
+	ButtonWidgets.Reset();
+	for (int32 Index = 0; Index < ButtonCount; ++Index)
+	{
+		const ESolidConfirmationButton Choice = static_cast<ESolidConfirmationButton>(Index);
+		const FString LabelText = Label(Choice);
+		TSharedPtr<SWidget> ChoiceWidget;
+		if (Choice == Button)
+		{
+			ChoiceWidget = SolidUiLook::SelectedButton(
+				LabelText,
+				FOnClicked::CreateLambda([this, Choice]()
+				{
+					Select(Choice);
+					bChosen = true;
+					return FReply::Handled();
+				}));
+		}
+		else
+		{
+			ChoiceWidget = SolidUiLook::UnselectedButton(
+				LabelText,
+				FOnClicked::CreateLambda([this, Choice]()
+				{
+					Select(Choice);
+					bChosen = true;
+					return FReply::Handled();
+				}));
+		}
+		ButtonWidgets.Add(ChoiceWidget);
+		Buttons->AddSlot()
+			.AutoWidth()
+			.Padding(FMargin(12.f, 0.f))
+			[
+				ChoiceWidget.ToSharedRef()
+			];
+	}
+}
+
+bool FSolidConfirmation::SelectAt(const float X, const float Y)
+{
+	for (int32 Index = 0; Index < ButtonWidgets.Num(); ++Index)
+	{
+		if (SolidUiLook::Contains(ButtonWidgets[Index], X, Y))
+		{
+			Select(static_cast<ESolidConfirmationButton>(Index));
+			return true;
+		}
+	}
+	return false;
+}
+
+bool FSolidConfirmation::TakeChosen()
+{
+	const bool bWasChosen = bChosen;
+	bChosen = false;
+	return bWasChosen;
 }

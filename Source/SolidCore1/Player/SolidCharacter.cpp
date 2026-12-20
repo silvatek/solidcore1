@@ -1367,11 +1367,18 @@ void ASolidCharacter::MainMenuMoveUp()
 			HUD->MoveStrongholdChoice(-1);
 			return;
 		}
-		if (HUD->IsExitConfirmOpen())
+		if (UWorld* World = GetWorld())
 		{
-			HUD->MoveExitConfirm(-1);
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				if (GameMode->IsConfirmationOpen())
+				{
+					GameMode->MoveConfirmation(-1);
+					return;
+				}
+			}
 		}
-		else if (HUD->IsPortalOpen())
+		if (HUD->IsPortalOpen())
 		{
 			HUD->MovePortalSelection(-1);
 		}
@@ -1420,11 +1427,18 @@ void ASolidCharacter::MainMenuMoveDown()
 			HUD->MoveStrongholdChoice(1);
 			return;
 		}
-		if (HUD->IsExitConfirmOpen())
+		if (UWorld* World = GetWorld())
 		{
-			HUD->MoveExitConfirm(1);
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				if (GameMode->IsConfirmationOpen())
+				{
+					GameMode->MoveConfirmation(1);
+					return;
+				}
+			}
 		}
-		else if (HUD->IsPortalOpen())
+		if (HUD->IsPortalOpen())
 		{
 			HUD->MovePortalSelection(1);
 		}
@@ -1497,15 +1511,21 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 		HUD->SelectCompanyChoiceNumber(Index);
 		return;
 	}
-	if (HUD->IsExitConfirmOpen())
+	if (UWorld* World = GetWorld())
 	{
-		if (Index < 0 || Index >= FSolidConfirmation::ButtonCount)
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			return;
+			if (GameMode->IsConfirmationOpen())
+			{
+				if (Index < 0 || Index >= FSolidConfirmation::ButtonCount)
+				{
+					return;
+				}
+				GameMode->SetConfirmationIndex(Index);
+				ConfirmExitSelection();
+				return;
+			}
 		}
-		HUD->SetExitConfirmIndex(Index);
-		ConfirmExitSelection();
-		return;
 	}
 	if (HUD->IsStrongholdChoiceOpen())
 	{
@@ -1752,10 +1772,16 @@ void ASolidCharacter::MainMenuConfirm()
 		HUD->CloseMessage();
 		return;
 	}
-	if (HUD->IsExitConfirmOpen())
+	if (UWorld* World = GetWorld())
 	{
-		ConfirmExitSelection();
-		return;
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->IsConfirmationOpen())
+			{
+				ConfirmExitSelection();
+				return;
+			}
+		}
 	}
 	if (HUD->IsStrongholdChoiceOpen())
 	{
@@ -1836,7 +1862,6 @@ void ASolidCharacter::MainMenuConfirm()
 		HUD->SetJournalVisible(true);
 		break;
 	case ESolidMainMenuAction::Quit:
-		HUD->OpenExitConfirm();
 		break;
 	case ESolidMainMenuAction::OpenSquad:
 		if (UWorld* World = GetWorld())
@@ -1889,8 +1914,9 @@ void ASolidCharacter::MainMenuConfirm()
 
 void ASolidCharacter::ConfirmExitSelection()
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD || !HUD->AcceptExitConfirm())
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GameMode->AcceptConfirmation())
 	{
 		return;
 	}
@@ -2668,16 +2694,18 @@ void ASolidCharacter::UpdateMenuPointerHover()
 {
 	ASolidHUD* HUD = GetSolidHUD();
 	bool bMainMenuOpen = false;
+	bool bConfirmationOpen = false;
 	if (UWorld* World = GetWorld())
 	{
 		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
 			bMainMenuOpen = GameMode->IsMainMenuOpen();
+			bConfirmationOpen = GameMode->IsConfirmationOpen();
 		}
 	}
 	const bool bChoiceList = HUD && MenuSelectsOnHover(
 		bMainMenuOpen,
-		HUD->IsExitConfirmOpen(),
+		bConfirmationOpen,
 		HUD->IsPortalOpen(),
 		HUD->IsStrongholdChoiceOpen());
 	if (!bChoiceList)
@@ -2687,7 +2715,7 @@ void ASolidCharacter::UpdateMenuPointerHover()
 		return;
 	}
 
-	const int32 Page = HUD->IsExitConfirmOpen() ? 5 : (HUD->IsPortalOpen() ? 2 : 1);
+	const int32 Page = bConfirmationOpen ? 5 : (HUD->IsPortalOpen() ? 2 : 1);
 	if (Page != MenuPointerPage)
 	{
 		MenuPointerPage = Page;
@@ -2715,6 +2743,17 @@ void ASolidCharacter::UpdateMenuPointerHover()
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
 				GameMode->SelectMainMenuAt(X, Y);
+			}
+		}
+		return;
+	}
+	if (bConfirmationOpen)
+	{
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->SelectConfirmationAt(X, Y);
 			}
 		}
 		return;
@@ -2809,6 +2848,13 @@ void ASolidCharacter::PollClickMovePress()
 							MainMenuConfirm();
 						}
 					}
+					else if (GameMode->IsConfirmationOpen())
+					{
+						if (ReadPointerPosition(X, Y) && GameMode->SelectConfirmationAt(X, Y))
+						{
+							MainMenuConfirm();
+						}
+					}
 					else if (ReadPointerPosition(X, Y))
 					{
 						GameMode->CloseUiAt(X, Y);
@@ -2825,7 +2871,7 @@ void ASolidCharacter::PollClickMovePress()
 			}
 			return;
 		}
-		if ((HUD->IsExitConfirmOpen() || HUD->IsPortalOpen())
+		if (HUD->IsPortalOpen()
 			&& ReadPointerPosition(X, Y)
 			&& HUD->SelectChoiceAt(X, Y))
 		{

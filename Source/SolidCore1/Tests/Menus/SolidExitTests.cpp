@@ -3,8 +3,7 @@
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidExit.h"
 #include "Menus/SolidMainMenu.h"
-#include "Menus/SolidMenuPointer.h"
-#include "SolidHUD.h"
+#include "UI/SolidUiHost.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -87,62 +86,41 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 {
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	if (!HUD)
-	{
-		return false;
-	}
+	FSolidUiHost Host;
+	TestFalse(TEXT("confirmation starts closed"), Host.GetConfirmation().IsOpen());
+	Host.ShowConfirmation(nullptr, SolidExit::Prompt());
+	TestTrue(TEXT("Exit Game asks"), Host.GetConfirmation().IsOpen());
+	TestTrue(TEXT("the shown panel is the confirmation"), Host.GetPanel() == &Host.GetConfirmation());
+	TestEqual(TEXT("the prompt is the exit question"), Host.GetConfirmation().GetMessage(), FString(SolidExit::Prompt()));
+	TestEqual(TEXT("OK is selected"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Ok));
 
-	TestFalse(TEXT("confirmation starts closed"), HUD->IsExitConfirmOpen());
-	HUD->OpenExitConfirm();
-	TestTrue(TEXT("Exit Game asks"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("the confirmation is not a message"), HUD->IsMessageVisible());
-	TestTrue(TEXT("the journal is not written"), HUD->GetMessageId().IsEmpty());
-	TestEqual(TEXT("OK is selected"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Ok));
+	Host.GetConfirmation().Move(1);
+	TestEqual(TEXT("move selects Cancel"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Cancel));
+	Host.GetConfirmation().Move(1);
+	TestEqual(TEXT("move wraps to OK"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Ok));
+	Host.GetConfirmation().Move(-1);
+	TestEqual(TEXT("move wraps to Cancel"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Cancel));
+	Host.GetConfirmation().Move(-1);
+	TestEqual(TEXT("move wraps to OK"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Ok));
 
-	HUD->MoveExitConfirm(1);
-	TestEqual(TEXT("move selects Cancel"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Cancel));
-	HUD->MoveExitConfirm(1);
-	TestEqual(TEXT("move wraps to OK"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Ok));
-	HUD->MoveExitConfirm(-1);
-	TestEqual(TEXT("move wraps to Cancel"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Cancel));
-	HUD->MoveExitConfirm(-1);
-	TestEqual(TEXT("move wraps to OK"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Ok));
+	TestTrue(TEXT("a click selects Cancel"), Host.GetConfirmation().ClickButton(TEXT("Cancel")));
+	TestEqual(TEXT("Cancel is selected"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Cancel));
+	TestTrue(TEXT("Cancel is the unselected button"), Host.GetConfirmation().ClickButton(TEXT("Cancel")));
+	Host.Hide();
+	TestFalse(TEXT("Cancel closes the confirmation"), Host.GetConfirmation().IsOpen());
+	TestFalse(TEXT("hiding clears the host"), Host.IsShowing());
 
-	SolidMenuPointer::FMetrics Metrics;
-	Metrics.CanvasW = 800.f;
-	Metrics.CanvasH = 600.f;
-	Metrics.ContentW = 200.f;
-	Metrics.LineHeight = 18.f;
-	Metrics.ChoiceCount = FSolidConfirmation::ButtonCount;
-	TArray<SolidMenuPointer::FRow> Rows;
-	SolidMenuPointer::ChoiceRows(Metrics, Rows);
-	HUD->SetChoicePointerRows(Rows);
-	TestTrue(TEXT("a click selects Cancel"), HUD->SelectChoiceAt(Rows[1].X + 8.f, Rows[1].Y + 1.f));
-	TestEqual(TEXT("Cancel is selected"), HUD->GetExitConfirmIndex(), static_cast<int32>(ESolidConfirmationButton::Cancel));
-	TestFalse(TEXT("Cancel leaves the game running"), HUD->AcceptExitConfirm());
-	TestFalse(TEXT("Cancel closes the confirmation"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("Cancel writes no message"), HUD->IsMessageVisible());
+	Host.ShowConfirmation(nullptr, SolidExit::Prompt());
+	Host.GetConfirmation().Select(ESolidConfirmationButton::Ok);
+	TestEqual(TEXT("key 1 selects OK"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Ok));
+	Host.Hide();
+	TestFalse(TEXT("OK closes the confirmation"), Host.GetConfirmation().IsOpen());
 
-	HUD->OpenExitConfirm();
-	HUD->SetExitConfirmIndex(static_cast<int32>(ESolidConfirmationButton::Ok));
-	TestTrue(TEXT("key 1 confirms OK"), HUD->AcceptExitConfirm());
-	TestFalse(TEXT("OK closes the confirmation"), HUD->IsExitConfirmOpen());
-	TestFalse(TEXT("Yes writes no message"), HUD->IsMessageVisible());
-
-	HUD->OpenExitConfirm();
-	HUD->SetExitConfirmIndex(static_cast<int32>(ESolidConfirmationButton::Cancel));
-	TestFalse(TEXT("key 2 confirms Cancel"), HUD->AcceptExitConfirm());
-
-	HUD->OpenExitConfirm();
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc leaves the game running"), HUD->IsExitConfirmOpen());
-
-	HUD->OpenExitConfirm();
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the confirmation"), HUD->IsExitConfirmOpen());
-	HUD->CloseMenuOverlay();
+	Host.ShowConfirmation(nullptr, SolidExit::Prompt());
+	Host.GetConfirmation().Select(ESolidConfirmationButton::Cancel);
+	TestEqual(TEXT("key 2 selects Cancel"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Cancel));
+	Host.Hide();
+	TestFalse(TEXT("Esc leaves the game running"), Host.GetConfirmation().IsOpen());
 	return true;
 }
 

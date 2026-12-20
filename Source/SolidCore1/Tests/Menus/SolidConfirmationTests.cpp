@@ -57,6 +57,13 @@ bool FSolidConfirmationTest::RunTest(const FString& Parameters)
 		TEXT("opening highlights OK again"),
 		static_cast<uint8>(Dialog.GetButton()),
 		static_cast<uint8>(ESolidConfirmationButton::Ok));
+	TestTrue(TEXT("the confirmation builds its widget"), Dialog.GetWidget().IsValid());
+	TestTrue(TEXT("OK is the selected button"), Dialog.ClickButton(TEXT("OK")));
+	TestTrue(TEXT("Cancel is the unselected button"), Dialog.ClickButton(TEXT("Cancel")));
+	TestEqual(
+		TEXT("that press selects Cancel"),
+		static_cast<uint8>(Dialog.GetButton()),
+		static_cast<uint8>(ESolidConfirmationButton::Cancel));
 	return true;
 }
 

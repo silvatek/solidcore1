@@ -132,8 +132,13 @@ namespace
 FSolidUiHost::FSolidUiHost()
 	: Credits(MakeUnique<FSolidCredits>())
 	, MainMenu(MakeUnique<FSolidMainMenu>())
+	, Confirmation(MakeUnique<FSolidConfirmation>())
 {
 	Credits->SetCloseHandler([this]()
+	{
+		Hide();
+	});
+	Confirmation->SetCloseHandler([this]()
 	{
 		Hide();
 	});
@@ -174,6 +179,16 @@ const FSolidMainMenu& FSolidUiHost::GetMainMenu() const
 	return *MainMenu;
 }
 
+FSolidConfirmation& FSolidUiHost::GetConfirmation()
+{
+	return *Confirmation;
+}
+
+const FSolidConfirmation& FSolidUiHost::GetConfirmation() const
+{
+	return *Confirmation;
+}
+
 void FSolidUiHost::ShowCredits(UWorld* LiveWorld)
 {
 	Show(LiveWorld, *Credits);
@@ -183,6 +198,12 @@ void FSolidUiHost::ShowMainMenu(UWorld* LiveWorld)
 {
 	MainMenu->SetIndex(0);
 	Show(LiveWorld, *MainMenu);
+}
+
+void FSolidUiHost::ShowConfirmation(UWorld* LiveWorld, const FString& Message)
+{
+	Confirmation->Open(Message);
+	Show(LiveWorld, *Confirmation);
 }
 
 void FSolidUiHost::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
@@ -259,6 +280,32 @@ bool FSolidUiHost::SelectMainMenuAt(const float X, const float Y)
 		}
 	}
 	return MainMenu->SelectAt(Absolute.X, Absolute.Y);
+}
+
+bool FSolidUiHost::SelectConfirmationAt(const float X, const float Y)
+{
+	if (!Confirmation.IsValid() || !Confirmation->IsOpen())
+	{
+		return false;
+	}
+	FVector2D Absolute(X, Y);
+	if (FSlateApplication::IsInitialized())
+	{
+		Absolute = FSlateApplication::Get().GetCursorPos();
+	}
+	else if (UWorld* LiveWorld = World.Get())
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
+			{
+				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
+				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
+				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
+			}
+		}
+	}
+	return Confirmation->SelectAt(Absolute.X, Absolute.Y);
 }
 
 void FSolidUiHost::Hide()

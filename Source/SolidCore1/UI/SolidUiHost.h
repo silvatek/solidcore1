@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
 #include "Menus/SolidMainMenu.h"
 #include "Widgets/SWidget.h"
@@ -32,20 +33,26 @@ public:
 	const FSolidCredits& GetCredits() const;
 	FSolidMainMenu& GetMainMenu();
 	const FSolidMainMenu& GetMainMenu() const;
+	FSolidConfirmation& GetConfirmation();
+	const FSolidConfirmation& GetConfirmation() const;
 
 	void ShowCredits(UWorld* LiveWorld);
 	void ShowMainMenu(UWorld* LiveWorld);
+	void ShowConfirmation(UWorld* LiveWorld, const FString& Message);
 	void Hide();
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
 	/** Selects the main menu row under this point. */
 	bool SelectMainMenuAt(float X, float Y);
+	/** Selects the confirmation button under this point. */
+	bool SelectConfirmationAt(float X, float Y);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 
 	TUniquePtr<FSolidCredits> Credits;
 	TUniquePtr<FSolidMainMenu> MainMenu;
+	TUniquePtr<FSolidConfirmation> Confirmation;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

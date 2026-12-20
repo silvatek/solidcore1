@@ -31,6 +31,14 @@ bool FSolidUiLookTest::RunTest(const FString& Parameters)
 		}));
 	TestTrue(TEXT("a selected button is a widget"), Button->GetChildren() != nullptr);
 
+	const TSharedRef<SButton> Unselected = SolidUiLook::UnselectedButton(
+		TEXT("Cancel"),
+		FOnClicked::CreateLambda([]()
+		{
+			return FReply::Handled();
+		}));
+	TestTrue(TEXT("an unselected button takes a click"), Unselected->IsEnabled());
+
 	const TSharedRef<SButton> Disabled = SolidUiLook::DisabledButton(TEXT("Build squad"));
 	TestFalse(TEXT("a disabled button does not take a click"), Disabled->IsEnabled());
 

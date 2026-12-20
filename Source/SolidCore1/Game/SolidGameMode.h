@@ -121,11 +121,19 @@ public:
 	int32 GetMainMenuIndex() const;
 	void ShowCredits();
 	void ShowMainMenu();
+	void ShowExitConfirm();
 	void HideUi();
+	bool IsConfirmationOpen() const;
+	int32 GetConfirmationIndex() const;
+	void MoveConfirmation(int32 Delta);
+	void SetConfirmationIndex(int32 Index);
+	/** Closes the confirmation. True when the highlighted button is OK. */
+	bool AcceptConfirmation();
 	void MoveMainMenuSelection(int32 Delta);
 	void SetMainMenuIndex(int32 Index);
 	bool CloseUiAt(float X, float Y);
 	bool SelectMainMenuAt(float X, float Y);
+	bool SelectConfirmationAt(float X, float Y);
 	/** True when the action belongs to the UI host, such as showing credits. */
 	bool TakeUiMenuAction(ESolidMainMenuAction Action);
 

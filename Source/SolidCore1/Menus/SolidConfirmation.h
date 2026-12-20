@@ -1,6 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/SolidUiPanel.h"
+
+class SHorizontalBox;
+class SVerticalBox;
 
 /** The two buttons under a confirmation message. OK is first. */
 enum class ESolidConfirmationButton : uint8
@@ -9,25 +13,35 @@ enum class ESolidConfirmationButton : uint8
 	Cancel,
 };
 
-/** A message with OK and Cancel below it. The dialog owns whether it is open and which button is highlighted. */
-class FSolidConfirmation
+/** A message with OK and Cancel below it. The dialog owns the message and which button is highlighted. */
+class FSolidConfirmation : public FSolidUiPanel
 {
 public:
 	static constexpr int32 ButtonCount = 2;
 
 	static const TCHAR* Label(ESolidConfirmationButton Button);
 
-	bool IsOpen() const;
 	const FString& GetMessage() const;
 	ESolidConfirmationButton GetButton() const;
 
 	void Open(const FString& Message);
-	void Close();
 	void Select(ESolidConfirmationButton Button);
 	void Move(int32 Delta);
+	/** Selects the button under this absolute point. */
+	bool SelectAt(float X, float Y);
+	/** True once after a button is clicked. The next ask clears it. */
+	bool TakeChosen();
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
-	bool bOpen = false;
+	void RefreshButtons();
+
 	ESolidConfirmationButton Button = ESolidConfirmationButton::Ok;
+	bool bChosen = false;
 	FString MessageText;
+	TSharedPtr<SVerticalBox> Body;
+	TSharedPtr<SHorizontalBox> Buttons;
+	TArray<TSharedPtr<SWidget>> ButtonWidgets;
 };

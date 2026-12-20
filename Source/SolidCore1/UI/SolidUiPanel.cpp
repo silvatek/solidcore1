@@ -2,6 +2,61 @@
 
 #include "SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Text/STextBlock.h"
+
+namespace
+{
+	bool FindLabel(const SWidget& Widget, FString& OutLabel)
+	{
+		if (Widget.GetType() == TEXT("STextBlock"))
+		{
+			OutLabel = static_cast<const STextBlock&>(Widget).GetText().ToString();
+			return true;
+		}
+		FChildren* Children = const_cast<SWidget&>(Widget).GetChildren();
+		if (!Children)
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Children->Num(); ++Index)
+		{
+			if (FindLabel(Children->GetChildAt(Index).Get(), OutLabel))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	TSharedPtr<SWidget> FindButton(const TSharedPtr<SWidget>& Widget, const FString& Text)
+	{
+		if (!Widget.IsValid())
+		{
+			return nullptr;
+		}
+		if (Widget->GetType() == TEXT("SButton"))
+		{
+			FString Label;
+			if (FindLabel(*Widget, Label) && Label == Text)
+			{
+				return Widget;
+			}
+		}
+		FChildren* Children = Widget->GetChildren();
+		if (!Children)
+		{
+			return nullptr;
+		}
+		for (int32 Index = 0; Index < Children->Num(); ++Index)
+		{
+			if (TSharedPtr<SWidget> Found = FindButton(Children->GetChildAt(Index), Text))
+			{
+				return Found;
+			}
+		}
+		return nullptr;
+	}
+}
 
 bool FSolidUiPanel::IsOpen() const
 {
@@ -34,7 +89,7 @@ bool FSolidUiPanel::CloseContains(const float X, const float Y) const
 
 bool FSolidUiPanel::ClickButton(const FString& Text)
 {
-	const TSharedPtr<SWidget> Button = SolidUiLook::FindButton(GetWidget(), Text);
+	const TSharedPtr<SWidget> Button = FindButton(GetWidget(), Text);
 	if (!Button.IsValid())
 	{
 		return false;

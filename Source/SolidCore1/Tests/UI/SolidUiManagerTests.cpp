@@ -27,7 +27,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the shown panel is the furnishing column"), Manager.GetPanel() == &Manager.GetFurnishingColumn());
 	TestEqual(TEXT("the shown column keeps the highlight"), Manager.GetFurnishingColumn().GetIndex(), 1);
 	TestFalse(TEXT("a shown furnishing column is not an overlay"), Manager.IsOverlaid());
-	TestFalse(TEXT("a miss leaves the furnishing highlight"), Manager.SelectFurnishingAt(-1.f, -1.f));
+	TestFalse(TEXT("a miss leaves the furnishing highlight"), Manager.SelectAt(-1.f, -1.f));
 	Manager.Hide();
 	TestFalse(TEXT("hiding the column closes it"), Manager.GetFurnishingColumn().IsOpen());
 	Manager.Hide();
@@ -71,7 +71,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the manager shows the company choice"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the company choice"), Manager.GetPanel() == &Manager.GetCompanySelect());
 	TestTrue(TEXT("the company choice builds its widget"), Manager.GetCompanySelect().GetWidget().IsValid());
-	TestFalse(TEXT("a miss leaves the company choice"), Manager.SelectCompanyAt(-1.f, -1.f));
+	TestFalse(TEXT("a miss leaves the company choice"), Manager.SelectAt(-1.f, -1.f));
 	Manager.RefreshCompanyChoice(nullptr);
 	TestTrue(TEXT("refresh leaves the open company choice up"), Manager.GetCompanySelect().IsOpen());
 	Manager.Hide();

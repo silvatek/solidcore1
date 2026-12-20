@@ -2797,7 +2797,7 @@ void ASolidCharacter::UpdateMenuPointerHover()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				GameMode->GetUiManager().SelectMainMenuAt(X, Y);
+				GameMode->GetUiManager().SelectAt(X, Y);
 			}
 		}
 		return;
@@ -2808,7 +2808,7 @@ void ASolidCharacter::UpdateMenuPointerHover()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				GameMode->GetUiManager().SelectConfirmationAt(X, Y);
+				GameMode->GetUiManager().SelectAt(X, Y);
 			}
 		}
 		return;
@@ -2819,7 +2819,7 @@ void ASolidCharacter::UpdateMenuPointerHover()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				GameMode->GetUiManager().SelectPortalAt(X, Y);
+				GameMode->GetUiManager().SelectAt(X, Y);
 			}
 		}
 		return;
@@ -2910,7 +2910,7 @@ void ASolidCharacter::PollClickMovePress()
 					if (GameMode->GetUiManager().GetMainMenu().IsOpen())
 					{
 						if (ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectMainMenuAt(X, Y)
+							&& GameMode->GetUiManager().SelectAt(X, Y)
 							&& GameMode->GetUiManager().GetMainMenu().ChooseCurrent()
 							&& GameMode->GetUiManager().GetMainMenu().TakeChosenRow())
 						{
@@ -2921,7 +2921,7 @@ void ASolidCharacter::PollClickMovePress()
 					{
 						const bool bChosen = GameMode->GetUiManager().GetConfirmation().TakeChosen();
 						const bool bSelected = ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectConfirmationAt(X, Y);
+							&& GameMode->GetUiManager().SelectAt(X, Y);
 						if (bChosen || bSelected)
 						{
 							MainMenuConfirm();
@@ -2930,7 +2930,7 @@ void ASolidCharacter::PollClickMovePress()
 					else if (GameMode->GetUiManager().GetPortal().IsOpen())
 					{
 						if (ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectPortalAt(X, Y)
+							&& GameMode->GetUiManager().SelectAt(X, Y)
 							&& GameMode->GetUiManager().GetPortal().ChooseCurrent()
 							&& GameMode->GetUiManager().GetPortal().TakeChosenRow())
 						{
@@ -3006,7 +3006,7 @@ void ASolidCharacter::PollClickMovePress()
 					float RowY = 0.f;
 					int32 Row = INDEX_NONE;
 					if (ReadPointerPosition(RowX, RowY)
-						&& GameMode->GetUiManager().SelectFurnishingAt(RowX, RowY))
+						&& GameMode->GetUiManager().SelectAt(RowX, RowY))
 					{
 						Row = GameMode->GetUiManager().GetFurnishingColumn().GetIndex();
 					}

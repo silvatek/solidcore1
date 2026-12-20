@@ -512,7 +512,7 @@ bool FSolidUiManager::ClickCompanyChoice(const float X, const float Y)
 		return false;
 	}
 	const bool bChosen = CompanySelect->TakeChosen();
-	const bool bButton = SelectCompanyAt(X, Y);
+	const bool bButton = SelectAt(X, Y);
 	if (bChosen || bButton)
 	{
 		ConfirmCompanyChoice();
@@ -623,9 +623,9 @@ bool FSolidUiManager::CloseAt(const float X, const float Y)
 	return false;
 }
 
-bool FSolidUiManager::SelectMainMenuAt(const float X, const float Y)
+bool FSolidUiManager::SelectAt(const float X, const float Y)
 {
-	if (!MainMenu.IsValid() || !MainMenu->IsOpen())
+	if (!Panel || !Panel->IsOpen())
 	{
 		return false;
 	}
@@ -646,111 +646,7 @@ bool FSolidUiManager::SelectMainMenuAt(const float X, const float Y)
 			}
 		}
 	}
-	return MainMenu->SelectAt(Absolute.X, Absolute.Y);
-}
-
-bool FSolidUiManager::SelectConfirmationAt(const float X, const float Y)
-{
-	if (!Confirmation.IsValid() || !Confirmation->IsOpen())
-	{
-		return false;
-	}
-	FVector2D Absolute(X, Y);
-	if (FSlateApplication::IsInitialized())
-	{
-		Absolute = FSlateApplication::Get().GetCursorPos();
-	}
-	else if (UWorld* LiveWorld = World.Get())
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
-			{
-				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
-				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
-				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
-			}
-		}
-	}
-	return Confirmation->SelectAt(Absolute.X, Absolute.Y);
-}
-
-bool FSolidUiManager::SelectPortalAt(const float X, const float Y)
-{
-	if (!Portal.IsValid() || !Portal->IsOpen())
-	{
-		return false;
-	}
-	FVector2D Absolute(X, Y);
-	if (FSlateApplication::IsInitialized())
-	{
-		Absolute = FSlateApplication::Get().GetCursorPos();
-	}
-	else if (UWorld* LiveWorld = World.Get())
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
-			{
-				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
-				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
-				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
-			}
-		}
-	}
-	return Portal->SelectAt(Absolute.X, Absolute.Y);
-}
-
-bool FSolidUiManager::SelectFurnishingAt(const float X, const float Y)
-{
-	if (!FurnishingColumn.IsValid() || !FurnishingColumn->IsOpen())
-	{
-		return false;
-	}
-	FVector2D Absolute(X, Y);
-	if (FSlateApplication::IsInitialized())
-	{
-		Absolute = FSlateApplication::Get().GetCursorPos();
-	}
-	else if (UWorld* LiveWorld = World.Get())
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
-			{
-				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
-				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
-				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
-			}
-		}
-	}
-	return FurnishingColumn->SelectAt(Absolute.X, Absolute.Y);
-}
-
-bool FSolidUiManager::SelectCompanyAt(const float X, const float Y)
-{
-	if (!CompanySelect.IsValid() || !CompanySelect->IsOpen())
-	{
-		return false;
-	}
-	FVector2D Absolute(X, Y);
-	if (FSlateApplication::IsInitialized())
-	{
-		Absolute = FSlateApplication::Get().GetCursorPos();
-	}
-	else if (UWorld* LiveWorld = World.Get())
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
-			{
-				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
-				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
-				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
-			}
-		}
-	}
-	return CompanySelect->SelectAt(Absolute.X, Absolute.Y);
+	return Panel->SelectAt(Absolute.X, Absolute.Y);
 }
 
 bool FSolidUiManager::SelectOptionWithText(const FString& Text)

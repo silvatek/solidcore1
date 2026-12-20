@@ -79,16 +79,8 @@ public:
 	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
-	/** Selects the main menu row under this point. */
-	bool SelectMainMenuAt(float X, float Y);
-	/** Selects the confirmation button under this point. */
-	bool SelectConfirmationAt(float X, float Y);
-	/** Selects the portal row under this point. */
-	bool SelectPortalAt(float X, float Y);
-	/** Selects the furnishing row under this point. */
-	bool SelectFurnishingAt(float X, float Y);
-	/** Selects the company row or button under this point. True when the hit is a button. */
-	bool SelectCompanyAt(float X, float Y);
+	/** Selects the open panel under this point. */
+	bool SelectAt(float X, float Y);
 	/** Selects the option on the open panel whose label is Text. */
 	bool SelectOptionWithText(const FString& Text);
 	/** Moves the highlight on the open overlay. True when that overlay took the move. */

@@ -35,7 +35,7 @@ public:
 	/** True once after a row is chosen. The next ask clears it. */
 	bool TakeChosenRow();
 	/** Selects the row under this absolute point. */
-	bool SelectAt(float X, float Y);
+	virtual bool SelectAt(float X, float Y);
 	/** Absolute centre of that row. False until the row has been laid out. */
 	bool RowAbsoluteCenter(int32 Row, FVector2D& OutCenter) const;
 	/** Chooses the current row when that row can open. */

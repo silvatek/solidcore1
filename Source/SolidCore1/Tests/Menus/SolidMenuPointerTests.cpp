@@ -76,7 +76,7 @@ bool FSolidMenuPointerHudTest::RunTest(const FString& Parameters)
 
 	FSolidUiManager Manager;
 	Manager.ShowPortal(nullptr);
-	TestFalse(TEXT("a point off the portal rows selects nothing"), Manager.SelectPortalAt(-1.f, -1.f));
+	TestFalse(TEXT("a point off the portal rows selects nothing"), Manager.SelectAt(-1.f, -1.f));
 	TestEqual(TEXT("that miss leaves the first town"), Manager.GetPortal().GetIndex(), 0);
 	TestTrue(TEXT("portal stays open"), Manager.GetPortal().IsOpen());
 

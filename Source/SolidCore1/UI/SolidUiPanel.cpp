@@ -80,6 +80,11 @@ bool FSolidUiPanel::IsOverlay() const
 	return true;
 }
 
+bool FSolidUiPanel::HidesPointer() const
+{
+	return false;
+}
+
 TSharedPtr<SWidget> FSolidUiPanel::GetWidget()
 {
 	if (!Widget.IsValid())

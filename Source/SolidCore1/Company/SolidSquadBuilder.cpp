@@ -779,31 +779,23 @@ void FSolidSquadBuilder::Close()
 	CancelDrag();
 	Page = SolidSquadBuilder::FPage();
 	Widget.Reset();
-	ApplyPointer();
+}
+
+bool FSolidSquadBuilder::HidesPointer() const
+{
+	return IsDragging();
 }
 
 void FSolidSquadBuilder::BeginDrag(const SolidSquadBuilder::FDrag& Next)
 {
 	bDragging = true;
 	Drag = Next;
-	ApplyPointer();
 }
 
 void FSolidSquadBuilder::CancelDrag()
 {
 	bDragging = false;
 	Drag = SolidSquadBuilder::FDrag();
-	ApplyPointer();
-}
-
-void FSolidSquadBuilder::ApplyPointer()
-{
-	if (!FSlateApplication::IsInitialized())
-	{
-		return;
-	}
-	FSlateApplication::Get().SetCursor(
-		IsOpen() && IsDragging() ? EMouseCursor::None : EMouseCursor::Default);
 }
 
 FMargin FSolidSquadBuilder::DragGhostPadding() const
@@ -925,7 +917,6 @@ bool FSolidSquadBuilder::Refresh(UWorld* LiveWorld)
 	{
 		return false;
 	}
-	ApplyPointer();
 
 	const USolidSquad* Squad = nullptr;
 	int32 MaxSquadSize = 0;

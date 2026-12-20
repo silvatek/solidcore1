@@ -1,5 +1,6 @@
 #include "SolidUiManager.h"
 
+#include "SolidGameMode.h"
 #include "SolidUiPanel.h"
 #include "HUD/SolidHudTheme.h"
 #include "HUD/SolidPointer.h"
@@ -49,6 +50,14 @@ namespace
 			if (!PC)
 			{
 				return LayerId;
+			}
+			if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				const FSolidUiPanel* Shown = GameMode->GetUiManager().GetPanel();
+				if (Shown && Shown->HidesPointer())
+				{
+					return LayerId;
+				}
 			}
 
 			float MouseX = 0.f;

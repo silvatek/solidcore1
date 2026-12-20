@@ -274,6 +274,7 @@ public:
 
 	virtual void Open() override;
 	virtual void Close() override;
+	virtual bool HidesPointer() const override;
 	void BeginDrag(const SolidSquadBuilder::FDrag& Drag);
 	void CancelDrag();
 	/** Lays the page out from the live squad. True when the shown page changed. */
@@ -292,7 +293,6 @@ protected:
 private:
 	SolidSquadBuilder::FHit HitAt(float X, float Y) const;
 	void PointerAbsolute(float& X, float& Y) const;
-	void ApplyPointer();
 	FMargin DragGhostPadding() const;
 
 	bool bDragging = false;

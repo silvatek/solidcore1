@@ -25,6 +25,8 @@ public:
 
 	/** True when this panel covers play. A panel is an overlay unless it says otherwise. */
 	virtual bool IsOverlay() const;
+	/** True when this panel is drawing its own pointer. The manager then leaves the bronze arrow off. */
+	virtual bool HidesPointer() const;
 
 	/** The widget the host puts on screen. Builds it the first time it is asked for. */
 	TSharedPtr<SWidget> GetWidget();

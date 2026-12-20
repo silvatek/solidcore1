@@ -4,6 +4,7 @@
 #include "UI/SolidUiPanel.h"
 
 class ASolidHUD;
+class FSolidSquadBuilder;
 class USolidSquad;
 
 /**

@@ -277,6 +277,51 @@ void FSolidUiManager::ShowFurnishingColumn(UWorld* LiveWorld, const int32 Highli
 	FurnishingColumn->SetIndex(Highlight);
 }
 
+namespace
+{
+	void CollectJournalRows(UWorld* LiveWorld, TArray<USolidJournal::FRow>& Rows)
+	{
+		USolidGameState* State = nullptr;
+		if (LiveWorld)
+		{
+			if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				State = GameMode->GetConfiguration();
+			}
+		}
+		if (!State)
+		{
+			State = NewObject<USolidGameState>();
+		}
+		if (State->bJournalFromProxy)
+		{
+			State->GetJournal()->CollectRows(State->JournalEntries, Rows);
+		}
+		else
+		{
+			State->GetJournal()->CollectRows(Rows);
+		}
+	}
+
+	bool SameJournalRows(const TArray<USolidJournal::FRow>& Left, const TArray<USolidJournal::FRow>& Right)
+	{
+		if (Left.Num() != Right.Num())
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Left.Num(); ++Index)
+		{
+			if (Left[Index].Kind != Right[Index].Kind
+				|| Left[Index].Stamp != Right[Index].Stamp
+				|| Left[Index].Text != Right[Index].Text)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+}
+
 void FSolidUiManager::ShowJournal(UWorld* LiveWorld)
 {
 	if (!Journal.IsValid())
@@ -291,30 +336,44 @@ void FSolidUiManager::ShowJournal(UWorld* LiveWorld)
 		}
 	}
 
-	USolidGameState* State = nullptr;
-	if (LiveWorld)
+	TArray<USolidJournal::FRow> Rows;
+	CollectJournalRows(LiveWorld, Rows);
+	Journal->SetRows(Rows);
+	Show(LiveWorld, *Journal);
+}
+
+void FSolidUiManager::RefreshJournal(UWorld* LiveWorld)
+{
+	if (!Journal.IsValid() || Panel != Journal.Get() || !Journal->IsOpen())
 	{
-		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			State = GameMode->GetConfiguration();
-		}
-	}
-	if (!State)
-	{
-		State = NewObject<USolidGameState>();
+		return;
 	}
 
 	TArray<USolidJournal::FRow> Rows;
-	if (State->bJournalFromProxy)
+	CollectJournalRows(LiveWorld, Rows);
+	if (SameJournalRows(Journal->GetRows(), Rows))
 	{
-		State->GetJournal()->CollectRows(State->JournalEntries, Rows);
+		return;
 	}
-	else
-	{
-		State->GetJournal()->CollectRows(Rows);
-	}
+
+	TSharedPtr<SWidget> OldWidget = Widget;
 	Journal->SetRows(Rows);
-	Show(LiveWorld, *Journal);
+	Widget = Journal->GetWidget();
+	if (!LiveWorld || OldWidget == Widget)
+	{
+		return;
+	}
+	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+	{
+		if (OldWidget.IsValid())
+		{
+			Viewport->RemoveViewportWidgetContent(OldWidget.ToSharedRef());
+		}
+		if (Widget.IsValid())
+		{
+			Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
+		}
+	}
 }
 
 void FSolidUiManager::ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text)

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1112")
+#define SOLID_BUILD_ID TEXT("SC1-1113")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("MenuTest Esc from the script closes the panel and keeps going.")
+#define SOLID_BUILD_NOTE TEXT("The open journal redraws when the proxy lines arrive.")
 #endif

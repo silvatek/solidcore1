@@ -296,6 +296,10 @@ void ASolidCharacter::Tick(float DeltaTime)
 		if (ASolidGameMode* ArrangeMode = ArrangeWorld->GetAuthGameMode<ASolidGameMode>())
 		{
 			FSolidUiManager& Ui = ArrangeMode->GetUiManager();
+			if (Ui.GetJournal().IsOpen())
+			{
+				Ui.RefreshJournal(ArrangeWorld);
+			}
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())

@@ -56,8 +56,12 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("that action shows the journal"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the journal"), Manager.GetPanel() == &Manager.GetJournal());
 	TestTrue(TEXT("the journal builds its widget"), Manager.GetJournal().GetWidget().IsValid());
+	Manager.RefreshJournal(nullptr);
+	TestTrue(TEXT("refresh leaves the open journal up"), Manager.GetJournal().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the journal"), Manager.GetJournal().IsOpen());
+	Manager.RefreshJournal(nullptr);
+	TestFalse(TEXT("refresh leaves a closed journal closed"), Manager.GetJournal().IsOpen());
 
 	Manager.ShowConfirmation(nullptr, TEXT("Exit the game?"));
 	TestTrue(TEXT("the manager shows the confirmation panel"), Manager.IsOverlaid());

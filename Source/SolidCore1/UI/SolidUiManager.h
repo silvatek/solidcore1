@@ -56,6 +56,8 @@ public:
 	void ShowFurnishingColumn(UWorld* LiveWorld, int32 Highlight);
 	void ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text);
 	void ShowJournal(UWorld* LiveWorld);
+	/** Rebuilds the open journal from the current lines. The proxy answer can arrive after the page opens. */
+	void RefreshJournal(UWorld* LiveWorld);
 	void Hide();
 	/** True when the action belongs to the UI, such as showing credits. */
 	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);

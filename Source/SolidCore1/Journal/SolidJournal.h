@@ -211,6 +211,7 @@ class FSolidJournal : public FSolidUiPanel
 {
 public:
 	void SetRows(const TArray<USolidJournal::FRow>& Rows);
+	const TArray<USolidJournal::FRow>& GetRows() const { return Rows; }
 
 protected:
 	virtual void BuildWidget() override;

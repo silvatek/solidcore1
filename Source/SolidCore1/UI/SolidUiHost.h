@@ -33,14 +33,14 @@ public:
 	FSolidMainMenu& GetMainMenu();
 	const FSolidMainMenu& GetMainMenu() const;
 
-	void ShowCredits(UWorld* World);
-	void ShowMainMenu(UWorld* World);
+	void ShowCredits(UWorld* LiveWorld);
+	void ShowMainMenu(UWorld* LiveWorld);
 	void Hide();
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
 
 private:
-	void Show(UWorld* World, FSolidUiPanel& Panel);
+	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 
 	TUniquePtr<FSolidCredits> Credits;
 	TUniquePtr<FSolidMainMenu> MainMenu;

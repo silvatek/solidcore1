@@ -24,9 +24,9 @@ namespace
 		}
 		SLATE_END_ARGS()
 
-		void Construct(const FArguments&, UWorld* World)
+		void Construct(const FArguments&, UWorld* LiveWorld)
 		{
-			this->World = World;
+			World = LiveWorld;
 			SetVisibility(EVisibility::HitTestInvisible);
 		}
 
@@ -174,32 +174,32 @@ const FSolidMainMenu& FSolidUiHost::GetMainMenu() const
 	return *MainMenu;
 }
 
-void FSolidUiHost::ShowCredits(UWorld* World)
+void FSolidUiHost::ShowCredits(UWorld* LiveWorld)
 {
-	Show(World, *Credits);
+	Show(LiveWorld, *Credits);
 }
 
-void FSolidUiHost::ShowMainMenu(UWorld* World)
+void FSolidUiHost::ShowMainMenu(UWorld* LiveWorld)
 {
 	MainMenu->SetIndex(0);
-	Show(World, *MainMenu);
+	Show(LiveWorld, *MainMenu);
 }
 
-void FSolidUiHost::Show(UWorld* World, FSolidUiPanel& Panel)
+void FSolidUiHost::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 {
 	Hide();
-	this->Panel = &Panel;
-	this->Panel->Open();
-	Widget = this->Panel->GetWidget();
-	this->World = World;
-	if (!World || !Widget.IsValid())
+	Panel = &ShownPanel;
+	Panel->Open();
+	Widget = Panel->GetWidget();
+	World = LiveWorld;
+	if (!LiveWorld || !Widget.IsValid())
 	{
 		return;
 	}
-	if (UGameViewportClient* Viewport = World->GetGameViewport())
+	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
 	{
 		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
-		Pointer = SNew(SUiPointer, World);
+		Pointer = SNew(SUiPointer, LiveWorld);
 		Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
 	}
 }

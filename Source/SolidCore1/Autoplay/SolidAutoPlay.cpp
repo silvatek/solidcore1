@@ -16,6 +16,8 @@
 #include "SolidGameInstance.h"
 #include "SolidGameState.h"
 #include "Journal/SolidJournal.h"
+#include "SolidWorldTime.h"
+#include "HAL/PlatformTime.h"
 #include "Company/SolidCaptain.h"
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
@@ -2295,6 +2297,14 @@ void FSolidAutoPlay::TickAddJournalRecord(ASolidGameMode& Mode, const FStep& Ste
 		Stop();
 		return;
 	}
-	State->GetJournal()->Remember(Mode.WorldStamp(), EJournalType::Event, FString(Step.RecordText));
+	FSolidWorldTime::FStamp When;
+	if (UWorld* World = Mode.GetWorld())
+	{
+		if (const USolidGameInstance* Instance = World->GetGameInstance<USolidGameInstance>())
+		{
+			When = Instance->GetWorldTime().Stamp(FPlatformTime::Seconds());
+		}
+	}
+	State->GetJournal()->Remember(When, EJournalType::Event, FString(Step.RecordText));
 	Advance();
 }

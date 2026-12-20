@@ -301,24 +301,7 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				Ui.RefreshJournal(ArrangeWorld);
 			}
-			if (USolidGameInstance* Game = ArrangeWorld->GetGameInstance<USolidGameInstance>())
-			{
-				if (Game->IsCompanyChoiceOpen())
-				{
-					if (!Ui.GetCompanySelect().IsOpen())
-					{
-						Ui.ShowCompanyChoice(ArrangeWorld);
-					}
-					else
-					{
-						Ui.RefreshCompanyChoice(ArrangeWorld);
-					}
-				}
-				else if (Ui.GetCompanySelect().IsOpen())
-				{
-					Ui.Hide();
-				}
-			}
+			Ui.UpdateCompanyChoice(ArrangeWorld);
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
@@ -1842,32 +1825,9 @@ void ASolidCharacter::MainMenuConfirm()
 	{
 		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			FSolidCompanySelect& Page = GameMode->GetUiManager().GetCompanySelect();
-			if (Page.IsOpen())
+			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
 			{
-				if (!Page.IsButtonFocused())
-				{
-					return;
-				}
-				if (Page.GetButton() == ESolidCompanySelectButton::Quit)
-				{
-					SolidExit::Perform(this, Cast<APlayerController>(GetController()));
-					return;
-				}
-				if (USolidGameInstance* Game = CompanyWorld->GetGameInstance<USolidGameInstance>())
-				{
-					if (Page.GetButton() == ESolidCompanySelectButton::New)
-					{
-						Game->StartNewCompany();
-						GameMode->GetUiManager().Hide();
-						return;
-					}
-					if (Page.HasCompany())
-					{
-						Game->ConfirmCompanyChoice(Page.GetIndex());
-						GameMode->GetUiManager().Hide();
-					}
-				}
+				GameMode->GetUiManager().ConfirmCompanyChoice();
 				return;
 			}
 		}
@@ -3018,13 +2978,8 @@ void ASolidCharacter::PollClickMovePress()
 					}
 					else if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
 					{
-						const bool bChosen = GameMode->GetUiManager().GetCompanySelect().TakeChosen();
-						const bool bButton = ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectCompanyAt(X, Y);
-						if (bChosen || bButton)
-						{
-							MainMenuConfirm();
-						}
+						ReadPointerPosition(X, Y);
+						GameMode->GetUiManager().ClickCompanyChoice(X, Y);
 					}
 					else if (ReadPointerPosition(X, Y))
 					{

@@ -112,6 +112,20 @@ void FSolidConfirmation::RefreshButtons()
 	}
 }
 
+bool FSolidConfirmation::SelectOptionWithText(const FString& Text)
+{
+	for (int32 Index = 0; Index < ButtonCount; ++Index)
+	{
+		const ESolidConfirmationButton Choice = static_cast<ESolidConfirmationButton>(Index);
+		if (Text == Label(Choice))
+		{
+			Select(Choice);
+			return true;
+		}
+	}
+	return false;
+}
+
 bool FSolidConfirmation::SelectAt(const float X, const float Y)
 {
 	for (int32 Index = 0; Index < ButtonWidgets.Num(); ++Index)

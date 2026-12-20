@@ -261,6 +261,22 @@ bool FSolidUiPanel::ClickButton(const FString& Text)
 	return true;
 }
 
+bool FSolidUiPanel::SelectOptionWithText(const FString& Text)
+{
+	const int32 Count = GetRowCount();
+	for (int32 Row = 0; Row < Count; ++Row)
+	{
+		const FString Label = GetRowLabel(Row);
+		const FString Numbered = FString::Printf(TEXT("%d %s"), Row + 1, *Label);
+		if (Label == Text || Numbered == Text)
+		{
+			SetIndex(Row);
+			return true;
+		}
+	}
+	return ClickButton(Text);
+}
+
 void FSolidUiPanel::SetCloseHandler(TFunction<void()> Handler)
 {
 	CloseHandler = MoveTemp(Handler);

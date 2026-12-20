@@ -78,6 +78,17 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("hiding closes the company choice"), Manager.GetCompanySelect().IsOpen());
 	Manager.RefreshCompanyChoice(nullptr);
 	TestFalse(TEXT("refresh leaves a closed company choice closed"), Manager.GetCompanySelect().IsOpen());
+	Manager.ShowCompanyChoice(nullptr);
+	TestFalse(TEXT("confirm waits for a focused button"), Manager.ConfirmCompanyChoice());
+	TestTrue(TEXT("a company click stays on the page"), Manager.ClickCompanyChoice(-1.f, -1.f));
+	Manager.UpdateCompanyChoice(nullptr);
+	TestFalse(TEXT("update hides company choice when the game is not choosing"), Manager.GetCompanySelect().IsOpen());
+
+	Manager.ShowMainMenu(nullptr);
+	TestTrue(TEXT("the manager selects a menu option by its text"), Manager.SelectOptionWithText(TEXT("Journal")));
+	TestEqual(TEXT("that text selects the journal row"), Manager.GetMainMenu().GetIndex(), 1);
+	TestFalse(TEXT("missing text selects nothing"), Manager.SelectOptionWithText(TEXT("Missing")));
+	Manager.Hide();
 
 	Manager.ShowConfirmation(nullptr, TEXT("Exit the game?"));
 	TestTrue(TEXT("the manager shows the confirmation panel"), Manager.IsOverlaid());

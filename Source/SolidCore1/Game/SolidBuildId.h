@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1117")
+#define SOLID_BUILD_ID TEXT("SC1-1118")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Company choice is a UI Manager panel.")
+#define SOLID_BUILD_NOTE TEXT("The UI Manager selects a panel option by its text.")
 #endif

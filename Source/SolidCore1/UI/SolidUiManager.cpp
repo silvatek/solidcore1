@@ -436,21 +436,77 @@ void FSolidUiManager::RefreshCompanyChoice(UWorld* LiveWorld)
 	TSharedPtr<SWidget> OldWidget = Widget;
 	CompanySelect->SetRows(Rows);
 	Widget = CompanySelect->GetWidget();
-	if (!LiveWorld || OldWidget == Widget)
+	ReplaceShownWidget(LiveWorld, OldWidget);
+}
+
+void FSolidUiManager::UpdateCompanyChoice(UWorld* LiveWorld)
+{
+	USolidGameInstance* Game = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	if (Game && Game->IsCompanyChoiceOpen())
 	{
+		if (!CompanySelect.IsValid() || !CompanySelect->IsOpen())
+		{
+			ShowCompanyChoice(LiveWorld);
+		}
+		else
+		{
+			RefreshCompanyChoice(LiveWorld);
+		}
 		return;
 	}
-	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+	if (CompanySelect.IsValid() && CompanySelect->IsOpen())
 	{
-		if (OldWidget.IsValid())
-		{
-			Viewport->RemoveViewportWidgetContent(OldWidget.ToSharedRef());
-		}
-		if (Widget.IsValid())
-		{
-			Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
-		}
+		Hide();
 	}
+}
+
+bool FSolidUiManager::ConfirmCompanyChoice()
+{
+	if (!CompanySelect.IsValid() || !CompanySelect->IsOpen() || !CompanySelect->IsButtonFocused())
+	{
+		return false;
+	}
+	if (CompanySelect->GetButton() == ESolidCompanySelectButton::Quit)
+	{
+		UWorld* LiveWorld = World.Get();
+		APlayerController* Player = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+		SolidExit::Perform(LiveWorld, Player);
+		return true;
+	}
+	UWorld* LiveWorld = World.Get();
+	USolidGameInstance* Game = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	if (!Game)
+	{
+		return false;
+	}
+	if (CompanySelect->GetButton() == ESolidCompanySelectButton::New)
+	{
+		Game->StartNewCompany();
+		Hide();
+		return true;
+	}
+	if (CompanySelect->HasCompany())
+	{
+		Game->ConfirmCompanyChoice(CompanySelect->GetIndex());
+		Hide();
+		return true;
+	}
+	return false;
+}
+
+bool FSolidUiManager::ClickCompanyChoice(const float X, const float Y)
+{
+	if (!CompanySelect.IsValid() || !CompanySelect->IsOpen())
+	{
+		return false;
+	}
+	const bool bChosen = CompanySelect->TakeChosen();
+	const bool bButton = SelectCompanyAt(X, Y);
+	if (bChosen || bButton)
+	{
+		ConfirmCompanyChoice();
+	}
+	return true;
 }
 
 void FSolidUiManager::RefreshJournal(UWorld* LiveWorld)
@@ -470,21 +526,7 @@ void FSolidUiManager::RefreshJournal(UWorld* LiveWorld)
 	TSharedPtr<SWidget> OldWidget = Widget;
 	Journal->SetRows(Rows);
 	Widget = Journal->GetWidget();
-	if (!LiveWorld || OldWidget == Widget)
-	{
-		return;
-	}
-	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-	{
-		if (OldWidget.IsValid())
-		{
-			Viewport->RemoveViewportWidgetContent(OldWidget.ToSharedRef());
-		}
-		if (Widget.IsValid())
-		{
-			Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
-		}
-	}
+	ReplaceShownWidget(LiveWorld, OldWidget);
 }
 
 void FSolidUiManager::ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text)
@@ -700,6 +742,15 @@ bool FSolidUiManager::SelectCompanyAt(const float X, const float Y)
 	return CompanySelect->SelectAt(Absolute.X, Absolute.Y);
 }
 
+bool FSolidUiManager::SelectOptionWithText(const FString& Text)
+{
+	if (!Panel || !Panel->IsOpen())
+	{
+		return false;
+	}
+	return Panel->SelectOptionWithText(Text);
+}
+
 bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuAction Action)
 {
 	if (Action == ESolidMainMenuAction::ShowCredits)
@@ -723,6 +774,25 @@ bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuActi
 		return true;
 	}
 	return false;
+}
+
+void FSolidUiManager::ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget)
+{
+	if (!LiveWorld || OldWidget == Widget)
+	{
+		return;
+	}
+	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+	{
+		if (OldWidget.IsValid())
+		{
+			Viewport->RemoveViewportWidgetContent(OldWidget.ToSharedRef());
+		}
+		if (Widget.IsValid())
+		{
+			Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
+		}
+	}
 }
 
 void FSolidUiManager::Hide()

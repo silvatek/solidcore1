@@ -42,6 +42,15 @@ bool FSolidCompanySelectPageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the new-company label"), FString(FSolidCompanySelect::NewLabel), FString(TEXT("New company")));
 	TestTrue(TEXT("the company choice is a UI panel"), Page.GetWidget().IsValid());
 	TestFalse(TEXT("a miss leaves the company choice"), Page.SelectAt(-1.f, -1.f));
+	FSolidCompanyListRow Row;
+	Row.CompanyName = TEXT("Ash");
+	TArray<FSolidCompanyListRow> Rows;
+	Rows.Add(Row);
+	Page.SetRows(Rows);
+	TestTrue(TEXT("the company name selects that row"), Page.SelectOptionWithText(TEXT("Ash")));
+	TestEqual(TEXT("that name is the picked company"), Page.GetIndex(), 0);
+	TestTrue(TEXT("New company selects that button"), Page.SelectOptionWithText(TEXT("New company")));
+	TestTrue(TEXT("the buttons are focused"), Page.IsButtonFocused());
 	return true;
 }
 

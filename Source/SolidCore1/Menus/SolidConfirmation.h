@@ -29,6 +29,7 @@ public:
 	void Move(int32 Delta);
 	/** Selects the button under this absolute point. */
 	bool SelectAt(float X, float Y);
+	virtual bool SelectOptionWithText(const FString& Text) override;
 	/** Absolute centre of that button. False until the button has been laid out. */
 	bool ButtonAbsoluteCenter(ESolidConfirmationButton Choice, FVector2D& OutCenter) const;
 	/** True once after a button is clicked. The next ask clears it. */

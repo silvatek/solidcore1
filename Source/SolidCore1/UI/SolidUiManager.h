@@ -62,6 +62,12 @@ public:
 	void ShowCompanyChoice(UWorld* LiveWorld);
 	/** Rebuilds the open company choice when the proxy list arrives. */
 	void RefreshCompanyChoice(UWorld* LiveWorld);
+	/** Shows, refreshes, or hides company choice from the game instance. */
+	void UpdateCompanyChoice(UWorld* LiveWorld);
+	/** Confirms the focused company button. True when that confirm ran. */
+	bool ConfirmCompanyChoice();
+	/** A click on the open company choice. A button hit confirms. */
+	bool ClickCompanyChoice(float X, float Y);
 	/** Rebuilds the open journal from the current lines. The proxy answer can arrive after the page opens. */
 	void RefreshJournal(UWorld* LiveWorld);
 	void Hide();
@@ -79,9 +85,12 @@ public:
 	bool SelectFurnishingAt(float X, float Y);
 	/** Selects the company row or button under this point. True when the hit is a button. */
 	bool SelectCompanyAt(float X, float Y);
+	/** Selects the option on the open panel whose label is Text. */
+	bool SelectOptionWithText(const FString& Text);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
+	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
 
 	TUniquePtr<FSolidCredits> Credits;
 	TUniquePtr<FSolidMainMenu> MainMenu;

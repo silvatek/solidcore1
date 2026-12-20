@@ -48,6 +48,7 @@ public:
 	void SelectButton(ESolidCompanySelectButton Button);
 	/** True when the point hits a company row or a button. A button hit is a confirm. */
 	bool SelectAt(float X, float Y);
+	virtual bool SelectOptionWithText(const FString& Text) override;
 	/** True once after a button click. The next ask clears it. */
 	bool TakeChosen();
 

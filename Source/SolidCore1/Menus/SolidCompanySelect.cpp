@@ -177,6 +177,28 @@ void FSolidCompanySelect::SelectButton(const ESolidCompanySelectButton Which)
 	RefreshPage();
 }
 
+bool FSolidCompanySelect::SelectOptionWithText(const FString& Text)
+{
+	for (int32 Choice = 0; Choice < Rows.Num(); ++Choice)
+	{
+		if (Rows[Choice].CompanyName == Text)
+		{
+			SelectCompany(Choice);
+			return true;
+		}
+	}
+	for (int32 ButtonIndex = 0; ButtonIndex < ButtonCount; ++ButtonIndex)
+	{
+		const ESolidCompanySelectButton Which = static_cast<ESolidCompanySelectButton>(ButtonIndex);
+		if (Text == Label(Which))
+		{
+			SelectButton(Which);
+			return true;
+		}
+	}
+	return false;
+}
+
 bool FSolidCompanySelect::SelectAt(const float X, const float Y)
 {
 	for (int32 Choice = 0; Choice < RowWidgets.Num(); ++Choice)

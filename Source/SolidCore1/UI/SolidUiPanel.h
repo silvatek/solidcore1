@@ -47,6 +47,9 @@ public:
 	/** Presses the button whose label is Text. True when that button is on this panel. */
 	bool ClickButton(const FString& Text);
 
+	/** Selects the option whose label is Text. True when that option is on this panel. */
+	virtual bool SelectOptionWithText(const FString& Text);
+
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);
 

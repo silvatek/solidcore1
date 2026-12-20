@@ -140,7 +140,7 @@ bool FSolidPortalHudTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("index clamps"), HUD->GetPortalIndex(), SolidPortal::TownCount() - 1);
 
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes the portal"), HUD->IsPortalOpen());
+	TestTrue(TEXT("F10 leaves the portal"), HUD->IsPortalOpen());
 
 	HUD->OpenPortal();
 	HUD->CloseMenuOverlay();

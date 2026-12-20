@@ -23,6 +23,9 @@ public:
 	/** True when the point is on the Close button. */
 	bool CloseContains(float X, float Y) const;
 
+	/** Presses the button whose label is Text. True when that button is on this panel. */
+	bool ClickButton(const FString& Text);
+
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);
 

@@ -81,8 +81,8 @@ public:
 	/** Raven-sight walk toward a ground point. True sight ignores it. */
 	void SetClickMoveDestination(const FVector& Destination);
 	/**
-	 * One frame of a mapped key, such as W.
-	 * The mapping's modifiers run, then the bound handler. Hardware input stays ignored while the script runs.
+	 * One frame of a key. A mapped key, such as W, runs the mapping's modifiers and the bound handler.
+	 * Any other key presses and releases that key. Hardware input stays ignored while the script runs.
 	 */
 	void SimulateKey(FKey Key);
 	/**

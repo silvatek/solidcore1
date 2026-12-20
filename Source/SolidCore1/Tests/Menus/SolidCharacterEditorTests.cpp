@@ -96,9 +96,9 @@ bool FSolidCharacterEditorHudTest::RunTest(const FString& Parameters)
 	HUD->SetSkeletonBoneTip(TEXT("foot_l"));
 
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes the editor"), HUD->IsCharacterEditorOpen());
-	TestFalse(TEXT("F10 clears the skeleton"), HUD->IsCharacterEditorSkeleton());
-	TestTrue(TEXT("F10 clears the bone name"), HUD->GetSkeletonBoneTip().IsEmpty());
+	TestTrue(TEXT("F10 leaves the editor"), HUD->IsCharacterEditorOpen());
+	TestTrue(TEXT("F10 leaves the skeleton"), HUD->IsCharacterEditorSkeleton());
+	TestEqual(TEXT("F10 leaves the bone name"), HUD->GetSkeletonBoneTip(), FString(TEXT("foot_l")));
 
 	HUD->OpenCharacterEditor();
 	HUD->SetCharacterEditorSkeleton(true);
@@ -321,7 +321,7 @@ bool FSolidCharacterEditorRosterTest::RunTest(const FString& Parameters)
 			Sam->SkinColor.G,
 			Sam->SkinColor.B)));
 	TestTrue(TEXT("cycle hint"), Lines.Contains(FString(TEXT("Left / Right"))));
-	TestTrue(TEXT("return hint"), Lines.Contains(FString(TEXT("F10  open world"))));
+	TestTrue(TEXT("return hint"), Lines.Contains(FString(TEXT("Esc  open world"))));
 	return true;
 }
 

@@ -50,6 +50,9 @@ public:
 		EnableSight,
 		FaceDirection,
 		TakePlayshot,
+		OpenMainMenu,
+		SelectMenuItem,
+		ClickButton,
 		Custom,
 	};
 
@@ -72,7 +75,7 @@ public:
 	 * WalkTo, MoveTo, CloseMessage, CraftItem, EquipItem, DisableEncounter, ExitStronghold,
 	 * EnterLair, ExitLair, WakeInStronghold, SelectBattlePlan, AimRaven,
 	 * ChooseStronghold, BuildSquad, PortalToMarker, Pause, EnableSight,
-	 * FaceDirection, TakePlayshot, and Custom build one.
+	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, and Custom build one.
 	 * A later helper fills the one field that row also reads.
 	 */
 	struct FStep
@@ -121,6 +124,10 @@ public:
 		ESolidSight Sight = ESolidSight::True;
 		/** Absolute facing, degrees. FaceDirection reads this. */
 		float FacingYawDeg = 0.f;
+		/** Menu row, 1 through 8. SelectMenuItem presses that number. */
+		int32 MenuNumber = 0;
+		/** Button label. ClickButton reads this. */
+		const TCHAR* ButtonText = nullptr;
 
 		/** A walk to the chart mark of this kind and name. Summary is the row label. */
 		static constexpr FStep WalkToMarker(
@@ -373,6 +380,35 @@ public:
 			Step.Name = Summary;
 			return Step;
 		}
+
+		/** Presses F10. The row advances once the main menu is open. */
+		static constexpr FStep OpenMainMenu(const TCHAR* Summary)
+		{
+			FStep Step;
+			Step.Type = EStepType::OpenMainMenu;
+			Step.Name = Summary;
+			return Step;
+		}
+
+		/** Presses that number. The row advances once the main menu has closed. */
+		static constexpr FStep SelectMenuItem(const TCHAR* Summary, const int32 Number)
+		{
+			FStep Step;
+			Step.Type = EStepType::SelectMenuItem;
+			Step.Name = Summary;
+			Step.MenuNumber = Number;
+			return Step;
+		}
+
+		/** Presses the button with this label on the current UI panel. */
+		static constexpr FStep ClickButton(const TCHAR* Summary, const TCHAR* Label)
+		{
+			FStep Step;
+			Step.Type = EStepType::ClickButton;
+			Step.Name = Summary;
+			Step.ButtonText = Label;
+			return Step;
+		}
 	};
 
 	/**
@@ -390,7 +426,7 @@ public:
 
 	/** Named scripts. The runner still walks Script, which is Full-playthrough. */
 	static const FScript Scripts[];
-	static constexpr int32 ScriptsCount = 6;
+	static constexpr int32 ScriptsCount = 7;
 
 	/** Full-playthrough's steps, in order. */
 	static const FStep Script[];
@@ -424,6 +460,13 @@ public:
 	 */
 	static const FStep StrongholdResume[];
 	static constexpr int32 StrongholdResumeCount = 3;
+
+	/**
+	 * Credits' steps, in order.
+	 * Opens the main menu, pictures it, chooses Credits, pictures that panel, and closes it.
+	 */
+	static const FStep Credits[];
+	static constexpr int32 CreditsCount = 8;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -584,6 +627,9 @@ private:
 	bool TickEnableSight(ASolidCharacter& Captain, const FStep& Step);
 	bool TickFaceDirection(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickTakePlayshot(ASolidCharacter& Captain);
+	bool TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain);
+	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
+	bool TickClickButton(ASolidGameMode& Mode, const FStep& Step);
 	bool ClickMouth(ASolidGameMode& Mode, ASolidCharacter& Captain);
 
 	bool bRunning = false;

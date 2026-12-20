@@ -4,6 +4,7 @@
 #include "SolidCore1.h"
 #include "SolidClickMove.h"
 #include "SolidGameMode.h"
+#include "UI/SolidUiPanel.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "SolidGameInstance.h"
@@ -130,6 +131,17 @@ const FStep FSolidAutoPlaythrough::StrongholdResume[FSolidAutoPlaythrough::Stron
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
+const FStep FSolidAutoPlaythrough::Credits[FSolidAutoPlaythrough::CreditsCount] = {
+	FStep::Pause(3.f, TEXT("Pause")),
+	FStep::OpenMainMenu(TEXT("Open the main menu")),
+	FStep::Pause(3.f, TEXT("Pause on the main menu")),
+	FStep::TakePlayshot(TEXT("Take playshot of the main menu")),
+	FStep::SelectMenuItem(TEXT("Select Credits"), 6),
+	FStep::Pause(3.f, TEXT("Pause on credits")),
+	FStep::TakePlayshot(TEXT("Take playshot of credits")),
+	FStep::ClickButton(TEXT("Close credits"), TEXT("Close")),
+};
+
 const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPlaythrough::ScriptsCount] = {
 	{ TEXT("Full-playthrough"), Script, ScriptCount, true, true },
 	{ TEXT("Companion parade"), Parade, ParadeCount, false, false },
@@ -137,6 +149,7 @@ const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPl
 	{ TEXT("Playshot"), Playshot, PlayshotCount, false, false },
 	{ TEXT("Cave-stop"), CaveStop, CaveStopCount, false, false },
 	{ TEXT("Stronghold-resume"), StrongholdResume, StrongholdResumeCount, false, false },
+	{ TEXT("Credits"), Credits, CreditsCount, false, false },
 };
 
 namespace
@@ -755,6 +768,12 @@ bool FSolidAutoPlaythrough::TickCurrent(
 		return TickFaceDirection(Mode, Captain, Step);
 	case EStepType::TakePlayshot:
 		return TickTakePlayshot(Captain);
+	case EStepType::OpenMainMenu:
+		return TickOpenMainMenu(Mode, Captain);
+	case EStepType::SelectMenuItem:
+		return TickSelectMenuItem(Mode, Captain, Step);
+	case EStepType::ClickButton:
+		return TickClickButton(Mode, Step);
 	case EStepType::Custom:
 		TickCustom(Step);
 		return false;
@@ -1951,5 +1970,67 @@ bool FSolidAutoPlaythrough::TickTakePlayshot(ASolidCharacter& Captain)
 	HoldQuitUntilPlayshotWritten();
 	Captain.TakePlayshot();
 	Advance();
+	return false;
+}
+
+bool FSolidAutoPlaythrough::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain)
+{
+	if (Mode.IsMainMenuOpen())
+	{
+		Advance();
+		return false;
+	}
+	Captain.SimulateKey(EKeys::F10);
+	if (Mode.IsMainMenuOpen())
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlaythrough::TickSelectMenuItem(
+	ASolidGameMode& Mode,
+	ASolidCharacter& Captain,
+	const FStep& Step)
+{
+	static const FKey NumberKeys[] = {
+		EKeys::One,
+		EKeys::Two,
+		EKeys::Three,
+		EKeys::Four,
+		EKeys::Five,
+		EKeys::Six,
+		EKeys::Seven,
+		EKeys::Eight,
+	};
+	if (!Mode.IsMainMenuOpen())
+	{
+		Advance();
+		return false;
+	}
+	if (Step.MenuNumber < 1 || Step.MenuNumber > UE_ARRAY_COUNT(NumberKeys))
+	{
+		Stop(TEXT("menu number is outside 1 to 8"));
+		return false;
+	}
+	Captain.SimulateKey(NumberKeys[Step.MenuNumber - 1]);
+	if (!Mode.IsMainMenuOpen())
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, const FStep& Step)
+{
+	FSolidUiPanel* Panel = Mode.GetUiHost().GetPanel();
+	if (!Panel || !Step.ButtonText)
+	{
+		return false;
+	}
+	if (Panel->ClickButton(Step.ButtonText))
+	{
+		Advance();
+	}
 	return false;
 }

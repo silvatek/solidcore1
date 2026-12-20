@@ -702,7 +702,7 @@ bool ASolidCharacter::StopAutoPlaythrough(const TCHAR* Reason)
 
 void ASolidCharacter::ToggleMainMenuFromInput()
 {
-	if (StopAutoPlaythrough(TEXT("main menu key")))
+	if (!bScriptInput && StopAutoPlaythrough(TEXT("main menu key")))
 	{
 		return;
 	}
@@ -710,36 +710,9 @@ void ASolidCharacter::ToggleMainMenuFromInput()
 	{
 		return;
 	}
-	if (UWorld* World = GetWorld())
+	if (IsMenuOverlayOpen())
 	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->IsUiShowing())
-			{
-				GameMode->HideUi();
-				SyncCharacterStage();
-				return;
-			}
-		}
-	}
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		const bool bHudPage = HUD->IsCompanyChoiceOpen()
-			|| HUD->IsPortalOpen()
-			|| HUD->IsSquadBuilderOpen()
-			|| HUD->IsJournalVisible()
-			|| HUD->IsInventoryVisible()
-			|| HUD->IsCharacterEditorOpen()
-			|| HUD->IsMessageVisible()
-			|| HUD->IsStrongholdChoiceOpen()
-			|| HUD->IsStrongholdNameOpen()
-			|| HUD->IsExitConfirmOpen();
-		if (bHudPage)
-		{
-			HUD->HandleMenuKey();
-			SyncCharacterStage();
-			return;
-		}
+		return;
 	}
 	if (UWorld* World = GetWorld())
 	{
@@ -1722,7 +1695,7 @@ void ASolidCharacter::RefreshStrongholdNameSign()
 
 void ASolidCharacter::MainMenuConfirm()
 {
-	if (IsAutoPlaythroughRunning())
+	if (IsAutoPlaythroughRunning() && !bScriptInput)
 	{
 		return;
 	}

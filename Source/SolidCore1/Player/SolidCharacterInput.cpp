@@ -91,6 +91,15 @@ void ASolidCharacter::SimulateKey(FKey Key)
 	FVector2D Stick = FVector2D::ZeroVector;
 	if (!ValueForMappedKey(Key, Action, Stick) || Stick.IsNearlyZero())
 	{
+		bScriptInput = true;
+		if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
+		{
+			const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f);
+			PlayerController->InputKey(Press);
+			const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f);
+			PlayerController->InputKey(Release);
+		}
+		bScriptInput = false;
 		return;
 	}
 

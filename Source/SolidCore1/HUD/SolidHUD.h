@@ -35,7 +35,7 @@ public:
 	bool IsJournalVisible() const { return Journal.IsOpen(); }
 	void SetJournalVisible(bool bVisible);
 
-	/** # shows the worn boxes and the pack. # again, Esc, or F10 closes it. */
+	/** # shows the worn boxes and the pack. # again or Esc closes it. */
 	void ToggleInventory();
 	/** Opens the inventory on that storage container. Zero is the first. */
 	void OpenInventoryOn(int32 Index);
@@ -60,7 +60,7 @@ public:
 	void CancelSquadDrag();
 	/** Wheel over Company, the squad column, or Plans. A key does not scroll. */
 	void ScrollSquadBuilder(float X, float Y, float Wheel);
-	/** Esc, F10, and every other close forget the filters and the drag. */
+	/** Esc and every other close forget the filters and the drag. */
 	void ForgetSquadBuilderPage();
 	/** Keeps the boxes and the keys, refreshes who walks with the captain, and closes the page. */
 	void ConfirmSquadBuilder();
@@ -122,7 +122,7 @@ public:
 	/** F12. The tech readout in the corner. Battle plans stay up either way. */
 	void ToggleDebugPanel();
 
-	/** One companion on a plain stage. Page Up and Page Down cycle the company. F10 returns to the world. */
+	/** One companion on a plain stage. Page Up and Page Down cycle the company. Esc returns to the world. */
 	void OpenCharacterEditor();
 	void CloseCharacterEditor();
 	bool IsCharacterEditorOpen() const { return CharacterEditor.IsOpen(); }
@@ -161,7 +161,7 @@ public:
 	void SelectCompanyChoiceNumber(int32 Ordinal);
 	void ConfirmCompanyChoice();
 
-	/** F10. Closes an open HUD page, including the name page and the character editor. */
+	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
 	/** Esc. Closes the menu, the exit confirmation, the portal, the squad builder, the journal, the inventory, the character editor, a stronghold choice, and the name page. */
 	void CloseMenuOverlay();
@@ -184,7 +184,7 @@ public:
 	void SetForageTip(const FString& Tip);
 	const FString& GetForageTip() const { return ForageTip; }
 
-	/** An event message. A click, Enter, Esc, or F10 closes it. */
+	/** An event message. A click, Enter, or Esc closes it. */
 	void ShowMessage(const TCHAR* MessageId, const TCHAR* Text);
 	bool IsMessageVisible() const { return MessagePopup.IsOpen(); }
 	const FString& GetMessageText() const { return MessagePopup.GetText(); }
@@ -244,7 +244,7 @@ protected:
 	/** Event message. The page owns whether it is open, the id, and the line. */
 	FSolidMessagePopup MessagePopup;
 
-	/** The company stronghold's name. Enter keeps the draft. Esc and F10 leave the previous name. */
+	/** The company stronghold's name. Enter keeps the draft. Esc leaves the previous name. */
 	FSolidStrongholdName StrongholdName;
 
 	/** Size rows, type rows, Confirm, and Cancel. Confirm commits the picked size and type. */

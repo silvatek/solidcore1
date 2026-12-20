@@ -784,7 +784,7 @@ namespace SolidHUDPrivate
 		}
 		Lines.Add(TEXT(""));
 		Lines.Add(FString::Printf(
-			TEXT("1-%d, click, Up/Down, Enter, Esc / F10"),
+			TEXT("1-%d, click, Up/Down, Enter, Esc"),
 			FMath::Max(ChoiceLabels.Num(), 1)));
 
 		float MaxWidth = 0.f;
@@ -3278,68 +3278,6 @@ void ASolidHUD::DrawCompanyChoice()
 
 void ASolidHUD::HandleMenuKey()
 {
-	if (IsCompanyChoiceOpen())
-	{
-		return;
-	}
-
-	if (StrongholdName.IsOpen())
-	{
-		DismissStrongholdName();
-		return;
-	}
-
-	if (MessagePopup.IsOpen())
-	{
-		CloseMessage();
-		return;
-	}
-
-	if (ExitConfirm.IsOpen())
-	{
-		ExitConfirm.Close();
-		return;
-	}
-
-	if (CharacterEditor.IsOpen())
-	{
-		CharacterEditor.Close();
-		bCharacterEditorSkeleton = false;
-		SkeletonBoneTip.Reset();
-		EndCharacterEditorSliderDrag();
-		return;
-	}
-
-	if (Portal.IsOpen())
-	{
-		Portal.Close();
-		return;
-	}
-
-	if (StrongholdSite.IsOpen())
-	{
-		StrongholdSite.Close();
-		return;
-	}
-
-	if (SquadBuilder.IsOpen())
-	{
-		ForgetSquadBuilderPage();
-		return;
-	}
-
-	if (Journal.IsOpen())
-	{
-		Journal.Close();
-		return;
-	}
-
-	if (Inventory.IsOpen())
-	{
-		Inventory.Close();
-		return;
-	}
-
 }
 
 void ASolidHUD::CloseMenuOverlay()
@@ -3526,7 +3464,7 @@ void ASolidHUD::DrawCharacterEditorPanel()
 	{
 		Lines.Add(TEXT("Character editor"));
 		Lines.Add(TEXT("No companions"));
-		Lines.Add(TEXT("F10  open world"));
+		Lines.Add(TEXT("Esc  open world"));
 	}
 	Lines.Add(SolidCharacterEditor::SkeletonHint(bCharacterEditorSkeleton));
 	Lines.Add(SolidCharacterEditor::TurnClockwiseHint());

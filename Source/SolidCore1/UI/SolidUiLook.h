@@ -24,4 +24,7 @@ namespace SolidUiLook
 	TSharedRef<SWidget> MenuPanel(const TSharedRef<SWidget>& Body);
 
 	bool Contains(const TSharedPtr<SWidget>& Widget, float X, float Y);
+
+	/** The button in this tree whose label is Text. */
+	TSharedPtr<SWidget> FindButton(const TSharedPtr<SWidget>& Widget, const FString& Text);
 }

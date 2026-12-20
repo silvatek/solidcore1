@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-/** An event message. A click, Enter, Esc, or F10 closes it. The page owns the id and the line. */
+/** An event message. A click, Enter, or Esc closes it. The page owns the id and the line. */
 class FSolidMessagePopup
 {
 public:

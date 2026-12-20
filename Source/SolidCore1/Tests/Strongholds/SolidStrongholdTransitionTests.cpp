@@ -634,7 +634,7 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("a click still selects a size"), HUD->GetStrongholdChoiceIndex(), 0);
 
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 leaves the site"), HUD->IsStrongholdChoiceOpen());
+	TestTrue(TEXT("F10 leaves the site open"), HUD->IsStrongholdChoiceOpen());
 
 	HUD->OpenStrongholdChoice(Cell, Choices);
 	HUD->CloseMenuOverlay();

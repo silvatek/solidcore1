@@ -49,7 +49,7 @@ bool FSolidCreditsCopyTest::RunTest(const FString& Parameters)
 	TestTrue(
 		TEXT("the Stylized Environment block links the CC-BY deed"),
 		EnvironmentCreatorAt != INDEX_NONE && EnvironmentDeedAt > EnvironmentCreatorAt && EnvironmentAt > EnvironmentDeedAt);
-	TestTrue(TEXT("mentions F10"), Joined.Contains(TEXT("F10")));
+	TestTrue(TEXT("mentions Esc"), Joined.Contains(TEXT("Esc")));
 	TestTrue(TEXT("Unreal engine notice"), Joined.Contains(SolidCredits::EngineNotice));
 	TestTrue(TEXT("Unreal trademark notice"), Joined.Contains(SolidCredits::EngineTrademark));
 	TestTrue(TEXT("Unreal trademark place"), Joined.Contains(SolidCredits::EngineTrademarkPlace));

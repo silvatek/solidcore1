@@ -141,7 +141,8 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 
 	HUD->OpenExitConfirm();
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("the menu key leaves the game running"), HUD->IsExitConfirmOpen());
+	TestTrue(TEXT("F10 leaves the confirmation"), HUD->IsExitConfirmOpen());
+	HUD->CloseMenuOverlay();
 	return true;
 }
 

@@ -71,7 +71,7 @@ void SolidCharacterEditor::Describe(const FSolidCompanion& Companion, TArray<FSt
 	OutLines.Add(TEXT("Left / Right"));
 	OutLines.Add(TEXT("Up / Down"));
 	OutLines.Add(TEXT("Page Up / Page Down"));
-	OutLines.Add(TEXT("F10  open world"));
+	OutLines.Add(TEXT("Esc  open world"));
 }
 
 FString SolidCharacterEditor::SkeletonHint(const bool bSkeleton)

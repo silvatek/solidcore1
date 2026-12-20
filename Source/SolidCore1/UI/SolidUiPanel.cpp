@@ -1,6 +1,7 @@
 #include "SolidUiPanel.h"
 
 #include "SolidUiLook.h"
+#include "Widgets/Input/SButton.h"
 
 bool FSolidUiPanel::IsOpen() const
 {
@@ -29,6 +30,17 @@ TSharedPtr<SWidget> FSolidUiPanel::GetWidget()
 bool FSolidUiPanel::CloseContains(const float X, const float Y) const
 {
 	return SolidUiLook::Contains(CloseButton, X, Y);
+}
+
+bool FSolidUiPanel::ClickButton(const FString& Text)
+{
+	const TSharedPtr<SWidget> Button = SolidUiLook::FindButton(GetWidget(), Text);
+	if (!Button.IsValid())
+	{
+		return false;
+	}
+	StaticCastSharedPtr<SButton>(Button)->SimulateClick();
+	return true;
 }
 
 void FSolidUiPanel::SetCloseHandler(TFunction<void()> Handler)

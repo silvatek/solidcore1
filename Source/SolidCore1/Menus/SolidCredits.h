@@ -5,14 +5,14 @@
 #include "Widgets/SWidget.h"
 
 /**
- * Credits copy shown from the main menu. F10 or Close closes the panel.
+ * Credits copy shown from the main menu. Esc or Close closes the panel.
  * Keep Fab attribution in sync with tools/fab-assets.json.
  */
 namespace SolidCredits
 {
 	inline constexpr const TCHAR* ProjectAuthor = TEXT("Silvatek");
 	inline constexpr const TCHAR* BuiltWith = TEXT("Cursor + Grok");
-	inline constexpr const TCHAR* ToggleHint = TEXT("F10 to close");
+	inline constexpr const TCHAR* ToggleHint = TEXT("Esc to close");
 
 	// Unreal Engine EULA section 7(a). The product has credits, so both notices are required.
 	inline constexpr const TCHAR* EngineNotice = TEXT("SolidCore1 uses Unreal® Engine.");

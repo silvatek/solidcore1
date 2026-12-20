@@ -1001,7 +1001,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("six scripts"), FSolidAutoPlaythrough::ScriptsCount, 6);
+	TestEqual(TEXT("seven scripts"), FSolidAutoPlaythrough::ScriptsCount, 7);
 
 	const FSolidAutoPlaythrough::FScript& Full = FSolidAutoPlaythrough::Scripts[0];
 	TestEqual(TEXT("the first script is Full-playthrough"), FString(Full.Name), FString(TEXT("Full-playthrough")));
@@ -1095,6 +1095,33 @@ bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 		TEXT("Stronghold-resume captures last"),
 		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[2].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+
+	const FSolidAutoPlaythrough::FScript& Credits = FSolidAutoPlaythrough::Scripts[6];
+	TestEqual(TEXT("the seventh script is Credits"), FString(Credits.Name), FString(TEXT("Credits")));
+	TestTrue(TEXT("Credits uses its own list"), Credits.Steps == FSolidAutoPlaythrough::Credits);
+	TestEqual(TEXT("Credits has its steps"), Credits.StepCount, FSolidAutoPlaythrough::CreditsCount);
+	TestFalse(TEXT("Credits stays off the menu"), Credits.bOnMenu);
+	TestFalse(TEXT("Credits stays available after a move"), Credits.bDisableAfterMove);
+	TestEqual(
+		TEXT("Credits opens the main menu"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Credits[1].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenMainMenu));
+	TestEqual(
+		TEXT("Credits pictures the main menu"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Credits[3].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+	TestEqual(
+		TEXT("Credits chooses row 6"),
+		FSolidAutoPlaythrough::Credits[4].MenuNumber,
+		6);
+	TestEqual(
+		TEXT("Credits pictures the panel"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Credits[6].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+	TestEqual(
+		TEXT("Credits closes with Close"),
+		FString(FSolidAutoPlaythrough::Credits[7].ButtonText),
+		FString(TEXT("Close")));
 	return true;
 }
 
@@ -1212,6 +1239,56 @@ bool FSolidAutoPlaythroughDragongateLookTest::RunTest(const FString& Parameters)
 		TEXT("the playshot is last"),
 		static_cast<uint8>(Steps[4].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidAutoPlaythroughOpenMainMenuTest,
+	"SolidCore1.AutoPlaythrough.OpenMainMenu",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidAutoPlaythroughOpenMainMenuTest::RunTest(const FString& Parameters)
+{
+	const FSolidAutoPlaythrough::FStep Step = FSolidAutoPlaythrough::FStep::OpenMainMenu(TEXT("Open the main menu"));
+	TestEqual(
+		TEXT("the row opens the main menu"),
+		static_cast<uint8>(Step.Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenMainMenu));
+	TestEqual(TEXT("the row keeps its name"), FString(Step.Name), FString(TEXT("Open the main menu")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidAutoPlaythroughSelectMenuItemTest,
+	"SolidCore1.AutoPlaythrough.SelectMenuItem",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidAutoPlaythroughSelectMenuItemTest::RunTest(const FString& Parameters)
+{
+	const FSolidAutoPlaythrough::FStep Step = FSolidAutoPlaythrough::FStep::SelectMenuItem(TEXT("Select Credits"), 6);
+	TestEqual(
+		TEXT("the row selects a menu item"),
+		static_cast<uint8>(Step.Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::SelectMenuItem));
+	TestEqual(TEXT("the row keeps its name"), FString(Step.Name), FString(TEXT("Select Credits")));
+	TestEqual(TEXT("the row presses 6"), Step.MenuNumber, 6);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidAutoPlaythroughClickButtonTest,
+	"SolidCore1.AutoPlaythrough.ClickButton",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidAutoPlaythroughClickButtonTest::RunTest(const FString& Parameters)
+{
+	const FSolidAutoPlaythrough::FStep Step = FSolidAutoPlaythrough::FStep::ClickButton(TEXT("Close credits"), TEXT("Close"));
+	TestEqual(
+		TEXT("the row clicks a button"),
+		static_cast<uint8>(Step.Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::ClickButton));
+	TestEqual(TEXT("the row keeps its name"), FString(Step.Name), FString(TEXT("Close credits")));
+	TestEqual(TEXT("the row names Close"), FString(Step.ButtonText), FString(TEXT("Close")));
 	return true;
 }
 

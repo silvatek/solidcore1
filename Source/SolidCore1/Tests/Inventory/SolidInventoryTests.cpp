@@ -420,7 +420,8 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 
 	HUD->ToggleInventory();
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes the inventory"), HUD->IsInventoryVisible());
+	TestTrue(TEXT("F10 leaves the inventory"), HUD->IsInventoryVisible());
+	HUD->CloseMenuOverlay();
 
 	HUD->ToggleInventory();
 	HUD->CloseMenuOverlay();

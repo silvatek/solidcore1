@@ -513,7 +513,9 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Build squad is open"), HUD->IsSquadBuilderOpen());
 	TestTrue(TEXT("the leave did not fill the squad"), Squad->GetSelectedCompanionIndices() == Selected);
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes the page"), HUD->IsSquadBuilderOpen());
+	TestTrue(TEXT("F10 leaves the page"), HUD->IsSquadBuilderOpen());
+	HUD->CloseMenuOverlay();
+	TestFalse(TEXT("Esc closes the page"), HUD->IsSquadBuilderOpen());
 	TestFalse(TEXT("closing does not open it again"), HUD->IsSquadBuilderOpen());
 
 	TestTrue(

@@ -105,7 +105,7 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	HUD->SetJournalVisible(true);
 	TestTrue(TEXT("journal opens"), HUD->IsJournalVisible());
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes journal"), HUD->IsJournalVisible());
+	TestTrue(TEXT("F10 leaves the journal"), HUD->IsJournalVisible());
 
 	HUD->SetJournalVisible(true);
 	HUD->CloseMenuOverlay();
@@ -114,7 +114,8 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	HUD->OpenSquadBuilder();
 	TestTrue(TEXT("squad builder opens"), HUD->IsSquadBuilderOpen());
 	HUD->HandleMenuKey();
-	TestFalse(TEXT("F10 closes the squad builder"), HUD->IsSquadBuilderOpen());
+	TestTrue(TEXT("F10 leaves the squad builder"), HUD->IsSquadBuilderOpen());
+	HUD->CloseMenuOverlay();
 	HUD->OpenSquadBuilder();
 	HUD->CloseMenuOverlay();
 	TestFalse(TEXT("Esc closes the squad builder"), HUD->IsSquadBuilderOpen());

@@ -103,3 +103,57 @@ bool SolidUiLook::Contains(const TSharedPtr<SWidget>& Widget, const float X, con
 	const FVector2D Size = Geometry.GetLocalSize();
 	return Local.X >= 0.f && Local.Y >= 0.f && Local.X <= Size.X && Local.Y <= Size.Y;
 }
+
+namespace
+{
+	bool FindLabel(const SWidget& Widget, FString& OutLabel)
+	{
+		if (Widget.GetType() == TEXT("STextBlock"))
+		{
+			OutLabel = static_cast<const STextBlock&>(Widget).GetText().ToString();
+			return true;
+		}
+		FChildren* Children = const_cast<SWidget&>(Widget).GetChildren();
+		if (!Children)
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Children->Num(); ++Index)
+		{
+			if (FindLabel(Children->GetChildAt(Index).Get(), OutLabel))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+TSharedPtr<SWidget> SolidUiLook::FindButton(const TSharedPtr<SWidget>& Widget, const FString& Text)
+{
+	if (!Widget.IsValid())
+	{
+		return nullptr;
+	}
+	if (Widget->GetType() == TEXT("SButton"))
+	{
+		FString Label;
+		if (FindLabel(*Widget, Label) && Label == Text)
+		{
+			return Widget;
+		}
+	}
+	FChildren* Children = Widget->GetChildren();
+	if (!Children)
+	{
+		return nullptr;
+	}
+	for (int32 Index = 0; Index < Children->Num(); ++Index)
+	{
+		if (TSharedPtr<SWidget> Found = FindButton(Children->GetChildAt(Index), Text))
+		{
+			return Found;
+		}
+	}
+	return nullptr;
+}

@@ -32,6 +32,11 @@ bool FSolidUiPanelTest::RunTest(const FString& Parameters)
 	});
 	Panel.CloseContains(0.f, 0.f);
 	TestFalse(TEXT("a miss leaves the close handler quiet"), bClosed);
+
+	TestFalse(TEXT("a missing label presses nothing"), Panel.ClickButton(TEXT("Missing")));
+	TestFalse(TEXT("a missing label leaves the close handler quiet"), bClosed);
+	TestTrue(TEXT("Close presses the credits button"), Panel.ClickButton(TEXT("Close")));
+	TestTrue(TEXT("that press asks the host to close"), bClosed);
 	return true;
 }
 

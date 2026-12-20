@@ -160,24 +160,32 @@ void FSolidMainMenu::RefreshRows()
 	{
 		const FString Label = Entries[Row].Label;
 		const bool bCanOpen = !bAvailabilitySet || SolidMainMenu::CanOpen(Entries[Row], MaxSquadSize, State);
-		TSharedRef<SWidget> RowWidget = !bCanOpen
-			? SolidUiLook::DisabledButton(Label)
-			: Row == Index
-				? SolidUiLook::SelectedButton(
-					Label,
-					FOnClicked::CreateLambda([this, Row]()
-					{
-						SetIndex(Row);
-						bRowChosen = true;
-						return FReply::Handled();
-					}))
-				: SolidUiLook::Line(Label, Palette.Ink, SolidUiLook::Font());
+		TSharedPtr<SWidget> RowWidget;
+		if (!bCanOpen)
+		{
+			RowWidget = SolidUiLook::DisabledButton(Label);
+		}
+		else if (Row == Index)
+		{
+			RowWidget = SolidUiLook::SelectedButton(
+				Label,
+				FOnClicked::CreateLambda([this, Row]()
+				{
+					SetIndex(Row);
+					bRowChosen = true;
+					return FReply::Handled();
+				}));
+		}
+		else
+		{
+			RowWidget = SolidUiLook::Line(Label, Palette.Ink, SolidUiLook::Font());
+		}
 		RowWidgets.Add(RowWidget);
 		Rows->AddSlot()
 			.AutoHeight()
 			.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
 			[
-				RowWidget
+				RowWidget.ToSharedRef()
 			];
 	}
 }

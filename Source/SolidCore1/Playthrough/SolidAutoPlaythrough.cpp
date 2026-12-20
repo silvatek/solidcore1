@@ -2039,7 +2039,7 @@ bool FSolidAutoPlaythrough::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharact
 bool FSolidAutoPlaythrough::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	const bool bWasOn = Mode.IsArrangingFurniture();
-	Captain.ToggleArrangeFromInput();
+	Mode.ToggleArrangeFurniture(false);
 	if (Mode.IsArrangingFurniture() != bWasOn)
 	{
 		Advance();

@@ -1,7 +1,6 @@
 #include "SolidConfirmation.h"
 
 #include "HUD/SolidHudTheme.h"
-#include "SolidCore1.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/SBoxPanel.h"
 
@@ -89,7 +88,6 @@ void FSolidConfirmation::RefreshButtons()
 				{
 					Select(Choice);
 					bChosen = true;
-					UE_LOG(LogSolid, Warning, TEXT("Exit confirm button %s"), Label(Choice));
 					return FReply::Handled();
 				}));
 		}
@@ -101,7 +99,6 @@ void FSolidConfirmation::RefreshButtons()
 				{
 					Select(Choice);
 					bChosen = true;
-					UE_LOG(LogSolid, Warning, TEXT("Exit confirm button %s"), Label(Choice));
 					return FReply::Handled();
 				}));
 		}

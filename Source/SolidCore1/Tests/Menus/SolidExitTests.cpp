@@ -104,6 +104,7 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("move wraps to OK"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Ok));
 
 	TestTrue(TEXT("a click selects Cancel"), Host.GetConfirmation().ClickButton(TEXT("Cancel")));
+	TestTrue(TEXT("that click is waiting to confirm"), Host.GetConfirmation().TakeChosen());
 	TestEqual(TEXT("Cancel is selected"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Cancel));
 	TestTrue(TEXT("Cancel is the unselected button"), Host.GetConfirmation().ClickButton(TEXT("Cancel")));
 	Host.Hide();

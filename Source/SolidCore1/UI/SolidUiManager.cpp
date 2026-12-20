@@ -1,7 +1,6 @@
 #include "SolidUiManager.h"
 
 #include "Menus/SolidExit.h"
-#include "SolidCore1.h"
 #include "SolidUiPanel.h"
 #include "HUD/SolidHudTheme.h"
 #include "HUD/SolidPointer.h"
@@ -324,15 +323,7 @@ bool FSolidUiManager::SelectConfirmationAt(const float X, const float Y)
 			}
 		}
 	}
-	const bool bSelected = Confirmation->SelectAt(Absolute.X, Absolute.Y);
-	UE_LOG(
-		LogSolid,
-		Warning,
-		TEXT("Exit confirm hit: cursor (%.0f, %.0f) selected %s"),
-		Absolute.X,
-		Absolute.Y,
-		bSelected ? TEXT("yes") : TEXT("no"));
-	return bSelected;
+	return Confirmation->SelectAt(Absolute.X, Absolute.Y);
 }
 
 bool FSolidUiManager::SelectPortalAt(const float X, const float Y)

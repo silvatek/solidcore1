@@ -92,6 +92,7 @@ void ASolidCharacter::SimulateKey(FKey Key)
 	if (!ValueForMappedKey(Key, Action, Stick) || Stick.IsNearlyZero())
 	{
 		bScriptInput = true;
+		bScriptKey = true;
 		if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
 		{
 			const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f);

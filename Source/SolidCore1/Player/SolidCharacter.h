@@ -470,6 +470,8 @@ protected:
 	FVector ClickMoveDestination = FVector::ZeroVector;
 	/** Set while the script is inside a simulated key, look, or click. Hardware input stays ignored. */
 	bool bScriptInput = false;
+	/** A script key whose handler can run after SimulateKey returns. The handler clears it. */
+	bool bScriptKey = false;
 	/** Left button held by SimulateLeftClick, for the click poll in that same call. */
 	bool bScriptClickDown = false;
 	/** Right button held by a script drag. Released when that drag stops. */

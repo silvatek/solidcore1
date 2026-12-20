@@ -702,7 +702,9 @@ bool ASolidCharacter::StopAutoPlaythrough(const TCHAR* Reason)
 
 void ASolidCharacter::ToggleMainMenuFromInput()
 {
-	if (!bScriptInput && StopAutoPlaythrough(TEXT("main menu key")))
+	const bool bFromScript = bScriptInput || bScriptKey;
+	bScriptKey = false;
+	if (!bFromScript && StopAutoPlaythrough(TEXT("main menu key")))
 	{
 		return;
 	}
@@ -1695,7 +1697,9 @@ void ASolidCharacter::RefreshStrongholdNameSign()
 
 void ASolidCharacter::MainMenuConfirm()
 {
-	if (IsAutoPlaythroughRunning() && !bScriptInput)
+	const bool bFromScript = bScriptInput || bScriptKey;
+	bScriptKey = false;
+	if (IsAutoPlaythroughRunning() && !bFromScript)
 	{
 		return;
 	}

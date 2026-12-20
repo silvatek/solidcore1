@@ -52,7 +52,8 @@ public class SolidCore1 : ModuleRules
 			"RenderCore",
 			"RHI",
 			"Slate",
-			"SlateCore"
+			"SlateCore",
+			"UMG"
 		});
 
 		if (Target.bBuildEditor)

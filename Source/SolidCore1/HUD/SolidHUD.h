@@ -12,9 +12,10 @@
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
 #include "Strongholds/SolidNameSigns.h"
-#include "Widgets/SWidget.h"
 
 #include "SolidHUD.generated.h"
+
+class USolidHudHost;
 
 UCLASS()
 class SOLIDCORE1_API ASolidHUD : public AHUD
@@ -27,6 +28,9 @@ public:
 
 	/** Debug-panel lines from the frame just drawn, without the key hints. Filled when that panel is hidden. */
 	const TArray<FString>& GetDebugPanelLines() const { return DebugPanelLines; }
+
+	/** The UMG root the HUD keeps on the viewport. Null until that host is created. */
+	USolidHudHost* GetHudHost() const { return HudHost; }
 
 	/** White "Playshot captured" at the top of the screen for 1.5 seconds. */
 	void NotePlayshotCaptured();
@@ -174,8 +178,8 @@ public:
 	void CloseMessage();
 
 protected:
-	void EnsureSightIndicator();
-	void RemoveSightIndicator();
+	void EnsureHudHost();
+	void RemoveHudHost();
 	void EnsurePointerMark();
 	void RemovePointerMark();
 	void DrawJournalPopup() const;
@@ -254,8 +258,9 @@ protected:
 	/** Hover name drawn beside the pointer while the skeleton is showing. */
 	FString SkeletonBoneTip;
 
-	/** Top-right sight chip. The HUD creates it, keeps it on the viewport, and takes it down. */
-	TSharedPtr<SWidget> SightIndicator;
+	/** UMG root for always-visible HUD chips. The HUD creates it, keeps it, and takes it down. */
+	UPROPERTY()
+	TObjectPtr<USolidHudHost> HudHost;
 
 	/** Bronze pointer widget has been added above the viewport panels. */
 	bool bPointerMarkAdded = false;

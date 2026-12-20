@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1094")
+#define SOLID_BUILD_ID TEXT("SC1-1095")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The HUD owns the sight chip, and the debug and battle-plan panels use that chip look.")
+#define SOLID_BUILD_NOTE TEXT("The HUD owns a UMG host, and the sight chip lives on that host.")
 #endif

@@ -1,5 +1,10 @@
 #include "SolidNameSigns.h"
 #include "Towns/SolidTownSigns.h"
+#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiLook.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
 
 namespace
 {
@@ -159,11 +164,6 @@ SolidNameSigns::FWorldPlace SolidNameSigns::WorldPlace(
 	return Out;
 }
 
-bool FSolidStrongholdName::IsOpen() const
-{
-	return bOpen;
-}
-
 const FString& FSolidStrongholdName::GetTitle() const
 {
 	return Title;
@@ -181,13 +181,107 @@ FString& FSolidStrongholdName::GetDraft()
 
 void FSolidStrongholdName::Open(const FString& Current)
 {
-	bOpen = true;
 	Title = Current;
 	Draft = Current;
+	bConfirmChosen = false;
+	FSolidUiPanel::Open();
+	Widget.Reset();
+	BuildWidget();
 }
 
 void FSolidStrongholdName::Close()
 {
-	bOpen = false;
 	Draft.Reset();
+	bConfirmChosen = false;
+	ConfirmButton.Reset();
+	CancelButton.Reset();
+	Widget.Reset();
+	FSolidUiPanel::Close();
+}
+
+void FSolidStrongholdName::Type(const FKey& Key, const bool bUpper)
+{
+	if (!IsOpen())
+	{
+		return;
+	}
+	SolidNameSigns::ApplyKey(Draft, Key, bUpper);
+	Widget.Reset();
+	BuildWidget();
+}
+
+bool FSolidStrongholdName::Accept(FString& OutKept)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+	const FString Kept = SolidNameSigns::Keep(Draft);
+	Close();
+	if (Kept.IsEmpty())
+	{
+		return false;
+	}
+	OutKept = Kept;
+	return true;
+}
+
+bool FSolidStrongholdName::TakeConfirm()
+{
+	const bool bChosen = bConfirmChosen;
+	bConfirmChosen = false;
+	return bChosen;
+}
+
+bool FSolidStrongholdName::SelectAt(const float X, const float Y)
+{
+	if (SolidUiLook::Contains(ConfirmButton, X, Y))
+	{
+		bConfirmChosen = true;
+		return true;
+	}
+	if (SolidUiLook::Contains(CancelButton, X, Y))
+	{
+		RequestClose();
+		return true;
+	}
+	return false;
+}
+
+void FSolidStrongholdName::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateFontInfo Font = SolidUiLook::Font();
+
+	ConfirmButton = SolidUiLook::UnselectedButton(
+		SolidNameSigns::ConfirmLabel,
+		FOnClicked::CreateLambda([this]()
+		{
+			bConfirmChosen = true;
+			return FReply::Handled();
+		}));
+	CancelButton = SolidUiLook::UnselectedButton(
+		SolidNameSigns::CancelLabel,
+		FOnClicked::CreateLambda([this]()
+		{
+			RequestClose();
+			return FReply::Handled();
+		}));
+
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[SolidUiLook::Line(Title, Palette.Title, Font)];
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+		[SolidUiLook::Line(Draft.IsEmpty() ? FString(TEXT(" ")) : Draft, Palette.Ink, Font)];
+
+	TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
+	Buttons->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))[ConfirmButton.ToSharedRef()];
+	Buttons->AddSlot().AutoWidth()[CancelButton.ToSharedRef()];
+	Body->AddSlot().AutoHeight().HAlign(HAlign_Center)[Buttons];
+
+	Widget = SolidUiLook::MenuPanel(Body);
 }

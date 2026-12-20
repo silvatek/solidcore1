@@ -140,6 +140,7 @@ FSolidUiManager::FSolidUiManager()
 	, CompanySelect(MakeUnique<FSolidCompanySelect>())
 	, Inventory(MakeUnique<FSolidInventory>())
 	, SquadBuilder(MakeUnique<FSolidSquadBuilder>())
+	, StrongholdName(MakeUnique<FSolidStrongholdName>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -154,6 +155,10 @@ FSolidUiManager::FSolidUiManager()
 		Hide();
 	});
 	Journal->SetCloseHandler([this]()
+	{
+		Hide();
+	});
+	StrongholdName->SetCloseHandler([this]()
 	{
 		Hide();
 	});
@@ -272,6 +277,16 @@ FSolidSquadBuilder& FSolidUiManager::GetSquadBuilder()
 const FSolidSquadBuilder& FSolidUiManager::GetSquadBuilder() const
 {
 	return *SquadBuilder;
+}
+
+FSolidStrongholdName& FSolidUiManager::GetStrongholdName()
+{
+	return *StrongholdName;
+}
+
+const FSolidStrongholdName& FSolidUiManager::GetStrongholdName() const
+{
+	return *StrongholdName;
 }
 
 void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)

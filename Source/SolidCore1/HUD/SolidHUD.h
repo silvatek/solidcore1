@@ -7,7 +7,6 @@
 #include "Inventory/SolidInventory.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
-#include "Strongholds/SolidNameSigns.h"
 
 #include "SolidHUD.generated.h"
 
@@ -66,25 +65,6 @@ public:
 	bool IsStrongholdCancelRow() const;
 	ESolidStrongholdChoiceKind GetStrongholdChoiceKind() const;
 
-	/**
-	 * The oak page for the company stronghold's name.
-	 * The title is the name when the page opened. Letters, digits, space, and Backspace edit the draft.
-	 */
-	void OpenStrongholdName(const FString& Current);
-	void DismissStrongholdName();
-	bool IsStrongholdNameOpen() const { return StrongholdName.IsOpen(); }
-	const FString& GetStrongholdNameTitle() const { return StrongholdName.GetTitle(); }
-	const FString& GetStrongholdNameDraft() const { return StrongholdName.GetDraft(); }
-	/** 0 Confirm, 1 Cancel, or INDEX_NONE when the point misses both. */
-	int32 StrongholdNameButtonAt(float X, float Y) const;
-	/**
-	 * Trim the draft and close the page.
-	 * OutKept is the name to write when this returns true. An empty trim is not a name.
-	 */
-	bool AcceptStrongholdName(FString& OutKept);
-	/** One edit key. Shift and caps choose a letter's case. Digits ignore that. */
-	void TypeStrongholdName(const FKey& Key, bool bUpper);
-
 	/** F12. The tech readout in the corner. Battle plans stay up either way. */
 	void ToggleDebugPanel();
 
@@ -119,7 +99,7 @@ public:
 
 	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
-	/** Esc. Closes the journal, the inventory, the character editor, a stronghold choice, and the name page. */
+	/** Esc. Closes the journal, the inventory, the character editor, and a stronghold choice. */
 	void CloseMenuOverlay();
 	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
@@ -145,7 +125,6 @@ protected:
 	void DrawInventoryPopup();
 	void DrawCharacterEditorPanel();
 	void DrawStrongholdChoice();
-	void DrawStrongholdName();
 	void DrawPlayshotNote() const;
 	/** Wall-clock time when the playshot note leaves the screen. */
 	double PlayshotNoteUntilSeconds = 0.0;
@@ -157,9 +136,6 @@ protected:
 	/** Rolling average window for the FPS gauge. */
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	float FpsAverageWindowSeconds = 2.f;
-
-	/** The company stronghold's name. Enter keeps the draft. Esc leaves the previous name. */
-	FSolidStrongholdName StrongholdName;
 
 	/** Size rows, type rows, Confirm, and Cancel. Confirm commits the picked size and type. */
 	FSolidStrongholdSite StrongholdSite;

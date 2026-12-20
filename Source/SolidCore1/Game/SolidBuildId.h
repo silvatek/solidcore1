@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1125")
+#define SOLID_BUILD_ID TEXT("SC1-1126")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The squad builder paints itself and the HUD no longer owns it.")
+#define SOLID_BUILD_NOTE TEXT("The stronghold name page is a UI Manager panel and the HUD no longer owns it.")
 #endif

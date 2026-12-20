@@ -531,8 +531,7 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
 		return HUD->IsCharacterEditorOpen()
-			|| HUD->IsStrongholdChoiceOpen()
-			|| HUD->IsStrongholdNameOpen();
+			|| HUD->IsStrongholdChoiceOpen();
 	}
 	return false;
 }
@@ -1704,8 +1703,9 @@ void ASolidCharacter::ArriveByPortal(const FVector& NewLocation, const float Yaw
 
 void ASolidCharacter::NameSignKey(FKey Key)
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD || !HUD->IsStrongholdNameOpen())
+	UWorld* NameWorld = GetWorld();
+	ASolidGameMode* NameMode = NameWorld ? NameWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!NameMode || !NameMode->GetUiManager().GetStrongholdName().IsOpen())
 	{
 		return;
 	}
@@ -1735,21 +1735,22 @@ void ASolidCharacter::NameSignKey(FKey Key)
 	{
 		return;
 	}
-	HUD->TypeStrongholdName(Key, bShift != bCaps);
+	NameMode->GetUiManager().GetStrongholdName().Type(Key, bShift != bCaps);
+	NameMode->GetUiManager().RefreshShownWidget(NameWorld);
 }
 
 void ASolidCharacter::OpenStrongholdName()
 {
-	ASolidHUD* HUD = GetSolidHUD();
 	UWorld* World = GetWorld();
-	const ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	const USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
 	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-	if (!HUD || !Stronghold)
+	if (!GameMode || !Stronghold)
 	{
 		return;
 	}
-	HUD->OpenStrongholdName(Stronghold->Name);
+	GameMode->GetUiManager().GetStrongholdName().Open(Stronghold->Name);
+	GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetStrongholdName());
 }
 
 void ASolidCharacter::RefreshStrongholdNameSign()
@@ -1829,32 +1830,28 @@ void ASolidCharacter::MainMenuConfirm()
 			}
 		}
 	}
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD)
+	if (UWorld* NameWorld = GetWorld())
 	{
-		return;
-	}
-	if (HUD->IsStrongholdNameOpen())
-	{
-		FString Kept;
-		if (HUD->AcceptStrongholdName(Kept))
+		if (ASolidGameMode* NameMode = NameWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (UWorld* World = GetWorld())
+			if (NameMode->GetUiManager().GetStrongholdName().IsOpen())
 			{
-				if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+				FString Kept;
+				if (NameMode->GetUiManager().GetStrongholdName().Accept(Kept))
 				{
-					if (USolidCompany* Company = GameMode->GetCompany())
+					if (USolidCompany* Company = NameMode->GetCompany())
 					{
 						if (FSolidStronghold* Stronghold = Company->GetStronghold())
 						{
 							Stronghold->Name = Kept;
 						}
 					}
+					RefreshStrongholdNameSign();
 				}
+				NameMode->GetUiManager().Hide();
+				return;
 			}
-			RefreshStrongholdNameSign();
 		}
-		return;
 	}
 	if (UWorld* World = GetWorld())
 	{
@@ -1876,6 +1873,11 @@ void ASolidCharacter::MainMenuConfirm()
 				return;
 			}
 		}
+	}
+	ASolidHUD* HUD = GetSolidHUD();
+	if (!HUD)
+	{
+		return;
 	}
 	if (HUD->IsStrongholdChoiceOpen())
 	{
@@ -3030,6 +3032,17 @@ void ASolidCharacter::PollClickMovePress()
 							GameMode->GetUiManager().Hide();
 						}
 					}
+					else if (GameMode->GetUiManager().GetStrongholdName().IsOpen())
+					{
+						FSolidStrongholdName& NamePage = GameMode->GetUiManager().GetStrongholdName();
+						const bool bChosen = NamePage.TakeConfirm();
+						const bool bSelected = ReadPointerPosition(X, Y)
+							&& GameMode->GetUiManager().SelectAt(X, Y);
+						if (bChosen || (bSelected && NamePage.TakeConfirm()))
+						{
+							MainMenuConfirm();
+						}
+					}
 					else if (ReadPointerPosition(X, Y))
 					{
 						GameMode->GetUiManager().CloseAt(X, Y);
@@ -3040,27 +3053,6 @@ void ASolidCharacter::PollClickMovePress()
 		}
 	}
 
-	if (ASolidHUD* NamePage = GetSolidHUD())
-	{
-		if (NamePage->IsStrongholdNameOpen())
-		{
-			float NameX = 0.f;
-			float NameY = 0.f;
-			if (ReadPointerPosition(NameX, NameY))
-			{
-				const int32 Button = NamePage->StrongholdNameButtonAt(NameX, NameY);
-				if (Button == 0)
-				{
-					MainMenuConfirm();
-				}
-				else if (Button == 1)
-				{
-					NamePage->DismissStrongholdName();
-				}
-			}
-			return;
-		}
-	}
 	if (NameSignUnderPointer())
 	{
 		OpenStrongholdName();

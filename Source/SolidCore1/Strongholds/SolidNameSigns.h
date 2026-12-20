@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "Strongholds/SolidStronghold.h"
+#include "UI/SolidUiPanel.h"
+#include "Widgets/SWidget.h"
 
 /**
  * The company stronghold's name sign.
@@ -67,20 +69,35 @@ namespace SolidNameSigns
 	inline constexpr const TCHAR* CancelLabel = TEXT("Cancel");
 }
 
-/** The stronghold name page. It owns whether it is open, the title, and the draft. */
-class FSolidStrongholdName
+/** The stronghold name page. It owns the title, the draft, Confirm, and Cancel. */
+class FSolidStrongholdName : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
 	const FString& GetTitle() const;
 	const FString& GetDraft() const;
 	FString& GetDraft();
 
 	void Open(const FString& Current);
-	void Close();
+	virtual void Close() override;
+	/** One edit key. Shift and caps choose a letter's case. Digits ignore that. */
+	void Type(const FKey& Key, bool bUpper);
+	/**
+	 * Trim the draft and close the page.
+	 * OutKept is the name to write when this returns true. An empty trim is not a name.
+	 */
+	bool Accept(FString& OutKept);
+	/** True once after Confirm. The next ask clears it. */
+	bool TakeConfirm();
+
+	virtual bool SelectAt(float X, float Y) override;
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
-	bool bOpen = false;
 	FString Title;
 	FString Draft;
+	bool bConfirmChosen = false;
+	TSharedPtr<SWidget> ConfirmButton;
+	TSharedPtr<SWidget> CancelButton;
 };

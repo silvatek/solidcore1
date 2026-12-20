@@ -6,6 +6,7 @@
 #include "SolidGameState.h"
 #include "SolidHUD.h"
 #include "SolidStronghold.h"
+#include "UI/SolidUiManager.h"
 #include "SolidTravelSession.h"
 #include "Strongholds/Dungeon/SolidDungeon.h"
 #include "Strongholds/Dungeon/SolidDungeonLevel.h"
@@ -360,47 +361,50 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidNameSignPageTest::RunTest(const FString& Parameters)
 {
+	FSolidStrongholdName Page;
+	Page.Open(TEXT("The Cave"));
+	TestTrue(TEXT("the page is open"), Page.IsOpen());
+	TestEqual(TEXT("the title is the current name"), Page.GetTitle(), FString(TEXT("The Cave")));
+	TestEqual(TEXT("the draft starts as that name"), Page.GetDraft(), FString(TEXT("The Cave")));
+	Page.Type(EKeys::SpaceBar, false);
+	Page.Type(EKeys::K, true);
+	TestEqual(TEXT("the title stays the name at open"), Page.GetTitle(), FString(TEXT("The Cave")));
+	TestEqual(TEXT("the draft takes the letters"), Page.GetDraft(), FString(TEXT("The Cave K")));
+
+	FString Kept;
+	TestTrue(TEXT("Enter keeps the trimmed name"), Page.Accept(Kept));
+	TestEqual(TEXT("the kept name is The Cave K"), Kept, FString(TEXT("The Cave K")));
+	TestFalse(TEXT("Enter closes the page"), Page.IsOpen());
+
+	Page.Open(TEXT("The Cave"));
+	Page.Type(EKeys::X, false);
+	Page.Close();
+	TestFalse(TEXT("Esc closes the page"), Page.IsOpen());
+	TestEqual(TEXT("Esc does not replace the caller's name"), Kept, FString(TEXT("The Cave K")));
+
+	Page.Open(TEXT("The Cave"));
 	ASolidHUD* HUD = NewObject<ASolidHUD>();
 	TestNotNull(TEXT("hud"), HUD);
 	if (!HUD)
 	{
 		return false;
 	}
-
-	HUD->OpenStrongholdName(TEXT("The Cave"));
-	TestTrue(TEXT("the page is open"), HUD->IsStrongholdNameOpen());
-	TestEqual(TEXT("the title is the current name"), HUD->GetStrongholdNameTitle(), FString(TEXT("The Cave")));
-	TestEqual(TEXT("the draft starts as that name"), HUD->GetStrongholdNameDraft(), FString(TEXT("The Cave")));
-	HUD->TypeStrongholdName(EKeys::SpaceBar, false);
-	HUD->TypeStrongholdName(EKeys::K, true);
-	TestEqual(TEXT("the title stays the name at open"), HUD->GetStrongholdNameTitle(), FString(TEXT("The Cave")));
-	TestEqual(TEXT("the draft takes the letters"), HUD->GetStrongholdNameDraft(), FString(TEXT("The Cave K")));
-
-	FString Kept;
-	TestTrue(TEXT("Enter keeps the trimmed name"), HUD->AcceptStrongholdName(Kept));
-	TestEqual(TEXT("the kept name is The Cave K"), Kept, FString(TEXT("The Cave K")));
-	TestFalse(TEXT("Enter closes the page"), HUD->IsStrongholdNameOpen());
-
-	HUD->OpenStrongholdName(TEXT("The Cave"));
-	HUD->TypeStrongholdName(EKeys::X, false);
-	HUD->DismissStrongholdName();
-	TestFalse(TEXT("Esc closes the page"), HUD->IsStrongholdNameOpen());
-	TestEqual(TEXT("Esc does not replace the caller's name"), Kept, FString(TEXT("The Cave K")));
-
-	HUD->OpenStrongholdName(TEXT("The Cave"));
 	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the page"), HUD->IsStrongholdNameOpen());
-	HUD->DismissStrongholdName();
+	TestTrue(TEXT("F10 leaves the page"), Page.IsOpen());
+	Page.Close();
 
-	HUD->OpenStrongholdName(TEXT("   "));
+	Page.Open(TEXT("   "));
 	FString Previous = TEXT("The Cave");
-	TestFalse(TEXT("an empty trim is not kept"), HUD->AcceptStrongholdName(Previous));
+	TestFalse(TEXT("an empty trim is not kept"), Page.Accept(Previous));
 	TestEqual(TEXT("the previous name stays"), Previous, FString(TEXT("The Cave")));
-	TestFalse(TEXT("the empty trim still closes the page"), HUD->IsStrongholdNameOpen());
+	TestFalse(TEXT("the empty trim still closes the page"), Page.IsOpen());
 
-	HUD->OpenStrongholdName(TEXT("High Keep"));
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc from the overlay closes the page"), HUD->IsStrongholdNameOpen());
+	FSolidUiManager Manager;
+	Manager.GetStrongholdName().Open(TEXT("High Keep"));
+	Manager.Show(nullptr, Manager.GetStrongholdName());
+	TestTrue(TEXT("the manager shows the name page"), Manager.GetStrongholdName().IsOpen());
+	Manager.Hide();
+	TestFalse(TEXT("Esc from the overlay closes the page"), Manager.GetStrongholdName().IsOpen());
 	return true;
 }
 

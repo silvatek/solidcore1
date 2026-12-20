@@ -1,5 +1,4 @@
 #include "SolidHUD.h"
-#include "Strongholds/SolidNameSigns.h"
 #include "HUD/SolidHudHost.h"
 #include "HUD/SolidHudTheme.h"
 #include "HUD/SolidPointer.h"
@@ -1704,10 +1703,6 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawStrongholdChoice();
 	}
-	else if (StrongholdName.IsOpen())
-	{
-		DrawStrongholdName();
-	}
 	else if (IsInventoryVisible())
 	{
 		DrawInventoryPopup();
@@ -1908,8 +1903,6 @@ void ASolidHUD::HandleMenuKey()
 
 void ASolidHUD::CloseMenuOverlay()
 {
-	DismissStrongholdName();
-
 	StrongholdSite.Close();
 	CloseShownInventory(this);
 	CharacterEditor.Close();
@@ -2549,72 +2542,6 @@ bool ASolidHUD::IsStrongholdCancelRow() const
 bool ASolidHUD::IsStrongholdRowEnabled(const FSolidStrongholdChoice& Choice) const
 {
 	return StrongholdSite.IsRowEnabled(Choice);
-}
-
-void ASolidHUD::OpenStrongholdName(const FString& Current)
-{
-	StrongholdName.Open(Current);
-}
-
-void ASolidHUD::DismissStrongholdName()
-{
-	StrongholdName.Close();
-}
-
-bool ASolidHUD::AcceptStrongholdName(FString& OutKept)
-{
-	if (!StrongholdName.IsOpen())
-	{
-		return false;
-	}
-	const FString Kept = SolidNameSigns::Keep(StrongholdName.GetDraft());
-	DismissStrongholdName();
-	if (Kept.IsEmpty())
-	{
-		return false;
-	}
-	OutKept = Kept;
-	return true;
-}
-
-void ASolidHUD::TypeStrongholdName(const FKey& Key, const bool bUpper)
-{
-	if (!StrongholdName.IsOpen())
-	{
-		return;
-	}
-	SolidNameSigns::ApplyKey(StrongholdName.GetDraft(), Key, bUpper);
-}
-
-int32 ASolidHUD::StrongholdNameButtonAt(const float X, const float Y) const
-{
-	const TArray<SolidMenuPointer::FRow>* Rows = SolidHUDPrivate::ChoicePointerRows.Find(this);
-	if (!Rows)
-	{
-		return INDEX_NONE;
-	}
-	return SolidMenuPointer::HitChoice(*Rows, X, Y);
-}
-
-void ASolidHUD::DrawStrongholdName()
-{
-	TArray<FString> Lines;
-	Lines.Add(StrongholdName.GetTitle());
-	Lines.Add(StrongholdName.GetDraft().IsEmpty() ? FString(TEXT(" ")) : StrongholdName.GetDraft());
-	SolidMenuPointer::FRow Confirm;
-	SolidMenuPointer::FRow Cancel;
-	SolidHUDPrivate::DrawCenteredPopup(
-		Canvas,
-		Lines,
-		8.f,
-		SolidNameSigns::ConfirmLabel,
-		&Confirm,
-		SolidNameSigns::CancelLabel,
-		&Cancel);
-	TArray<SolidMenuPointer::FRow> Rows;
-	Rows.Add(Confirm);
-	Rows.Add(Cancel);
-	SetChoicePointerRows(Rows);
 }
 
 void ASolidHUD::DrawStrongholdChoice()

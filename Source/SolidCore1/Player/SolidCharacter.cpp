@@ -2875,7 +2875,21 @@ void ASolidCharacter::PollClickMovePress()
 					}
 					else if (GameMode->GetUiManager().GetConfirmation().IsOpen())
 					{
-						if (ReadPointerPosition(X, Y) && GameMode->GetUiManager().SelectConfirmationAt(X, Y))
+						const bool bHasPointer = ReadPointerPosition(X, Y);
+						const bool bMouseAttached = FSlateApplication::IsInitialized()
+							&& FSlateApplication::Get().IsMouseAttached();
+						const bool bSelected = bHasPointer
+							&& GameMode->GetUiManager().SelectConfirmationAt(X, Y);
+						UE_LOG(
+							LogSolid,
+							Warning,
+							TEXT("Exit confirm click: pointer %s (%.0f, %.0f) mouse attached %s selected %s"),
+							bHasPointer ? TEXT("yes") : TEXT("no"),
+							X,
+							Y,
+							bMouseAttached ? TEXT("yes") : TEXT("no"),
+							bSelected ? TEXT("yes") : TEXT("no"));
+						if (bSelected)
 						{
 							MainMenuConfirm();
 						}

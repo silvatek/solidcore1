@@ -69,7 +69,7 @@ protected:
 
 private:
 	bool bOpen = false;
-	int32 Index = 0;
+	int32 RowIndex = 0;
 	bool bRowChosen = false;
 	TFunction<void()> CloseHandler;
 };

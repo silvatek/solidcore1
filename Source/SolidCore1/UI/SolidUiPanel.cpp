@@ -86,7 +86,7 @@ TSharedPtr<SWidget> FSolidUiPanel::GetWidget()
 
 int32 FSolidUiPanel::GetIndex() const
 {
-	return Index;
+	return RowIndex;
 }
 
 void FSolidUiPanel::Move(const int32 Delta)
@@ -94,15 +94,15 @@ void FSolidUiPanel::Move(const int32 Delta)
 	const int32 Count = GetRowCount();
 	if (Count <= 0)
 	{
-		Index = 0;
+		RowIndex = 0;
 		return;
 	}
-	int32 Wrapped = (Index + Delta) % Count;
+	int32 Wrapped = (RowIndex + Delta) % Count;
 	if (Wrapped < 0)
 	{
 		Wrapped += Count;
 	}
-	Index = Wrapped;
+	RowIndex = Wrapped;
 	RefreshRows();
 }
 
@@ -111,10 +111,10 @@ void FSolidUiPanel::SetIndex(const int32 NewIndex)
 	const int32 Count = GetRowCount();
 	if (Count <= 0)
 	{
-		Index = 0;
+		RowIndex = 0;
 		return;
 	}
-	Index = FMath::Clamp(NewIndex, 0, Count - 1);
+	RowIndex = FMath::Clamp(NewIndex, 0, Count - 1);
 	RefreshRows();
 }
 
@@ -140,7 +140,7 @@ bool FSolidUiPanel::SelectAt(const float X, const float Y)
 
 bool FSolidUiPanel::ChooseCurrent()
 {
-	if (Index < 0 || Index >= GetRowCount() || !CanOpenRow(Index))
+	if (RowIndex < 0 || RowIndex >= GetRowCount() || !CanOpenRow(RowIndex))
 	{
 		return false;
 	}
@@ -181,7 +181,7 @@ void FSolidUiPanel::RefreshRows()
 		const FString Label = FString::Printf(TEXT("%d %s"), Row + 1, *GetRowLabel(Row));
 		const bool bCanOpen = CanOpenRow(Row);
 		TSharedPtr<SWidget> RowWidget;
-		if (bCanOpen && Row == Index)
+		if (bCanOpen && Row == RowIndex)
 		{
 			RowWidget = SolidUiLook::SelectedLine(Label);
 		}

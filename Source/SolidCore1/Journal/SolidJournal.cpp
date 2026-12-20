@@ -9,6 +9,10 @@
 #include "SolidStronghold.h"
 #include "SolidWorldTime.h"
 #include "UI/SolidUiLook.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -330,6 +334,26 @@ void FSolidJournal::SetRows(const TArray<USolidJournal::FRow>& InRows)
 void FSolidJournal::BuildWidget()
 {
 	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateFontInfo Font = SolidUiLook::Font();
+	float StampWidth = 0.f;
+	const bool bMeasure = FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer() != nullptr;
+	TSharedPtr<FSlateFontMeasure> Measure;
+	if (bMeasure)
+	{
+		Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+	}
+	for (const USolidJournal::FRow& Row : Rows)
+	{
+		if (Row.Stamp.IsEmpty())
+		{
+			continue;
+		}
+		const float Width = Measure.IsValid()
+			? Measure->Measure(Row.Stamp, Font).X
+			: static_cast<float>(Row.Stamp.Len() * 8);
+		StampWidth = FMath::Max(StampWidth, Width);
+	}
+
 	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
 	FString Hint;
 	for (const USolidJournal::FRow& Row : Rows)
@@ -352,13 +376,17 @@ void FSolidJournal::BuildWidget()
 
 		const FLinearColor Color = Row.Kind == USolidJournal::ERowKind::Heading ? Palette.Title : Palette.Ink;
 		TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
-		if (!Row.Stamp.IsEmpty())
+		if (StampWidth > 0.f)
 		{
 			Line->AddSlot()
 				.AutoWidth()
 				.Padding(FMargin(0.f, 0.f, USolidJournal::ColumnGap, 0.f))
 				[
-					SolidUiLook::Line(Row.Stamp, Color, SolidUiLook::Font())
+					SNew(SBox)
+					.WidthOverride(StampWidth)
+					[
+						SolidUiLook::Line(Row.Stamp, Color, Font)
+					]
 				];
 		}
 		Line->AddSlot()
@@ -366,7 +394,7 @@ void FSolidJournal::BuildWidget()
 			[
 				SNew(STextBlock)
 				.Text(FText::FromString(Row.Text.IsEmpty() ? TEXT(" ") : Row.Text))
-				.Font(SolidUiLook::Font())
+				.Font(Font)
 				.ColorAndOpacity(Color)
 				.AutoWrapText(true)
 			];
@@ -383,8 +411,29 @@ void FSolidJournal::BuildWidget()
 			.AutoHeight()
 			.Padding(FMargin(0.f, 12.f, 0.f, 0.f))
 			[
-				SolidUiLook::Line(Hint, Palette.Hint, SolidUiLook::Font())
+				SolidUiLook::Line(Hint, Palette.Hint, Font)
 			];
 	}
+
+	TSharedRef<SButton> Close = SolidUiLook::SelectedButton(
+		CloseLabel,
+		FOnClicked::CreateLambda([this]()
+		{
+			RequestClose();
+			return FReply::Handled();
+		}));
+	CloseButton = Close;
+	Body->AddSlot()
+		.AutoHeight()
+		.HAlign(HAlign_Center)
+		.Padding(FMargin(0.f, 16.f, 0.f, 0.f))
+		[
+			SNew(SBox)
+			.MinDesiredWidth(96.f)
+			.HeightOverride(36.f)
+			[
+				Close
+			]
+		];
 	Widget = SolidUiLook::MenuPanel(Body);
 }

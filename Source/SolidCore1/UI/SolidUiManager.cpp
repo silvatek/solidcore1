@@ -154,6 +154,10 @@ FSolidUiManager::FSolidUiManager()
 	{
 		Hide();
 	});
+	Journal->SetCloseHandler([this]()
+	{
+		Hide();
+	});
 }
 
 FSolidUiManager::~FSolidUiManager()

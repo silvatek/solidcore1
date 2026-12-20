@@ -210,6 +210,8 @@ public:
 class FSolidJournal : public FSolidUiPanel
 {
 public:
+	inline static constexpr const TCHAR* CloseLabel = TEXT("Close");
+
 	void SetRows(const TArray<USolidJournal::FRow>& Rows);
 	const TArray<USolidJournal::FRow>& GetRows() const { return Rows; }
 

@@ -25,17 +25,31 @@ TSharedRef<STextBlock> SolidUiLook::Line(const FString& Text, const FLinearColor
 		.ColorAndOpacity(Color);
 }
 
+namespace
+{
+	TSharedRef<SWidget> PaddedLine(const FString& Text, const FLinearColor& TextColor, const FLinearColor& Fill)
+	{
+		const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+		return SNew(SBorder)
+			.BorderImage(White)
+			.BorderBackgroundColor(Fill)
+			.Padding(FMargin(8.f, 2.f))
+			[
+				SolidUiLook::Line(Text, TextColor, SolidUiLook::Font())
+			];
+	}
+}
+
 TSharedRef<SWidget> SolidUiLook::SelectedLine(const FString& Text)
 {
 	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
-	return SNew(SBorder)
-		.BorderImage(White)
-		.BorderBackgroundColor(Palette.Title)
-		.Padding(FMargin(8.f, 2.f))
-		[
-			Line(Text, Palette.Fill, Font())
-		];
+	return PaddedLine(Text, Palette.Fill, Palette.Title);
+}
+
+TSharedRef<SWidget> SolidUiLook::UnselectedLine(const FString& Text, const FLinearColor& Color)
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	return PaddedLine(Text, Color, Palette.Fill);
 }
 
 TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked Clicked)

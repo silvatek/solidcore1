@@ -21,6 +21,9 @@ namespace SolidUiLook
 	/** A menu line with the title fill behind dark text. */
 	TSharedRef<SWidget> SelectedLine(const FString& Text);
 
+	/** The same padded line, with this text colour on the oak fill. */
+	TSharedRef<SWidget> UnselectedLine(const FString& Text, const FLinearColor& Color);
+
 	TSharedRef<SButton> SelectedButton(const FString& Label, FOnClicked Clicked);
 
 	/** The same button shape, with ink text on the oak fill. */

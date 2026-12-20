@@ -187,7 +187,7 @@ void FSolidUiPanel::RefreshRows()
 		}
 		else
 		{
-			RowWidget = SolidUiLook::Line(Label, bCanOpen ? Palette.Ink : Palette.Hint, SolidUiLook::Font());
+			RowWidget = SolidUiLook::UnselectedLine(Label, bCanOpen ? Palette.Ink : Palette.Hint);
 		}
 		RowWidgets.Add(RowWidget);
 		Rows->AddSlot()

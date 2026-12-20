@@ -22,6 +22,8 @@ bool FSolidUiLookTest::RunTest(const FString& Parameters)
 
 	const TSharedRef<SWidget> Selected = SolidUiLook::SelectedLine(TEXT("1 Use portal"));
 	TestTrue(TEXT("a selected line is a widget"), Selected->GetType() != NAME_None);
+	const TSharedRef<SWidget> Unselected = SolidUiLook::UnselectedLine(TEXT("2 Journal"), FLinearColor::White);
+	TestEqual(TEXT("an unselected line keeps the selected line's type"), Unselected->GetType(), Selected->GetType());
 
 	const TSharedRef<SButton> Button = SolidUiLook::SelectedButton(
 		TEXT("Close"),

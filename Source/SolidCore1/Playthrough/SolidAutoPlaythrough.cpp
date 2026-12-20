@@ -808,7 +808,7 @@ bool FSolidAutoPlaythrough::TickCurrent(
 	case EStepType::OpenMainMenu:
 		return TickOpenMainMenu(Mode, Captain);
 	case EStepType::ToggleArrange:
-		return TickToggleArrange(Captain);
+		return TickToggleArrange(Mode, Captain);
 	case EStepType::OpenFurnishingColumn:
 		return TickOpenFurnishingColumn(Mode, Captain);
 	case EStepType::ClickFurnishingRow:
@@ -2036,11 +2036,11 @@ bool FSolidAutoPlaythrough::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharact
 	return false;
 }
 
-bool FSolidAutoPlaythrough::TickToggleArrange(ASolidCharacter& Captain)
+bool FSolidAutoPlaythrough::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
-	const bool bWasOn = Captain.IsArrangingFurniture();
+	const bool bWasOn = Mode.IsArrangingFurniture();
 	Captain.SimulateKey(EKeys::Backslash);
-	if (Captain.IsArrangingFurniture() != bWasOn)
+	if (Mode.IsArrangingFurniture() != bWasOn)
 	{
 		Advance();
 	}

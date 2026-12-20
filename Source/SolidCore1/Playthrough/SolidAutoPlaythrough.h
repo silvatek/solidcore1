@@ -695,7 +695,7 @@ private:
 	bool TickFaceDirection(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickTakePlayshot(ASolidCharacter& Captain);
 	bool TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain);
-	bool TickToggleArrange(ASolidCharacter& Captain);
+	bool TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickOpenFurnishingColumn(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickClickFurnishingRow(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain);

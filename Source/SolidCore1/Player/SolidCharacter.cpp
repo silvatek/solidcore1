@@ -1092,13 +1092,12 @@ void ASolidCharacter::InventoryContainerNext()
 
 void ASolidCharacter::CharacterEditorNudgeLeft()
 {
-	if (UWorld* CompanyWorld = GetWorld())
+	if (UWorld* OverlayWorld = GetWorld())
 	{
-		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			if (GameMode->GetUiManager().MoveGroup(-1))
 			{
-				GameMode->GetUiManager().GetCompanySelect().MoveGroup(-1);
 				return;
 			}
 		}
@@ -1116,13 +1115,12 @@ void ASolidCharacter::CharacterEditorNudgeLeft()
 
 void ASolidCharacter::CharacterEditorNudgeRight()
 {
-	if (UWorld* CompanyWorld = GetWorld())
+	if (UWorld* OverlayWorld = GetWorld())
 	{
-		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			if (GameMode->GetUiManager().MoveGroup(1))
 			{
-				GameMode->GetUiManager().GetCompanySelect().MoveGroup(1);
 				return;
 			}
 		}
@@ -1415,13 +1413,12 @@ void ASolidCharacter::MainMenuMoveUp()
 			}
 		}
 	}
-	if (UWorld* CompanyWorld = GetWorld())
+	if (UWorld* OverlayWorld = GetWorld())
 	{
-		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			if (GameMode->GetUiManager().Move(-1))
 			{
-				GameMode->GetUiManager().GetCompanySelect().Move(-1);
 				return;
 			}
 		}
@@ -1436,33 +1433,6 @@ void ASolidCharacter::MainMenuMoveUp()
 		if (HUD->IsStrongholdChoiceOpen())
 		{
 			HUD->MoveStrongholdChoice(-1);
-			return;
-		}
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (GameMode->GetUiManager().GetConfirmation().IsOpen())
-				{
-					GameMode->GetUiManager().GetConfirmation().Move(-1);
-					return;
-				}
-				if (GameMode->GetUiManager().GetPortal().IsOpen())
-				{
-					GameMode->GetUiManager().GetPortal().Move(-1);
-					return;
-				}
-			}
-		}
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (GameMode->GetUiManager().GetMainMenu().IsOpen())
-				{
-					GameMode->GetUiManager().GetMainMenu().Move(-1);
-				}
-			}
 		}
 	}
 }
@@ -1482,13 +1452,12 @@ void ASolidCharacter::MainMenuMoveDown()
 			}
 		}
 	}
-	if (UWorld* CompanyWorld = GetWorld())
+	if (UWorld* OverlayWorld = GetWorld())
 	{
-		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
+			if (GameMode->GetUiManager().Move(1))
 			{
-				GameMode->GetUiManager().GetCompanySelect().Move(1);
 				return;
 			}
 		}
@@ -1503,33 +1472,6 @@ void ASolidCharacter::MainMenuMoveDown()
 		if (HUD->IsStrongholdChoiceOpen())
 		{
 			HUD->MoveStrongholdChoice(1);
-			return;
-		}
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (GameMode->GetUiManager().GetConfirmation().IsOpen())
-				{
-					GameMode->GetUiManager().GetConfirmation().Move(1);
-					return;
-				}
-				if (GameMode->GetUiManager().GetPortal().IsOpen())
-				{
-					GameMode->GetUiManager().GetPortal().Move(1);
-					return;
-				}
-			}
-		}
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (GameMode->GetUiManager().GetMainMenu().IsOpen())
-				{
-					GameMode->GetUiManager().GetMainMenu().Move(1);
-				}
-			}
 		}
 	}
 }

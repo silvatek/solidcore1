@@ -751,6 +751,39 @@ bool FSolidUiManager::SelectOptionWithText(const FString& Text)
 	return Panel->SelectOptionWithText(Text);
 }
 
+bool FSolidUiManager::Move(const int32 Delta)
+{
+	if (!IsOverlaid())
+	{
+		return false;
+	}
+	if (CompanySelect.IsValid() && CompanySelect->IsOpen())
+	{
+		CompanySelect->Move(Delta);
+		return true;
+	}
+	if (Confirmation.IsValid() && Confirmation->IsOpen())
+	{
+		Confirmation->Move(Delta);
+		return true;
+	}
+	Panel->Move(Delta);
+	return true;
+}
+
+bool FSolidUiManager::MoveGroup(const int32 Delta)
+{
+	if (!IsOverlaid())
+	{
+		return false;
+	}
+	if (CompanySelect.IsValid() && CompanySelect->IsOpen())
+	{
+		CompanySelect->MoveGroup(Delta);
+	}
+	return true;
+}
+
 bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuAction Action)
 {
 	if (Action == ESolidMainMenuAction::ShowCredits)

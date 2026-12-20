@@ -87,6 +87,10 @@ public:
 	bool SelectCompanyAt(float X, float Y);
 	/** Selects the option on the open panel whose label is Text. */
 	bool SelectOptionWithText(const FString& Text);
+	/** Moves the highlight on the open overlay. True when that overlay took the move. */
+	bool Move(int32 Delta);
+	/** Moves between groups on the open overlay. True when that overlay took the move. */
+	bool MoveGroup(int32 Delta);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);

@@ -31,6 +31,7 @@ TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked
 	return SNew(SButton)
 		.ButtonColorAndOpacity(Palette.Bronze)
 		.ContentPadding(FMargin(24.f, 8.f))
+		.ClickMethod(EButtonClickMethod::MouseDown)
 		.OnClicked(Clicked)
 		[
 			SNew(STextBlock)

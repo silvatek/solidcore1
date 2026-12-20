@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "Widgets/SViewport.h"
 #include "GameFramework/PlayerController.h"
+#include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -69,7 +70,11 @@ namespace
 				return LayerId;
 			}
 
-			const FVector2D Hotspot(MouseX, MouseY);
+			FVector2D Hotspot(MouseX, MouseY);
+			if (FSlateApplication::IsInitialized())
+			{
+				Hotspot = AllottedGeometry.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos());
+			}
 			const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
@@ -189,13 +194,19 @@ bool FSolidUiHost::CloseAt(const float X, const float Y)
 		return false;
 	}
 	FVector2D Absolute(X, Y);
-	if (UWorld* LiveWorld = World.Get())
+	if (FSlateApplication::IsInitialized())
+	{
+		Absolute = FSlateApplication::Get().GetCursorPos();
+	}
+	else if (UWorld* LiveWorld = World.Get())
 	{
 		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
 		{
 			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
 			{
-				Absolute = ViewportWidget->GetCachedGeometry().LocalToAbsolute(FVector2D(X, Y));
+				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
+				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
+				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
 			}
 		}
 	}

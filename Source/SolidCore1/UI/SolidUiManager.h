@@ -4,6 +4,7 @@
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
 #include "Menus/SolidMainMenu.h"
+#include "Menus/SolidPortal.h"
 #include "Widgets/SWidget.h"
 
 class FSolidUiPanel;
@@ -35,10 +36,13 @@ public:
 	const FSolidMainMenu& GetMainMenu() const;
 	FSolidConfirmation& GetConfirmation();
 	const FSolidConfirmation& GetConfirmation() const;
+	FSolidPortal& GetPortal();
+	const FSolidPortal& GetPortal() const;
 
 	void ShowCredits(UWorld* LiveWorld);
 	void ShowMainMenu(UWorld* LiveWorld);
 	void ShowConfirmation(UWorld* LiveWorld, const FString& Message);
+	void ShowPortal(UWorld* LiveWorld);
 	void Hide();
 	/** True when the action belongs to the UI, such as showing credits. */
 	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);
@@ -48,6 +52,8 @@ public:
 	bool SelectMainMenuAt(float X, float Y);
 	/** Selects the confirmation button under this point. */
 	bool SelectConfirmationAt(float X, float Y);
+	/** Selects the portal row under this point. */
+	bool SelectPortalAt(float X, float Y);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
@@ -55,6 +61,7 @@ private:
 	TUniquePtr<FSolidCredits> Credits;
 	TUniquePtr<FSolidMainMenu> MainMenu;
 	TUniquePtr<FSolidConfirmation> Confirmation;
+	TUniquePtr<FSolidPortal> Portal;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

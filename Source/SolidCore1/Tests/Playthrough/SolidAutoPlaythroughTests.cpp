@@ -1096,32 +1096,48 @@ bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 		static_cast<uint8>(FSolidAutoPlaythrough::StrongholdResume[2].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
 
-	const FSolidAutoPlaythrough::FScript& Credits = FSolidAutoPlaythrough::Scripts[6];
-	TestEqual(TEXT("the seventh script is Credits"), FString(Credits.Name), FString(TEXT("Credits")));
-	TestTrue(TEXT("Credits uses its own list"), Credits.Steps == FSolidAutoPlaythrough::Credits);
-	TestEqual(TEXT("Credits has its steps"), Credits.StepCount, FSolidAutoPlaythrough::CreditsCount);
-	TestFalse(TEXT("Credits stays off the menu"), Credits.bOnMenu);
-	TestFalse(TEXT("Credits stays available after a move"), Credits.bDisableAfterMove);
+	const FSolidAutoPlaythrough::FScript& MenuTest = FSolidAutoPlaythrough::Scripts[6];
+	TestEqual(TEXT("the seventh script is MenuTest"), FString(MenuTest.Name), FString(TEXT("MenuTest")));
+	TestTrue(TEXT("MenuTest uses its own list"), MenuTest.Steps == FSolidAutoPlaythrough::MenuTest);
+	TestEqual(TEXT("MenuTest has its steps"), MenuTest.StepCount, FSolidAutoPlaythrough::MenuTestCount);
+	TestFalse(TEXT("MenuTest stays off the menu"), MenuTest.bOnMenu);
+	TestFalse(TEXT("MenuTest stays available after a move"), MenuTest.bDisableAfterMove);
 	TestEqual(
-		TEXT("Credits opens the main menu"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Credits[1].Type),
+		TEXT("MenuTest opens the main menu"),
+		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[1].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenMainMenu));
 	TestEqual(
-		TEXT("Credits pictures the main menu"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Credits[3].Type),
+		TEXT("MenuTest pictures the main menu"),
+		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[3].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
 	TestEqual(
-		TEXT("Credits chooses row 6"),
-		FSolidAutoPlaythrough::Credits[4].MenuNumber,
+		TEXT("MenuTest chooses Credits"),
+		FSolidAutoPlaythrough::MenuTest[4].MenuNumber,
 		6);
 	TestEqual(
-		TEXT("Credits pictures the panel"),
-		static_cast<uint8>(FSolidAutoPlaythrough::Credits[6].Type),
+		TEXT("MenuTest pictures credits"),
+		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[6].Type),
 		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
 	TestEqual(
-		TEXT("Credits closes with Close"),
-		FString(FSolidAutoPlaythrough::Credits[7].ButtonText),
+		TEXT("MenuTest closes credits with Close"),
+		FString(FSolidAutoPlaythrough::MenuTest[7].ButtonText),
 		FString(TEXT("Close")));
+	TestEqual(
+		TEXT("MenuTest opens the main menu again"),
+		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[8].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenMainMenu));
+	TestEqual(
+		TEXT("MenuTest chooses Use portal"),
+		FSolidAutoPlaythrough::MenuTest[10].MenuNumber,
+		1);
+	TestEqual(
+		TEXT("MenuTest pictures the portal destinations"),
+		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[12].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+	TestEqual(
+		TEXT("MenuTest cancels the portal destinations"),
+		static_cast<uint8>(FSolidAutoPlaythrough::MenuTest[13].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::CancelPanel));
 	return true;
 }
 

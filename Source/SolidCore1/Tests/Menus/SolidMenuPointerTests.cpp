@@ -3,6 +3,8 @@
 #include "SolidHUD.h"
 #include "SolidCharacter.h"
 #include "SolidMenuPointer.h"
+#include "SolidPortal.h"
+#include "SolidUiManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -72,11 +74,11 @@ bool FSolidMenuPointerHudTest::RunTest(const FString& Parameters)
 	const float X = Rows[2].X + 8.f;
 	const float Y = Rows[2].Y + 1.f;
 
-	HUD->OpenPortal();
-	HUD->SetChoicePointerRows(Rows);
-	TestTrue(TEXT("portal hover"), HUD->SelectChoiceAt(Rows[1].X + 8.f, Rows[1].Y + 1.f));
-	TestEqual(TEXT("second town"), HUD->GetPortalIndex(), 1);
-	TestTrue(TEXT("portal stays open"), HUD->IsPortalOpen());
+	FSolidUiManager Manager;
+	Manager.ShowPortal(nullptr);
+	TestFalse(TEXT("a point off the portal rows selects nothing"), Manager.SelectPortalAt(-1.f, -1.f));
+	TestEqual(TEXT("that miss leaves the first town"), Manager.GetPortal().GetIndex(), 0);
+	TestTrue(TEXT("portal stays open"), Manager.GetPortal().IsOpen());
 
 	HUD->CloseMenuOverlay();
 	HUD->SetChoicePointerRows(Rows);

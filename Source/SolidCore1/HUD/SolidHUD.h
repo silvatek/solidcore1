@@ -6,7 +6,6 @@
 #include "Menus/SolidMenuPointer.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidCompanySelect.h"
-#include "Menus/SolidPortal.h"
 #include "Inventory/SolidInventory.h"
 #include "Journal/SolidJournal.h"
 #include "Company/SolidSquadBuilder.h"
@@ -63,14 +62,6 @@ public:
 	void ForgetSquadBuilderPage();
 	/** Keeps the boxes and the keys, refreshes who walks with the captain, and closes the page. */
 	void ConfirmSquadBuilder();
-
-	/** Town list opened from Use portal. */
-	void OpenPortal();
-	void ClosePortal();
-	bool IsPortalOpen() const { return Portal.IsOpen(); }
-	int32 GetPortalIndex() const { return Portal.GetIndex(); }
-	void MovePortalSelection(int32 Delta);
-	void SetPortalIndex(int32 Index);
 
 	/** A stronghold site asked for a size and a type. Esc closes it and leaves the site. */
 	void OpenStrongholdChoice(FIntPoint Cell, const TArray<FSolidStrongholdChoice>& Choices);
@@ -153,12 +144,12 @@ public:
 
 	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
-	/** Esc. Closes the menu, the exit confirmation, the portal, the squad builder, the journal, the inventory, the character editor, a stronghold choice, and the name page. */
+	/** Esc. Closes the squad builder, the journal, the inventory, the character editor, a stronghold choice, and the name page. */
 	void CloseMenuOverlay();
 	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
 	/**
-	 * When the portal list or the exit confirmation is open and the point hits a row, select it.
+	 * When a HUD choice list is open and the point hits a row, select it.
 	 * A miss leaves the keyboard selection alone.
 	 */
 	bool SelectChoiceAt(float X, float Y);
@@ -191,7 +182,6 @@ protected:
 	void DrawMessagePopup() const;
 	void DrawCharacterEditorPanel();
 	void DrawCompanyChoice();
-	void DrawPortalPopup();
 	void DrawStrongholdChoice();
 	void DrawStrongholdName();
 	void DrawSquadBuilderPopup();
@@ -223,9 +213,6 @@ protected:
 
 	/** Select-company page. The page owns the pick and the buttons. */
 	FSolidCompanySelect CompanySelect;
-
-	/** Town list from Use portal. The portal owns whether it is open and which place is highlighted. */
-	FSolidPortal Portal;
 
 	/** Event message. The page owns whether it is open, the id, and the line. */
 	FSolidMessagePopup MessagePopup;

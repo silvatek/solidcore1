@@ -1,7 +1,9 @@
 #include "SolidUiPanel.h"
 
+#include "HUD/SolidHudTheme.h"
 #include "SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
 namespace
@@ -80,6 +82,136 @@ TSharedPtr<SWidget> FSolidUiPanel::GetWidget()
 		BuildWidget();
 	}
 	return Widget;
+}
+
+int32 FSolidUiPanel::GetIndex() const
+{
+	return Index;
+}
+
+void FSolidUiPanel::Move(const int32 Delta)
+{
+	const int32 Count = GetRowCount();
+	if (Count <= 0)
+	{
+		Index = 0;
+		return;
+	}
+	int32 Wrapped = (Index + Delta) % Count;
+	if (Wrapped < 0)
+	{
+		Wrapped += Count;
+	}
+	Index = Wrapped;
+	RefreshRows();
+}
+
+void FSolidUiPanel::SetIndex(const int32 NewIndex)
+{
+	const int32 Count = GetRowCount();
+	if (Count <= 0)
+	{
+		Index = 0;
+		return;
+	}
+	Index = FMath::Clamp(NewIndex, 0, Count - 1);
+	RefreshRows();
+}
+
+bool FSolidUiPanel::TakeChosenRow()
+{
+	const bool bChosen = bRowChosen;
+	bRowChosen = false;
+	return bChosen;
+}
+
+bool FSolidUiPanel::SelectAt(const float X, const float Y)
+{
+	for (int32 Row = 0; Row < RowWidgets.Num(); ++Row)
+	{
+		if (SolidUiLook::Contains(RowWidgets[Row], X, Y))
+		{
+			SetIndex(Row);
+			return true;
+		}
+	}
+	return false;
+}
+
+bool FSolidUiPanel::ChooseCurrent()
+{
+	if (Index < 0 || Index >= GetRowCount() || !CanOpenRow(Index))
+	{
+		return false;
+	}
+	bRowChosen = true;
+	return true;
+}
+
+void FSolidUiPanel::BuildTitledList(const FString& Title)
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	Rows = SNew(SVerticalBox);
+	Rows->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[
+			SolidUiLook::Line(Title, Palette.Title, SolidUiLook::TitleFont())
+		];
+	RefreshRows();
+	Widget = SolidUiLook::MenuPanel(Rows.ToSharedRef());
+}
+
+void FSolidUiPanel::RefreshRows()
+{
+	if (!Rows.IsValid())
+	{
+		return;
+	}
+	while (Rows->NumSlots() > 1)
+	{
+		Rows->RemoveSlot(Rows->GetSlot(1).GetWidget());
+	}
+	RowWidgets.Reset();
+
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const int32 Count = GetRowCount();
+	for (int32 Row = 0; Row < Count; ++Row)
+	{
+		const FString Label = FString::Printf(TEXT("%d %s"), Row + 1, *GetRowLabel(Row));
+		const bool bCanOpen = CanOpenRow(Row);
+		TSharedPtr<SWidget> RowWidget;
+		if (bCanOpen && Row == Index)
+		{
+			RowWidget = SolidUiLook::SelectedLine(Label);
+		}
+		else
+		{
+			RowWidget = SolidUiLook::Line(Label, bCanOpen ? Palette.Ink : Palette.Hint, SolidUiLook::Font());
+		}
+		RowWidgets.Add(RowWidget);
+		Rows->AddSlot()
+			.AutoHeight()
+			.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+			[
+				RowWidget.ToSharedRef()
+			];
+	}
+}
+
+int32 FSolidUiPanel::GetRowCount() const
+{
+	return 0;
+}
+
+FString FSolidUiPanel::GetRowLabel(const int32 Row) const
+{
+	return FString();
+}
+
+bool FSolidUiPanel::CanOpenRow(const int32 Row) const
+{
+	return true;
 }
 
 bool FSolidUiPanel::CloseContains(const float X, const float Y) const

@@ -16,7 +16,6 @@
 #include "Menus/SolidMenuPointer.h"
 #include "Company/SolidSquadBuilder.h"
 #include "Menus/SolidExit.h"
-#include "Menus/SolidPortal.h"
 #include "SolidCharacter.h"
 #include "SolidSight.h"
 #include "SolidGameMode.h"
@@ -2464,11 +2463,6 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 		SetCompanyChoiceIndex(Hit);
 		return false;
 	}
-	if (Portal.IsOpen())
-	{
-		SetPortalIndex(Hit);
-		return true;
-	}
 	if (StrongholdSite.IsOpen())
 	{
 		const TArray<FSolidStrongholdChoice>& Choices = StrongholdSite.GetChoices();
@@ -2784,10 +2778,6 @@ void ASolidHUD::DrawHUD()
 	if (IsCompanyChoiceOpen())
 	{
 		DrawCompanyChoice();
-	}
-	else if (Portal.IsOpen())
-	{
-		DrawPortalPopup();
 	}
 	else if (StrongholdSite.IsOpen())
 	{
@@ -3177,7 +3167,6 @@ void ASolidHUD::CloseMenuOverlay()
 		return;
 	}
 
-	Portal.Close();
 	StrongholdSite.Close();
 	ForgetSquadBuilderPage();
 	Journal.Close();
@@ -3212,7 +3201,6 @@ namespace
 
 void ASolidHUD::OpenCharacterEditor()
 {
-	Portal.Close();
 	ForgetSquadBuilderPage();
 	Journal.Close();
 	Inventory.Close();
@@ -3498,7 +3486,6 @@ void ASolidHUD::ConfirmSquadBuilder()
 
 void ASolidHUD::OpenSquadBuilder()
 {
-	Portal.Close();
 	Journal.Close();
 	Inventory.Close();
 	CharacterEditor.Close();
@@ -3595,33 +3582,6 @@ void ASolidHUD::ScrollSquadBuilder(const float X, const float Y, const float Whe
 	SolidSquadBuilder::Scroll(SquadPage, X - SquadOriginX, Y - SquadOriginY, Wheel, SquadBuilder.View);
 }
 
-void ASolidHUD::OpenPortal()
-{
-	Journal.Close();
-	Inventory.Close();
-	ForgetSquadBuilderPage();
-	CharacterEditor.Close();
-	bCharacterEditorSkeleton = false;
-	SkeletonBoneTip.Reset();
-	Portal.Open();
-	SolidHUDPrivate::ForgetChoicePointerRows(this);
-}
-
-void ASolidHUD::ClosePortal()
-{
-	Portal.Close();
-}
-
-void ASolidHUD::MovePortalSelection(const int32 Delta)
-{
-	Portal.Move(Delta);
-}
-
-void ASolidHUD::SetPortalIndex(const int32 Index)
-{
-	Portal.SetIndex(Index);
-}
-
 void ASolidHUD::ToggleDebugPanel()
 {
 	bShowDebugPanel = !bShowDebugPanel;
@@ -3639,7 +3599,6 @@ void ASolidHUD::ToggleInventory()
 		return;
 	}
 
-	Portal.Close();
 	ForgetSquadBuilderPage();
 	Journal.Close();
 	CharacterEditor.Close();
@@ -4037,7 +3996,6 @@ void ASolidHUD::OpenStrongholdChoice(
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
-	Portal.Close();
 	StrongholdSite.Open(Cell, Choices);
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
 }
@@ -4193,19 +4151,5 @@ void ASolidHUD::DrawStrongholdChoice()
 		StrongholdSite.IsConfirm(),
 		StrongholdSite.IsCancel(),
 		StrongholdSite.IsRowEnabled(Confirm));
-	SetChoicePointerRows(Rows);
-}
-
-void ASolidHUD::DrawPortalPopup()
-{
-	TArray<SolidPortal::FChoice> Choices;
-	SolidPortal::CollectChoices(Choices);
-	TArray<FString> Labels;
-	for (const SolidPortal::FChoice& Choice : Choices)
-	{
-		Labels.Add(Choice.Name);
-	}
-	TArray<SolidMenuPointer::FRow> Rows;
-	SolidHUDPrivate::DrawChoicePopup(Canvas, TEXT("Portal"), Labels, Portal.GetIndex(), Rows);
 	SetChoicePointerRows(Rows);
 }

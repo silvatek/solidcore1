@@ -131,7 +131,7 @@ const FStep FSolidAutoPlaythrough::StrongholdResume[FSolidAutoPlaythrough::Stron
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
-const FStep FSolidAutoPlaythrough::Credits[FSolidAutoPlaythrough::CreditsCount] = {
+const FStep FSolidAutoPlaythrough::MenuTest[FSolidAutoPlaythrough::MenuTestCount] = {
 	FStep::Pause(3.f, TEXT("Pause")),
 	FStep::OpenMainMenu(TEXT("Open the main menu")),
 	FStep::Pause(3.f, TEXT("Pause on the main menu")),
@@ -140,6 +140,12 @@ const FStep FSolidAutoPlaythrough::Credits[FSolidAutoPlaythrough::CreditsCount] 
 	FStep::Pause(3.f, TEXT("Pause on credits")),
 	FStep::TakePlayshot(TEXT("Take playshot of credits")),
 	FStep::ClickButton(TEXT("Close credits"), TEXT("Close")),
+	FStep::OpenMainMenu(TEXT("Open the main menu again")),
+	FStep::Pause(3.f, TEXT("Pause on the main menu")),
+	FStep::SelectMenuItem(TEXT("Select Use portal"), 1),
+	FStep::Pause(3.f, TEXT("Pause on the portal destinations")),
+	FStep::TakePlayshot(TEXT("Take playshot of the portal destinations")),
+	FStep::CancelPanel(TEXT("Cancel the portal destinations")),
 };
 
 const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPlaythrough::ScriptsCount] = {
@@ -149,7 +155,7 @@ const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPl
 	{ TEXT("Playshot"), Playshot, PlayshotCount, false, false },
 	{ TEXT("Cave-stop"), CaveStop, CaveStopCount, false, false },
 	{ TEXT("Stronghold-resume"), StrongholdResume, StrongholdResumeCount, false, false },
-	{ TEXT("Credits"), Credits, CreditsCount, false, false },
+	{ TEXT("MenuTest"), MenuTest, MenuTestCount, false, false },
 };
 
 namespace
@@ -774,6 +780,8 @@ bool FSolidAutoPlaythrough::TickCurrent(
 		return TickSelectMenuItem(Mode, Captain, Step);
 	case EStepType::ClickButton:
 		return TickClickButton(Mode, Step);
+	case EStepType::CancelPanel:
+		return TickCancelPanel(Mode, Captain);
 	case EStepType::Custom:
 		TickCustom(Step);
 		return false;
@@ -2029,6 +2037,21 @@ bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, const FStep& S
 		return false;
 	}
 	if (Panel->ClickButton(Step.ButtonText))
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlaythrough::TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain)
+{
+	if (!Mode.GetUiManager().IsShowing())
+	{
+		Advance();
+		return false;
+	}
+	Captain.SimulateKey(EKeys::Escape);
+	if (!Mode.GetUiManager().IsShowing())
 	{
 		Advance();
 	}

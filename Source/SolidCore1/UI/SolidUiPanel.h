@@ -3,10 +3,16 @@
 #include "CoreMinimal.h"
 #include "Widgets/SWidget.h"
 
+class SVerticalBox;
+
 /**
  * The common UI panel. It owns whether the panel is open, the widget the host shows,
  * and the Close button that asks the host to take the panel down.
  * A subclass adds the state and the answers that belong to that panel.
+ *
+ * A numbered list of lines is the same on the main menu and on portal destination
+ * selection: a title, one line per row, the selected row swaps its colours, Up and
+ * Down wrap, a number key clamps, and a point selects the line under it.
  */
 class FSolidUiPanel
 {
@@ -19,6 +25,16 @@ public:
 
 	/** The widget the host puts on screen. Builds it the first time it is asked for. */
 	TSharedPtr<SWidget> GetWidget();
+
+	int32 GetIndex() const;
+	void Move(int32 Delta);
+	void SetIndex(int32 Index);
+	/** True once after a row is chosen. The next ask clears it. */
+	bool TakeChosenRow();
+	/** Selects the row under this absolute point. */
+	bool SelectAt(float X, float Y);
+	/** Chooses the current row when that row can open. */
+	bool ChooseCurrent();
 
 	/** True when the point is on the Close button. */
 	bool CloseContains(float X, float Y) const;
@@ -33,12 +49,27 @@ protected:
 	/** A subclass builds its own widget and Close button. */
 	virtual void BuildWidget();
 
+	/** How many numbered lines this panel lists. Zero when the panel is not a list. */
+	virtual int32 GetRowCount() const;
+	/** The label for one row, without its number. */
+	virtual FString GetRowLabel(int32 Row) const;
+	/** False when that row draws the hint colour and cannot be chosen. */
+	virtual bool CanOpenRow(int32 Row) const;
+
+	/** Title, then the numbered lines, on the oak menu frame. */
+	void BuildTitledList(const FString& Title);
+	void RefreshRows();
+
 	void RequestClose();
 
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> CloseButton;
+	TSharedPtr<SVerticalBox> Rows;
+	TArray<TSharedPtr<SWidget>> RowWidgets;
 
 private:
 	bool bOpen = false;
+	int32 Index = 0;
+	bool bRowChosen = false;
 	TFunction<void()> CloseHandler;
 };

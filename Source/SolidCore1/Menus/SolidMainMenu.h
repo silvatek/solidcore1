@@ -59,35 +59,22 @@ namespace SolidMainMenu
 	bool CanOpen(const FSolidMainMenuEntry& Entry, int32 MaxSquadSize, const USolidGameState* State);
 }
 
-/** The F10 main menu. It owns which row is highlighted, and the widget the host shows. */
+/** The F10 main menu. Numbered lines, the highlight, and the choice come from the UI panel. */
 class FSolidMainMenu : public FSolidUiPanel
 {
 public:
-	int32 GetIndex() const;
-
 	void Toggle();
-	void Move(int32 Delta);
-	void SetIndex(int32 Index);
-	/** True once after a row is clicked. The next ask clears it. */
-	bool TakeChosenRow();
-	/** Selects the row under this absolute point. */
-	bool SelectAt(float X, float Y);
-	/** Chooses the current row when that row can open. */
-	bool ChooseCurrent();
 	/** Rows that cannot open draw the disabled look. */
 	void SetAvailability(int32 MaxSquadSize, const USolidGameState* State);
 
 protected:
 	virtual void BuildWidget() override;
+	virtual int32 GetRowCount() const override;
+	virtual FString GetRowLabel(int32 Row) const override;
+	virtual bool CanOpenRow(int32 Row) const override;
 
 private:
-	void RefreshRows();
-
-	int32 Index = 0;
-	bool bRowChosen = false;
 	bool bAvailabilitySet = false;
 	int32 MaxSquadSize = 0;
 	const USolidGameState* State = nullptr;
-	TSharedPtr<SVerticalBox> Rows;
-	TArray<TSharedPtr<SWidget>> RowWidgets;
 };

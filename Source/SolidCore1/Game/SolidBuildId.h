@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1091")
+#define SOLID_BUILD_ID TEXT("SC1-1092")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The game mode hands out the UI Manager, and callers talk to it.")
+#define SOLID_BUILD_NOTE TEXT("Portal destinations live on the UI Manager, and MenuTest pictures that list.")
 #endif

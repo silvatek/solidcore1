@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Lairs/SolidLair.h"
 #include "Towns/SolidTowns.h"
+#include "UI/SolidUiPanel.h"
 
 /**
  * Places for the main menu's Use portal entry.
@@ -133,19 +134,14 @@ namespace SolidPortal
 	}
 }
 
-/** The portal list. It owns whether it is open and which place is highlighted. */
-class FSolidPortal
+/** The portal list. Numbered lines, the highlight, and the choice come from the UI panel. */
+class FSolidPortal : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
-	int32 GetIndex() const;
-
 	void Open();
-	void Close();
-	void Move(int32 Delta);
-	void SetIndex(int32 Index);
 
-private:
-	bool bOpen = false;
-	int32 Index = 0;
+protected:
+	virtual void BuildWidget() override;
+	virtual int32 GetRowCount() const override;
+	virtual FString GetRowLabel(int32 Row) const override;
 };

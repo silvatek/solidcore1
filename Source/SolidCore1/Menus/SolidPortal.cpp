@@ -1,38 +1,27 @@
 #include "SolidPortal.h"
 
-bool FSolidPortal::IsOpen() const
-{
-	return bOpen;
-}
-
-int32 FSolidPortal::GetIndex() const
-{
-	return Index;
-}
-
 void FSolidPortal::Open()
 {
-	bOpen = true;
-	Index = 0;
+	FSolidUiPanel::Open();
+	SetIndex(0);
 }
 
-void FSolidPortal::Close()
+void FSolidPortal::BuildWidget()
 {
-	bOpen = false;
+	BuildTitledList(TEXT("Portal"));
 }
 
-void FSolidPortal::Move(const int32 Delta)
+int32 FSolidPortal::GetRowCount() const
 {
-	Index = SolidPortal::WrapIndex(Index, Delta);
+	return SolidPortal::TownCount();
 }
 
-void FSolidPortal::SetIndex(const int32 NewIndex)
+FString FSolidPortal::GetRowLabel(const int32 Row) const
 {
-	const int32 Count = SolidPortal::TownCount();
-	if (Count <= 0)
+	SolidPortal::FChoice Choice;
+	if (!SolidPortal::FindChoice(Row, Choice))
 	{
-		Index = 0;
-		return;
+		return FString();
 	}
-	Index = FMath::Clamp(NewIndex, 0, Count - 1);
+	return Choice.Name;
 }

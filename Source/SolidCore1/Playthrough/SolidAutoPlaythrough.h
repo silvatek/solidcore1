@@ -53,6 +53,7 @@ public:
 		OpenMainMenu,
 		SelectMenuItem,
 		ClickButton,
+		CancelPanel,
 		Custom,
 	};
 
@@ -75,7 +76,7 @@ public:
 	 * WalkTo, MoveTo, CloseMessage, CraftItem, EquipItem, DisableEncounter, ExitStronghold,
 	 * EnterLair, ExitLair, WakeInStronghold, SelectBattlePlan, AimRaven,
 	 * ChooseStronghold, BuildSquad, PortalToMarker, Pause, EnableSight,
-	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, and Custom build one.
+	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, CancelPanel, and Custom build one.
 	 * A later helper fills the one field that row also reads.
 	 */
 	struct FStep
@@ -409,6 +410,15 @@ public:
 			Step.ButtonText = Label;
 			return Step;
 		}
+
+		/** Presses Esc. The row advances once the UI manager has taken the panel down. */
+		static constexpr FStep CancelPanel(const TCHAR* Summary)
+		{
+			FStep Step;
+			Step.Type = EStepType::CancelPanel;
+			Step.Name = Summary;
+			return Step;
+		}
 	};
 
 	/**
@@ -462,11 +472,12 @@ public:
 	static constexpr int32 StrongholdResumeCount = 3;
 
 	/**
-	 * Credits' steps, in order.
+	 * MenuTest's steps, in order.
 	 * Opens the main menu, pictures it, chooses Credits, pictures that panel, and closes it.
+	 * Then opens Use portal, pictures the destination list, and cancels it.
 	 */
-	static const FStep Credits[];
-	static constexpr int32 CreditsCount = 8;
+	static const FStep MenuTest[];
+	static constexpr int32 MenuTestCount = 14;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -630,6 +641,7 @@ private:
 	bool TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickClickButton(ASolidGameMode& Mode, const FStep& Step);
+	bool TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool ClickMouth(ASolidGameMode& Mode, ASolidCharacter& Captain);
 
 	bool bRunning = false;

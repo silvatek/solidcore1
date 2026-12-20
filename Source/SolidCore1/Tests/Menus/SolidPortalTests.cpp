@@ -5,8 +5,8 @@
 #include "Lairs/SolidLair.h"
 #include "SolidGameState.h"
 #include "Company/SolidCaptain.h"
-#include "SolidHUD.h"
 #include "SolidPortal.h"
+#include "SolidUiManager.h"
 #include "Terrain/SolidWorldChart.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -116,35 +116,66 @@ bool FSolidPortalLandingTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
-	FSolidPortalHudTest,
-	"SolidCore1.Portal.Hud",
+	FSolidPortalManagerTest,
+	"SolidCore1.Portal.Manager",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 
-bool FSolidPortalHudTest::RunTest(const FString& Parameters)
+bool FSolidPortalManagerTest::RunTest(const FString& Parameters)
 {
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	TestFalse(TEXT("portal closed"), HUD->IsPortalOpen());
+	FSolidUiManager Manager;
+	TestFalse(TEXT("portal closed"), Manager.GetPortal().IsOpen());
 
-	HUD->OpenPortal();
-	TestTrue(TEXT("portal opens"), HUD->IsPortalOpen());
-	TestEqual(TEXT("first town"), HUD->GetPortalIndex(), 0);
+	Manager.ShowPortal(nullptr);
+	TestTrue(TEXT("the manager shows the portal"), Manager.IsShowing());
+	TestTrue(TEXT("portal opens"), Manager.GetPortal().IsOpen());
+	TestTrue(TEXT("the shown panel is the portal the manager owns"), Manager.GetPanel() == &Manager.GetPortal());
+	TestEqual(TEXT("first town"), Manager.GetPortal().GetIndex(), 0);
 
-	HUD->MovePortalSelection(1);
-	TestEqual(TEXT("down selects the next town"), HUD->GetPortalIndex(), 1);
-	HUD->MovePortalSelection(-1);
-	HUD->MovePortalSelection(-1);
-	TestEqual(TEXT("up wraps to the last town"), HUD->GetPortalIndex(), SolidPortal::TownCount() - 1);
+	Manager.GetPortal().Move(1);
+	TestEqual(TEXT("down selects the next town"), Manager.GetPortal().GetIndex(), 1);
+	Manager.GetPortal().Move(-1);
+	Manager.GetPortal().Move(-1);
+	TestEqual(TEXT("up wraps to the last town"), Manager.GetPortal().GetIndex(), SolidPortal::TownCount() - 1);
 
-	HUD->SetPortalIndex(99);
-	TestEqual(TEXT("index clamps"), HUD->GetPortalIndex(), SolidPortal::TownCount() - 1);
+	Manager.GetPortal().SetIndex(99);
+	TestEqual(TEXT("index clamps"), Manager.GetPortal().GetIndex(), SolidPortal::TownCount() - 1);
 
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the portal"), HUD->IsPortalOpen());
+	TestTrue(TEXT("Use portal is a UI action"), Manager.TakeMenuAction(nullptr, ESolidMainMenuAction::OpenPortal));
+	TestTrue(TEXT("that action shows the portal"), Manager.GetPortal().IsOpen());
+	TestEqual(TEXT("that action starts at the first town"), Manager.GetPortal().GetIndex(), 0);
 
-	HUD->OpenPortal();
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc closes the portal"), HUD->IsPortalOpen());
+	Manager.Hide();
+	TestFalse(TEXT("hiding closes the portal"), Manager.GetPortal().IsOpen());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidPortalPanelTest,
+	"SolidCore1.Portal.Panel",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidPortalPanelTest::RunTest(const FString& Parameters)
+{
+	FSolidPortal Portal;
+	TestFalse(TEXT("portal panel starts closed"), Portal.IsOpen());
+	Portal.Open();
+	TestTrue(TEXT("portal panel opens"), Portal.IsOpen());
+	TestEqual(TEXT("first town"), Portal.GetIndex(), 0);
+	TestTrue(TEXT("the portal builds its list"), Portal.GetWidget().IsValid());
+
+	Portal.Move(1);
+	TestEqual(TEXT("down selects the next town"), Portal.GetIndex(), 1);
+	Portal.Move(-1);
+	Portal.Move(-1);
+	TestEqual(TEXT("up wraps to the last town"), Portal.GetIndex(), SolidPortal::TownCount() - 1);
+
+	Portal.SetIndex(99);
+	TestEqual(TEXT("index clamps"), Portal.GetIndex(), SolidPortal::TownCount() - 1);
+
+	Portal.SetIndex(0);
+	TestTrue(TEXT("the current place can be chosen"), Portal.ChooseCurrent());
+	TestTrue(TEXT("that choice is taken"), Portal.TakeChosenRow());
+	TestFalse(TEXT("a point off the rows selects nothing"), Portal.SelectAt(-1.f, -1.f));
 	return true;
 }
 

@@ -134,6 +134,7 @@ FSolidUiManager::FSolidUiManager()
 	: Credits(MakeUnique<FSolidCredits>())
 	, MainMenu(MakeUnique<FSolidMainMenu>())
 	, Confirmation(MakeUnique<FSolidConfirmation>())
+	, Portal(MakeUnique<FSolidPortal>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -190,6 +191,16 @@ const FSolidConfirmation& FSolidUiManager::GetConfirmation() const
 	return *Confirmation;
 }
 
+FSolidPortal& FSolidUiManager::GetPortal()
+{
+	return *Portal;
+}
+
+const FSolidPortal& FSolidUiManager::GetPortal() const
+{
+	return *Portal;
+}
+
 void FSolidUiManager::ShowCredits(UWorld* LiveWorld)
 {
 	Show(LiveWorld, *Credits);
@@ -205,6 +216,12 @@ void FSolidUiManager::ShowConfirmation(UWorld* LiveWorld, const FString& Message
 {
 	Confirmation->Open(Message);
 	Show(LiveWorld, *Confirmation);
+}
+
+void FSolidUiManager::ShowPortal(UWorld* LiveWorld)
+{
+	Portal->SetIndex(0);
+	Show(LiveWorld, *Portal);
 }
 
 void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
@@ -309,6 +326,32 @@ bool FSolidUiManager::SelectConfirmationAt(const float X, const float Y)
 	return Confirmation->SelectAt(Absolute.X, Absolute.Y);
 }
 
+bool FSolidUiManager::SelectPortalAt(const float X, const float Y)
+{
+	if (!Portal.IsValid() || !Portal->IsOpen())
+	{
+		return false;
+	}
+	FVector2D Absolute(X, Y);
+	if (FSlateApplication::IsInitialized())
+	{
+		Absolute = FSlateApplication::Get().GetCursorPos();
+	}
+	else if (UWorld* LiveWorld = World.Get())
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
+			{
+				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
+				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
+				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
+			}
+		}
+	}
+	return Portal->SelectAt(Absolute.X, Absolute.Y);
+}
+
 bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuAction Action)
 {
 	if (Action == ESolidMainMenuAction::ShowCredits)
@@ -319,6 +362,11 @@ bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuActi
 	if (Action == ESolidMainMenuAction::Quit)
 	{
 		ShowConfirmation(LiveWorld, SolidExit::Prompt());
+		return true;
+	}
+	if (Action == ESolidMainMenuAction::OpenPortal)
+	{
+		ShowPortal(LiveWorld);
 		return true;
 	}
 	return false;

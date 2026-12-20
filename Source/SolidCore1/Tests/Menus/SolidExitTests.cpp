@@ -109,7 +109,7 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Cancel is the unselected button"), Host.GetConfirmation().ClickButton(TEXT("Cancel")));
 	Host.Hide();
 	TestFalse(TEXT("Cancel closes the confirmation"), Host.GetConfirmation().IsOpen());
-	TestFalse(TEXT("hiding clears the host"), Host.IsShowing());
+	TestFalse(TEXT("hiding clears the host"), Host.IsOverlaid());
 
 	Host.ShowConfirmation(nullptr, SolidExit::Prompt());
 	Host.GetConfirmation().Select(ESolidConfirmationButton::Ok);

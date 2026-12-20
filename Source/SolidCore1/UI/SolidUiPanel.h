@@ -23,6 +23,9 @@ public:
 	void Open();
 	void Close();
 
+	/** True when this panel covers play. A panel is an overlay unless it says otherwise. */
+	virtual bool IsOverlay() const;
+
 	/** The widget the host puts on screen. Builds it the first time it is asked for. */
 	TSharedPtr<SWidget> GetWidget();
 
@@ -33,6 +36,8 @@ public:
 	bool TakeChosenRow();
 	/** Selects the row under this absolute point. */
 	bool SelectAt(float X, float Y);
+	/** Absolute centre of that row. False until the row has been laid out. */
+	bool RowAbsoluteCenter(int32 Row, FVector2D& OutCenter) const;
 	/** Chooses the current row when that row can open. */
 	bool ChooseCurrent();
 
@@ -58,6 +63,8 @@ protected:
 
 	/** Title, then the numbered lines, on the oak menu frame. */
 	void BuildTitledList(const FString& Title);
+	/** Numbered lines with no title. The furnishing column uses this list. */
+	void BuildList();
 	void RefreshRows();
 
 	void RequestClose();
@@ -66,6 +73,7 @@ protected:
 	TSharedPtr<SWidget> CloseButton;
 	TSharedPtr<SVerticalBox> Rows;
 	TArray<TSharedPtr<SWidget>> RowWidgets;
+	bool bKeepsTitle = false;
 
 private:
 	bool bOpen = false;

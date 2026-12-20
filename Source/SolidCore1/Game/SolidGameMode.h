@@ -245,6 +245,9 @@ public:
 	/** Arrange mode is on inside the company stronghold. */
 	bool IsArrangingFurniture() const { return ArrangeMode.IsOn(); }
 
+	/** A piece is held on the arrange floor. */
+	bool IsHoldingFurnishing() const { return ArrangeMode.IsHolding(); }
+
 	/** An empty hex opened the furnishing column. */
 	bool IsFurnishingBrowserOpen() const { return ArrangeMode.IsBrowserOpen(); }
 

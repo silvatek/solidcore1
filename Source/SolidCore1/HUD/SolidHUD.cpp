@@ -1854,73 +1854,6 @@ namespace SolidHUDPrivate
 			false);
 	}
 
-	/** Catalogue names beside the floor. Highlight is the lit row. OutRows receives each row rectangle. */
-	static void DrawFurnishingBrowser(
-		UCanvas* Canvas,
-		UFont* Font,
-		const TArray<SolidStrongholdFurniture::FItem>& Catalog,
-		const int32 Highlight,
-		TArray<FVector4>& OutRows)
-	{
-		OutRows.Reset();
-		if (!Canvas || Catalog.Num() == 0)
-		{
-			return;
-		}
-
-		const SolidHudTheme::FFrame Frame = SolidHudTheme::HudFrame();
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-		const float Margin = 28.f;
-		const float RowPadX = 16.f;
-		const float RowPadY = 8.f;
-		const float RowGap = 4.f;
-		float LineH = 16.f;
-		float MaxTextW = 0.f;
-		for (const SolidStrongholdFurniture::FItem& Item : Catalog)
-		{
-			float TextW = static_cast<float>(FCString::Strlen(Item.Name) * 8);
-			float TextH = 16.f;
-			if (Font)
-			{
-				Canvas->StrLen(Font, Item.Name, TextW, TextH);
-			}
-			MaxTextW = FMath::Max(MaxTextW, TextW);
-			LineH = FMath::Max(LineH, TextH);
-		}
-
-		const float RowH = LineH + RowPadY * 2.f;
-		const float InnerW = MaxTextW + RowPadX * 2.f;
-		const float InnerH = static_cast<float>(Catalog.Num()) * RowH
-			+ static_cast<float>(Catalog.Num() - 1) * RowGap;
-		const float Band = SolidHudTheme::BandThickness(Frame);
-		const float BoxW = InnerW + Band * 2.f;
-		const float BoxH = InnerH + Band * 2.f;
-		const float BoxX = static_cast<float>(Canvas->SizeX) - BoxW - Margin;
-		const float BoxY = (static_cast<float>(Canvas->SizeY) - BoxH) * 0.5f;
-		DrawOakFrame(Canvas, BoxX, BoxY, BoxW, BoxH, Frame);
-
-		float RowY = BoxY + Band;
-		const float RowX = BoxX + Band;
-		for (int32 Index = 0; Index < Catalog.Num(); ++Index)
-		{
-			const bool bHighlight = Index == Highlight;
-			OutRows.Add(FVector4(RowX, RowY, InnerW, RowH));
-			if (bHighlight)
-			{
-				FillRect(Canvas, RowX, RowY, InnerW, RowH, Palette.Bronze);
-			}
-			if (Font)
-			{
-				FCanvasTextItem Text(
-					FVector2D(RowX + RowPadX, RowY + RowPadY),
-					FText::FromString(Catalog[Index].Name),
-					Font,
-					bHighlight ? Palette.Title : Palette.Ink);
-				Canvas->DrawItem(Text);
-			}
-			RowY += RowH + RowGap;
-		}
-	}
 }
 
 void ASolidHUD::EnsureHudHost()
@@ -2052,24 +1985,10 @@ bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
 	return false;
 }
 
-int32 ASolidHUD::FurnishingRowAt(const float X, const float Y) const
-{
-	for (int32 Index = 0; Index < FurnishingRowRects.Num(); ++Index)
-	{
-		const FVector4& Row = FurnishingRowRects[Index];
-		if (X >= Row.X && Y >= Row.Y && X < Row.X + Row.Z && Y < Row.Y + Row.W)
-		{
-			return Index;
-		}
-	}
-	return INDEX_NONE;
-}
-
 void ASolidHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	EnsureHudHost();
-	FurnishingRowRects.Reset();
 	bool bRavenSightEnabled = false;
 	if (const UWorld* World = GetWorld())
 	{
@@ -2379,20 +2298,6 @@ void ASolidHUD::DrawHUD()
 				{
 					SolidHUDPrivate::DrawBattleBoard(Canvas, *Battle);
 				}
-				if (GameMode->IsFurnishingBrowserOpen())
-				{
-					const USolidGameState* State = GameMode->GetConfiguration();
-					const TArray<SolidStrongholdFurniture::FItem>& Rows =
-						(State && State->FurnishingCatalog.Num() > 0)
-						? State->FurnishingCatalog
-						: SolidStrongholdFurniture::FurnitureCatalogue();
-					SolidHUDPrivate::DrawFurnishingBrowser(
-						Canvas,
-						Font,
-						Rows,
-						GameMode->FurnishingBrowserHighlight(),
-						FurnishingRowRects);
-				}
 			}
 		}
 	}
@@ -2427,15 +2332,15 @@ void ASolidHUD::DrawHUD()
 			RemovePointerMark();
 		}
 
-		bool bUiShowing = false;
+		bool bUiOverlaid = false;
 		if (UWorld* UiWorld = GetWorld())
 		{
 			if (const ASolidGameMode* GameMode = UiWorld->GetAuthGameMode<ASolidGameMode>())
 			{
-				bUiShowing = GameMode->GetUiManager().IsShowing();
+				bUiOverlaid = GameMode->GetUiManager().IsOverlaid();
 			}
 		}
-		if (!bUiShowing && SolidPointer::ShouldDraw(bHasMouse, bRightDown))
+		if (!bUiOverlaid && SolidPointer::ShouldDraw(bHasMouse, bRightDown))
 		{
 			const FVector2D Hotspot(MouseX, MouseY);
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);

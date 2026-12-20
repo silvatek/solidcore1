@@ -135,6 +135,7 @@ FSolidUiManager::FSolidUiManager()
 	, MainMenu(MakeUnique<FSolidMainMenu>())
 	, Confirmation(MakeUnique<FSolidConfirmation>())
 	, Portal(MakeUnique<FSolidPortal>())
+	, FurnishingColumn(MakeUnique<FSolidFurnishingColumn>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -151,9 +152,9 @@ FSolidUiManager::~FSolidUiManager()
 	Hide();
 }
 
-bool FSolidUiManager::IsShowing() const
+bool FSolidUiManager::IsOverlaid() const
 {
-	return Panel != nullptr;
+	return Panel != nullptr && Panel->IsOverlay();
 }
 
 FSolidUiPanel* FSolidUiManager::GetPanel() const
@@ -201,6 +202,16 @@ const FSolidPortal& FSolidUiManager::GetPortal() const
 	return *Portal;
 }
 
+FSolidFurnishingColumn& FSolidUiManager::GetFurnishingColumn()
+{
+	return *FurnishingColumn;
+}
+
+const FSolidFurnishingColumn& FSolidUiManager::GetFurnishingColumn() const
+{
+	return *FurnishingColumn;
+}
+
 void FSolidUiManager::ShowCredits(UWorld* LiveWorld)
 {
 	Show(LiveWorld, *Credits);
@@ -224,6 +235,19 @@ void FSolidUiManager::ShowPortal(UWorld* LiveWorld)
 	Show(LiveWorld, *Portal);
 }
 
+void FSolidUiManager::ShowFurnishingColumn(UWorld* LiveWorld, const int32 Highlight)
+{
+	if (!FurnishingColumn.IsValid())
+	{
+		return;
+	}
+	if (Panel != FurnishingColumn.Get())
+	{
+		Show(LiveWorld, *FurnishingColumn);
+	}
+	FurnishingColumn->SetIndex(Highlight);
+}
+
 void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 {
 	Hide();
@@ -238,8 +262,11 @@ void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
 	{
 		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
-		Pointer = SNew(SUiPointer, LiveWorld);
-		Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
+		if (Panel->IsOverlay())
+		{
+			Pointer = SNew(SUiPointer, LiveWorld);
+			Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
+		}
 	}
 }
 
@@ -350,6 +377,32 @@ bool FSolidUiManager::SelectPortalAt(const float X, const float Y)
 		}
 	}
 	return Portal->SelectAt(Absolute.X, Absolute.Y);
+}
+
+bool FSolidUiManager::SelectFurnishingAt(const float X, const float Y)
+{
+	if (!FurnishingColumn.IsValid() || !FurnishingColumn->IsOpen())
+	{
+		return false;
+	}
+	FVector2D Absolute(X, Y);
+	if (FSlateApplication::IsInitialized())
+	{
+		Absolute = FSlateApplication::Get().GetCursorPos();
+	}
+	else if (UWorld* LiveWorld = World.Get())
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
+			{
+				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
+				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
+				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
+			}
+		}
+	}
+	return FurnishingColumn->SelectAt(Absolute.X, Absolute.Y);
 }
 
 bool FSolidUiManager::TakeMenuAction(UWorld* LiveWorld, const ESolidMainMenuAction Action)

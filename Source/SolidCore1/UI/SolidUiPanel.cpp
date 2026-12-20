@@ -75,6 +75,11 @@ void FSolidUiPanel::Close()
 	bOpen = false;
 }
 
+bool FSolidUiPanel::IsOverlay() const
+{
+	return true;
+}
+
 TSharedPtr<SWidget> FSolidUiPanel::GetWidget()
 {
 	if (!Widget.IsValid())
@@ -125,6 +130,22 @@ bool FSolidUiPanel::TakeChosenRow()
 	return bChosen;
 }
 
+bool FSolidUiPanel::RowAbsoluteCenter(const int32 Row, FVector2D& OutCenter) const
+{
+	if (!RowWidgets.IsValidIndex(Row) || !RowWidgets[Row].IsValid())
+	{
+		return false;
+	}
+	const FGeometry& Geometry = RowWidgets[Row]->GetCachedGeometry();
+	const FVector2D Size = Geometry.GetLocalSize();
+	if (Size.X <= 0.f || Size.Y <= 0.f)
+	{
+		return false;
+	}
+	OutCenter = Geometry.LocalToAbsolute(Size * 0.5f);
+	return true;
+}
+
 bool FSolidUiPanel::SelectAt(const float X, const float Y)
 {
 	for (int32 Row = 0; Row < RowWidgets.Num(); ++Row)
@@ -152,6 +173,7 @@ void FSolidUiPanel::BuildTitledList(const FString& Title)
 {
 	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
 	Rows = SNew(SVerticalBox);
+	bKeepsTitle = true;
 	Rows->AddSlot()
 		.AutoHeight()
 		.Padding(FMargin(0.f, 0.f, 0.f, 8.f))
@@ -162,15 +184,24 @@ void FSolidUiPanel::BuildTitledList(const FString& Title)
 	Widget = SolidUiLook::MenuPanel(Rows.ToSharedRef());
 }
 
+void FSolidUiPanel::BuildList()
+{
+	Rows = SNew(SVerticalBox);
+	bKeepsTitle = false;
+	RefreshRows();
+	Widget = Rows;
+}
+
 void FSolidUiPanel::RefreshRows()
 {
 	if (!Rows.IsValid())
 	{
 		return;
 	}
-	while (Rows->NumSlots() > 1)
+	const int32 Keep = bKeepsTitle ? 1 : 0;
+	while (Rows->NumSlots() > Keep)
 	{
-		Rows->RemoveSlot(Rows->GetSlot(1).GetWidget());
+		Rows->RemoveSlot(Rows->GetSlot(Keep).GetWidget());
 	}
 	RowWidgets.Reset();
 

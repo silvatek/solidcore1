@@ -126,7 +126,7 @@ bool FSolidPortalManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("portal closed"), Manager.GetPortal().IsOpen());
 
 	Manager.ShowPortal(nullptr);
-	TestTrue(TEXT("the manager shows the portal"), Manager.IsShowing());
+	TestTrue(TEXT("the manager shows the portal"), Manager.IsOverlaid());
 	TestTrue(TEXT("portal opens"), Manager.GetPortal().IsOpen());
 	TestTrue(TEXT("the shown panel is the portal the manager owns"), Manager.GetPanel() == &Manager.GetPortal());
 	TestEqual(TEXT("first town"), Manager.GetPortal().GetIndex(), 0);

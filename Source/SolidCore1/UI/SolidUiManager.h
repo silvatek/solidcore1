@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
+#include "Menus/SolidFurnishingColumn.h"
 #include "Menus/SolidMainMenu.h"
 #include "Menus/SolidPortal.h"
 #include "Widgets/SWidget.h"
@@ -28,7 +29,8 @@ public:
 	FSolidUiManager();
 	~FSolidUiManager();
 
-	bool IsShowing() const;
+	/** True when the panel on screen is an overlay. */
+	bool IsOverlaid() const;
 	FSolidUiPanel* GetPanel() const;
 	FSolidCredits& GetCredits();
 	const FSolidCredits& GetCredits() const;
@@ -38,11 +40,14 @@ public:
 	const FSolidConfirmation& GetConfirmation() const;
 	FSolidPortal& GetPortal();
 	const FSolidPortal& GetPortal() const;
+	FSolidFurnishingColumn& GetFurnishingColumn();
+	const FSolidFurnishingColumn& GetFurnishingColumn() const;
 
 	void ShowCredits(UWorld* LiveWorld);
 	void ShowMainMenu(UWorld* LiveWorld);
 	void ShowConfirmation(UWorld* LiveWorld, const FString& Message);
 	void ShowPortal(UWorld* LiveWorld);
+	void ShowFurnishingColumn(UWorld* LiveWorld, int32 Highlight);
 	void Hide();
 	/** True when the action belongs to the UI, such as showing credits. */
 	bool TakeMenuAction(UWorld* LiveWorld, ESolidMainMenuAction Action);
@@ -54,6 +59,8 @@ public:
 	bool SelectConfirmationAt(float X, float Y);
 	/** Selects the portal row under this point. */
 	bool SelectPortalAt(float X, float Y);
+	/** Selects the furnishing row under this point. */
+	bool SelectFurnishingAt(float X, float Y);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
@@ -62,6 +69,7 @@ private:
 	TUniquePtr<FSolidMainMenu> MainMenu;
 	TUniquePtr<FSolidConfirmation> Confirmation;
 	TUniquePtr<FSolidPortal> Portal;
+	TUniquePtr<FSolidFurnishingColumn> FurnishingColumn;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

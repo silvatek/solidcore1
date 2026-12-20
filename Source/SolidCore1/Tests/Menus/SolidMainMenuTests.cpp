@@ -115,7 +115,7 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("selection starts at Use portal"), Host.GetMainMenu().GetIndex(), 0);
 
 	Host.ShowMainMenu(nullptr);
-	TestTrue(TEXT("the host shows the menu"), Host.IsShowing());
+	TestTrue(TEXT("the host shows the menu"), Host.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the menu the host owns"), Host.GetPanel() == &Host.GetMainMenu());
 	TestTrue(TEXT("showing opens the menu"), Host.GetMainMenu().IsOpen());
 

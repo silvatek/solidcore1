@@ -291,6 +291,24 @@ void ASolidCharacter::Tick(float DeltaTime)
 		}
 	}
 	TickSquadFormationDrill(DeltaTime);
+	if (UWorld* ArrangeWorld = GetWorld())
+	{
+		if (ASolidGameMode* ArrangeMode = ArrangeWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			FSolidUiManager& Ui = ArrangeMode->GetUiManager();
+			if (!Ui.IsOverlaid())
+			{
+				if (ArrangeMode->IsFurnishingBrowserOpen())
+				{
+					Ui.ShowFurnishingColumn(ArrangeWorld, ArrangeMode->FurnishingBrowserHighlight());
+				}
+				else if (Ui.GetFurnishingColumn().IsOpen())
+				{
+					Ui.Hide();
+				}
+			}
+		}
+	}
 	UpdatePointerMouseLook();
 	UpdateMenuPointerHover();
 	UpdateCavePassageHover();
@@ -474,7 +492,7 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	{
 		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->GetUiManager().IsShowing())
+			if (GameMode->GetUiManager().IsOverlaid())
 			{
 				return true;
 			}
@@ -848,7 +866,7 @@ void ASolidCharacter::CloseMenuOverlayFromInput()
 	{
 		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (GameMode->GetUiManager().IsShowing())
+			if (GameMode->GetUiManager().IsOverlaid())
 			{
 				GameMode->GetUiManager().Hide();
 				SyncCharacterStage();
@@ -2861,7 +2879,7 @@ void ASolidCharacter::PollClickMovePress()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				if (GameMode->GetUiManager().IsShowing())
+				if (GameMode->GetUiManager().IsOverlaid())
 				{
 					if (GameMode->GetUiManager().GetMainMenu().IsOpen())
 					{
@@ -2964,12 +2982,10 @@ void ASolidCharacter::PollClickMovePress()
 					float RowX = 0.f;
 					float RowY = 0.f;
 					int32 Row = INDEX_NONE;
-					if (ASolidHUD* ArrangeHUD = GetSolidHUD())
+					if (ReadPointerPosition(RowX, RowY)
+						&& GameMode->GetUiManager().SelectFurnishingAt(RowX, RowY))
 					{
-						if (ReadPointerPosition(RowX, RowY))
-						{
-							Row = ArrangeHUD->FurnishingRowAt(RowX, RowY);
-						}
+						Row = GameMode->GetUiManager().GetFurnishingColumn().GetIndex();
 					}
 					if (Row != INDEX_NONE)
 					{

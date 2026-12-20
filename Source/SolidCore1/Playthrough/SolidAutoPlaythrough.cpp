@@ -171,6 +171,22 @@ const FSolidAutoPlaythrough::FScript FSolidAutoPlaythrough::Scripts[FSolidAutoPl
 	{ TEXT("Stronghold-resume"), StrongholdResume, StrongholdResumeCount, false, false },
 	{ TEXT("MenuTest"), MenuTest, MenuTestCount, false, false },
 	{ TEXT("Exit click"), ExitClick, ExitClickCount, false, false },
+	{ TEXT("Furniture management"), Furniture, FurnitureCount, false, false },
+};
+
+const FSolidAutoPlaythrough::FStep FSolidAutoPlaythrough::Furniture[FSolidAutoPlaythrough::FurnitureCount] = {
+	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
+	FStep::WakeInStronghold(TEXT("Wake in the cave")),
+	FStep::ToggleArrange(TEXT("Start arrange furniture")),
+	FStep::OpenFurnishingColumn(TEXT("Open the furnishing column")),
+	FStep::Pause(3.f, TEXT("Pause on the furnishing column")),
+	FStep::TakePlayshot(TEXT("Take playshot of the furnishing column")),
+	FStep::ClickFurnishingRow(TEXT("Choose Small Table"), 4),
+	FStep::Pause(1.f, TEXT("Pause on the held table")),
+	FStep::PlaceFurnishing(TEXT("Put the small table down")),
+	FStep::Pause(1.f, TEXT("Pause on the placed table")),
+	FStep::TakePlayshot(TEXT("Take playshot of the placed table")),
+	FStep::ToggleArrange(TEXT("Leave arrange furniture")),
 };
 
 namespace
@@ -791,6 +807,14 @@ bool FSolidAutoPlaythrough::TickCurrent(
 		return TickTakePlayshot(Captain);
 	case EStepType::OpenMainMenu:
 		return TickOpenMainMenu(Mode, Captain);
+	case EStepType::ToggleArrange:
+		return TickToggleArrange(Captain);
+	case EStepType::OpenFurnishingColumn:
+		return TickOpenFurnishingColumn(Mode, Captain);
+	case EStepType::ClickFurnishingRow:
+		return TickClickFurnishingRow(Mode, Captain, Step);
+	case EStepType::PlaceFurnishing:
+		return TickPlaceFurnishing(Mode, Captain);
 	case EStepType::SelectMenuItem:
 		return TickSelectMenuItem(Mode, Captain, Step);
 	case EStepType::ClickButton:
@@ -822,6 +846,7 @@ void FSolidAutoPlaythrough::Advance(const TCHAR* Reason)
 
 void FSolidAutoPlaythrough::ResetWalk()
 {
+	FurnishingHex = 0;
 	bWalkReady = false;
 	WaitReason = nullptr;
 	bPageOpen = false;
@@ -2011,6 +2036,120 @@ bool FSolidAutoPlaythrough::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharact
 	return false;
 }
 
+bool FSolidAutoPlaythrough::TickToggleArrange(ASolidCharacter& Captain)
+{
+	const bool bWasOn = Captain.IsArrangingFurniture();
+	Captain.SimulateKey(EKeys::Backslash);
+	if (Captain.IsArrangingFurniture() != bWasOn)
+	{
+		Advance();
+	}
+	return false;
+}
+
+namespace
+{
+	bool ClickScreen(ASolidCharacter& Captain, const FVector2D& Screen)
+	{
+		Captain.SimulateLeftClick(Screen.X, Screen.Y);
+		return true;
+	}
+
+	bool ClickFloorHex(
+		ASolidGameMode& Mode,
+		ASolidCharacter& Captain,
+		const int32 HexIndex)
+	{
+		ASolidStrongholdInterior* Interior = FindInterior(Mode.GetWorld());
+		APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController());
+		if (!Interior || !PlayerController)
+		{
+			return false;
+		}
+		TArray<SolidStrongholdGrid::FHex> Cells;
+		float FloorZ = 0.f;
+		if (!Interior->CollectArrangeFloor(0, Cells) || !Interior->ArrangeFloorZ(0, FloorZ) || !Cells.IsValidIndex(HexIndex))
+		{
+			return false;
+		}
+		const FVector Local = Interior->HexPointInRoom(FVector(Cells[HexIndex].Center.X, Cells[HexIndex].Center.Y, FloorZ));
+		const FVector World = Interior->GetActorTransform().TransformPosition(Local);
+		FVector2D Screen = FVector2D::ZeroVector;
+		if (!PlayerController->ProjectWorldLocationToScreen(World, Screen))
+		{
+			return false;
+		}
+		return ClickScreen(Captain, Screen);
+	}
+}
+
+bool FSolidAutoPlaythrough::TickOpenFurnishingColumn(ASolidGameMode& Mode, ASolidCharacter& Captain)
+{
+	if (Mode.IsFurnishingBrowserOpen())
+	{
+		Advance();
+		return false;
+	}
+	ClickFloorHex(Mode, Captain, FurnishingHex);
+	++FurnishingHex;
+	if (Mode.IsHoldingFurnishing())
+	{
+		Mode.PutBackArrangeFurniture();
+	}
+	if (Mode.IsFurnishingBrowserOpen())
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlaythrough::TickClickFurnishingRow(
+	ASolidGameMode& Mode,
+	ASolidCharacter& Captain,
+	const FStep& Step)
+{
+	if (Mode.IsHoldingFurnishing())
+	{
+		Advance();
+		return false;
+	}
+	FVector2D Absolute = FVector2D::ZeroVector;
+	if (!Mode.GetUiManager().GetFurnishingColumn().RowAbsoluteCenter(Step.MenuNumber - 1, Absolute))
+	{
+		return false;
+	}
+	UWorld* World = Mode.GetWorld();
+	UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+	TSharedPtr<SViewport> ViewportWidget = Viewport ? Viewport->GetGameViewportWidget() : nullptr;
+	if (!ViewportWidget.IsValid())
+	{
+		return false;
+	}
+	const FVector2D Local = ViewportWidget->GetCachedGeometry().AbsoluteToLocal(Absolute);
+	ClickScreen(Captain, Local);
+	if (Mode.IsHoldingFurnishing())
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlaythrough::TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain)
+{
+	if (!Mode.IsHoldingFurnishing())
+	{
+		Advance();
+		return false;
+	}
+	ClickFloorHex(Mode, Captain, FurnishingHex);
+	++FurnishingHex;
+	if (!Mode.IsHoldingFurnishing())
+	{
+		Advance();
+	}
+	return false;
+}
+
 bool FSolidAutoPlaythrough::TickSelectMenuItem(
 	ASolidGameMode& Mode,
 	ASolidCharacter& Captain,
@@ -2118,13 +2257,13 @@ bool FSolidAutoPlaythrough::TickClickButton(ASolidGameMode& Mode, ASolidCharacte
 
 bool FSolidAutoPlaythrough::TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
-	if (!Mode.GetUiManager().IsShowing())
+	if (!Mode.GetUiManager().IsOverlaid())
 	{
 		Advance();
 		return false;
 	}
 	Captain.SimulateKey(EKeys::Escape);
-	if (!Mode.GetUiManager().IsShowing())
+	if (!Mode.GetUiManager().IsOverlaid())
 	{
 		Advance();
 	}

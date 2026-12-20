@@ -1001,7 +1001,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("eight scripts"), FSolidAutoPlaythrough::ScriptsCount, 8);
+	TestEqual(TEXT("nine scripts"), FSolidAutoPlaythrough::ScriptsCount, 9);
 
 	const FSolidAutoPlaythrough::FScript& Full = FSolidAutoPlaythrough::Scripts[0];
 	TestEqual(TEXT("the first script is Full-playthrough"), FString(Full.Name), FString(TEXT("Full-playthrough")));
@@ -1146,6 +1146,33 @@ bool FSolidAutoPlaythroughScriptsTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Exit click stays off the menu"), ExitClick.bOnMenu);
 	TestEqual(TEXT("Exit click chooses Exit Game"), FSolidAutoPlaythrough::ExitClick[2].MenuNumber, 7);
 	TestEqual(TEXT("Exit click presses Cancel"), FString(FSolidAutoPlaythrough::ExitClick[4].ButtonText), FString(TEXT("Cancel")));
+
+	const FSolidAutoPlaythrough::FScript& Furniture = FSolidAutoPlaythrough::Scripts[8];
+	TestEqual(TEXT("the ninth script is Furniture management"), FString(Furniture.Name), FString(TEXT("Furniture management")));
+	TestTrue(TEXT("Furniture management uses its own list"), Furniture.Steps == FSolidAutoPlaythrough::Furniture);
+	TestEqual(TEXT("Furniture management has its steps"), Furniture.StepCount, FSolidAutoPlaythrough::FurnitureCount);
+	TestFalse(TEXT("Furniture management stays off the menu"), Furniture.bOnMenu);
+	TestEqual(
+		TEXT("Furniture management starts arrange"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[2].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::ToggleArrange));
+	TestEqual(
+		TEXT("Furniture management opens the furnishing column"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[3].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::OpenFurnishingColumn));
+	TestEqual(
+		TEXT("Furniture management pictures the furnishing column"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[5].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::TakePlayshot));
+	TestEqual(TEXT("Furniture management chooses Small Table"), FSolidAutoPlaythrough::Furniture[6].MenuNumber, 4);
+	TestEqual(
+		TEXT("Furniture management puts the table down"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[8].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::PlaceFurnishing));
+	TestEqual(
+		TEXT("Furniture management leaves arrange"),
+		static_cast<uint8>(FSolidAutoPlaythrough::Furniture[11].Type),
+		static_cast<uint8>(FSolidAutoPlaythrough::EStepType::ToggleArrange));
 	return true;
 }
 

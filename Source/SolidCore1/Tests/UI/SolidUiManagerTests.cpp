@@ -1,6 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "SolidCredits.h"
+#include "SolidFurnishingColumn.h"
 #include "SolidUiManager.h"
 #include "SolidUiPanel.h"
 
@@ -14,36 +15,48 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 {
 	FSolidUiManager Manager;
-	TestFalse(TEXT("the manager starts with no panel"), Manager.IsShowing());
+	TestFalse(TEXT("the manager starts with no panel"), Manager.IsOverlaid());
 	TestNull(TEXT("an empty manager has no panel"), Manager.GetPanel());
 	TestFalse(TEXT("the manager owns closed credits"), Manager.GetCredits().IsOpen());
+	TestTrue(TEXT("credits is an overlay"), Manager.GetCredits().IsOverlay());
+	TestFalse(TEXT("the manager owns a closed furnishing column"), Manager.GetFurnishingColumn().IsOpen());
+	TestFalse(TEXT("the furnishing column is not an overlay"), Manager.GetFurnishingColumn().IsOverlay());
+	TestTrue(TEXT("the furnishing column builds its widget"), Manager.GetFurnishingColumn().GetWidget().IsValid());
+	Manager.ShowFurnishingColumn(nullptr, 1);
+	TestTrue(TEXT("the manager shows the furnishing column"), Manager.GetFurnishingColumn().IsOpen());
+	TestTrue(TEXT("the shown panel is the furnishing column"), Manager.GetPanel() == &Manager.GetFurnishingColumn());
+	TestEqual(TEXT("the shown column keeps the highlight"), Manager.GetFurnishingColumn().GetIndex(), 1);
+	TestFalse(TEXT("a shown furnishing column is not an overlay"), Manager.IsOverlaid());
+	TestFalse(TEXT("a miss leaves the furnishing highlight"), Manager.SelectFurnishingAt(-1.f, -1.f));
 	Manager.Hide();
-	TestFalse(TEXT("hiding an empty manager leaves it empty"), Manager.IsShowing());
+	TestFalse(TEXT("hiding the column closes it"), Manager.GetFurnishingColumn().IsOpen());
+	Manager.Hide();
+	TestFalse(TEXT("hiding an empty manager leaves it empty"), Manager.IsOverlaid());
 
 	Manager.ShowCredits(nullptr);
-	TestTrue(TEXT("the manager shows the credits panel"), Manager.IsShowing());
+	TestTrue(TEXT("the manager shows the credits panel"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the credits the manager owns"), Manager.GetPanel() == &Manager.GetCredits());
 	TestTrue(TEXT("showing opens the panel"), Manager.GetCredits().IsOpen());
 	TestTrue(TEXT("credits has a widget for the manager"), Manager.GetCredits().GetWidget().IsValid());
 
 	Manager.Hide();
-	TestFalse(TEXT("hiding clears the manager"), Manager.IsShowing());
+	TestFalse(TEXT("hiding clears the manager"), Manager.IsOverlaid());
 	TestFalse(TEXT("hiding closes the panel"), Manager.GetCredits().IsOpen());
 
 	Manager.ShowCredits(nullptr);
 	TestFalse(TEXT("a miss leaves the panel up"), Manager.CloseAt(-1.f, -1.f));
-	TestTrue(TEXT("the manager still shows credits after a miss"), Manager.IsShowing());
+	TestTrue(TEXT("the manager still shows credits after a miss"), Manager.IsOverlaid());
 	Manager.Hide();
 
 	TestTrue(TEXT("credits is a UI action"), Manager.TakeMenuAction(nullptr, ESolidMainMenuAction::ShowCredits));
-	TestTrue(TEXT("that action shows credits"), Manager.IsShowing());
+	TestTrue(TEXT("that action shows credits"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is credits"), Manager.GetPanel() == &Manager.GetCredits());
 	Manager.Hide();
 	TestFalse(TEXT("journal stays a play action"), Manager.TakeMenuAction(nullptr, ESolidMainMenuAction::ShowJournal));
-	TestFalse(TEXT("a play action leaves the manager closed"), Manager.IsShowing());
+	TestFalse(TEXT("a play action leaves the manager closed"), Manager.IsOverlaid());
 
 	Manager.ShowConfirmation(nullptr, TEXT("Exit the game?"));
-	TestTrue(TEXT("the manager shows the confirmation panel"), Manager.IsShowing());
+	TestTrue(TEXT("the manager shows the confirmation panel"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the confirmation the manager owns"), Manager.GetPanel() == &Manager.GetConfirmation());
 	TestEqual(TEXT("the confirmation keeps its message"), Manager.GetConfirmation().GetMessage(), FString(TEXT("Exit the game?")));
 	TestTrue(TEXT("OK is the selected button"), Manager.GetConfirmation().ClickButton(TEXT("OK")));

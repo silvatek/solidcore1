@@ -54,6 +54,10 @@ public:
 		SelectMenuItem,
 		ClickButton,
 		CancelPanel,
+		ToggleArrange,
+		OpenFurnishingColumn,
+		ClickFurnishingRow,
+		PlaceFurnishing,
 		Custom,
 	};
 
@@ -76,7 +80,8 @@ public:
 	 * WalkTo, MoveTo, CloseMessage, CraftItem, EquipItem, DisableEncounter, ExitStronghold,
 	 * EnterLair, ExitLair, WakeInStronghold, SelectBattlePlan, AimRaven,
 	 * ChooseStronghold, BuildSquad, PortalToMarker, Pause, EnableSight,
-	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, CancelPanel, and Custom build one.
+	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, CancelPanel,
+	 * ToggleArrange, OpenFurnishingColumn, ClickFurnishingRow, PlaceFurnishing, and Custom build one.
 	 * A later helper fills the one field that row also reads.
 	 */
 	struct FStep
@@ -382,6 +387,43 @@ public:
 			return Step;
 		}
 
+		/** Clicks floor hexes until the furnishing column opens. */
+		static constexpr FStep OpenFurnishingColumn(const TCHAR* Summary)
+		{
+			FStep Step;
+			Step.Type = EStepType::OpenFurnishingColumn;
+			Step.Name = Summary;
+			return Step;
+		}
+
+		/** Clicks that catalogue row. The first row is 1. */
+		static constexpr FStep ClickFurnishingRow(const TCHAR* Summary, const int32 Number)
+		{
+			FStep Step;
+			Step.Type = EStepType::ClickFurnishingRow;
+			Step.Name = Summary;
+			Step.MenuNumber = Number;
+			return Step;
+		}
+
+		/** Clicks floor hexes until the held piece is down. */
+		static constexpr FStep PlaceFurnishing(const TCHAR* Summary)
+		{
+			FStep Step;
+			Step.Type = EStepType::PlaceFurnishing;
+			Step.Name = Summary;
+			return Step;
+		}
+
+		/** Presses backslash. The row advances once arrange mode changes. */
+		static constexpr FStep ToggleArrange(const TCHAR* Summary)
+		{
+			FStep Step;
+			Step.Type = EStepType::ToggleArrange;
+			Step.Name = Summary;
+			return Step;
+		}
+
 		/** Presses F10. The row advances once the main menu is open. */
 		static constexpr FStep OpenMainMenu(const TCHAR* Summary)
 		{
@@ -436,7 +478,7 @@ public:
 
 	/** Named scripts. The runner still walks Script, which is Full-playthrough. */
 	static const FScript Scripts[];
-	static constexpr int32 ScriptsCount = 8;
+	static constexpr int32 ScriptsCount = 9;
 
 	/** Full-playthrough's steps, in order. */
 	static const FStep Script[];
@@ -485,6 +527,13 @@ public:
 	 */
 	static const FStep ExitClick[];
 	static constexpr int32 ExitClickCount = 5;
+
+	/**
+	 * Furniture management's steps, in order.
+	 * A new company wakes in the cave, opens the furnishing column, lifts Small Table, and puts it down.
+	 */
+	static const FStep Furniture[];
+	static constexpr int32 FurnitureCount = 12;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -646,6 +695,10 @@ private:
 	bool TickFaceDirection(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickTakePlayshot(ASolidCharacter& Captain);
 	bool TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain);
+	bool TickToggleArrange(ASolidCharacter& Captain);
+	bool TickOpenFurnishingColumn(ASolidGameMode& Mode, ASolidCharacter& Captain);
+	bool TickClickFurnishingRow(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
+	bool TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain);
@@ -662,6 +715,8 @@ private:
 	/** Index into Scripts. The menu starts Full-playthrough. */
 	int32 RunningScript = 0;
 	int32 StepIndex = 0;
+	/** Next floor hex an arrange click tries. */
+	int32 FurnishingHex = 0;
 	/** Row whose start has been logged. INDEX_NONE after its end is logged. */
 	int32 LoggedStep = INDEX_NONE;
 	/** Last wait reason logged for the current walk. */

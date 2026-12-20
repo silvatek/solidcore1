@@ -14,7 +14,6 @@
 #include "Combat/SolidBattlePanel.h"
 #include "Combat/SolidBattle.h"
 #include "Menus/SolidMenuPointer.h"
-#include "Company/SolidSquadBuilder.h"
 #include "SolidCharacter.h"
 #include "SolidSight.h"
 #include "SolidGameMode.h"
@@ -1302,201 +1301,6 @@ namespace SolidHUDPrivate
 		}
 	}
 
-	static void DrawPageHeading(
-		UCanvas* Canvas,
-		UFont* Font,
-		const FString& Text,
-		const SolidSquadBuilder::FRect& Rect,
-		const float OriginX,
-		const float OriginY,
-		const FLinearColor& Color)
-	{
-		if (!Canvas || !Font || Text.IsEmpty())
-		{
-			return;
-		}
-		FCanvasTextItem Item(
-			FVector2D(OriginX + Rect.X, OriginY + Rect.Y),
-			FText::FromString(Text),
-			Font,
-			Color);
-		Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-		Canvas->DrawItem(Item);
-	}
-
-	static void DrawSquadThumb(
-		UCanvas* Canvas,
-		const bool bShow,
-		const SolidSquadBuilder::FRect& Thumb,
-		const float OriginX,
-		const float OriginY,
-		const FLinearColor& Color)
-	{
-		if (!Canvas || !bShow)
-		{
-			return;
-		}
-		FillRect(Canvas, OriginX + Thumb.X, OriginY + Thumb.Y, Thumb.W, Thumb.H, Color);
-	}
-
-	static void DrawSquadPage(UCanvas* Canvas, const SolidSquadBuilder::FPage& Page, const float OriginX, const float OriginY)
-	{
-		if (!Canvas)
-		{
-			return;
-		}
-		UFont* Font = GEngine ? GEngine->GetSmallFont() : nullptr;
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-
-		DrawPageHeading(Canvas, Font, TEXT("Company"), Page.CompanyHeading, OriginX, OriginY, Palette.Title);
-		DrawPageHeading(Canvas, Font, TEXT("Squad"), Page.SquadHeading, OriginX, OriginY, Palette.Title);
-		DrawPageHeading(Canvas, Font, TEXT("Plans"), Page.PlansHeading, OriginX, OriginY, Palette.Title);
-
-		for (int32 Index = 0; Index < Page.VocationChips.Num(); ++Index)
-		{
-			const SolidSquadBuilder::FRect& Chip = Page.VocationChips[Index];
-			const float X = OriginX + Chip.X;
-			const float Y = OriginY + Chip.Y;
-			const bool bSelected = static_cast<int32>(Page.Vocation) == Index;
-			if (bSelected)
-			{
-				FillRect(Canvas, X, Y, Chip.W, Chip.H, Palette.Bronze);
-			}
-			else
-			{
-				DrawSlotBox(Canvas, X, Y, Chip.W, Chip.H);
-			}
-			DrawCenteredLine(
-				Canvas,
-				Font,
-				SolidSquadBuilder::VocationFilterName(static_cast<SolidSquadBuilder::EVocationFilter>(Index)),
-				X,
-				Y,
-				Chip.W,
-				Chip.H,
-				bSelected ? Palette.Fill : Palette.Ink);
-		}
-		for (int32 Index = 0; Index < Page.FormationChips.Num(); ++Index)
-		{
-			const SolidSquadBuilder::FRect& Chip = Page.FormationChips[Index];
-			const float X = OriginX + Chip.X;
-			const float Y = OriginY + Chip.Y;
-			const bool bSelected = static_cast<int32>(Page.Formation) == Index;
-			if (bSelected)
-			{
-				FillRect(Canvas, X, Y, Chip.W, Chip.H, Palette.Bronze);
-			}
-			else
-			{
-				DrawSlotBox(Canvas, X, Y, Chip.W, Chip.H);
-			}
-			DrawCenteredLine(
-				Canvas,
-				Font,
-				SolidSquadBuilder::FormationFilterName(static_cast<SolidSquadBuilder::EFormationFilter>(Index)),
-				X,
-				Y,
-				Chip.W,
-				Chip.H,
-				bSelected ? Palette.Fill : Palette.Ink);
-		}
-
-		DrawSlotBox(
-			Canvas,
-			OriginX + Page.CompanyBox.X,
-			OriginY + Page.CompanyBox.Y,
-			Page.CompanyBox.W,
-			Page.CompanyBox.H);
-		DrawSlotBox(
-			Canvas,
-			OriginX + Page.SquadFrame.X,
-			OriginY + Page.SquadFrame.Y,
-			Page.SquadFrame.W,
-			Page.SquadFrame.H);
-		DrawSlotBox(
-			Canvas,
-			OriginX + Page.PlansBox.X,
-			OriginY + Page.PlansBox.Y,
-			Page.PlansBox.W,
-			Page.PlansBox.H);
-
-		for (const SolidSquadBuilder::FEntry& Row : Page.CompanyRows)
-		{
-			if (!Row.bVisible)
-			{
-				continue;
-			}
-			DrawCenteredLine(
-				Canvas,
-				Font,
-				Row.Label,
-				OriginX + Row.Rect.X,
-				OriginY + Row.Rect.Y,
-				Row.Rect.W,
-				Row.Rect.H,
-				Palette.Ink);
-		}
-		for (const SolidSquadBuilder::FEntry& Box : Page.SquadSlots)
-		{
-			if (!Box.bVisible)
-			{
-				continue;
-			}
-			DrawSlotBox(Canvas, OriginX + Box.Rect.X, OriginY + Box.Rect.Y, Box.Rect.W, Box.Rect.H);
-			DrawCenteredLine(
-				Canvas,
-				Font,
-				Box.Label,
-				OriginX + Box.Rect.X,
-				OriginY + Box.Rect.Y,
-				Box.Rect.W,
-				Box.Rect.H,
-				Palette.Ink);
-		}
-		for (const SolidSquadBuilder::FEntry& Row : Page.PlanRows)
-		{
-			if (!Row.bVisible)
-			{
-				continue;
-			}
-			DrawCenteredLine(
-				Canvas,
-				Font,
-				Row.Label,
-				OriginX + Row.Rect.X,
-				OriginY + Row.Rect.Y,
-				Row.Rect.W,
-				Row.Rect.H,
-				Palette.Ink);
-		}
-		for (int32 Slot = 0; Slot < Page.Keys.Num(); ++Slot)
-		{
-			const SolidSquadBuilder::FEntry& Key = Page.Keys[Slot];
-			const float X = OriginX + Key.Rect.X;
-			const float Y = OriginY + Key.Rect.Y;
-			DrawSlotBox(Canvas, X, Y, Key.Rect.W, Key.Rect.H);
-			const FString Text = Key.Label.IsEmpty()
-				? FString::Printf(TEXT("F%d"), Slot + 1)
-				: FString::Printf(TEXT("F%d  %s"), Slot + 1, *Key.Label);
-			DrawCenteredLine(Canvas, Font, Text, X, Y, Key.Rect.W, Key.Rect.H, Palette.Ink);
-		}
-
-		DrawSquadThumb(Canvas, Page.bCompanyThumb, Page.CompanyThumb, OriginX, OriginY, Palette.BronzeBright);
-		DrawSquadThumb(Canvas, Page.bSquadThumb, Page.SquadThumb, OriginX, OriginY, Palette.BronzeBright);
-		DrawSquadThumb(Canvas, Page.bPlansThumb, Page.PlansThumb, OriginX, OriginY, Palette.BronzeBright);
-
-		DrawButton(
-			Canvas,
-			Font,
-			SolidSquadBuilder::ConfirmLabel,
-			OriginX + Page.Confirm.X,
-			OriginY + Page.Confirm.Y,
-			Page.Confirm.W,
-			Page.Confirm.H,
-			true,
-			false);
-	}
-
 }
 
 void ASolidHUD::EnsureHudHost()
@@ -1904,10 +1708,6 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawStrongholdName();
 	}
-	else if (SquadBuilder.IsOpen())
-	{
-		DrawSquadBuilderPopup();
-	}
 	else if (IsInventoryVisible())
 	{
 		DrawInventoryPopup();
@@ -1965,8 +1765,7 @@ void ASolidHUD::DrawHUD()
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);
 			FSolidInventory* ShownInventory = InventoryOf(this);
 			const bool bInventoryDrag = ShownInventory && ShownInventory->IsDragging() && !ShownInventory->GetDragName().IsEmpty();
-			const bool bShowDragName = bInventoryDrag
-				|| (SquadBuilder.IsDragging() && !SquadBuilder.GetDrag().Label.IsEmpty());
+			const bool bShowDragName = bInventoryDrag;
 			if (bShowDragName)
 			{
 				UFont* DragFont = GEngine ? GEngine->GetSmallFont() : nullptr;
@@ -1974,7 +1773,7 @@ void ASolidHUD::DrawHUD()
 				{
 					FCanvasTextItem DragItem(
 						FVector2D(MouseX + 28.f, MouseY + 18.f),
-						FText::FromString(bInventoryDrag ? ShownInventory->GetDragName() : SquadBuilder.GetDrag().Label),
+						FText::FromString(ShownInventory->GetDragName()),
 						DragFont,
 						FLinearColor::White);
 					DragItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
@@ -2112,7 +1911,6 @@ void ASolidHUD::CloseMenuOverlay()
 	DismissStrongholdName();
 
 	StrongholdSite.Close();
-	ForgetSquadBuilderPage();
 	CloseShownInventory(this);
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
@@ -2144,7 +1942,6 @@ namespace
 
 void ASolidHUD::OpenCharacterEditor()
 {
-	ForgetSquadBuilderPage();
 	CloseShownInventory(this);
 	CharacterEditor.Open();
 	CharacterEditorIndex = 0;
@@ -2398,131 +2195,6 @@ void ASolidHUD::DrawCharacterEditorPanel()
 	}
 }
 
-void ASolidHUD::CancelSquadDrag()
-{
-	SquadBuilder.CancelDrag();
-}
-
-void ASolidHUD::ForgetSquadBuilderPage()
-{
-	SquadBuilder.Close();
-	bSquadPageReady = false;
-	SquadPage = SolidSquadBuilder::FPage();
-}
-
-void ASolidHUD::ConfirmSquadBuilder()
-{
-	if (!SquadBuilder.IsOpen())
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->RefreshFieldedSquad();
-		}
-	}
-	ForgetSquadBuilderPage();
-}
-
-void ASolidHUD::OpenSquadBuilder()
-{
-	CloseShownInventory(this);
-	CharacterEditor.Close();
-	bCharacterEditorSkeleton = false;
-	SkeletonBoneTip.Reset();
-	ForgetSquadBuilderPage();
-	SquadBuilder.Open();
-	SolidHUDPrivate::ForgetChoicePointerRows(this);
-	if (UWorld* World = GetWorld())
-	{
-		if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
-		{
-			Game->RequestCompanyCompanions();
-		}
-	}
-}
-
-void ASolidHUD::PressSquadBuilder(const float X, const float Y)
-{
-	if (!bSquadPageReady)
-	{
-		return;
-	}
-	const SolidSquadBuilder::FHit Hit = SolidSquadBuilder::HitTest(
-		SquadPage,
-		X - SquadOriginX,
-		Y - SquadOriginY);
-	if (Hit.Kind == SolidSquadBuilder::EHit::VocationFilter
-		&& Hit.Index >= 0
-		&& Hit.Index < SolidSquadBuilder::VocationFilterCount)
-	{
-		SolidSquadBuilder::ChooseVocation(
-			SquadBuilder.View,
-			static_cast<SolidSquadBuilder::EVocationFilter>(Hit.Index));
-		return;
-	}
-	if (Hit.Kind == SolidSquadBuilder::EHit::FormationFilter
-		&& Hit.Index >= 0
-		&& Hit.Index < SolidSquadBuilder::FormationFilterCount)
-	{
-		SolidSquadBuilder::ChooseFormation(
-			SquadBuilder.View,
-			static_cast<SolidSquadBuilder::EFormationFilter>(Hit.Index));
-		return;
-	}
-	if (Hit.Kind == SolidSquadBuilder::EHit::Confirm)
-	{
-		ConfirmSquadBuilder();
-		return;
-	}
-	SolidSquadBuilder::FDrag Drag;
-	if (!SolidSquadBuilder::BeginDrag(SquadPage, Hit, Drag))
-	{
-		return;
-	}
-	SquadBuilder.BeginDrag(Drag);
-}
-
-void ASolidHUD::ReleaseSquadBuilder(const float X, const float Y)
-{
-	if (!SquadBuilder.IsDragging())
-	{
-		return;
-	}
-	const SolidSquadBuilder::FDrag Drag = SquadBuilder.GetDrag();
-	CancelSquadDrag();
-	if (!bSquadPageReady)
-	{
-		return;
-	}
-	const SolidSquadBuilder::FHit Hit = SolidSquadBuilder::HitTest(
-		SquadPage,
-		X - SquadOriginX,
-		Y - SquadOriginY);
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return;
-	}
-	if (SolidSquadBuilder::Drop(GameMode->GetSquad(), GameMode->GetMaxSquadSize(), Drag, Hit)
-		&& Drag.Kind == SolidSquadBuilder::EDrag::Companion)
-	{
-		GameMode->RefreshFieldedSquad();
-	}
-}
-
-void ASolidHUD::ScrollSquadBuilder(const float X, const float Y, const float Wheel)
-{
-	if (!bSquadPageReady)
-	{
-		return;
-	}
-	SolidSquadBuilder::Scroll(SquadPage, X - SquadOriginX, Y - SquadOriginY, Wheel, SquadBuilder.View);
-}
-
 void ASolidHUD::ToggleDebugPanel()
 {
 	bShowDebugPanel = !bShowDebugPanel;
@@ -2548,7 +2220,6 @@ void ASolidHUD::ToggleInventory()
 		return;
 	}
 
-	ForgetSquadBuilderPage();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
@@ -2803,105 +2474,6 @@ void ASolidHUD::DrawInventoryPopup()
 	SolidHUDPrivate::DrawInventoryBoard(Canvas, Page, ChestHeading, StorageCount, InventoryMarks);
 }
 
-void ASolidHUD::DrawSquadBuilderPopup()
-{
-	bSquadPageReady = false;
-	const USolidSquad* Squad = nullptr;
-	int32 MaxSquadSize = 0;
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			Squad = GameMode->GetSquad();
-			MaxSquadSize = GameMode->GetMaxSquadSize();
-		}
-	}
-
-	const TArray<FString>* AvailableNames = nullptr;
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (const USolidGameState* State = GameMode->GetConfiguration())
-			{
-				if (State->bAvailableCompanionsFromProxy)
-				{
-					AvailableNames = &State->AvailableCompanions;
-				}
-			}
-		}
-	}
-
-	SolidSquadBuilder::FPage Page;
-	SolidSquadBuilder::Layout(Squad, MaxSquadSize, SquadBuilder.View, Page, AvailableNames);
-	SquadBuilder.View.CompanyScroll = Page.CompanyScroll;
-	SquadBuilder.View.PlansScroll = Page.PlansScroll;
-	SquadBuilder.View.SquadScroll = Page.SquadScroll;
-
-	if (!Canvas)
-	{
-		return;
-	}
-
-	UFont* TitleFont = GEngine ? GEngine->GetMediumFont() : nullptr;
-	UFont* Font = GEngine ? GEngine->GetSmallFont() : nullptr;
-	if (!TitleFont)
-	{
-		TitleFont = Font;
-	}
-	float TitleW = static_cast<float>(Page.Title.Len() * 8);
-	float TitleH = 18.f;
-	if (TitleFont)
-	{
-		Canvas->StrLen(TitleFont, Page.Title, TitleW, TitleH);
-	}
-
-	float ContentW = 0.f;
-	float ContentH = 0.f;
-	SolidSquadBuilder::ContentSize(ContentW, ContentH);
-	float BoardW = 0.f;
-	float BoardH = 0.f;
-	USolidJournal::BoardSize(
-		static_cast<float>(Canvas->SizeX),
-		static_cast<float>(Canvas->SizeY),
-		ContentW,
-		ContentH,
-		BoardW,
-		BoardH);
-	const float BoxX = (static_cast<float>(Canvas->SizeX) - BoardW) * 0.5f;
-	const float BoxY = (static_cast<float>(Canvas->SizeY) - BoardH) * 0.5f;
-	const float OriginX = BoxX + USolidJournal::BoardPad;
-	const float OriginY = BoxY + USolidJournal::BoardPad;
-
-	FCanvasTileItem Dim(
-		FVector2D(0.f, 0.f),
-		FVector2D(static_cast<float>(Canvas->SizeX), static_cast<float>(Canvas->SizeY)),
-		FLinearColor(0.f, 0.f, 0.f, 0.72f));
-	Dim.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(Dim);
-
-	const SolidHudTheme::FFrame Frame = SolidHudTheme::MenuFrame();
-	SolidHUDPrivate::DrawOakFrame(Canvas, BoxX, BoxY, BoardW, BoardH, Frame);
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-	const float Band = SolidHudTheme::BandThickness(Frame);
-	const USolidJournal::FTitlePlate Plate = USolidJournal::TitlePlate(BoxX, BoxY, BoardW, TitleW, TitleH, Band);
-	SolidHUDPrivate::FillRect(Canvas, Plate.X, Plate.Y, Plate.W, Plate.H, Palette.Bronze);
-	if (TitleFont)
-	{
-		const float NameX = Plate.X + (Plate.W - TitleW) * 0.5f;
-		const float NameY = Plate.Y + (Plate.H - TitleH) * 0.5f;
-		FCanvasTextItem NameItem(FVector2D(NameX, NameY), FText::FromString(Page.Title), TitleFont, Palette.Title);
-		NameItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-		Canvas->DrawItem(NameItem);
-	}
-
-	SolidHUDPrivate::DrawSquadPage(Canvas, Page, OriginX, OriginY);
-	SquadPage = Page;
-	SquadOriginX = OriginX;
-	SquadOriginY = OriginY;
-	bSquadPageReady = true;
-}
-
 void ASolidHUD::OpenStrongholdChoice(
 	const FIntPoint Cell,
 	const TArray<FSolidStrongholdChoice>& Choices)
@@ -2912,7 +2484,6 @@ void ASolidHUD::OpenStrongholdChoice(
 	}
 
 	CloseShownInventory(this);
-	ForgetSquadBuilderPage();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();

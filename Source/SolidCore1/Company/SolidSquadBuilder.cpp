@@ -1,8 +1,17 @@
 #include "SolidSquadBuilder.h"
-#include "SolidHUD.h"
+#include "SolidGameMode.h"
+#include "SolidGameInstance.h"
+#include "SolidGameState.h"
 #include "BattlePlans/SolidBattlePlan.h"
 #include "SolidCompany.h"
 #include "SolidSquad.h"
+#include "UI/SolidUiManager.h"
+#include "UI/SolidUiLook.h"
+#include "HUD/SolidHudTheme.h"
+#include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
 
 namespace
 {
@@ -715,21 +724,16 @@ bool SolidSquadBuilder::HasAnythingToArrange(const USolidSquad* Squad, const int
 }
 
 bool SolidSquadBuilder::OpenAfterStrongholdLeave(
-	ASolidHUD* HUD,
+	FSolidSquadBuilder* Page,
 	const USolidSquad* Squad,
 	const int32 MaxSquadSize)
 {
-	if (!HUD || !HasAnythingToArrange(Squad, MaxSquadSize))
+	if (!Page || !HasAnythingToArrange(Squad, MaxSquadSize))
 	{
 		return false;
 	}
-	HUD->OpenSquadBuilder();
+	Page->Open();
 	return true;
-}
-
-bool FSolidSquadBuilder::IsOpen() const
-{
-	return bOpen;
 }
 
 bool FSolidSquadBuilder::IsDragging() const
@@ -744,14 +748,16 @@ const SolidSquadBuilder::FDrag& FSolidSquadBuilder::GetDrag() const
 
 void FSolidSquadBuilder::Open()
 {
-	bOpen = true;
+	FSolidUiPanel::Open();
 }
 
 void FSolidSquadBuilder::Close()
 {
-	bOpen = false;
+	FSolidUiPanel::Close();
 	View = SolidSquadBuilder::FView();
 	CancelDrag();
+	Page = SolidSquadBuilder::FPage();
+	Widget.Reset();
 }
 
 void FSolidSquadBuilder::BeginDrag(const SolidSquadBuilder::FDrag& Next)
@@ -764,4 +770,399 @@ void FSolidSquadBuilder::CancelDrag()
 {
 	bDragging = false;
 	Drag = SolidSquadBuilder::FDrag();
+}
+
+void FSolidSquadBuilder::PointerAbsolute(float& X, float& Y) const
+{
+	if (FSlateApplication::IsInitialized())
+	{
+		const FVector2D Cursor = FSlateApplication::Get().GetCursorPos();
+		X = Cursor.X;
+		Y = Cursor.Y;
+	}
+}
+
+SolidSquadBuilder::FHit FSolidSquadBuilder::HitAt(const float X, const float Y) const
+{
+	SolidSquadBuilder::FHit Hit;
+	for (int32 Index = 0; Index < VocationWidgets.Num(); ++Index)
+	{
+		if (SolidUiLook::Contains(VocationWidgets[Index], X, Y))
+		{
+			Hit.Kind = SolidSquadBuilder::EHit::VocationFilter;
+			Hit.Index = Index;
+			return Hit;
+		}
+	}
+	for (int32 Index = 0; Index < FormationWidgets.Num(); ++Index)
+	{
+		if (SolidUiLook::Contains(FormationWidgets[Index], X, Y))
+		{
+			Hit.Kind = SolidSquadBuilder::EHit::FormationFilter;
+			Hit.Index = Index;
+			return Hit;
+		}
+	}
+	int32 CompanyWidget = 0;
+	for (const SolidSquadBuilder::FEntry& Row : Page.CompanyRows)
+	{
+		if (!Row.bVisible)
+		{
+			continue;
+		}
+		if (CompanyWidgets.IsValidIndex(CompanyWidget) && SolidUiLook::Contains(CompanyWidgets[CompanyWidget], X, Y))
+		{
+			Hit.Kind = SolidSquadBuilder::EHit::CompanyRow;
+			Hit.Index = Row.Index;
+			return Hit;
+		}
+		++CompanyWidget;
+	}
+	if (SolidUiLook::Contains(CompanyBoxWidget, X, Y))
+	{
+		Hit.Kind = SolidSquadBuilder::EHit::CompanyBox;
+		return Hit;
+	}
+	int32 SquadWidget = 0;
+	for (int32 Slot = 0; Slot < Page.SquadSlots.Num(); ++Slot)
+	{
+		if (!Page.SquadSlots[Slot].bVisible)
+		{
+			continue;
+		}
+		if (SquadWidgets.IsValidIndex(SquadWidget) && SolidUiLook::Contains(SquadWidgets[SquadWidget], X, Y))
+		{
+			Hit.Kind = SolidSquadBuilder::EHit::SquadBox;
+			Hit.Index = Slot;
+			return Hit;
+		}
+		++SquadWidget;
+	}
+	int32 PlanWidget = 0;
+	for (const SolidSquadBuilder::FEntry& Row : Page.PlanRows)
+	{
+		if (!Row.bVisible)
+		{
+			continue;
+		}
+		if (PlanWidgets.IsValidIndex(PlanWidget) && SolidUiLook::Contains(PlanWidgets[PlanWidget], X, Y))
+		{
+			Hit.Kind = SolidSquadBuilder::EHit::PlanRow;
+			Hit.Index = Row.Index;
+			return Hit;
+		}
+		++PlanWidget;
+	}
+	if (SolidUiLook::Contains(PlansBoxWidget, X, Y))
+	{
+		Hit.Kind = SolidSquadBuilder::EHit::PlansBox;
+		return Hit;
+	}
+	for (int32 Slot = 0; Slot < KeyWidgets.Num(); ++Slot)
+	{
+		if (SolidUiLook::Contains(KeyWidgets[Slot], X, Y))
+		{
+			Hit.Kind = SolidSquadBuilder::EHit::KeyBox;
+			Hit.Index = Slot;
+			return Hit;
+		}
+	}
+	if (SolidUiLook::Contains(ConfirmWidget, X, Y))
+	{
+		Hit.Kind = SolidSquadBuilder::EHit::Confirm;
+	}
+	return Hit;
+}
+
+bool FSolidSquadBuilder::Refresh(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+
+	const USolidSquad* Squad = nullptr;
+	int32 MaxSquadSize = 0;
+	const TArray<FString>* AvailableNames = nullptr;
+	if (LiveWorld)
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			Squad = GameMode->GetSquad();
+			MaxSquadSize = GameMode->GetMaxSquadSize();
+			if (const USolidGameState* State = GameMode->GetConfiguration())
+			{
+				if (State->bAvailableCompanionsFromProxy)
+				{
+					AvailableNames = &State->AvailableCompanions;
+				}
+			}
+		}
+	}
+
+	SolidSquadBuilder::FPage Next;
+	SolidSquadBuilder::Layout(Squad, MaxSquadSize, View, Next, AvailableNames);
+	View.CompanyScroll = Next.CompanyScroll;
+	View.PlansScroll = Next.PlansScroll;
+	View.SquadScroll = Next.SquadScroll;
+	if (Widget.IsValid()
+		&& Next.Title == Page.Title
+		&& Next.Vocation == Page.Vocation
+		&& Next.Formation == Page.Formation
+		&& Next.CompanyRows.Num() == Page.CompanyRows.Num()
+		&& Next.SquadSlots.Num() == Page.SquadSlots.Num()
+		&& Next.PlanRows.Num() == Page.PlanRows.Num()
+		&& Next.Keys.Num() == Page.Keys.Num())
+	{
+		bool bSame = true;
+		for (int32 Index = 0; bSame && Index < Next.CompanyRows.Num(); ++Index)
+		{
+			bSame = Next.CompanyRows[Index].Label == Page.CompanyRows[Index].Label
+				&& Next.CompanyRows[Index].bVisible == Page.CompanyRows[Index].bVisible;
+		}
+		for (int32 Index = 0; bSame && Index < Next.SquadSlots.Num(); ++Index)
+		{
+			bSame = Next.SquadSlots[Index].Label == Page.SquadSlots[Index].Label;
+		}
+		for (int32 Index = 0; bSame && Index < Next.PlanRows.Num(); ++Index)
+		{
+			bSame = Next.PlanRows[Index].Label == Page.PlanRows[Index].Label
+				&& Next.PlanRows[Index].bVisible == Page.PlanRows[Index].bVisible;
+		}
+		for (int32 Index = 0; bSame && Index < Next.Keys.Num(); ++Index)
+		{
+			bSame = Next.Keys[Index].Label == Page.Keys[Index].Label;
+		}
+		if (bSame)
+		{
+			Page = Next;
+			return false;
+		}
+	}
+
+	Page = Next;
+	Widget.Reset();
+	BuildWidget();
+	return true;
+}
+
+void FSolidSquadBuilder::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateFontInfo Font = SolidUiLook::Font();
+	VocationWidgets.Reset();
+	FormationWidgets.Reset();
+	CompanyWidgets.Reset();
+	SquadWidgets.Reset();
+	PlanWidgets.Reset();
+	KeyWidgets.Reset();
+
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	Body->AddSlot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+		[
+			SolidUiLook::Line(Page.Title.IsEmpty() ? FString(TEXT("Build squad")) : Page.Title, Palette.Title, SolidUiLook::TitleFont())
+		];
+
+	TSharedRef<SHorizontalBox> Columns = SNew(SHorizontalBox);
+	TSharedRef<SVerticalBox> Company = SNew(SVerticalBox);
+	Company->AddSlot().AutoHeight()[SolidUiLook::Line(TEXT("Company"), Palette.Title, Font)];
+	TSharedRef<SHorizontalBox> Vocation = SNew(SHorizontalBox);
+	for (int32 Index = 0; Index < SolidSquadBuilder::VocationFilterCount; ++Index)
+	{
+		const bool bSelected = static_cast<int32>(Page.Vocation) == Index;
+		TSharedRef<SWidget> Chip = bSelected
+			? SolidUiLook::SelectedLine(SolidSquadBuilder::VocationFilterName(static_cast<SolidSquadBuilder::EVocationFilter>(Index)))
+			: SolidUiLook::UnselectedLine(SolidSquadBuilder::VocationFilterName(static_cast<SolidSquadBuilder::EVocationFilter>(Index)), Palette.Ink);
+		VocationWidgets.Add(Chip);
+		Vocation->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))[Chip];
+	}
+	Company->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))[Vocation];
+	TSharedRef<SVerticalBox> CompanyRows = SNew(SVerticalBox);
+	for (const SolidSquadBuilder::FEntry& Row : Page.CompanyRows)
+	{
+		if (!Row.bVisible)
+		{
+			continue;
+		}
+		TSharedRef<SWidget> Line = SolidUiLook::UnselectedLine(Row.Label, Palette.Ink);
+		CompanyWidgets.Add(Line);
+		CompanyRows->AddSlot().AutoHeight()[Line];
+	}
+	CompanyBoxWidget = CompanyRows;
+	Company->AddSlot().AutoHeight()[CompanyRows];
+
+	TSharedRef<SVerticalBox> Squad = SNew(SVerticalBox);
+	Squad->AddSlot().AutoHeight()[SolidUiLook::Line(TEXT("Squad"), Palette.Title, Font)];
+	TSharedRef<SVerticalBox> SquadRows = SNew(SVerticalBox);
+	for (const SolidSquadBuilder::FEntry& Box : Page.SquadSlots)
+	{
+		if (!Box.bVisible)
+		{
+			continue;
+		}
+		TSharedRef<SWidget> Line = SolidUiLook::UnselectedLine(Box.Label.IsEmpty() ? FString(TEXT(" ")) : Box.Label, Palette.Ink);
+		SquadWidgets.Add(Line);
+		SquadRows->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))[Line];
+	}
+	SquadFrameWidget = SquadRows;
+	Squad->AddSlot().AutoHeight()[SquadRows];
+
+	TSharedRef<SVerticalBox> Plans = SNew(SVerticalBox);
+	Plans->AddSlot().AutoHeight()[SolidUiLook::Line(TEXT("Plans"), Palette.Title, Font)];
+	TSharedRef<SHorizontalBox> Formation = SNew(SHorizontalBox);
+	for (int32 Index = 0; Index < SolidSquadBuilder::FormationFilterCount; ++Index)
+	{
+		const bool bSelected = static_cast<int32>(Page.Formation) == Index;
+		TSharedRef<SWidget> Chip = bSelected
+			? SolidUiLook::SelectedLine(SolidSquadBuilder::FormationFilterName(static_cast<SolidSquadBuilder::EFormationFilter>(Index)))
+			: SolidUiLook::UnselectedLine(SolidSquadBuilder::FormationFilterName(static_cast<SolidSquadBuilder::EFormationFilter>(Index)), Palette.Ink);
+		FormationWidgets.Add(Chip);
+		Formation->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))[Chip];
+	}
+	Plans->AddSlot().AutoHeight().Padding(FMargin(0.f, 4.f))[Formation];
+	TSharedRef<SVerticalBox> PlanRows = SNew(SVerticalBox);
+	for (const SolidSquadBuilder::FEntry& Row : Page.PlanRows)
+	{
+		if (!Row.bVisible)
+		{
+			continue;
+		}
+		TSharedRef<SWidget> Line = SolidUiLook::UnselectedLine(Row.Label, Palette.Ink);
+		PlanWidgets.Add(Line);
+		PlanRows->AddSlot().AutoHeight()[Line];
+	}
+	PlansBoxWidget = PlanRows;
+	Plans->AddSlot().AutoHeight()[PlanRows];
+	for (int32 Slot = 0; Slot < Page.Keys.Num(); ++Slot)
+	{
+		const SolidSquadBuilder::FEntry& Key = Page.Keys[Slot];
+		const FString Text = Key.Label.IsEmpty()
+			? FString::Printf(TEXT("F%d"), Slot + 1)
+			: FString::Printf(TEXT("F%d  %s"), Slot + 1, *Key.Label);
+		TSharedRef<SWidget> Line = SolidUiLook::UnselectedLine(Text, Palette.Ink);
+		KeyWidgets.Add(Line);
+		Plans->AddSlot().AutoHeight()[Line];
+	}
+
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 16.f, 0.f))[Company];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 16.f, 0.f))[Squad];
+	Columns->AddSlot().AutoWidth()[Plans];
+	Body->AddSlot().AutoHeight()[Columns];
+
+	if (IsDragging() && !Drag.Label.IsEmpty())
+	{
+		Body->AddSlot()
+			.AutoHeight()
+			.Padding(FMargin(0.f, 8.f, 0.f, 0.f))
+			[SolidUiLook::Line(Drag.Label, Palette.Title, Font)];
+	}
+
+	ConfirmWidget = SolidUiLook::UnselectedButton(
+		SolidSquadBuilder::ConfirmLabel,
+		FOnClicked::CreateLambda([this]()
+		{
+			return FReply::Handled();
+		}));
+	Body->AddSlot()
+		.AutoHeight()
+		.HAlign(HAlign_Center)
+		.Padding(FMargin(0.f, 12.f, 0.f, 0.f))
+		[ConfirmWidget.ToSharedRef()];
+
+	Widget = SolidUiLook::MenuPanel(Body);
+}
+
+void FSolidSquadBuilder::Press(float X, float Y, UWorld* LiveWorld)
+{
+	PointerAbsolute(X, Y);
+	const SolidSquadBuilder::FHit Hit = HitAt(X, Y);
+	if (Hit.Kind == SolidSquadBuilder::EHit::VocationFilter
+		&& Hit.Index >= 0
+		&& Hit.Index < SolidSquadBuilder::VocationFilterCount)
+	{
+		SolidSquadBuilder::ChooseVocation(View, static_cast<SolidSquadBuilder::EVocationFilter>(Hit.Index));
+		Refresh(LiveWorld);
+		return;
+	}
+	if (Hit.Kind == SolidSquadBuilder::EHit::FormationFilter
+		&& Hit.Index >= 0
+		&& Hit.Index < SolidSquadBuilder::FormationFilterCount)
+	{
+		SolidSquadBuilder::ChooseFormation(View, static_cast<SolidSquadBuilder::EFormationFilter>(Hit.Index));
+		Refresh(LiveWorld);
+		return;
+	}
+	if (Hit.Kind == SolidSquadBuilder::EHit::Confirm)
+	{
+		Confirm(LiveWorld);
+		return;
+	}
+	SolidSquadBuilder::FDrag Next;
+	if (!SolidSquadBuilder::BeginDrag(Page, Hit, Next))
+	{
+		return;
+	}
+	BeginDrag(Next);
+	Refresh(LiveWorld);
+}
+
+void FSolidSquadBuilder::Release(float X, float Y, UWorld* LiveWorld)
+{
+	if (!IsDragging())
+	{
+		return;
+	}
+	PointerAbsolute(X, Y);
+	const SolidSquadBuilder::FDrag Held = Drag;
+	CancelDrag();
+	const SolidSquadBuilder::FHit Hit = HitAt(X, Y);
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return;
+	}
+	if (SolidSquadBuilder::Drop(GameMode->GetSquad(), GameMode->GetMaxSquadSize(), Held, Hit)
+		&& Held.Kind == SolidSquadBuilder::EDrag::Companion)
+	{
+		GameMode->RefreshFieldedSquad();
+	}
+	Refresh(LiveWorld);
+}
+
+void FSolidSquadBuilder::Scroll(float X, float Y, const float Wheel)
+{
+	PointerAbsolute(X, Y);
+	if (SolidUiLook::Contains(CompanyBoxWidget, X, Y))
+	{
+		View.CompanyScroll -= Wheel * SolidSquadBuilder::RowPitch;
+	}
+	else if (SolidUiLook::Contains(SquadFrameWidget, X, Y))
+	{
+		View.SquadScroll -= Wheel * SolidSquadBuilder::RowPitch;
+	}
+	else if (SolidUiLook::Contains(PlansBoxWidget, X, Y))
+	{
+		View.PlansScroll -= Wheel * SolidSquadBuilder::RowPitch;
+	}
+}
+
+void FSolidSquadBuilder::Confirm(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return;
+	}
+	if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
+	{
+		GameMode->RefreshFieldedSquad();
+		FSolidUiManager& Ui = GameMode->GetUiManager();
+		if (Ui.GetPanel() == this)
+		{
+			Ui.Hide();
+			return;
+		}
+	}
+	Close();
 }

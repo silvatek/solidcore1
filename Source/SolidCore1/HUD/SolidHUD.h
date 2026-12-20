@@ -5,7 +5,6 @@
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidMenuPointer.h"
 #include "Inventory/SolidInventory.h"
-#include "Company/SolidSquadBuilder.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
 #include "Strongholds/SolidNameSigns.h"
@@ -48,19 +47,6 @@ public:
 	 * One container stays. A step that lands on another container cancels a held drag.
 	 */
 	void CycleInventoryContainer(int32 Delta);
-
-	/** Company, squad boxes, and battle-plan keys. Drag a name onto a box. */
-	void OpenSquadBuilder();
-	bool IsSquadBuilderOpen() const { return SquadBuilder.IsOpen(); }
-	void PressSquadBuilder(float X, float Y);
-	void ReleaseSquadBuilder(float X, float Y);
-	void CancelSquadDrag();
-	/** Wheel over Company, the squad column, or Plans. A key does not scroll. */
-	void ScrollSquadBuilder(float X, float Y, float Wheel);
-	/** Esc and every other close forget the filters and the drag. */
-	void ForgetSquadBuilderPage();
-	/** Keeps the boxes and the keys, refreshes who walks with the captain, and closes the page. */
-	void ConfirmSquadBuilder();
 
 	/** A stronghold site asked for a size and a type. Esc closes it and leaves the site. */
 	void OpenStrongholdChoice(FIntPoint Cell, const TArray<FSolidStrongholdChoice>& Choices);
@@ -133,7 +119,7 @@ public:
 
 	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
-	/** Esc. Closes the squad builder, the journal, the inventory, the character editor, a stronghold choice, and the name page. */
+	/** Esc. Closes the journal, the inventory, the character editor, a stronghold choice, and the name page. */
 	void CloseMenuOverlay();
 	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
@@ -160,7 +146,6 @@ protected:
 	void DrawCharacterEditorPanel();
 	void DrawStrongholdChoice();
 	void DrawStrongholdName();
-	void DrawSquadBuilderPopup();
 	void DrawPlayshotNote() const;
 	/** Wall-clock time when the playshot note leaves the screen. */
 	double PlayshotNoteUntilSeconds = 0.0;
@@ -172,14 +157,6 @@ protected:
 	/** Rolling average window for the FPS gauge. */
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	float FpsAverageWindowSeconds = 2.f;
-
-	/** Squad builder, opened from the main menu once two companions are allowed. */
-	FSolidSquadBuilder SquadBuilder;
-
-	bool bSquadPageReady = false;
-	SolidSquadBuilder::FPage SquadPage;
-	float SquadOriginX = 0.f;
-	float SquadOriginY = 0.f;
 
 	/** The company stronghold's name. Enter keeps the draft. Esc leaves the previous name. */
 	FSolidStrongholdName StrongholdName;

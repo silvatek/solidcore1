@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/SolidUiPanel.h"
 
 class ASolidHUD;
 class USolidSquad;
@@ -33,7 +34,7 @@ namespace SolidSquadBuilder
 	 * Opens Build squad when there is something to arrange. A miss leaves the page as it was.
 	 * The caller offers this once, after a stronghold leave, when the captain is standing outside.
 	 */
-	bool OpenAfterStrongholdLeave(ASolidHUD* HUD, const USolidSquad* Squad, int32 MaxSquadSize);
+	bool OpenAfterStrongholdLeave(FSolidSquadBuilder* Page, const USolidSquad* Squad, int32 MaxSquadSize);
 
 	/** Rows that fit in Company, Plans, and the squad column before a thumb appears. */
 	inline constexpr int32 WindowRows = 5;
@@ -264,23 +265,44 @@ namespace SolidSquadBuilder
 }
 
 /** The squad builder page. It owns whether it is open, the filters, the scroll, and a drag. */
-class FSolidSquadBuilder
+class FSolidSquadBuilder : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
 	bool IsDragging() const;
 	const SolidSquadBuilder::FDrag& GetDrag() const;
 
-	void Open();
-	void Close();
+	virtual void Open() override;
+	virtual void Close() override;
 	void BeginDrag(const SolidSquadBuilder::FDrag& Drag);
 	void CancelDrag();
+	/** Lays the page out from the live squad. True when the shown page changed. */
+	bool Refresh(UWorld* LiveWorld);
+	void Press(float X, float Y, UWorld* LiveWorld);
+	void Release(float X, float Y, UWorld* LiveWorld);
+	void Scroll(float X, float Y, float Wheel);
+	void Confirm(UWorld* LiveWorld);
 
 	/** Filters and scroll. Close replaces this with a fresh view. */
 	SolidSquadBuilder::FView View;
 
+protected:
+	virtual void BuildWidget() override;
+
 private:
-	bool bOpen = false;
+	SolidSquadBuilder::FHit HitAt(float X, float Y) const;
+	void PointerAbsolute(float& X, float& Y) const;
+
 	bool bDragging = false;
 	SolidSquadBuilder::FDrag Drag;
+	SolidSquadBuilder::FPage Page;
+	TArray<TSharedPtr<SWidget>> VocationWidgets;
+	TArray<TSharedPtr<SWidget>> FormationWidgets;
+	TArray<TSharedPtr<SWidget>> CompanyWidgets;
+	TArray<TSharedPtr<SWidget>> SquadWidgets;
+	TArray<TSharedPtr<SWidget>> PlanWidgets;
+	TArray<TSharedPtr<SWidget>> KeyWidgets;
+	TSharedPtr<SWidget> CompanyBoxWidget;
+	TSharedPtr<SWidget> SquadFrameWidget;
+	TSharedPtr<SWidget> PlansBoxWidget;
+	TSharedPtr<SWidget> ConfirmWidget;
 };

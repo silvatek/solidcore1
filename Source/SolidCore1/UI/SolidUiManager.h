@@ -6,6 +6,7 @@
 #include "Menus/SolidCredits.h"
 #include "Menus/SolidFurnishingColumn.h"
 #include "Menus/SolidMainMenu.h"
+#include "Company/SolidSquadBuilder.h"
 #include "Inventory/SolidInventory.h"
 #include "Journal/SolidJournal.h"
 #include "Menus/SolidMessagePopup.h"
@@ -54,6 +55,8 @@ public:
 	const FSolidCompanySelect& GetCompanySelect() const;
 	FSolidInventory& GetInventory();
 	const FSolidInventory& GetInventory() const;
+	FSolidSquadBuilder& GetSquadBuilder();
+	const FSolidSquadBuilder& GetSquadBuilder() const;
 
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
@@ -82,6 +85,7 @@ private:
 	TUniquePtr<FSolidJournal> Journal;
 	TUniquePtr<FSolidCompanySelect> CompanySelect;
 	TUniquePtr<FSolidInventory> Inventory;
+	TUniquePtr<FSolidSquadBuilder> SquadBuilder;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

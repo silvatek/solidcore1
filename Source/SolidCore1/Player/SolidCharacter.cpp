@@ -318,6 +318,10 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				Ui.Hide();
 			}
+			if (Ui.GetSquadBuilder().IsOpen() && Ui.GetSquadBuilder().Refresh(ArrangeWorld))
+			{
+				Ui.RefreshShownWidget(ArrangeWorld);
+			}
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
@@ -526,8 +530,7 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	}
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
-		return HUD->IsSquadBuilderOpen()
-			|| HUD->IsCharacterEditorOpen()
+		return HUD->IsCharacterEditorOpen()
 			|| HUD->IsStrongholdChoiceOpen()
 			|| HUD->IsStrongholdNameOpen();
 	}
@@ -1621,9 +1624,15 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 			}
 		}
 	}
-	if (HUD->IsSquadBuilderOpen())
+	if (UWorld* SquadWorld = GetWorld())
 	{
-		return;
+		if (const ASolidGameMode* SquadMode = SquadWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (SquadMode->GetUiManager().GetSquadBuilder().IsOpen())
+			{
+				return;
+			}
+		}
 	}
 	if (UWorld* World = GetWorld())
 	{
@@ -1880,9 +1889,15 @@ void ASolidCharacter::MainMenuConfirm()
 		}
 		return;
 	}
-	if (HUD->IsSquadBuilderOpen())
+	if (UWorld* SquadWorld = GetWorld())
 	{
-		return;
+		if (const ASolidGameMode* SquadMode = SquadWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (SquadMode->GetUiManager().GetSquadBuilder().IsOpen())
+			{
+				return;
+			}
+		}
 	}
 	ASolidGameMode* MenuMode = nullptr;
 	if (UWorld* World = GetWorld())
@@ -1970,9 +1985,14 @@ void ASolidCharacter::MainMenuConfirm()
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
 				GameMode->EnsureCompanyAndSquad();
+				GameMode->GetUiManager().GetSquadBuilder().Refresh(World);
+				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetSquadBuilder());
+				if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
+				{
+					Game->RequestCompanyCompanions();
+				}
 			}
 		}
-		HUD->OpenSquadBuilder();
 		break;
 	case ESolidMainMenuAction::TakeDebugShot:
 		if (UWorld* World = GetWorld())
@@ -2936,9 +2956,15 @@ void ASolidCharacter::PollClickMovePress()
 	}
 	if (ASolidHUD* HUD = GetSolidHUD())
 	{
-		if (HUD->IsSquadBuilderOpen())
+		if (UWorld* SquadWorld = GetWorld())
 		{
-			return;
+			if (const ASolidGameMode* SquadMode = SquadWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				if (SquadMode->GetUiManager().GetSquadBuilder().IsOpen())
+				{
+					return;
+				}
+			}
 		}
 		if (HUD->IsStrongholdChoiceOpen())
 		{
@@ -3191,11 +3217,19 @@ void ASolidCharacter::UpdateSquadBuilderPointer()
 		bDown = PlayerController->IsInputKeyDown(EKeys::LeftMouseButton);
 	}
 
-	if (!HUD || !HUD->IsSquadBuilderOpen())
+	FSolidSquadBuilder* Page = nullptr;
+	if (UWorld* World = GetWorld())
 	{
-		if (HUD)
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			HUD->CancelSquadDrag();
+			Page = &GameMode->GetUiManager().GetSquadBuilder();
+		}
+	}
+	if (!Page || !Page->IsOpen())
+	{
+		if (Page)
+		{
+			Page->CancelDrag();
 		}
 		bSquadPointerWasDown = bDown;
 		return;
@@ -3206,17 +3240,27 @@ void ASolidCharacter::UpdateSquadBuilderPointer()
 	const bool bHasPoint = ReadPointerPosition(X, Y);
 	if (bDown && !bSquadPointerWasDown && bHasPoint)
 	{
-		HUD->PressSquadBuilder(X, Y);
+		Page->Press(X, Y, GetWorld());
 	}
 	else if (!bDown && bSquadPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			HUD->ReleaseSquadBuilder(X, Y);
+			Page->Release(X, Y, GetWorld());
 		}
 		else
 		{
-			HUD->CancelSquadDrag();
+			Page->CancelDrag();
+		}
+	}
+	if (Page->IsOpen())
+	{
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().RefreshShownWidget(World);
+			}
 		}
 	}
 	bSquadPointerWasDown = bDown;
@@ -3382,17 +3426,23 @@ void ASolidCharacter::StopJumpFromInput()
 
 void ASolidCharacter::Zoom(const FInputActionValue& Value)
 {
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* World = GetWorld())
 	{
-		if (HUD->IsSquadBuilderOpen())
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			float X = 0.f;
-			float Y = 0.f;
-			if (ReadPointerPosition(X, Y))
+			if (GameMode->GetUiManager().GetSquadBuilder().IsOpen())
 			{
-				HUD->ScrollSquadBuilder(X, Y, Value.Get<float>());
+				float X = 0.f;
+				float Y = 0.f;
+				if (ReadPointerPosition(X, Y))
+				{
+					FSolidSquadBuilder& Page = GameMode->GetUiManager().GetSquadBuilder();
+					Page.Scroll(X, Y, Value.Get<float>());
+					Page.Refresh(World);
+					GameMode->GetUiManager().RefreshShownWidget(World);
+				}
+				return;
 			}
-			return;
 		}
 	}
 	if (IsArrangingFurniture())

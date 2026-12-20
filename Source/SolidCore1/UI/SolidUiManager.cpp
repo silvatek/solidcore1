@@ -139,6 +139,7 @@ FSolidUiManager::FSolidUiManager()
 	, Journal(MakeUnique<FSolidJournal>())
 	, CompanySelect(MakeUnique<FSolidCompanySelect>())
 	, Inventory(MakeUnique<FSolidInventory>())
+	, SquadBuilder(MakeUnique<FSolidSquadBuilder>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -261,6 +262,16 @@ FSolidInventory& FSolidUiManager::GetInventory()
 const FSolidInventory& FSolidUiManager::GetInventory() const
 {
 	return *Inventory;
+}
+
+FSolidSquadBuilder& FSolidUiManager::GetSquadBuilder()
+{
+	return *SquadBuilder;
+}
+
+const FSolidSquadBuilder& FSolidUiManager::GetSquadBuilder() const
+{
+	return *SquadBuilder;
 }
 
 void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)

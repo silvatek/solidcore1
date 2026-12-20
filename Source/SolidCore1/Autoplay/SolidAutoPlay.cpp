@@ -1876,9 +1876,17 @@ bool FSolidAutoPlay::TickBuildSquad(
 		}
 	}
 
-	if (!HUD->IsSquadBuilderOpen())
+	if (!Mode.GetUiManager().GetSquadBuilder().IsOpen())
 	{
-		HUD->OpenSquadBuilder();
+		if (UWorld* World = Mode.GetWorld())
+		{
+			Mode.GetUiManager().GetSquadBuilder().Refresh(World);
+			Mode.GetUiManager().Show(World, Mode.GetUiManager().GetSquadBuilder());
+			if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
+			{
+				Game->RequestCompanyCompanions();
+			}
+		}
 		return false;
 	}
 
@@ -1934,7 +1942,7 @@ bool FSolidAutoPlay::TickBuildSquad(
 	}
 	if (Step.bClosePage)
 	{
-		HUD->ConfirmSquadBuilder();
+		Mode.GetUiManager().GetSquadBuilder().Confirm(Mode.GetWorld());
 	}
 	Advance();
 	return false;

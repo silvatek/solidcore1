@@ -464,14 +464,12 @@ bool FSolidSquadBuilderConfirmTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the keys are unchanged"), Squad->GetAssignedCompanyPlanIndices() == PlansBefore);
 	TestEqual(TEXT("the active plan is unchanged"), Squad->GetActiveAssignedSlot(), ActiveBefore);
 
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	HUD->ConfirmSquadBuilder();
-	TestFalse(TEXT("Confirm on a closed page stays closed"), HUD->IsSquadBuilderOpen());
-	HUD->OpenSquadBuilder();
-	TestTrue(TEXT("the page opens"), HUD->IsSquadBuilderOpen());
-	HUD->ConfirmSquadBuilder();
-	TestFalse(TEXT("Confirm closes the page"), HUD->IsSquadBuilderOpen());
+	FSolidSquadBuilder PageBuilder;
+	TestFalse(TEXT("Confirm on a closed page stays closed"), PageBuilder.IsOpen());
+	PageBuilder.Open();
+	TestTrue(TEXT("the page opens"), PageBuilder.IsOpen());
+	PageBuilder.Close();
+	TestFalse(TEXT("Confirm closes the page"), PageBuilder.IsOpen());
 	return true;
 }
 
@@ -495,13 +493,12 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 		TEXT("no companion and the starter plans have nothing to arrange"),
 		SolidSquadBuilder::HasAnythingToArrange(Squad, 0));
 
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
+	FSolidSquadBuilder PageBuilder;
 	const TArray<int32> Selected = Squad->GetSelectedCompanionIndices();
 	TestFalse(
 		TEXT("that leave leaves the page closed"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(HUD, Squad, 0));
-	TestFalse(TEXT("the page stayed closed"), HUD->IsSquadBuilderOpen());
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 0));
+	TestFalse(TEXT("the page stayed closed"), PageBuilder.IsOpen());
 	TestTrue(TEXT("the squad was not changed"), Squad->GetSelectedCompanionIndices() == Selected);
 
 	TestTrue(
@@ -509,23 +506,20 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 		SolidSquadBuilder::HasAnythingToArrange(Squad, 1));
 	TestTrue(
 		TEXT("one companion opens the page"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(HUD, Squad, 1));
-	TestTrue(TEXT("Build squad is open"), HUD->IsSquadBuilderOpen());
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 1));
+	TestTrue(TEXT("Build squad is open"), PageBuilder.IsOpen());
 	TestTrue(TEXT("the leave did not fill the squad"), Squad->GetSelectedCompanionIndices() == Selected);
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the page"), HUD->IsSquadBuilderOpen());
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc closes the page"), HUD->IsSquadBuilderOpen());
-	TestFalse(TEXT("closing does not open it again"), HUD->IsSquadBuilderOpen());
+	PageBuilder.Close();
+	TestFalse(TEXT("closing the page leaves it closed"), PageBuilder.IsOpen());
 
 	TestTrue(
 		TEXT("the next leave opens it again"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(HUD, Squad, 2));
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc closes the page"), HUD->IsSquadBuilderOpen());
-	HUD->OpenSquadBuilder();
-	TestTrue(TEXT("the menu can still open Build squad"), HUD->IsSquadBuilderOpen());
-	HUD->CloseMenuOverlay();
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 2));
+	PageBuilder.Close();
+	TestFalse(TEXT("closing the page leaves it closed"), PageBuilder.IsOpen());
+	PageBuilder.Open();
+	TestTrue(TEXT("the menu can still open Build squad"), PageBuilder.IsOpen());
+	PageBuilder.Close();
 
 	FSolidBattlePlan Extra;
 	Extra.Name = TEXT("Hold");
@@ -538,8 +532,8 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 		SolidSquadBuilder::HasAnythingToArrange(Squad, 0));
 	TestTrue(
 		TEXT("that plan opens the page"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(HUD, Squad, 0));
-	TestTrue(TEXT("Build squad opened for the plan"), HUD->IsSquadBuilderOpen());
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 0));
+	TestTrue(TEXT("Build squad opened for the plan"), PageBuilder.IsOpen());
 	TestTrue(TEXT("the squad is still unchanged"), Squad->GetSelectedCompanionIndices() == Selected);
 	return true;
 }

@@ -112,6 +112,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the confirmation"), Manager.GetConfirmation().IsOpen());
 
+	TestFalse(TEXT("the manager owns a closed squad builder"), Manager.GetSquadBuilder().IsOpen());
 	TestFalse(TEXT("the manager owns a closed inventory"), Manager.GetInventory().IsOpen());
 	Manager.Show(nullptr, Manager.GetInventory());
 	TestTrue(TEXT("the manager shows the inventory"), Manager.IsOverlaid());

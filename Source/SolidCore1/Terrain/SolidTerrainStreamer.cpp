@@ -1011,7 +1011,21 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 				}
 			}
 		}
-		SolidSquadBuilder::OpenAfterStrongholdLeave(HUD, Squad, MaxSquad);
+		if (HUD)
+		{
+			if (UWorld* LeaveWorld = HUD->GetWorld())
+			{
+				if (ASolidGameMode* LeaveMode = LeaveWorld->GetAuthGameMode<ASolidGameMode>())
+				{
+					FSolidSquadBuilder& Page = LeaveMode->GetUiManager().GetSquadBuilder();
+					if (SolidSquadBuilder::OpenAfterStrongholdLeave(&Page, Squad, MaxSquad))
+					{
+						Page.Refresh(LeaveWorld);
+						LeaveMode->GetUiManager().Show(LeaveWorld, Page);
+					}
+				}
+			}
+		}
 	}
 	UE_LOG(LogSolid, Warning,
 		TEXT("Relocated focus to %s (%.0f, %.0f) Z=%.1f (from %.0f, %.0f)"),

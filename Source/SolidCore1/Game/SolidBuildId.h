@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1106")
+#define SOLID_BUILD_ID TEXT("SC1-1107")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The furnishing column lives on the UI Manager, and Furniture management places a small table.")
+#define SOLID_BUILD_NOTE TEXT("Furniture management starts arrange mode from the same toggle as the backslash key.")
 #endif

@@ -102,6 +102,13 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("OK is the selected button"), Manager.GetConfirmation().ClickButton(TEXT("OK")));
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the confirmation"), Manager.GetConfirmation().IsOpen());
+
+	TestFalse(TEXT("the manager owns a closed inventory"), Manager.GetInventory().IsOpen());
+	Manager.Show(nullptr, Manager.GetInventory());
+	TestTrue(TEXT("the manager shows the inventory"), Manager.IsOverlaid());
+	TestTrue(TEXT("the shown panel is the inventory"), Manager.GetPanel() == &Manager.GetInventory());
+	Manager.Hide();
+	TestFalse(TEXT("hiding closes the inventory"), Manager.GetInventory().IsOpen());
 	return true;
 }
 

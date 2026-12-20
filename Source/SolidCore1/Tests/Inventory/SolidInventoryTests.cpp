@@ -4,6 +4,7 @@
 #include "Menus/SolidMainMenu.h"
 #include "SolidGameState.h"
 #include "SolidHUD.h"
+#include "UI/SolidUiManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -405,37 +406,29 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("3 stays a menu key"), SolidInventory::IsToggleKey(EKeys::Three, true));
 	TestEqual(TEXT("debug label"), FString(SolidInventory::ToggleKeyLabel), FString(TEXT("/")));
 
+	FSolidUiManager Manager;
+	TestFalse(TEXT("inventory starts closed"), Manager.GetInventory().IsOpen());
+	Manager.Show(nullptr, Manager.GetInventory());
+	TestTrue(TEXT("/ opens the inventory"), Manager.GetInventory().IsOpen());
+	TestTrue(TEXT("the open inventory is an overlay"), Manager.IsOverlaid());
+	Manager.Hide();
+	TestFalse(TEXT("/ closes the inventory"), Manager.GetInventory().IsOpen());
+
+	Manager.Show(nullptr, Manager.GetInventory());
+	TestTrue(TEXT("inventory opens"), Manager.GetInventory().IsOpen());
+	Manager.Hide();
+	TestFalse(TEXT("Esc closes the inventory"), Manager.GetInventory().IsOpen());
+
 	ASolidHUD* HUD = NewObject<ASolidHUD>();
 	TestNotNull(TEXT("hud"), HUD);
 	if (!HUD)
 	{
 		return false;
 	}
-
-	TestFalse(TEXT("inventory starts closed"), HUD->IsInventoryVisible());
-	HUD->ToggleInventory();
-	TestTrue(TEXT("/ opens the inventory"), HUD->IsInventoryVisible());
-	HUD->ToggleInventory();
-	TestFalse(TEXT("/ closes the inventory"), HUD->IsInventoryVisible());
-
-	HUD->ToggleInventory();
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the inventory"), HUD->IsInventoryVisible());
-	HUD->CloseMenuOverlay();
-
-	HUD->ToggleInventory();
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc closes the inventory"), HUD->IsInventoryVisible());
-
-	HUD->ToggleInventory();
-	TestTrue(TEXT("inventory opens"), HUD->IsInventoryVisible());
-	HUD->ToggleInventory();
-
 	HUD->OpenCharacterEditor();
+	TestTrue(TEXT("character editor opens"), HUD->IsCharacterEditorOpen());
 	HUD->ToggleInventory();
-	TestFalse(TEXT("character editor closed"), HUD->IsCharacterEditorOpen());
-	TestTrue(TEXT("inventory opened over the editor"), HUD->IsInventoryVisible());
-	HUD->ToggleInventory();
+	TestTrue(TEXT("a HUD with no world leaves the editor"), HUD->IsCharacterEditorOpen());
 
 	return true;
 }

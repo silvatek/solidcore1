@@ -59,6 +59,41 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Misc/Paths.h"
 
+namespace
+{
+	FSolidInventory* InventoryOf(const ASolidHUD* HUD)
+	{
+		if (!HUD)
+		{
+			return nullptr;
+		}
+		if (UWorld* World = HUD->GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				return &GameMode->GetUiManager().GetInventory();
+			}
+		}
+		return nullptr;
+	}
+
+	void CloseShownInventory(ASolidHUD* HUD)
+	{
+		FSolidInventory* Page = InventoryOf(HUD);
+		if (!Page || !Page->IsOpen())
+		{
+			return;
+		}
+		if (UWorld* World = HUD->GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().Hide();
+			}
+		}
+	}
+}
+
 namespace SolidHUDPrivate
 {
 	static void FillRect(
@@ -1873,7 +1908,7 @@ void ASolidHUD::DrawHUD()
 	{
 		DrawSquadBuilderPopup();
 	}
-	else if (Inventory.IsOpen())
+	else if (IsInventoryVisible())
 	{
 		DrawInventoryPopup();
 	}
@@ -1924,11 +1959,13 @@ void ASolidHUD::DrawHUD()
 				bUiOverlaid = GameMode->GetUiManager().IsOverlaid();
 			}
 		}
-		if (!bUiOverlaid && SolidPointer::ShouldDraw(bHasMouse, bRightDown))
+		if ((!bUiOverlaid || IsInventoryVisible()) && SolidPointer::ShouldDraw(bHasMouse, bRightDown))
 		{
 			const FVector2D Hotspot(MouseX, MouseY);
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);
-			const bool bShowDragName = (Inventory.IsDragging() && !Inventory.GetDragName().IsEmpty())
+			FSolidInventory* ShownInventory = InventoryOf(this);
+			const bool bInventoryDrag = ShownInventory && ShownInventory->IsDragging() && !ShownInventory->GetDragName().IsEmpty();
+			const bool bShowDragName = bInventoryDrag
 				|| (SquadBuilder.IsDragging() && !SquadBuilder.GetDrag().Label.IsEmpty());
 			if (bShowDragName)
 			{
@@ -1937,7 +1974,7 @@ void ASolidHUD::DrawHUD()
 				{
 					FCanvasTextItem DragItem(
 						FVector2D(MouseX + 28.f, MouseY + 18.f),
-						FText::FromString(Inventory.IsDragging() ? Inventory.GetDragName() : SquadBuilder.GetDrag().Label),
+						FText::FromString(bInventoryDrag ? ShownInventory->GetDragName() : SquadBuilder.GetDrag().Label),
 						DragFont,
 						FLinearColor::White);
 					DragItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
@@ -2076,7 +2113,7 @@ void ASolidHUD::CloseMenuOverlay()
 
 	StrongholdSite.Close();
 	ForgetSquadBuilderPage();
-	Inventory.Close();
+	CloseShownInventory(this);
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
@@ -2108,7 +2145,7 @@ namespace
 void ASolidHUD::OpenCharacterEditor()
 {
 	ForgetSquadBuilderPage();
-	Inventory.Close();
+	CloseShownInventory(this);
 	CharacterEditor.Open();
 	CharacterEditorIndex = 0;
 	CharacterEditorSlider = 0;
@@ -2391,7 +2428,7 @@ void ASolidHUD::ConfirmSquadBuilder()
 
 void ASolidHUD::OpenSquadBuilder()
 {
-	Inventory.Close();
+	CloseShownInventory(this);
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;
 	SkeletonBoneTip.Reset();
@@ -2491,11 +2528,23 @@ void ASolidHUD::ToggleDebugPanel()
 	bShowDebugPanel = !bShowDebugPanel;
 }
 
+bool ASolidHUD::IsInventoryVisible() const
+{
+	const FSolidInventory* Page = InventoryOf(this);
+	return Page && Page->IsOpen();
+}
+
 void ASolidHUD::ToggleInventory()
 {
-	if (Inventory.IsOpen())
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
 	{
-		Inventory.Close();
+		return;
+	}
+	if (GameMode->GetUiManager().GetInventory().IsOpen())
+	{
+		GameMode->GetUiManager().Hide();
 		return;
 	}
 
@@ -2505,7 +2554,7 @@ void ASolidHUD::ToggleInventory()
 	SkeletonBoneTip.Reset();
 	EndCharacterEditorSliderDrag();
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
-	Inventory.Open();
+	GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetInventory());
 }
 
 void ASolidHUD::OpenInventoryOn(const int32 Index)
@@ -2514,19 +2563,23 @@ void ASolidHUD::OpenInventoryOn(const int32 Index)
 	{
 		return;
 	}
-	if (!Inventory.IsOpen())
+	if (!IsInventoryVisible())
 	{
 		ToggleInventory();
 	}
-	if (Inventory.IsOpen())
+	if (FSolidInventory* Page = InventoryOf(this))
 	{
-		Inventory.SetContainer(Index);
+		if (Page->IsOpen())
+		{
+			Page->SetContainer(Index);
+		}
 	}
 }
 
 void ASolidHUD::CycleInventoryContainer(const int32 Delta)
 {
-	if (!Inventory.IsOpen() || Delta == 0)
+	FSolidInventory* Page = InventoryOf(this);
+	if (!Page || !Page->IsOpen() || Delta == 0)
 	{
 		return;
 	}
@@ -2545,23 +2598,31 @@ void ASolidHUD::CycleInventoryContainer(const int32 Delta)
 	{
 		return;
 	}
-	const int32 Next = SolidStorage::StepContainer(Inventory.GetContainer(), Delta, Count);
-	if (Next == Inventory.GetContainer())
+	const int32 Next = SolidStorage::StepContainer(Page->GetContainer(), Delta, Count);
+	if (Next == Page->GetContainer())
 	{
 		return;
 	}
 	CancelInventoryDrag();
-	Inventory.SetContainer(Next);
+	Page->SetContainer(Next);
 }
 
 void ASolidHUD::CancelInventoryDrag()
 {
-	Inventory.CancelDrag();
+	if (FSolidInventory* Page = InventoryOf(this))
+	{
+		Page->CancelDrag();
+	}
 }
 
 void ASolidHUD::PressInventory(const float X, const float Y)
 {
-	Inventory.SetCraftPressed(false);
+	FSolidInventory* Page = InventoryOf(this);
+	if (!Page)
+	{
+		return;
+	}
+	Page->SetCraftPressed(false);
 	if (!bInventoryHitReady)
 	{
 		return;
@@ -2580,7 +2641,7 @@ void ASolidHUD::PressInventory(const float X, const float Y)
 	}
 	if (SolidInventory::HitCraftButton(InventoryPage, LocalX, LocalY))
 	{
-		Inventory.SetCraftPressed(InventoryPage.bCraftEnabled);
+		Page->SetCraftPressed(InventoryPage.bCraftEnabled);
 		return;
 	}
 	SolidInventory::FSlotHit Hit;
@@ -2608,7 +2669,7 @@ void ASolidHUD::PressInventory(const float X, const float Y)
 		{
 			if (const FSolidStronghold* Stronghold = Company->GetStronghold())
 			{
-				if (const SolidStrongholdFurniture::FPlacedFurnishing* Piece = Stronghold->StorageAt(Inventory.GetContainer()))
+				if (const SolidStrongholdFurniture::FPlacedFurnishing* Piece = Stronghold->StorageAt(Page->GetContainer()))
 				{
 					Chest = Piece->Container();
 					ChestPtr = &Chest;
@@ -2621,14 +2682,19 @@ void ASolidHUD::PressInventory(const float X, const float Y)
 	{
 		return;
 	}
-	Inventory.BeginDrag(Hit, SolidItemType::PageLabel(Item->Id(), Item->Count));
+	Page->BeginDrag(Hit, SolidItemType::PageLabel(Item->Id(), Item->Count));
 }
 
 void ASolidHUD::ReleaseInventory(const float X, const float Y)
 {
-	if (Inventory.IsCraftPressed())
+	FSolidInventory* Page = InventoryOf(this);
+	if (!Page)
 	{
-		Inventory.SetCraftPressed(false);
+		return;
+	}
+	if (Page->IsCraftPressed())
+	{
+		Page->SetCraftPressed(false);
 		if (!bInventoryHitReady || !InventoryPage.bCraftEnabled)
 		{
 			return;
@@ -2645,11 +2711,11 @@ void ASolidHUD::ReleaseInventory(const float X, const float Y)
 		}
 		return;
 	}
-	if (!Inventory.IsDragging())
+	if (!Page->IsDragging())
 	{
 		return;
 	}
-	const SolidInventory::FSlotHit From = Inventory.GetDragFrom();
+	const SolidInventory::FSlotHit From = Page->GetDragFrom();
 	const bool bChestOpen = bInventoryChestOpen;
 	CancelInventoryDrag();
 	if (!bInventoryHitReady)
@@ -2667,13 +2733,18 @@ void ASolidHUD::ReleaseInventory(const float X, const float Y)
 	{
 		return;
 	}
-	GameMode->MoveCarriedItem(From, Hit, bChestOpen, Inventory.GetContainer());
+	GameMode->MoveCarriedItem(From, Hit, bChestOpen, Page->GetContainer());
 }
 
 void ASolidHUD::DrawInventoryPopup()
 {
 	bInventoryHitReady = false;
 	bInventoryChestOpen = false;
+	FSolidInventory* Shown = InventoryOf(this);
+	if (!Shown)
+	{
+		return;
+	}
 	const ASolidGameMode* GameMode = nullptr;
 	USolidGameState* State = NewObject<USolidGameState>();
 	if (UWorld* World = GetWorld())
@@ -2695,19 +2766,19 @@ void ASolidHUD::DrawInventoryPopup()
 	const int32 StorageCount = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
 	if (!bShowChest || StorageCount <= 0)
 	{
-		Inventory.SetContainer(0);
+		Shown->SetContainer(0);
 	}
-	else if (Inventory.GetContainer() < 0 || Inventory.GetContainer() >= StorageCount)
+	else if (Shown->GetContainer() < 0 || Shown->GetContainer() >= StorageCount)
 	{
-		Inventory.SetContainer(0);
+		Shown->SetContainer(0);
 	}
 	const SolidStrongholdFurniture::FPlacedFurnishing* Piece = StorageCount > 0 && Stronghold
-		? Stronghold->StorageAt(Inventory.GetContainer())
+		? Stronghold->StorageAt(Shown->GetContainer())
 		: nullptr;
 	const SolidStorage::FContainer Chest = Piece ? Piece->Container() : SolidStorage::FContainer();
 	SolidInventory::FPage Page;
 	SolidInventory::Layout(State->Inventory, Page, Piece ? &Chest : nullptr);
-	const FString ChestHeading = SolidStorage::ContainerHeading(Inventory.GetContainer() + 1, StorageCount);
+	const FString ChestHeading = SolidStorage::ContainerHeading(Shown->GetContainer() + 1, StorageCount);
 
 	float LineHeight = 16.f;
 	if (Canvas)
@@ -2840,7 +2911,7 @@ void ASolidHUD::OpenStrongholdChoice(
 		return;
 	}
 
-	Inventory.Close();
+	CloseShownInventory(this);
 	ForgetSquadBuilderPage();
 	CharacterEditor.Close();
 	bCharacterEditorSkeleton = false;

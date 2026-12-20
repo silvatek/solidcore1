@@ -20,7 +20,7 @@ public:
 	virtual ~FSolidUiPanel() = default;
 
 	bool IsOpen() const;
-	void Open();
+	virtual void Open();
 	virtual void Close();
 
 	/** True when this panel covers play. A panel is an overlay unless it says otherwise. */

@@ -6,6 +6,7 @@
 #include "Inventory/SolidItemType.h"
 #include "Inventory/SolidStorage.h"
 #include "Journal/SolidJournal.h"
+#include "UI/SolidUiPanel.h"
 
 /**
  * Captain's inventory. Worn boxes follow a person. The pack is a grid beside them.
@@ -811,10 +812,9 @@ namespace SolidInventory
 }
 
 /** The inventory page. It owns whether it is open, the container, and a drag. */
-class FSolidInventory
+class FSolidInventory : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
 	int32 GetContainer() const;
 	void SetContainer(int32 Index);
 	bool IsDragging() const;
@@ -823,13 +823,12 @@ public:
 	bool IsCraftPressed() const;
 	void SetCraftPressed(bool bPressed);
 
-	void Open();
-	void Close();
+	virtual void Open() override;
+	virtual void Close() override;
 	void BeginDrag(const SolidInventory::FSlotHit& From, const FString& Name);
 	void CancelDrag();
 
 private:
-	bool bOpen = false;
 	int32 Container = 0;
 	bool bDragging = false;
 	SolidInventory::FSlotHit DragFrom;

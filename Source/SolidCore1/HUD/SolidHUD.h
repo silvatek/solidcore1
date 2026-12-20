@@ -36,7 +36,7 @@ public:
 	void ToggleInventory();
 	/** Opens the inventory on that storage container. Zero is the first. */
 	void OpenInventoryOn(int32 Index);
-	bool IsInventoryVisible() const { return Inventory.IsOpen(); }
+	bool IsInventoryVisible() const;
 
 	/** Press a slot that holds an item, or the Craft button. Release on another slot, or on the button. */
 	void PressInventory(float X, float Y);
@@ -172,9 +172,6 @@ protected:
 	/** Rolling average window for the FPS gauge. */
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	float FpsAverageWindowSeconds = 2.f;
-
-	/** Inventory page. Worn boxes and the captain's pack. */
-	FSolidInventory Inventory;
 
 	/** Squad builder, opened from the main menu once two companions are allowed. */
 	FSolidSquadBuilder SquadBuilder;

@@ -507,7 +507,6 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
 		return HUD->IsSquadBuilderOpen()
-			|| HUD->IsInventoryVisible()
 			|| HUD->IsCharacterEditorOpen()
 			|| HUD->IsStrongholdChoiceOpen()
 			|| HUD->IsStrongholdNameOpen();
@@ -706,10 +705,20 @@ void ASolidCharacter::ToggleInventoryFromController()
 			}
 		}
 	}
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* World = GetWorld())
 	{
-		HUD->ToggleInventory();
-		SyncCharacterStage();
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetInventory().IsOpen())
+			{
+				GameMode->GetUiManager().Hide();
+			}
+			else
+			{
+				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetInventory());
+			}
+			SyncCharacterStage();
+		}
 	}
 }
 
@@ -790,10 +799,20 @@ void ASolidCharacter::ToggleInventoryFromSlash()
 			}
 		}
 	}
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* World = GetWorld())
 	{
-		HUD->ToggleInventory();
-		SyncCharacterStage();
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().GetInventory().IsOpen())
+			{
+				GameMode->GetUiManager().Hide();
+			}
+			else
+			{
+				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetInventory());
+			}
+			SyncCharacterStage();
+		}
 	}
 }
 

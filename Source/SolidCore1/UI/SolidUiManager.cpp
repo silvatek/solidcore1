@@ -142,6 +142,7 @@ FSolidUiManager::FSolidUiManager()
 	, MessagePopup(MakeUnique<FSolidMessagePopup>())
 	, Journal(MakeUnique<FSolidJournal>())
 	, CompanySelect(MakeUnique<FSolidCompanySelect>())
+	, Inventory(MakeUnique<FSolidInventory>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -254,6 +255,16 @@ FSolidCompanySelect& FSolidUiManager::GetCompanySelect()
 const FSolidCompanySelect& FSolidUiManager::GetCompanySelect() const
 {
 	return *CompanySelect;
+}
+
+FSolidInventory& FSolidUiManager::GetInventory()
+{
+	return *Inventory;
+}
+
+const FSolidInventory& FSolidUiManager::GetInventory() const
+{
+	return *Inventory;
 }
 
 void FSolidUiManager::ShowCredits(UWorld* LiveWorld)

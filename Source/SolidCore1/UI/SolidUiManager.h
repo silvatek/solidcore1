@@ -6,6 +6,7 @@
 #include "Menus/SolidCredits.h"
 #include "Menus/SolidFurnishingColumn.h"
 #include "Menus/SolidMainMenu.h"
+#include "Inventory/SolidInventory.h"
 #include "Journal/SolidJournal.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidPortal.h"
@@ -51,6 +52,8 @@ public:
 	const FSolidJournal& GetJournal() const;
 	FSolidCompanySelect& GetCompanySelect();
 	const FSolidCompanySelect& GetCompanySelect() const;
+	FSolidInventory& GetInventory();
+	const FSolidInventory& GetInventory() const;
 
 	void ShowCredits(UWorld* LiveWorld);
 	void ShowMainMenu(UWorld* LiveWorld);
@@ -60,6 +63,7 @@ public:
 	void ShowMessage(UWorld* LiveWorld, const TCHAR* MessageId, const TCHAR* Text);
 	void ShowJournal(UWorld* LiveWorld);
 	void ShowCompanyChoice(UWorld* LiveWorld);
+	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Rebuilds the open company choice when the proxy list arrives. */
 	void RefreshCompanyChoice(UWorld* LiveWorld);
 	/** Shows, refreshes, or hides company choice from the game instance. */
@@ -93,7 +97,6 @@ public:
 	bool MoveGroup(int32 Delta);
 
 private:
-	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
 
 	TUniquePtr<FSolidCredits> Credits;
@@ -104,6 +107,7 @@ private:
 	TUniquePtr<FSolidMessagePopup> MessagePopup;
 	TUniquePtr<FSolidJournal> Journal;
 	TUniquePtr<FSolidCompanySelect> CompanySelect;
+	TUniquePtr<FSolidInventory> Inventory;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

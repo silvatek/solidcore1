@@ -178,11 +178,6 @@ namespace SolidInventory
 	}
 }
 
-bool FSolidInventory::IsOpen() const
-{
-	return bOpen;
-}
-
 int32 FSolidInventory::GetContainer() const
 {
 	return Container;
@@ -220,16 +215,16 @@ void FSolidInventory::SetCraftPressed(const bool bPressed)
 
 void FSolidInventory::Open()
 {
-	bOpen = true;
 	Container = 0;
 	CancelDrag();
+	FSolidUiPanel::Open();
 }
 
 void FSolidInventory::Close()
 {
-	bOpen = false;
 	Container = 0;
 	CancelDrag();
+	FSolidUiPanel::Close();
 }
 
 void FSolidInventory::BeginDrag(const SolidInventory::FSlotHit& From, const FString& Name)

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1127")
+#define SOLID_BUILD_ID TEXT("SC1-1128")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Empty squad builder lists keep their height, and a drag shows the held name.")
+#define SOLID_BUILD_NOTE TEXT("A squad builder autoplay script pictures the open page.")
 #endif

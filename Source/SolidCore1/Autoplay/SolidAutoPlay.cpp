@@ -109,6 +109,18 @@ const FStep FSolidAutoPlay::Parade[FSolidAutoPlay::ParadeCount] = {
 	FStep::TakePlayshot(TEXT("Take playshot")),
 };
 
+const FStep FSolidAutoPlay::SquadBuilder[FSolidAutoPlay::SquadBuilderCount] = {
+	FStep::PortalToMarker(
+		TEXT("Portal to Dragongate"),
+		ESolidWorldChartMarkKind::Town,
+		TEXT("Dragongate"),
+		0.f,
+		-1000.f),
+	FStep::BuildSquad(TEXT("Build squad Sam"), TEXT("Sam")),
+	FStep::Pause(3.f, TEXT("Pause on the squad builder")),
+	FStep::TakePlayshot(TEXT("Take playshot of the squad builder")),
+};
+
 const FStep FSolidAutoPlay::DragongateLook[FSolidAutoPlay::DragongateLookCount] = {
 	FStep::PortalToMarker(
 		TEXT("Portal to Dragongate"),
@@ -182,6 +194,7 @@ const FSolidAutoPlay::FScript FSolidAutoPlay::Scripts[FSolidAutoPlay::ScriptsCou
 	{ TEXT("MenuTest"), MenuTest, MenuTestCount, false, false },
 	{ TEXT("Exit click"), ExitClick, ExitClickCount, false, false },
 	{ TEXT("Furniture management"), Furniture, FurnitureCount, false, false },
+	{ TEXT("Squad builder"), SquadBuilder, SquadBuilderCount, false, false },
 };
 
 const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureCount] = {

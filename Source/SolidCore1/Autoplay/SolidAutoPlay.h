@@ -492,7 +492,7 @@ public:
 
 	/** Named scripts. The runner still walks Script, which is Full-playthrough. */
 	static const FScript Scripts[];
-	static constexpr int32 ScriptsCount = 9;
+	static constexpr int32 ScriptsCount = 10;
 
 	/** Full-playthrough's steps, in order. */
 	static const FStep Script[];
@@ -501,6 +501,13 @@ public:
 	/** Companion parade's steps, in order. */
 	static const FStep Parade[];
 	static constexpr int32 ParadeCount = 7;
+
+	/**
+	 * Squad builder's steps, in order.
+	 * The captain portals to Dragongate, places Sam, and the picture is taken while that page is open.
+	 */
+	static const FStep SquadBuilder[];
+	static constexpr int32 SquadBuilderCount = 4;
 
 	/**
 	 * Dragongate look's steps, in order.

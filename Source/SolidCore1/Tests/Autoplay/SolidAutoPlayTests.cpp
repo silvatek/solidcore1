@@ -1001,7 +1001,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidAutoPlayScriptsTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("nine scripts"), FSolidAutoPlay::ScriptsCount, 9);
+	TestEqual(TEXT("ten scripts"), FSolidAutoPlay::ScriptsCount, 10);
 
 	const FSolidAutoPlay::FScript& Full = FSolidAutoPlay::Scripts[0];
 	TestEqual(TEXT("the first script is Full-playthrough"), FString(Full.Name), FString(TEXT("Full-playthrough")));
@@ -1197,6 +1197,30 @@ bool FSolidAutoPlayScriptsTest::RunTest(const FString& Parameters)
 		TEXT("Furniture management leaves arrange"),
 		static_cast<uint8>(FSolidAutoPlay::Furniture[11].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::ToggleArrange));
+
+	const FSolidAutoPlay::FScript& Squad = FSolidAutoPlay::Scripts[9];
+	TestEqual(TEXT("the tenth script is Squad builder"), FString(Squad.Name), FString(TEXT("Squad builder")));
+	TestTrue(TEXT("Squad builder uses its own list"), Squad.Steps == FSolidAutoPlay::SquadBuilder);
+	TestEqual(TEXT("Squad builder has its steps"), Squad.StepCount, FSolidAutoPlay::SquadBuilderCount);
+	TestFalse(TEXT("Squad builder stays off the menu"), Squad.bOnMenu);
+	TestFalse(TEXT("Squad builder stays available after a move"), Squad.bDisableAfterMove);
+	TestEqual(
+		TEXT("Squad builder portals first"),
+		static_cast<uint8>(FSolidAutoPlay::SquadBuilder[0].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::PortalToMarker));
+	TestEqual(
+		TEXT("Squad builder places Sam"),
+		static_cast<uint8>(FSolidAutoPlay::SquadBuilder[1].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::BuildSquad));
+	TestFalse(TEXT("Squad builder leaves the page open"), FSolidAutoPlay::SquadBuilder[1].bClosePage);
+	TestEqual(
+		TEXT("Squad builder waits on the page"),
+		static_cast<uint8>(FSolidAutoPlay::SquadBuilder[2].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
+	TestEqual(
+		TEXT("Squad builder pictures the page"),
+		static_cast<uint8>(FSolidAutoPlay::SquadBuilder[3].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	return true;
 }
 

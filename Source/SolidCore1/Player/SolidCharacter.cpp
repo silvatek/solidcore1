@@ -870,7 +870,9 @@ void ASolidCharacter::TakePlayshot()
 
 void ASolidCharacter::CloseMenuOverlayFromInput()
 {
-	if (StopAutoPlay(TEXT("close menu overlay")))
+	const bool bFromScript = bScriptInput || bScriptKey;
+	bScriptKey = false;
+	if (!bFromScript && StopAutoPlay(TEXT("close menu overlay")))
 	{
 		return;
 	}

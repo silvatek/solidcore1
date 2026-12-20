@@ -78,7 +78,6 @@ bool FSolidJournalEmptyTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("summary heading"), Rows[Heading].Text, FString(USolidJournal::SummaryHeading));
 	}
 	TestTrue(TEXT("empty copy"), SolidJournalTestPrivate::ContainsText(Rows, TEXT("No events yet.")));
-	TestTrue(TEXT("close hint"), SolidJournalTestPrivate::ContainsText(Rows, USolidJournal::CloseHint));
 	TestFalse(TEXT("no Relion yet"), SolidJournalTestPrivate::ContainsText(Rows, TEXT("Relion")));
 	return true;
 }

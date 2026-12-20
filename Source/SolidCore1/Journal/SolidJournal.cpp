@@ -318,7 +318,6 @@ void USolidJournal::CollectRows(const TArray<FJournalEntry>& Lines, TArray<FRow>
 		}
 	}
 
-	OutRows.Add({ ERowKind::Hint, FString(), FString(CloseHint) });
 }
 
 void FSolidJournal::SetRows(const TArray<USolidJournal::FRow>& InRows)

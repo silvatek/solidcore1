@@ -60,7 +60,6 @@ public:
 	static constexpr const TCHAR* TimeHeading = TEXT("Time");
 	static constexpr const TCHAR* SummaryHeading = TEXT("Summary");
 	static constexpr const TCHAR* EmptyText = TEXT("No events yet.");
-	static constexpr const TCHAR* CloseHint = TEXT("Esc to close");
 
 	/** Gap between the time column and the entry column. */
 	static constexpr float ColumnGap = 48.f;
@@ -149,7 +148,7 @@ public:
 		TFunctionRef<float(const FString&)> Measure,
 		TArray<FString>& OutLines);
 
-	/** Title, Time and Summary, the lines, detail under an event, and Esc to close. */
+	/** Title, Time and Summary, the lines, and detail under an event. */
 	void CollectRows(TArray<FRow>& OutRows) const;
 
 	/** The same page, drawn from Lines instead of the stored entries. */

@@ -2,6 +2,7 @@
 
 #include "SolidCharacter.h"
 #include "SolidCore1.h"
+#include "SolidGameInstance.h"
 #include "SolidGameMode.h"
 #include "SolidSight.h"
 #include "Company/SolidSquadBuilder.h"
@@ -176,9 +177,10 @@ void USolidSightManager::LookFromStick(const float Axis)
 		return;
 	}
 	LastStickLookFrame = GFrameCounter;
+	const USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>();
 	if ((GameMode && GameMode->GetUiManager().IsOverlaid())
 		|| Captain->IsSquadFormationDrillActive()
-		|| Captain->IsAutoPlayRunning())
+		|| (Instance && Instance->IsAutoPlayRunning()))
 	{
 		return;
 	}

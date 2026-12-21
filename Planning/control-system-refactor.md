@@ -32,3 +32,18 @@ A left click currently arrives on `ASolidCharacter` in `PollClickMovePress`. Tha
 `USolidHudHost` puts the HUD chips on screen. A HUD Manager is a new class for HUD toggle input and that visibility. A Sight Manager is a new class for camera control outside True Sight. Sight camera work currently lives on the Captain in `Source/SolidCore1/Sight/`.
 
 Moving input handling off `ASolidCharacter` means the handling itself moves to the class that needs it. A thin shim in that class around the current `ASolidCharacter` code does not count.
+
+## Changes
+
+- Keep Captain and Squad control on `ASolidCharacter`: True Sight look, movement, jump, sprint, world interaction such as picking up sticks, and battle-plan keys F1–F8.
+- Move looking outside True Sight, zoom, and F9 to the Sight Manager. `ASolidCharacter` does not handle those.
+- Move remaining UI interactions to the UI Manager. `ASolidCharacter` does not handle those. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
+- Move playshot and quad-split to the UI Manager until a better home is chosen.
+- Move HUD toggles, including F12, to the HUD Manager. Toggling a HUD element on or off is not interacting with that element.
+- Keep `ASolidCharacter` as the Captain. The Character Editor has nothing to do with the Captain, except that the Captain is part of the world the editor hides.
+- Keep the Character Editor out of the menus. `FSolidCharacterEditor` and `ASolidCharacterStage` live in `Source/SolidCore1/CharacterEditor/`.
+- Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`. That includes the stage, keyboard, mouse, page refresh, and camera levelling while the editor is open.
+- The UI Manager opens the Character Editor from the main menu. The Captain does not open it, and `MainMenuConfirm` does not dispatch that open.
+- Game Mode owns `HideWorld` and `ShowWorld`. Opening the Character Editor calls `HideWorld`. Closing it calls `ShowWorld`. `HideWorld` currently hides the Captain and the squad, and locks the camera. Opening the Character Editor hides the entire world. The Captain hides because the Captain is part of the world.
+- Remove the leftover Character Editor checks from `ASolidCharacter`, including the tick refresh, the tick camera level, and the click path that stops while the editor is open.
+- Play stays the same. The same keys and mouse inputs still do the same things.

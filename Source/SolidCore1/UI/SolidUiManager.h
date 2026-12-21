@@ -85,6 +85,12 @@ public:
 	void ToggleInventory(UWorld* LiveWorld);
 	/** Opens the character editor from the main menu. */
 	void OpenCharacterEditor(UWorld* LiveWorld);
+	/** True when the main menu Character Editor row is confirmed and the editor opens. */
+	bool ConfirmMainMenuCharacterEditor(UWorld* LiveWorld);
+	/** True when that number key is the Character Editor row and the editor opens. */
+	bool ChooseMainMenuCharacterEditorNumber(int32 Index);
+	/** True when a main-menu click on the Character Editor row opens the editor. */
+	bool HandleMainMenuCharacterEditorClick(UWorld* LiveWorld);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
 	void RefreshShownWidget(UWorld* LiveWorld);
@@ -112,10 +118,14 @@ public:
 	void NextFromInput();
 	void PreviousContainerFromInput();
 	void NextContainerFromInput();
+	void ConfirmMainMenuCharacterEditorFromInput();
 	void ToggleCharacterEditorSkeletonFromInput();
 	void TurnCharacterEditorClockwiseFromInput();
 	void TurnCharacterEditorAnticlockwiseFromInput();
 	void PollCharacterEditorPointer();
+	void PollMainMenuCharacterEditorClick();
+	void HandleMainMenuCharacterEditorClickFromInput();
+	void ChooseMainMenuCharacterEditorNumberFromInput(int32 Index);
 	void UnbindInput();
 	/** Applies the editor body to the matching squad companion. */
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
@@ -147,6 +157,7 @@ private:
 	TWeakObjectPtr<UInputComponent> Input;
 	TWeakObjectPtr<APlayerController> InputOwner;
 	FTimerHandle CharacterEditorPointerTimer;
+	bool bMainMenuPointerWasDown = false;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> Pointer;

@@ -1350,7 +1350,6 @@ void ASolidCharacter::MainMenuConfirm()
 			return;
 		}
 	}
-
 	MenuMode->GetUiManager().Hide();
 	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
 	switch (Action)
@@ -1429,15 +1428,6 @@ void ASolidCharacter::MainMenuConfirm()
 					ApplyWalkSpeed();
 					Instance->GetAutoPlay().Start(*State);
 				}
-			}
-		}
-		break;
-	case ESolidMainMenuAction::OpenCharacterEditor:
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().OpenCharacterEditor(World);
 			}
 		}
 		break;
@@ -2395,6 +2385,11 @@ void ASolidCharacter::PollClickMovePress()
 				{
 					if (GameMode->GetUiManager().GetMainMenu().IsOpen())
 					{
+						if ((bScriptInput || bScriptClickDown)
+							&& GameMode->GetUiManager().HandleMainMenuCharacterEditorClick(World))
+						{
+							return;
+						}
 						if (ReadPointerPosition(X, Y)
 							&& GameMode->GetUiManager().SelectAt(X, Y)
 							&& GameMode->GetUiManager().GetMainMenu().ChooseCurrent()

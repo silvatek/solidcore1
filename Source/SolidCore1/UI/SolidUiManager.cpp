@@ -2,6 +2,7 @@
 
 #include "SolidGameMode.h"
 #include "SolidCharacter.h"
+#include "SolidPlayerController.h"
 #include "SolidBodyParams.h"
 #include "Company/SolidCompany.h"
 #include "Company/SolidCompanionCharacter.h"
@@ -208,6 +209,7 @@ void USolidUiManager::UnbindInput()
 	if (UWorld* LiveWorld = World.Get())
 	{
 		LiveWorld->GetTimerManager().ClearTimer(CharacterEditorPointerTimer);
+		bMainMenuPointerWasDown = false;
 	}
 	Input.Reset();
 	InputOwner.Reset();
@@ -600,6 +602,27 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	UInputComponent* Bound = NewObject<UInputComponent>(this);
 	Bound->RegisterComponent();
 	Bound->bBlockInput = false;
+	Bound->BindKey(EKeys::Enter, IE_Pressed, this, &USolidUiManager::ConfirmMainMenuCharacterEditorFromInput);
+	Bound->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &USolidUiManager::HandleMainMenuCharacterEditorClickFromInput);
+	const FKey NumberKeys[] = {
+		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four,
+		EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight
+	};
+	const FKey PadKeys[] = {
+		EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour,
+		EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight
+	};
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		Bound->BindKey(NumberKeys[Index], IE_Pressed, [this, Index]()
+		{
+			ChooseMainMenuCharacterEditorNumberFromInput(Index);
+		});
+		Bound->BindKey(PadKeys[Index], IE_Pressed, [this, Index]()
+		{
+			ChooseMainMenuCharacterEditorNumberFromInput(Index);
+		});
+	}
 	Bound->BindKey(EKeys::F10, IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
 	Bound->BindKey(SolidMainMenu::ControllerKey(), IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
 	Bound->BindKey(EKeys::Escape, IE_Pressed, this, &USolidUiManager::CloseFromKey);
@@ -654,7 +677,23 @@ void USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput()
 
 void USolidUiManager::PollCharacterEditorPointer()
 {
+	PollMainMenuCharacterEditorClick();
 	GetCharacterEditor().UpdatePointer(World.Get());
+}
+
+void USolidUiManager::PollMainMenuCharacterEditorClick()
+{
+	HandleMainMenuCharacterEditorClick(World.Get());
+}
+
+void USolidUiManager::HandleMainMenuCharacterEditorClickFromInput()
+{
+	HandleMainMenuCharacterEditorClick(World.Get());
+}
+
+void USolidUiManager::ChooseMainMenuCharacterEditorNumberFromInput(const int32 Index)
+{
+	ChooseMainMenuCharacterEditorNumber(Index);
 }
 
 void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
@@ -737,6 +776,116 @@ void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
 		RefreshShownWidget(LiveWorld);
 	}
 	GetCharacterEditor().SyncStage(LiveWorld);
+}
+
+void USolidUiManager::ConfirmMainMenuCharacterEditorFromInput()
+{
+	ConfirmMainMenuCharacterEditor(World.Get());
+}
+
+bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld)
+{
+	if (!GetMainMenu().IsOpen())
+	{
+		return false;
+	}
+
+	FSolidMainMenuEntry Entry;
+	if (!SolidMainMenu::FindEntry(GetMainMenu().GetIndex(), Entry)
+		|| SolidMainMenu::ActionForItem(Entry.Item) != ESolidMainMenuAction::OpenCharacterEditor)
+	{
+		return false;
+	}
+
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return false;
+	}
+
+	APlayerController* PC = LiveWorld->GetFirstPlayerController();
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
+	if (Captain && Captain->IsAutoPlayRunning() && !bFromScript)
+	{
+		return true;
+	}
+
+	Hide();
+	OpenCharacterEditor(LiveWorld);
+	return true;
+}
+
+bool USolidUiManager::ChooseMainMenuCharacterEditorNumber(const int32 Index)
+{
+	if (!GetMainMenu().IsOpen())
+	{
+		return false;
+	}
+
+	FSolidMainMenuEntry Entry;
+	if (!SolidMainMenu::FindEntry(Index, Entry)
+		|| SolidMainMenu::ActionForItem(Entry.Item) != ESolidMainMenuAction::OpenCharacterEditor)
+	{
+		return false;
+	}
+
+	GetMainMenu().SetIndex(Index);
+	return ConfirmMainMenuCharacterEditor(World.Get());
+}
+
+bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
+{
+	if (!GetMainMenu().IsOpen())
+	{
+		bMainMenuPointerWasDown = false;
+		return false;
+	}
+
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC);
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	bool bDown = false;
+	if (SolidPC)
+	{
+		bDown = SolidPC->IsLeftMouseHeld();
+	}
+	else if (PC)
+	{
+		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	}
+
+	const bool bPressed = bDown && !bMainMenuPointerWasDown;
+	bMainMenuPointerWasDown = bDown;
+	if (!bPressed)
+	{
+		return false;
+	}
+
+	if (Captain && Captain->IsAutoPlayRunning())
+	{
+		return false;
+	}
+
+	float X = 0.f;
+	float Y = 0.f;
+	if (!PC || !PC->GetMousePosition(X, Y) || !SelectAt(X, Y))
+	{
+		return false;
+	}
+
+	FSolidMainMenuEntry Entry;
+	if (!SolidMainMenu::FindEntry(GetMainMenu().GetIndex(), Entry)
+		|| SolidMainMenu::ActionForItem(Entry.Item) != ESolidMainMenuAction::OpenCharacterEditor)
+	{
+		return false;
+	}
+	if (!GetMainMenu().ChooseCurrent() || !GetMainMenu().TakeChosenRow())
+	{
+		return false;
+	}
+
+	return ConfirmMainMenuCharacterEditor(LiveWorld);
 }
 
 void USolidUiManager::OpenCharacterEditor(UWorld* LiveWorld)

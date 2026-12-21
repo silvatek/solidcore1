@@ -649,6 +649,13 @@ void FSolidAutoPlay::HoldQuitUntilPlayshotWritten()
 	UE_LOG(LogSolid, Warning, TEXT("Autoplay playshot hold set"));
 }
 
+bool FSolidAutoPlay::ConsumeScriptKey()
+{
+	const bool bFromScript = bScriptInput || bScriptKey;
+	bScriptKey = false;
+	return bFromScript;
+}
+
 void FSolidAutoPlay::ReleaseQuitHold()
 {
 	if (!bHoldQuitForPlayshot)

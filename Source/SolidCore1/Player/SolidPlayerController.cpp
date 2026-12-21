@@ -1,6 +1,8 @@
 #include "SolidPlayerController.h"
 #include "HUD/SolidPointer.h"
 #include "SolidCharacter.h"
+#include "SolidGameInstance.h"
+#include "Autoplay/SolidAutoPlay.h"
 #include "EnhancedInputSubsystems.h"
 #include "EnhancedPlayerInput.h"
 #include "Engine/GameViewportClient.h"
@@ -87,8 +89,8 @@ bool ASolidPlayerController::IsRightMouseHeld() const
 	{
 		return true;
 	}
-	const ASolidCharacter* Captain = Cast<ASolidCharacter>(GetPawn());
-	return Captain && Captain->IsScriptRightMouseHeld();
+	const USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>();
+	return Instance && Instance->GetAutoPlay().IsScriptRightMouseHeld();
 }
 
 bool ASolidPlayerController::IsLeftMouseHeld() const

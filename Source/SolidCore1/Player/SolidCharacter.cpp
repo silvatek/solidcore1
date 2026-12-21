@@ -652,12 +652,6 @@ bool ASolidCharacter::StopAutoPlay(const TCHAR* Reason)
 	return true;
 }
 
-bool ASolidCharacter::ConsumeScriptKey()
-{
-	const bool bFromScript = bScriptInput || bScriptKey;
-	bScriptKey = false;
-	return bFromScript;
-}
 
 void ASolidCharacter::CycleQuadSplit()
 {
@@ -1147,8 +1141,8 @@ void ASolidCharacter::RefreshStrongholdNameSign()
 
 void ASolidCharacter::MainMenuConfirm()
 {
-	const bool bFromScript = bScriptInput || bScriptKey;
-	bScriptKey = false;
+	USolidGameInstance* ScriptInstance = GetGameInstance<USolidGameInstance>();
+	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
 	if (IsAutoPlayRunning() && !bFromScript)
 	{
 		return;
@@ -1476,7 +1470,9 @@ void ASolidCharacter::Move(const FInputActionValue& Value)
 	{
 		return;
 	}
-	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
+	const USolidGameInstance* MoveInstance = GetGameInstance<USolidGameInstance>();
+	const bool bMoveFromScript = MoveInstance && MoveInstance->GetAutoPlay().IsScriptInput();
+	if (!bMoveFromScript && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
 	{
 		return;
 	}
@@ -1515,7 +1511,9 @@ void ASolidCharacter::Look(const FInputActionValue& Value)
 	{
 		return;
 	}
-	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
+	const USolidGameInstance* LookInstance = GetGameInstance<USolidGameInstance>();
+	const bool bLookFromScript = LookInstance && LookInstance->GetAutoPlay().IsScriptInput();
+	if (!bLookFromScript && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
 	{
 		return;
 	}
@@ -2264,15 +2262,17 @@ void ASolidCharacter::UpdateMenuPointerHover()
 void ASolidCharacter::PollClickMovePress()
 {
 	bool bDown = false;
-	if (bScriptInput)
+	const USolidGameInstance* ClickInstance = GetGameInstance<USolidGameInstance>();
+	const bool bClickFromScript = ClickInstance && ClickInstance->GetAutoPlay().IsScriptInput();
+	if (bClickFromScript)
 	{
-		bDown = bScriptClickDown;
+		bDown = ClickInstance->GetAutoPlay().IsScriptClickDown();
 	}
 	else if (const ASolidPlayerController* PlayerController = Cast<ASolidPlayerController>(Controller))
 	{
 		bDown = PlayerController->IsLeftMouseHeld();
 	}
-	if (IsAutoPlayRunning() && !bScriptInput)
+	if (IsAutoPlayRunning() && !bClickFromScript)
 	{
 		SolidClickMove::ConsumePress(bClickSawRelease, bLeftMouseWasDown, bDown);
 		return;

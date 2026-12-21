@@ -96,15 +96,8 @@ public:
 	void DragRightMouse(float YawDegrees, float MaxDegrees);
 	/** Lets the right button up after a script drag. */
 	void ReleaseRightMouse();
-	bool IsScriptRightMouseHeld() const { return bScriptRightMouse; }
-	/** True when a script key is in flight. Clears the delayed script-key flag. */
-	bool ConsumeScriptKey();
 	/** Move the pointer and press the left button. The click handler runs. */
 	void SimulateLeftClick(float ScreenX, float ScreenY);
-	/** True while a script key, look, or click is in flight. */
-	bool IsScriptInput() const { return bScriptInput; }
-	/** True while SimulateLeftClick holds the left button. */
-	bool IsScriptClickDown() const { return bScriptClickDown; }
 	/** Open the site stone with the unlocked choices. */
 	void OfferStrongholdSite(const ASolidStrongholdSite* Site);
 	/** Build the selected size and type, then travel into that stronghold. */
@@ -449,14 +442,6 @@ protected:
 	/** Ground point chosen by a raven-sight left click. */
 	bool bHasClickMoveDestination = false;
 	FVector ClickMoveDestination = FVector::ZeroVector;
-	/** Set while the script is inside a simulated key, look, or click. Hardware input stays ignored. */
-	bool bScriptInput = false;
-	/** A script key whose handler can run after SimulateKey returns. The handler clears it. */
-	bool bScriptKey = false;
-	/** Left button held by SimulateLeftClick, for the click poll in that same call. */
-	bool bScriptClickDown = false;
-	/** Right button held by a script drag. Released when that drag stops. */
-	bool bScriptRightMouse = false;
 	/** Previous frame's left button, so one click is a single press. */
 	bool bLeftMouseWasDown = false;
 	/** The name page hears a key once per frame. Shift and the plain chord can both match. */

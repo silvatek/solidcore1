@@ -1391,4 +1391,26 @@ bool FSolidAutoPlayClickButtonTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidAutoPlayScriptFlagsTest,
+	"SolidCore1.AutoPlay.ScriptFlags",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidAutoPlayScriptFlagsTest::RunTest(const FString& Parameters)
+{
+	FSolidAutoPlay Play;
+	TestFalse(TEXT("script input starts clear"), Play.IsScriptInput());
+	Play.BeginScriptInput();
+	Play.BeginScriptKey();
+	TestTrue(TEXT("a script key is in flight"), Play.ConsumeScriptKey());
+	Play.EndScriptInput();
+	TestFalse(TEXT("consume clears the delayed key"), Play.ConsumeScriptKey());
+	TestFalse(TEXT("script input ends"), Play.IsScriptInput());
+	Play.SetScriptClickDown(true);
+	TestTrue(TEXT("the simulated click is down"), Play.IsScriptClickDown());
+	Play.SetScriptRightMouse(true);
+	TestTrue(TEXT("the script drag holds the right button"), Play.IsScriptRightMouseHeld());
+	return true;
+}
+
 #endif

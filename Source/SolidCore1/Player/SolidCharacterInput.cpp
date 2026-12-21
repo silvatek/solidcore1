@@ -1,5 +1,7 @@
 #include "SolidCharacter.h"
+#include "SolidGameInstance.h"
 #include "SolidGameMode.h"
+#include "Autoplay/SolidAutoPlay.h"
 #include "HUD/SolidPointer.h"
 #include "Sight/SolidSightManager.h"
 #include "EnhancedInputSubsystems.h"
@@ -93,8 +95,11 @@ void ASolidCharacter::SimulateKey(FKey Key)
 	FVector2D Stick = FVector2D::ZeroVector;
 	if (!ValueForMappedKey(Key, Action, Stick) || Stick.IsNearlyZero())
 	{
-		bScriptInput = true;
-		bScriptKey = true;
+		if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
+		{
+			Instance->GetAutoPlay().BeginScriptInput();
+			Instance->GetAutoPlay().BeginScriptKey();
+		}
 		if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
 		{
 			const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f);
@@ -102,11 +107,17 @@ void ASolidCharacter::SimulateKey(FKey Key)
 			const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f);
 			PlayerController->InputKey(Release);
 		}
-		bScriptInput = false;
+		if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
+		{
+			Instance->GetAutoPlay().EndScriptInput();
+		}
 		return;
 	}
 
-	bScriptInput = true;
+	if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
+	{
+		Instance->GetAutoPlay().BeginScriptInput();
+	}
 	if (Action == MoveAction)
 	{
 		Move(FInputActionValue(Stick));
@@ -125,7 +136,10 @@ void ASolidCharacter::SimulateKey(FKey Key)
 			}
 		}
 	}
-	bScriptInput = false;
+	if (USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>())
+	{
+		Instance->GetAutoPlay().EndScriptInput();
+	}
 	if (Action == LookAction)
 	{
 		FlushScriptLook();
@@ -134,11 +148,12 @@ void ASolidCharacter::SimulateKey(FKey Key)
 
 void ASolidCharacter::ReleaseRightMouse()
 {
-	if (!bScriptRightMouse)
+	USolidGameInstance* Instance = GetGameInstance<USolidGameInstance>();
+	if (!Instance || !Instance->GetAutoPlay().IsScriptRightMouseHeld())
 	{
 		return;
 	}
-	bScriptRightMouse = false;
+	Instance->GetAutoPlay().SetScriptRightMouse(false);
 	if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
 	{
 		const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(
@@ -164,9 +179,13 @@ void ASolidCharacter::DragRightMouse(const float YawDegrees, const float MaxDegr
 		return;
 	}
 
-	if (!bScriptRightMouse)
+	USolidGameInstance* ScriptInstance = GetGameInstance<USolidGameInstance>();
+	if (!ScriptInstance || !ScriptInstance->GetAutoPlay().IsScriptRightMouseHeld())
 	{
-		bScriptRightMouse = true;
+		if (ScriptInstance)
+		{
+			ScriptInstance->GetAutoPlay().SetScriptRightMouse(true);
+		}
 		const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(
 			EKeys::RightMouseButton, IE_Pressed, 1.f);
 		PlayerController->InputKey(Press);
@@ -209,8 +228,12 @@ void ASolidCharacter::SimulateLeftClick(const float ScreenX, const float ScreenY
 		PlayerController->SetMouseLocation(static_cast<int32>(ScreenX), static_cast<int32>(ScreenY));
 	}
 
-	bScriptInput = true;
-	bScriptClickDown = true;
+	USolidGameInstance* ScriptInstance = GetGameInstance<USolidGameInstance>();
+	if (ScriptInstance)
+	{
+		ScriptInstance->GetAutoPlay().BeginScriptInput();
+		ScriptInstance->GetAutoPlay().SetScriptClickDown(true);
+	}
 	if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
 	{
 		const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(
@@ -218,7 +241,10 @@ void ASolidCharacter::SimulateLeftClick(const float ScreenX, const float ScreenY
 		PlayerController->InputKey(Press);
 	}
 	PollClickMovePress();
-	bScriptClickDown = false;
+	if (ScriptInstance)
+	{
+		ScriptInstance->GetAutoPlay().SetScriptClickDown(false);
+	}
 	if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
 	{
 		const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(
@@ -226,7 +252,10 @@ void ASolidCharacter::SimulateLeftClick(const float ScreenX, const float ScreenY
 		PlayerController->InputKey(Release);
 	}
 	PollClickMovePress();
-	bScriptInput = false;
+	if (ScriptInstance)
+	{
+		ScriptInstance->GetAutoPlay().EndScriptInput();
+	}
 }
 
 void ASolidCharacter::AddMappingContext()

@@ -735,7 +735,8 @@ void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
-	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
+	USolidGameInstance* ScriptInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
 	if (Captain && !bFromScript && Captain->StopAutoPlay(TEXT("main menu key")))
 	{
 		return;
@@ -762,7 +763,8 @@ void USolidUiManager::CloseFromInput(UWorld* LiveWorld)
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
-	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
+	USolidGameInstance* ScriptInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
 	if (Captain && !bFromScript && Captain->StopAutoPlay(TEXT("close menu overlay")))
 	{
 		return;
@@ -839,8 +841,9 @@ bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld)
 
 	APlayerController* PC = LiveWorld->GetFirstPlayerController();
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
-	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
-	const USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>();
+	USolidGameInstance* ScriptInstance = LiveWorld->GetGameInstance<USolidGameInstance>();
+	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
+	const USolidGameInstance* Instance = ScriptInstance;
 	if (Instance && Instance->IsAutoPlayRunning() && !bFromScript)
 	{
 		return true;
@@ -889,9 +892,12 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 	{
 		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
 	}
-	if (Captain && Captain->IsScriptClickDown())
+	if (const USolidGameInstance* ClickInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr)
 	{
-		bDown = true;
+		if (ClickInstance->GetAutoPlay().IsScriptClickDown())
+		{
+			bDown = true;
+		}
 	}
 
 	const bool bPressed = bDown && !bMainMenuPointerWasDown;
@@ -902,7 +908,7 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 	}
 
 	const USolidGameInstance* Instance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
-	const bool bFromScript = Captain && Captain->IsScriptInput();
+	const bool bFromScript = Instance && Instance->GetAutoPlay().IsScriptInput();
 	if (Instance && Instance->IsAutoPlayRunning() && !bFromScript)
 	{
 		return false;

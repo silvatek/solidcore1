@@ -650,6 +650,21 @@ public:
 	void Stop(const TCHAR* Reason = nullptr);
 	bool IsRunning() const { return bRunning; }
 
+	/** Set while a simulated key, look, or click is in flight. Hardware input stays ignored. */
+	void BeginScriptInput() { bScriptInput = true; }
+	void EndScriptInput() { bScriptInput = false; }
+	bool IsScriptInput() const { return bScriptInput; }
+	/** A script key whose handler can run after the simulated key returns. */
+	void BeginScriptKey() { bScriptKey = true; }
+	/** True when a script key is in flight. Clears the delayed script-key flag. */
+	bool ConsumeScriptKey();
+	/** Left button held by a simulated click, for the click poll in that same call. */
+	void SetScriptClickDown(bool bDown) { bScriptClickDown = bDown; }
+	bool IsScriptClickDown() const { return bScriptClickDown; }
+	/** Right button held by a script drag. Released when that drag stops. */
+	void SetScriptRightMouse(bool bHeld) { bScriptRightMouse = bHeld; }
+	bool IsScriptRightMouseHeld() const { return bScriptRightMouse; }
+
 	/**
 	 * One frame. The captain's tick calls this on the live game mode.
 	 * The battle's death can load the cave before a later frame.
@@ -763,4 +778,12 @@ private:
 	float RavenPitchDeg = 0.f;
 	float RavenArmCm = 0.f;
 	float RavenYawOffsetDeg = 0.f;
+	/** Set while a simulated key, look, or click is in flight. */
+	bool bScriptInput = false;
+	/** A script key whose handler can run after the simulated key returns. */
+	bool bScriptKey = false;
+	/** Left button held by a simulated click. */
+	bool bScriptClickDown = false;
+	/** Right button held by a script drag. */
+	bool bScriptRightMouse = false;
 };

@@ -322,6 +322,10 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				Ui.RefreshShownWidget(ArrangeWorld);
 			}
+			if (Ui.GetInventory().IsOpen() && Ui.GetInventory().Refresh(ArrangeWorld))
+			{
+				Ui.RefreshShownWidget(ArrangeWorld);
+			}
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
@@ -737,6 +741,8 @@ void ASolidCharacter::ToggleInventoryFromController()
 			else
 			{
 				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetInventory());
+				GameMode->GetUiManager().GetInventory().Refresh(World);
+				GameMode->GetUiManager().RefreshShownWidget(World);
 			}
 			SyncCharacterStage();
 		}
@@ -832,6 +838,8 @@ void ASolidCharacter::ToggleInventoryFromSlash()
 			else
 			{
 				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetInventory());
+				GameMode->GetUiManager().GetInventory().Refresh(World);
+				GameMode->GetUiManager().RefreshShownWidget(World);
 			}
 			SyncCharacterStage();
 		}
@@ -1091,12 +1099,15 @@ bool ASolidCharacter::ArrangeSignUnderPointer() const
 
 void ASolidCharacter::CharacterEditorPrevious()
 {
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* World = GetWorld())
 	{
-		if (HUD->IsInventoryVisible())
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			HUD->CycleInventoryContainer(-1);
-			return;
+			if (GameMode->GetUiManager().GetInventory().IsOpen())
+			{
+				CycleInventoryContainer(-1);
+				return;
+			}
 		}
 	}
 	MoveCharacterEditor(-1);
@@ -1104,12 +1115,15 @@ void ASolidCharacter::CharacterEditorPrevious()
 
 void ASolidCharacter::CharacterEditorNext()
 {
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* World = GetWorld())
 	{
-		if (HUD->IsInventoryVisible())
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			HUD->CycleInventoryContainer(1);
-			return;
+			if (GameMode->GetUiManager().GetInventory().IsOpen())
+			{
+				CycleInventoryContainer(1);
+				return;
+			}
 		}
 	}
 	MoveCharacterEditor(1);
@@ -1117,18 +1131,39 @@ void ASolidCharacter::CharacterEditorNext()
 
 void ASolidCharacter::InventoryContainerPrevious()
 {
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		HUD->CycleInventoryContainer(-1);
-	}
+	CycleInventoryContainer(-1);
 }
 
 void ASolidCharacter::InventoryContainerNext()
 {
-	if (ASolidHUD* HUD = GetSolidHUD())
+	CycleInventoryContainer(1);
+}
+
+void ASolidCharacter::CycleInventoryContainer(const int32 Delta)
+{
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
 	{
-		HUD->CycleInventoryContainer(1);
+		return;
 	}
+	FSolidInventory& Page = GameMode->GetUiManager().GetInventory();
+	if (!Page.IsOpen() || Delta == 0)
+	{
+		return;
+	}
+	const USolidGameState* State = GameMode->GetConfiguration();
+	const USolidCompany* Company = GameMode->GetCompany();
+	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+	const bool bShowChest = State
+		&& SolidStrongholdTransition::CompanyChestOpen(
+			*State,
+			Stronghold,
+			GameMode->IsInStronghold());
+	const int32 Count = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
+	Page.CycleContainer(Delta, Count);
+	Page.Refresh(World);
+	GameMode->GetUiManager().RefreshShownWidget(World);
 }
 
 void ASolidCharacter::CharacterEditorNudgeLeft()
@@ -2009,6 +2044,16 @@ void ASolidCharacter::MainMenuConfirm()
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
 				GameMode->EnsureCompanyAndSquad();
+			}
+		}
+		if (UWorld* EditorWorld = GetWorld())
+		{
+			if (ASolidGameMode* EditorMode = EditorWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				if (EditorMode->GetUiManager().GetInventory().IsOpen())
+				{
+					EditorMode->GetUiManager().Hide();
+				}
 			}
 		}
 		HUD->OpenCharacterEditor();
@@ -3140,11 +3185,24 @@ void ASolidCharacter::PollClickMovePress()
 				}
 			}
 		}
-		if (ASolidHUD* StorageHUD = GetSolidHUD())
+		if (UWorld* StorageWorld = GetWorld())
 		{
-			StorageHUD->OpenInventoryOn(StorageIndex);
-			ClearClickMove();
-			return;
+			if (ASolidGameMode* StorageMode = StorageWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				FSolidInventory& Page = StorageMode->GetUiManager().GetInventory();
+				if (!Page.IsOpen())
+				{
+					StorageMode->GetUiManager().Show(StorageWorld, Page);
+				}
+				if (Page.IsOpen())
+				{
+					Page.SetContainer(StorageIndex);
+					Page.Refresh(StorageWorld);
+					StorageMode->GetUiManager().RefreshShownWidget(StorageWorld);
+				}
+				ClearClickMove();
+				return;
+			}
 		}
 	}
 	ClickMoveFromInput();
@@ -3152,7 +3210,6 @@ void ASolidCharacter::PollClickMovePress()
 
 void ASolidCharacter::UpdateInventoryPointer()
 {
-	ASolidHUD* HUD = GetSolidHUD();
 	bool bDown = false;
 	if (const ASolidPlayerController* SolidController = Cast<ASolidPlayerController>(Controller))
 	{
@@ -3163,11 +3220,19 @@ void ASolidCharacter::UpdateInventoryPointer()
 		bDown = PlayerController->IsInputKeyDown(EKeys::LeftMouseButton);
 	}
 
-	if (!HUD || !HUD->IsInventoryVisible())
+	FSolidInventory* Page = nullptr;
+	if (UWorld* World = GetWorld())
 	{
-		if (HUD)
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			HUD->CancelInventoryDrag();
+			Page = &GameMode->GetUiManager().GetInventory();
+		}
+	}
+	if (!Page || !Page->IsOpen())
+	{
+		if (Page)
+		{
+			Page->CancelDrag();
 		}
 		bInventoryPointerWasDown = bDown;
 		return;
@@ -3178,17 +3243,27 @@ void ASolidCharacter::UpdateInventoryPointer()
 	const bool bHasPoint = ReadPointerPosition(X, Y);
 	if (bDown && !bInventoryPointerWasDown && bHasPoint)
 	{
-		HUD->PressInventory(X, Y);
+		Page->Press(X, Y, GetWorld());
 	}
 	else if (!bDown && bInventoryPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			HUD->ReleaseInventory(X, Y);
+			Page->Release(X, Y, GetWorld());
 		}
 		else
 		{
-			HUD->CancelInventoryDrag();
+			Page->CancelDrag();
+		}
+	}
+	if (Page->IsOpen())
+	{
+		if (UWorld* World = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().RefreshShownWidget(World);
+			}
 		}
 	}
 	bInventoryPointerWasDown = bDown;

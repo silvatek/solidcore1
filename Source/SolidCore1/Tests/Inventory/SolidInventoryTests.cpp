@@ -427,8 +427,6 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	}
 	HUD->OpenCharacterEditor();
 	TestTrue(TEXT("character editor opens"), HUD->IsCharacterEditorOpen());
-	HUD->ToggleInventory();
-	TestTrue(TEXT("a HUD with no world leaves the editor"), HUD->IsCharacterEditorOpen());
 
 	return true;
 }

@@ -1373,14 +1373,17 @@ bool FSolidAutoPlay::TickCraftItem(
 	{
 		return false;
 	}
-	if (ASolidHUD* HUD = HudOf(Captain))
+	FSolidInventory& Page = Mode.GetUiManager().GetInventory();
+	if (!Page.IsOpen())
 	{
-		if (!HUD->IsInventoryVisible())
+		if (UWorld* World = Mode.GetWorld())
 		{
-			HUD->ToggleInventory();
+			Mode.GetUiManager().Show(World, Page);
+			Page.Refresh(World);
+			Mode.GetUiManager().RefreshShownWidget(World);
 		}
-		bPageOpen = HUD->IsInventoryVisible();
 	}
+	bPageOpen = Page.IsOpen();
 	return false;
 }
 
@@ -1420,12 +1423,9 @@ bool FSolidAutoPlay::TickEquipItem(
 	{
 		return false;
 	}
-	if (ASolidHUD* HUD = HudOf(Captain))
+	if (Mode.GetUiManager().GetInventory().IsOpen())
 	{
-		if (HUD->IsInventoryVisible())
-		{
-			HUD->ToggleInventory();
-		}
+		Mode.GetUiManager().Hide();
 	}
 	Advance();
 	return false;

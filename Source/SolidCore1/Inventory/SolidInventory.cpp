@@ -1,4 +1,18 @@
 #include "SolidInventory.h"
+#include "SolidGameMode.h"
+#include "SolidGameState.h"
+#include "Company/SolidCompany.h"
+#include "SolidStronghold.h"
+#include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
+#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiLook.h"
+#include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Styling/CoreStyle.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SOverlay.h"
 
 namespace SolidInventory
 {
@@ -186,6 +200,22 @@ int32 FSolidInventory::GetContainer() const
 void FSolidInventory::SetContainer(const int32 Index)
 {
 	Container = Index;
+	Widget.Reset();
+}
+
+void FSolidInventory::CycleContainer(const int32 Delta, const int32 Count)
+{
+	if (!IsOpen() || Delta == 0 || Count <= 1)
+	{
+		return;
+	}
+	const int32 Next = SolidStorage::StepContainer(Container, Delta, Count);
+	if (Next == Container)
+	{
+		return;
+	}
+	CancelDrag();
+	SetContainer(Next);
 }
 
 bool FSolidInventory::IsDragging() const
@@ -218,12 +248,18 @@ void FSolidInventory::Open()
 	Container = 0;
 	CancelDrag();
 	FSolidUiPanel::Open();
+	Widget.Reset();
 }
 
 void FSolidInventory::Close()
 {
 	Container = 0;
 	CancelDrag();
+	SlotWidgets.Reset();
+	CraftButton.Reset();
+	PreviousMark.Reset();
+	NextMark.Reset();
+	Widget.Reset();
 	FSolidUiPanel::Close();
 }
 
@@ -241,4 +277,393 @@ void FSolidInventory::CancelDrag()
 	DragFrom = SolidInventory::FSlotHit();
 	DragName.Reset();
 	bCraftPressed = false;
+	Widget.Reset();
+}
+
+bool FSolidInventory::HidesPointer() const
+{
+	return IsDragging();
+}
+
+void FSolidInventory::PointerAbsolute(float& X, float& Y) const
+{
+	if (FSlateApplication::IsInitialized())
+	{
+		const FVector2D Cursor = FSlateApplication::Get().GetCursorPos();
+		X = Cursor.X;
+		Y = Cursor.Y;
+	}
+}
+
+FMargin FSolidInventory::DragGhostPadding() const
+{
+	FVector2D Cursor = FVector2D::ZeroVector;
+	if (FSlateApplication::IsInitialized())
+	{
+		Cursor = FSlateApplication::Get().GetCursorPos();
+	}
+	return FMargin(Cursor.X + 12.f, Cursor.Y + 12.f, 0.f, 0.f);
+}
+
+bool FSolidInventory::HitAt(const float X, const float Y, SolidInventory::FSlotHit& OutHit) const
+{
+	OutHit = SolidInventory::FSlotHit();
+	for (int32 Index = 0; Index < SlotWidgets.Num() && Index < Page.Boxes.Num(); ++Index)
+	{
+		if (!SolidUiLook::Contains(SlotWidgets[Index], X, Y))
+		{
+			continue;
+		}
+		const SolidInventory::FBox& Box = Page.Boxes[Index];
+		OutHit.bHit = true;
+		OutHit.bChest = Box.bChest;
+		OutHit.bPack = Box.bPack;
+		OutHit.bCraft = Box.bCraft;
+		OutHit.Slot = Box.Slot;
+		OutHit.Column = Box.Column;
+		OutHit.Row = Box.Row;
+		if (Box.bChest)
+		{
+			OutHit.Index = SolidStorage::Index(Box.Column, Box.Row);
+		}
+		else if (Box.bPack)
+		{
+			OutHit.Index = SolidInventory::PackIndex(Box.Column, Box.Row);
+		}
+		else if (Box.bCraft)
+		{
+			OutHit.Index = Box.Column;
+		}
+		else
+		{
+			OutHit.Index = SolidInventory::WornIndex(Box.Slot);
+		}
+		return true;
+	}
+	return false;
+}
+
+bool FSolidInventory::Refresh(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+
+	USolidGameState* State = nullptr;
+	const ASolidGameMode* GameMode = nullptr;
+	if (LiveWorld)
+	{
+		GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
+		if (GameMode)
+		{
+			State = GameMode->GetConfiguration();
+		}
+	}
+	if (!State)
+	{
+		State = NewObject<USolidGameState>();
+	}
+
+	const USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
+	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+	bChestOpen = GameMode
+		&& SolidStrongholdTransition::CompanyChestOpen(
+			*State,
+			Stronghold,
+			GameMode->IsInStronghold());
+	StorageCount = bChestOpen && Stronghold ? Stronghold->StorageCount() : 0;
+	if (!bChestOpen || StorageCount <= 0)
+	{
+		Container = 0;
+	}
+	else if (Container < 0 || Container >= StorageCount)
+	{
+		Container = 0;
+	}
+	const SolidStrongholdFurniture::FPlacedFurnishing* Piece = StorageCount > 0 && Stronghold
+		? Stronghold->StorageAt(Container)
+		: nullptr;
+	const SolidStorage::FContainer Chest = Piece ? Piece->Container() : SolidStorage::FContainer();
+	SolidInventory::FPage Next;
+	SolidInventory::Layout(State->Inventory, Next, Piece ? &Chest : nullptr);
+	ChestHeading = SolidStorage::ContainerHeading(Container + 1, StorageCount);
+	Page = Next;
+	Widget.Reset();
+	BuildWidget();
+	return true;
+}
+
+void FSolidInventory::Press(float X, float Y, UWorld* LiveWorld)
+{
+	PointerAbsolute(X, Y);
+	SetCraftPressed(false);
+	if (SolidUiLook::Contains(PreviousMark, X, Y))
+	{
+		CycleContainer(-1, StorageCount);
+		Refresh(LiveWorld);
+		return;
+	}
+	if (SolidUiLook::Contains(NextMark, X, Y))
+	{
+		CycleContainer(1, StorageCount);
+		Refresh(LiveWorld);
+		return;
+	}
+	if (SolidUiLook::Contains(CraftButton, X, Y))
+	{
+		SetCraftPressed(Page.bCraftEnabled);
+		return;
+	}
+	SolidInventory::FSlotHit Hit;
+	if (!HitAt(X, Y, Hit) || !Hit.bHit)
+	{
+		return;
+	}
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	const USolidGameState* State = GameMode ? GameMode->GetConfiguration() : nullptr;
+	if (!State)
+	{
+		return;
+	}
+	SolidStorage::FContainer Chest;
+	const SolidStorage::FContainer* ChestPtr = nullptr;
+	if (bChestOpen)
+	{
+		if (const USolidCompany* Company = GameMode->GetCompany())
+		{
+			if (const FSolidStronghold* Stronghold = Company->GetStronghold())
+			{
+				if (const SolidStrongholdFurniture::FPlacedFurnishing* Piece = Stronghold->StorageAt(Container))
+				{
+					Chest = Piece->Container();
+					ChestPtr = &Chest;
+				}
+			}
+		}
+	}
+	const FSolidItem* Item = SolidInventory::ItemAt(State->Inventory, ChestPtr, Hit);
+	if (!Item)
+	{
+		return;
+	}
+	BeginDrag(Hit, SolidItemType::PageLabel(Item->Id(), Item->Count));
+	Refresh(LiveWorld);
+}
+
+void FSolidInventory::Release(float X, float Y, UWorld* LiveWorld)
+{
+	PointerAbsolute(X, Y);
+	if (IsCraftPressed())
+	{
+		SetCraftPressed(false);
+		if (!Page.bCraftEnabled || !SolidUiLook::Contains(CraftButton, X, Y))
+		{
+			return;
+		}
+		if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
+		{
+			GameMode->CraftFromInventory();
+		}
+		Refresh(LiveWorld);
+		return;
+	}
+	if (!IsDragging())
+	{
+		return;
+	}
+	const SolidInventory::FSlotHit From = DragFrom;
+	const bool bOpenChest = bChestOpen;
+	CancelDrag();
+	SolidInventory::FSlotHit Hit;
+	if (!HitAt(X, Y, Hit) || !Hit.bHit)
+	{
+		Refresh(LiveWorld);
+		return;
+	}
+	if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
+	{
+		GameMode->MoveCarriedItem(From, Hit, bOpenChest, Container);
+	}
+	Refresh(LiveWorld);
+}
+
+void FSolidInventory::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateFontInfo Font = SolidUiLook::Font();
+	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+	SlotWidgets.Reset();
+	SlotWidgets.SetNum(Page.Boxes.Num());
+
+	auto SlotBox = [this, &Palette, Font, White](const int32 Index) -> TSharedRef<SWidget>
+	{
+		const SolidInventory::FBox& Box = Page.Boxes[Index];
+		TSharedRef<SWidget> Cell = SNew(SBox)
+			.MinDesiredWidth(Box.W)
+			.MinDesiredHeight(Box.H)
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			[
+				SNew(SBorder)
+				.BorderImage(White)
+				.BorderBackgroundColor(Palette.Bronze)
+				.Padding(FMargin(2.f))
+				[
+					SNew(SBorder)
+					.BorderImage(White)
+					.BorderBackgroundColor(Palette.Recess)
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					[
+						SolidUiLook::Line(Box.Item.IsEmpty() ? FString(TEXT(" ")) : Box.Item, Palette.Ink, Font)
+					]
+				]
+			];
+		SlotWidgets[Index] = Cell;
+		if (!Box.bPack && !Box.bChest && !Box.bCraft)
+		{
+			TSharedRef<SVerticalBox> Worn = SNew(SVerticalBox);
+			Worn->AddSlot().AutoHeight().HAlign(HAlign_Center)
+				[SolidUiLook::Line(Box.Label, Palette.Title, Font)];
+			Worn->AddSlot().AutoHeight()[Cell];
+			return Worn;
+		}
+		return Cell;
+	};
+
+	TSharedRef<SVerticalBox> Worn = SNew(SVerticalBox);
+	TSharedRef<SHorizontalBox> Hands = SNew(SHorizontalBox);
+	TSharedRef<SVerticalBox> Pack = SNew(SVerticalBox);
+	TSharedRef<SVerticalBox> Chest = SNew(SVerticalBox);
+	TSharedRef<SHorizontalBox> PackGrid = SNew(SHorizontalBox);
+	TArray<TSharedRef<SVerticalBox>> PackColumns;
+	for (int32 Column = 0; Column < SolidInventory::PackColumns; ++Column)
+	{
+		PackColumns.Add(SNew(SVerticalBox));
+	}
+	TArray<TSharedRef<SVerticalBox>> ChestColumns;
+	Pack->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[SolidUiLook::Line(SolidInventory::PackTitle, Palette.Title, Font)];
+
+	TSharedRef<SHorizontalBox> ChestHeadingRow = SNew(SHorizontalBox);
+	if (Page.bShowChest)
+	{
+		PreviousMark = SolidUiLook::UnselectedButton(TEXT("<"), FOnClicked::CreateLambda([]() { return FReply::Handled(); }));
+		NextMark = SolidUiLook::UnselectedButton(TEXT(">"), FOnClicked::CreateLambda([]() { return FReply::Handled(); }));
+		ChestHeadingRow->AddSlot().AutoWidth()[PreviousMark.ToSharedRef()];
+		ChestHeadingRow->AddSlot().FillWidth(1.f).HAlign(HAlign_Center)
+			[SolidUiLook::Line(ChestHeading, Palette.Title, Font)];
+		ChestHeadingRow->AddSlot().AutoWidth()[NextMark.ToSharedRef()];
+		Chest->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))[ChestHeadingRow];
+		for (int32 Column = 0; Column < SolidStorage::Columns; ++Column)
+		{
+			ChestColumns.Add(SNew(SVerticalBox));
+		}
+	}
+	else
+	{
+		PreviousMark.Reset();
+		NextMark.Reset();
+	}
+
+	TSharedRef<SHorizontalBox> CraftRow = SNew(SHorizontalBox);
+	for (int32 Index = 0; Index < Page.Boxes.Num(); ++Index)
+	{
+		const SolidInventory::FBox& Box = Page.Boxes[Index];
+		TSharedRef<SWidget> Cell = SlotBox(Index);
+		if (Box.bPack)
+		{
+			if (PackColumns.IsValidIndex(Box.Column))
+			{
+				PackColumns[Box.Column]->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))[Cell];
+			}
+		}
+		else if (Box.bChest)
+		{
+			if (ChestColumns.IsValidIndex(Box.Column))
+			{
+				ChestColumns[Box.Column]->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 6.f))[Cell];
+			}
+		}
+		else if (Box.bCraft)
+		{
+			CraftRow->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))[Cell];
+		}
+		else if (Box.Slot == SolidInventory::ESlot::OffHand || Box.Slot == SolidInventory::ESlot::MainHand)
+		{
+			Hands->AddSlot().AutoWidth().Padding(FMargin(4.f, 0.f))[Cell];
+		}
+		else
+		{
+			Worn->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(FMargin(0.f, 0.f, 0.f, 6.f))[Cell];
+		}
+	}
+	for (const TSharedRef<SVerticalBox>& Column : PackColumns)
+	{
+		PackGrid->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))[Column];
+	}
+	Pack->AddSlot().AutoHeight()[PackGrid];
+	if (Page.bShowChest)
+	{
+		TSharedRef<SHorizontalBox> ChestGrid = SNew(SHorizontalBox);
+		for (const TSharedRef<SVerticalBox>& Column : ChestColumns)
+		{
+			ChestGrid->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 6.f, 0.f))[Column];
+		}
+		Chest->AddSlot().AutoHeight()[ChestGrid];
+	}
+
+	CraftButton = Page.bCraftEnabled
+		? SolidUiLook::UnselectedButton(SolidInventory::CraftButtonLabel, FOnClicked::CreateLambda([]() { return FReply::Handled(); }))
+		: SolidUiLook::DisabledButton(SolidInventory::CraftButtonLabel);
+	CraftRow->AddSlot().AutoWidth().VAlign(VAlign_Center)[CraftButton.ToSharedRef()];
+
+	TSharedRef<SHorizontalBox> Columns = SNew(SHorizontalBox);
+	TSharedRef<SVerticalBox> Figure = SNew(SVerticalBox);
+	Figure->AddSlot().AutoHeight()[Worn];
+	Figure->AddSlot().AutoHeight().HAlign(HAlign_Center)[Hands];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 24.f, 0.f))[Figure];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 24.f, 0.f))[Pack];
+	if (Page.bShowChest)
+	{
+		Columns->AddSlot().AutoWidth()[Chest];
+	}
+
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	Body->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+		[SolidUiLook::Line(SolidInventory::Title, Palette.Title, SolidUiLook::TitleFont())];
+	Body->AddSlot().AutoHeight()[Columns];
+	Body->AddSlot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))[CraftRow];
+	Body->AddSlot().AutoHeight().Padding(FMargin(0.f, 8.f, 0.f, 0.f))
+		[SolidUiLook::Line(SolidInventory::CloseHint, Palette.Hint, Font)];
+
+	TSharedRef<SWidget> Panel = SolidUiLook::MenuPanel(Body);
+	if (bDragging && !DragName.IsEmpty())
+	{
+		Widget = SNew(SOverlay)
+			.Cursor(EMouseCursor::None)
+			+ SOverlay::Slot()
+			[
+				Panel
+			]
+			+ SOverlay::Slot()
+			.HAlign(HAlign_Left)
+			.VAlign(VAlign_Top)
+			.Padding(TAttribute<FMargin>::CreateLambda([this]()
+			{
+				return DragGhostPadding();
+			}))
+			[
+				SNew(SBox)
+				.Visibility(EVisibility::HitTestInvisible)
+				[
+					SolidUiLook::SelectedLine(DragName)
+				]
+			];
+	}
+	else
+	{
+		Widget = Panel;
+	}
 }

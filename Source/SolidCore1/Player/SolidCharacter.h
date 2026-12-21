@@ -244,6 +244,7 @@ protected:
 	void InventoryContainerPrevious();
 	/** RB and R1. While the inventory is open, the next storage container. */
 	void InventoryContainerNext();
+	void CycleInventoryContainer(int32 Delta);
 	void CharacterEditorNudgeLeft();
 	void CharacterEditorNudgeRight();
 	void ToggleCharacterEditorSkeleton();

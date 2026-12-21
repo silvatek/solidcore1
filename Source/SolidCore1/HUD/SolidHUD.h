@@ -4,7 +4,6 @@
 #include "InputCoreTypes.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidMenuPointer.h"
-#include "Inventory/SolidInventory.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
 
@@ -29,23 +28,6 @@ public:
 
 	/** White "Playshot captured" at the top of the screen for 1.5 seconds. */
 	void NotePlayshotCaptured();
-
-	/** # shows the worn boxes and the pack. # again or Esc closes it. */
-	void ToggleInventory();
-	/** Opens the inventory on that storage container. Zero is the first. */
-	void OpenInventoryOn(int32 Index);
-	bool IsInventoryVisible() const;
-
-	/** Press a slot that holds an item, or the Craft button. Release on another slot, or on the button. */
-	void PressInventory(float X, float Y);
-	void ReleaseInventory(float X, float Y);
-	void CancelInventoryDrag();
-
-	/**
-	 * Page Up and Page Down while the inventory is open.
-	 * One container stays. A step that lands on another container cancels a held drag.
-	 */
-	void CycleInventoryContainer(int32 Delta);
 
 	/** F12. The tech readout in the corner. Battle plans stay up either way. */
 	void ToggleDebugPanel();
@@ -81,7 +63,7 @@ public:
 
 	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
-	/** Esc. Closes the inventory and the character editor. */
+	/** Esc. Closes the character editor. */
 	void CloseMenuOverlay();
 	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
@@ -104,7 +86,6 @@ protected:
 	void RemoveHudHost();
 	void EnsurePointerMark();
 	void RemovePointerMark();
-	void DrawInventoryPopup();
 	void DrawCharacterEditorPanel();
 	void DrawPlayshotNote() const;
 	/** Wall-clock time when the playshot note leaves the screen. */
@@ -158,13 +139,4 @@ protected:
 
 	/** Stick or Pitch, or empty when the pointer is not over a pile within reach. */
 	FString ForageTip;
-
-	/** Inventory boxes drawn last frame, in content pixels, plus where that page sits. */
-	bool bInventoryHitReady = false;
-	bool bInventoryChestOpen = false;
-	/** Previous and next on the chest heading. Hidden when one container is open. */
-	SolidInventory::FHeadingMarks InventoryMarks;
-	SolidInventory::FPage InventoryPage;
-	float InventoryOriginX = 0.f;
-	float InventoryOriginY = 0.f;
 };

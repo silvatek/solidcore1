@@ -817,6 +817,8 @@ class FSolidInventory : public FSolidUiPanel
 public:
 	int32 GetContainer() const;
 	void SetContainer(int32 Index);
+	/** Page Up and Page Down. One container stays. A step that lands on another container cancels a held drag. */
+	void CycleContainer(int32 Delta, int32 Count);
 	bool IsDragging() const;
 	const SolidInventory::FSlotHit& GetDragFrom() const;
 	const FString& GetDragName() const;
@@ -827,11 +829,32 @@ public:
 	virtual void Close() override;
 	void BeginDrag(const SolidInventory::FSlotHit& From, const FString& Name);
 	void CancelDrag();
+	/** Reads the loadout and the open chest, then rebuilds the page. */
+	bool Refresh(UWorld* LiveWorld);
+	void Press(float X, float Y, UWorld* LiveWorld);
+	void Release(float X, float Y, UWorld* LiveWorld);
+
+	virtual bool HidesPointer() const override;
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
+	void PointerAbsolute(float& X, float& Y) const;
+	bool HitAt(float X, float Y, SolidInventory::FSlotHit& OutHit) const;
+	FMargin DragGhostPadding() const;
+
 	int32 Container = 0;
 	bool bDragging = false;
 	SolidInventory::FSlotHit DragFrom;
 	FString DragName;
 	bool bCraftPressed = false;
+	bool bChestOpen = false;
+	int32 StorageCount = 0;
+	FString ChestHeading;
+	SolidInventory::FPage Page;
+	TArray<TSharedPtr<SWidget>> SlotWidgets;
+	TSharedPtr<SWidget> CraftButton;
+	TSharedPtr<SWidget> PreviousMark;
+	TSharedPtr<SWidget> NextMark;
 };

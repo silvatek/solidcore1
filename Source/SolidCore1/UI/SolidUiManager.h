@@ -101,6 +101,10 @@ public:
 	void TurnArrange(UWorld* LiveWorld, int32 Steps);
 	/** Opens the character editor from the main menu. */
 	void OpenCharacterEditor(UWorld* LiveWorld);
+	/** Closes the character editor and drops its stage. */
+	void CloseCharacterEditor();
+	/** Takes the character editor down when it is the open panel. */
+	void HideCharacterEditorIfOpen();
 	/** True when the main menu Character Editor row is confirmed and the editor opens. */
 	bool ConfirmMainMenuCharacterEditor(UWorld* LiveWorld);
 	/** Confirms the open main menu row. The Character Editor row opens the editor. */

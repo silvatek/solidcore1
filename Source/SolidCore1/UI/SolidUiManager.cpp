@@ -2009,6 +2009,20 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 	return ConfirmMainMenuCharacterEditor(LiveWorld);
 }
 
+void USolidUiManager::CloseCharacterEditor()
+{
+	GetCharacterEditor().Close();
+	GetCharacterEditor().SyncStage(World.Get());
+}
+
+void USolidUiManager::HideCharacterEditorIfOpen()
+{
+	if (GetCharacterEditor().IsOpen())
+	{
+		Hide();
+	}
+}
+
 void USolidUiManager::OpenCharacterEditor(UWorld* LiveWorld)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;

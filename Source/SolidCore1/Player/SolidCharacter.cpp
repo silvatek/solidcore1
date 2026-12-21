@@ -45,13 +45,11 @@
 #include "SolidGameMode.h"
 #include "SolidGameInstance.h"
 #include "Autoplay/SolidAutoPlay.h"
-#include "CharacterEditor/SolidCharacterStage.h"
 #include "HUD/SolidHUD.h"
 #include "Inventory/SolidInventory.h"
 #include "Inventory/SolidItemType.h"
 #include "Vegetation/SolidForage.h"
 #include "Vegetation/SolidForagePile.h"
-#include "CharacterEditor/SolidCharacterEditor.h"
 #include "Menus/SolidMainMenu.h"
 #include "SolidBodyParams.h"
 #include "Company/SolidSquadBuilder.h"
@@ -194,19 +192,6 @@ void ASolidCharacter::BeginPlay()
 	AddMappingContext();
 	ApplyMeshGroundOffset();
 	ApplySightPresentation();
-}
-
-void ASolidCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetUiManager().GetCharacterEditor().Close();
-			GameMode->GetUiManager().GetCharacterEditor().SyncStage(World);
-		}
-	}
-	Super::EndPlay(EndPlayReason);
 }
 
 void ASolidCharacter::PossessedBy(AController* NewController)
@@ -1374,10 +1359,7 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 	{
 		return;
 	}
-	if (GameMode->GetUiManager().GetCharacterEditor().IsOpen())
-	{
-		GameMode->GetUiManager().Hide();
-	}
+	GameMode->GetUiManager().HideCharacterEditorIfOpen();
 	FSolidStrongholdSite& Page = GameMode->GetUiManager().GetStrongholdSite();
 	Page.Open(Site->GetTerrainPoint(), Choices);
 	if (Page.IsOpen())

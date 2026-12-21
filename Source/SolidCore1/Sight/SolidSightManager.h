@@ -61,14 +61,6 @@ public:
 	virtual TStatId GetStatId() const override;
 	virtual UWorld* GetTickableGameObjectWorld() const override;
 
-private:
-	TWeakObjectPtr<UWorld> World;
-	TWeakObjectPtr<UInputComponent> Input;
-	TWeakObjectPtr<APlayerController> InputOwner;
-	uint64 LastStickLookFrame = 0;
-	/** True sight until an event enables raven sight. */
-	ESolidSight Sight = ESolidSight::True;
-
 	/** When true, camera frames the Squad (Captain + Companions currently in the world). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing")
 	bool bFrameCompanions = true;
@@ -127,9 +119,6 @@ private:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Terrain", meta = (ClampMin = "0.0"))
 	float CameraTerrainLiftMax = 280.f;
 
-	/** Smoothed world-Z lift applied via spring-arm SocketOffset (keeps camera above terrain). */
-	float CameraTerrainLiftCm = 0.f;
-
 	/** Player-chosen boom length (cm); mouse wheel adjusts this. Framing may only pull farther out. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Zoom", meta = (ClampMin = "100.0"))
 	float UserZoomArmLength = 450.f;
@@ -143,4 +132,14 @@ private:
 	/** Arm cm change per mouse-wheel notch (MouseWheelAxis is typically ±1). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Zoom", meta = (ClampMin = "1.0"))
 	float CameraZoomStep = 80.f;
+
+private:
+	TWeakObjectPtr<UWorld> World;
+	TWeakObjectPtr<UInputComponent> Input;
+	TWeakObjectPtr<APlayerController> InputOwner;
+	uint64 LastStickLookFrame = 0;
+	/** True sight until an event enables raven sight. */
+	ESolidSight Sight = ESolidSight::True;
+	/** Smoothed world-Z lift applied via spring-arm SocketOffset (keeps camera above terrain). */
+	float CameraTerrainLiftCm = 0.f;
 };

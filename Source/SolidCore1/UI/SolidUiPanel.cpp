@@ -285,9 +285,10 @@ void FSolidUiPanel::SelectNumberedOption(int32 Index)
 	(void)Index;
 }
 
-void FSolidUiPanel::Confirm(UWorld* LiveWorld)
+FSolidPanelResult FSolidUiPanel::Confirm(UWorld* LiveWorld)
 {
 	(void)LiveWorld;
+	return FSolidPanelResult();
 }
 
 bool FSolidUiPanel::SelectOptionWithText(const FString& Text)

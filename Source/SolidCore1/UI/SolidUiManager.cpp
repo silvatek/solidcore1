@@ -1684,11 +1684,6 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 		Hide();
 		return;
 	}
-	if (GetMessagePopup().IsOpen())
-	{
-		Hide();
-		return;
-	}
 	if (GetConfirmation().IsOpen())
 	{
 		ConfirmExit(LiveWorld);
@@ -1725,7 +1720,11 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 		ConfirmMainMenu(LiveWorld);
 		return;
 	}
-	Panel->Confirm(LiveWorld);
+	const FSolidPanelResult Result = Panel->Confirm(LiveWorld);
+	if (Result.bHideSelf)
+	{
+		Hide();
+	}
 }
 
 void USolidUiManager::ConfirmPortal(UWorld* LiveWorld)

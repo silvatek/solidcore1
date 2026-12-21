@@ -6,6 +6,13 @@
 class SVerticalBox;
 class UWorld;
 
+/** What the manager does after a panel confirms. */
+struct FSolidPanelResult
+{
+	/** True when the manager should take this panel down. */
+	bool bHideSelf = false;
+};
+
 /**
  * The common UI panel. It owns whether the panel is open, the widget the host shows,
  * and the Close button that asks the host to take the panel down.
@@ -60,8 +67,8 @@ public:
 	virtual bool SelectOptionWithText(const FString& Text);
 	/** Selects the numbered option. The default leaves the panel unchanged. */
 	virtual void SelectNumberedOption(int32 Index);
-	/** Confirms this panel. The default does nothing. */
-	virtual void Confirm(UWorld* LiveWorld);
+	/** Confirms this panel. The default does nothing and leaves the panel up. */
+	virtual FSolidPanelResult Confirm(UWorld* LiveWorld);
 
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);

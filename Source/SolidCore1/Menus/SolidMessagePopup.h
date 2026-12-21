@@ -16,6 +16,8 @@ public:
 
 	void Show(const TCHAR* MessageId, const TCHAR* Text, UWorld* LiveWorld = nullptr);
 	virtual void Close() override;
+	/** Enter closes this message. The manager takes the panel down. */
+	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 
 protected:
 	virtual void BuildWidget() override;

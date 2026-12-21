@@ -1266,11 +1266,11 @@ void FSolidSquadBuilder::Scroll(float X, float Y, const float Wheel)
 	}
 }
 
-void FSolidSquadBuilder::Confirm(UWorld* LiveWorld)
+FSolidPanelResult FSolidSquadBuilder::Confirm(UWorld* LiveWorld)
 {
 	if (!IsOpen())
 	{
-		return;
+		return FSolidPanelResult();
 	}
 	if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
 	{
@@ -1279,8 +1279,9 @@ void FSolidSquadBuilder::Confirm(UWorld* LiveWorld)
 		if (Ui.GetPanel() == this)
 		{
 			Ui.Hide();
-			return;
+			return FSolidPanelResult();
 		}
 	}
 	Close();
+	return FSolidPanelResult();
 }

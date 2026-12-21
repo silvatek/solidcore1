@@ -34,6 +34,14 @@ void FSolidMessagePopup::Show(const TCHAR* InMessageId, const TCHAR* Text, UWorl
 	BuildWidget();
 }
 
+FSolidPanelResult FSolidMessagePopup::Confirm(UWorld* LiveWorld)
+{
+	(void)LiveWorld;
+	FSolidPanelResult Result;
+	Result.bHideSelf = IsOpen();
+	return Result;
+}
+
 void FSolidMessagePopup::Close()
 {
 	const FString ClosedId = MessageId;

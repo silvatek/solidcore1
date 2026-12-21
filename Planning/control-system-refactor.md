@@ -58,4 +58,4 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Hide the Captain and the squad, and lock the camera, in `HideWorld`.~~
   - Hide the entire world when the Character Editor opens, including the Captain.
 - Remove the leftover Character Editor checks from `ASolidCharacter`, including the tick refresh, the tick camera level, and the click path that stops while the editor is open.
-- Remove the script flags from `ASolidCharacter`.
+- Move script execution state, including the script flags, from `ASolidCharacter` to `FSolidAutoPlay`.

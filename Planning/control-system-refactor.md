@@ -4,18 +4,21 @@ Status: Ready
 
 ## Story
 
-A developer refactors the game's control system. Looking, movement, and interacting with world elements, such as picking up sticks, go to `ASolidCharacter`. UI interactions go to the UI Manager and are not handled by `ASolidCharacter`. Toggling a HUD element on or off is not interacting with that element, and that toggle is not handled by `ASolidCharacter`. This is a refactoring, so play stays the same.
+A developer refactors the game's control system. Looking, movement, and interacting with world elements, such as picking up sticks, go to `ASolidCharacter`. UI interactions go to the UI Manager and are not handled by `ASolidCharacter`. Toggling a HUD element on or off is not interacting with that element, and that toggle is not handled by `ASolidCharacter`. Zoom is non-Captain input and is not handled by `ASolidCharacter`. This is a refactoring, so play stays the same.
 
 ## Acceptance
 
 - Looking, movement, and interacting with world elements, such as picking up sticks, go to `ASolidCharacter`.
 - UI interactions go to the UI Manager and are not handled by `ASolidCharacter`.
 - Toggling a HUD element on or off is not interacting with that element, and that toggle is not handled by `ASolidCharacter`.
+- Zoom is non-Captain input and is not handled by `ASolidCharacter`.
 - Play stays the same. The same keys and mouse inputs still do the same things.
 
 ## Implementation notes
 
-Today `ASolidCharacter::SetupPlayerInputComponent` in `Source/SolidCore1/Player/SolidCharacter.cpp` binds both kinds of input. Move, look, jump, sprint, and zoom are Captain control. The same function also binds menu, inventory, overlay, arrange, character-editor, and name-page keys, and the matching gamepad buttons. Those handlers live on `ASolidCharacter` as well, including `MainMenuMoveUp`, `MainMenuConfirm`, `CloseMenuOverlayFromInput`, and `ToggleMainMenuFromInput`. Those binds are UI interactions.
+Today `ASolidCharacter::SetupPlayerInputComponent` in `Source/SolidCore1/Player/SolidCharacter.cpp` binds both kinds of input. Move, look, jump, and sprint are Captain control. The same function also binds menu, inventory, overlay, arrange, character-editor, and name-page keys, and the matching gamepad buttons. Those handlers live on `ASolidCharacter` as well, including `MainMenuMoveUp`, `MainMenuConfirm`, `CloseMenuOverlayFromInput`, and `ToggleMainMenuFromInput`. Those binds are UI interactions.
+
+The same function also binds zoom. Zoom is non-Captain input. The wheel currently zooms the camera, scrolls the squad builder, and turns arranged furniture.
 
 The same function also binds battle-plan, sight, and debug keys. Those keys toggle HUD elements on or off. Playshot and quad-split keys are bound there as well.
 

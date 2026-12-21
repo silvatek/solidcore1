@@ -70,6 +70,8 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Move the sight flags onto the Sight Manager. The Captain methods that expose them stay as proxies.~~
   - ~~Move the framing and terrain-clamp values onto the Sight Manager.~~
   - ~~Move the zoom values onto the Sight Manager.~~
+  - ~~Move the raven, falcon, eagle, and true-sight camera applies onto the Sight Manager.~~
+  - ~~Move `AimFalconAtCaptain`, `HideEagleSight`, and `ShowEagleSea` onto the Sight Manager.~~
 - ~~Move `FSolidCharacterEditor` and `ASolidCharacterStage` out of the menus into `Source/SolidCore1/CharacterEditor/`.~~
 - ~~Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`.~~
   - ~~Move the stage, keyboard, and mouse handling.~~

@@ -771,7 +771,7 @@ public:
 	virtual void MoveGroup(int32 Delta) override;
 	/** A number key selects that row inside the current group. */
 	void SelectNumber(int32 Ordinal);
-	virtual void SelectNumberedOption(int32 Index) override;
+	virtual void SelectNumberedOption(int32 Ordinal) override;
 	/** 0 Confirm, 1 Cancel. */
 	void SelectButton(int32 Button);
 	/** True once after Confirm. The next ask clears it. */

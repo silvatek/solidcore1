@@ -50,7 +50,7 @@ public:
 	virtual void Move(int32 Delta) override;
 	virtual void MoveGroup(int32 Delta) override;
 	void SelectNumber(int32 Ordinal);
-	virtual void SelectNumberedOption(int32 Index) override;
+	virtual void SelectNumberedOption(int32 Ordinal) override;
 	void SelectCompany(int32 Index);
 	void SelectButton(ESolidCompanySelectButton Button);
 	/** True when the point hits a company row or a button. A button hit is a confirm. */

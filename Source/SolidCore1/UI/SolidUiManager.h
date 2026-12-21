@@ -97,6 +97,15 @@ public:
 	void OpenCharacterEditor(UWorld* LiveWorld);
 	/** True when the main menu Character Editor row is confirmed and the editor opens. */
 	bool ConfirmMainMenuCharacterEditor(UWorld* LiveWorld);
+	/** Confirms the open main menu row. The Character Editor row opens the editor. */
+	void ConfirmMainMenu(UWorld* LiveWorld);
+	/** True when an open overlay took the confirm. */
+	bool ConfirmOverlay(UWorld* LiveWorld);
+	/** Confirms the open overlay, or the main menu when no overlay is up. */
+	void Confirm(UWorld* LiveWorld);
+	void ConfirmPortal(UWorld* LiveWorld);
+	void ConfirmExit(UWorld* LiveWorld);
+	void ConfirmStrongholdChoice(UWorld* LiveWorld);
 	/** True when that number key is the Character Editor row and the editor opens. */
 	bool ChooseMainMenuCharacterEditorNumber(int32 Index);
 	/** True when a main-menu click on the Character Editor row opens the editor. */

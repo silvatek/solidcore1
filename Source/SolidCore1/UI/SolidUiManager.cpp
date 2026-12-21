@@ -10,6 +10,12 @@
 #include "SolidUiPanel.h"
 #include "Components/InputComponent.h"
 #include "Menus/SolidMainMenu.h"
+#include "Menus/SolidExit.h"
+#include "Menus/SolidPortal.h"
+#include "Menus/SolidConfirmation.h"
+#include "Company/SolidSquadBuilder.h"
+#include "Autoplay/SolidAutoPlay.h"
+#include "SolidGameState.h"
 #include "TimerManager.h"
 #include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
@@ -910,7 +916,264 @@ void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
 
 void USolidUiManager::ConfirmMainMenuCharacterEditorFromInput()
 {
-	ConfirmMainMenuCharacterEditor(World.Get());
+	const bool bOverlayOpen = GetCompanySelect().IsOpen()
+		|| GetStrongholdName().IsOpen()
+		|| GetMessagePopup().IsOpen()
+		|| GetConfirmation().IsOpen()
+		|| GetPortal().IsOpen()
+		|| GetStrongholdSite().IsOpen();
+	if (bOverlayOpen)
+	{
+		USolidGameInstance* ScriptInstance = World.IsValid() ? World->GetGameInstance<USolidGameInstance>() : nullptr;
+		const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
+		if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
+		{
+			return;
+		}
+		ConfirmOverlay(World.Get());
+		return;
+	}
+	if (ConfirmMainMenuCharacterEditor(World.Get()))
+	{
+		return;
+	}
+	if (!GetMainMenu().IsOpen())
+	{
+		return;
+	}
+	USolidGameInstance* ScriptInstance = World.IsValid() ? World->GetGameInstance<USolidGameInstance>() : nullptr;
+	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
+	if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
+	{
+		return;
+	}
+	ConfirmMainMenu(World.Get());
+}
+
+void USolidUiManager::Confirm(UWorld* LiveWorld)
+{
+	if (ConfirmOverlay(LiveWorld))
+	{
+		return;
+	}
+	if (GetSquadBuilder().IsOpen())
+	{
+		return;
+	}
+	ConfirmMainMenu(LiveWorld);
+}
+
+bool USolidUiManager::ConfirmOverlay(UWorld* LiveWorld)
+{
+	if (GetCompanySelect().IsOpen())
+	{
+		FSolidCompanySelect& Choice = GetCompanySelect();
+		if (Choice.Confirm(LiveWorld)
+			&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
+		{
+			Hide();
+		}
+		return true;
+	}
+	if (GetStrongholdName().IsOpen())
+	{
+		FString Kept;
+		if (GetStrongholdName().Accept(Kept))
+		{
+			ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+			if (USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr)
+			{
+				if (FSolidStronghold* Stronghold = Company->GetStronghold())
+				{
+					Stronghold->Name = Kept;
+				}
+			}
+			APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+			if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
+			{
+				Captain->RefreshStrongholdNameSign();
+			}
+		}
+		Hide();
+		return true;
+	}
+	if (GetMessagePopup().IsOpen())
+	{
+		Hide();
+		return true;
+	}
+	if (GetConfirmation().IsOpen())
+	{
+		ConfirmExit(LiveWorld);
+		return true;
+	}
+	if (GetPortal().IsOpen())
+	{
+		ConfirmPortal(LiveWorld);
+		return true;
+	}
+	if (GetStrongholdSite().IsOpen())
+	{
+		FSolidStrongholdSite& SitePage = GetStrongholdSite();
+		if (SitePage.IsCancel())
+		{
+			Hide();
+		}
+		else if (SitePage.IsConfirm())
+		{
+			ConfirmStrongholdChoice(LiveWorld);
+		}
+		return true;
+	}
+	return false;
+}
+
+void USolidUiManager::ConfirmPortal(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GetPortal().IsOpen())
+	{
+		return;
+	}
+
+	SolidPortal::FChoice Choice;
+	if (!SolidPortal::FindChoice(GetPortal().GetIndex(), Choice))
+	{
+		return;
+	}
+
+	const bool bTown = Choice.Place == SolidPortal::EPlace::Town;
+	const bool bArrived = bTown
+		? GameMode->TeleportSquadToTown(Choice.TownId)
+		: GameMode->TeleportSquadToTunnelMouth(Choice.TunnelEnd);
+	if (!bArrived)
+	{
+		return;
+	}
+	Hide();
+}
+
+void USolidUiManager::ConfirmExit(UWorld* LiveWorld)
+{
+	if (!GetConfirmation().IsOpen())
+	{
+		return;
+	}
+	const bool bOk = GetConfirmation().GetButton() == ESolidConfirmationButton::Ok;
+	Hide();
+	if (!bOk)
+	{
+		return;
+	}
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	SolidExit::Perform(PC ? PC->GetPawn() : nullptr, PC);
+}
+
+void USolidUiManager::ConfirmStrongholdChoice(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GetStrongholdSite().IsOpen())
+	{
+		return;
+	}
+
+	FSolidStrongholdSite& Page = GetStrongholdSite();
+	const FIntPoint Cell = Page.GetCell();
+	const ESolidStrongholdSize Size = Page.GetSize();
+	const ESolidStrongholdType Type = Page.GetType();
+	Hide();
+	GameMode->EnterChosenStronghold(Cell, Size, Type);
+}
+
+void USolidUiManager::ConfirmMainMenu(UWorld* LiveWorld)
+{
+	if (!GetMainMenu().IsOpen())
+	{
+		return;
+	}
+
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return;
+	}
+
+	FSolidMainMenuEntry Entry;
+	if (!SolidMainMenu::FindEntry(GetMainMenu().GetIndex(), Entry))
+	{
+		return;
+	}
+
+	if (SolidMainMenu::ActionForItem(Entry.Item) == ESolidMainMenuAction::OpenCharacterEditor)
+	{
+		ConfirmMainMenuCharacterEditor(LiveWorld);
+		return;
+	}
+
+	APlayerController* PC = LiveWorld->GetFirstPlayerController();
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+
+	if (SolidMainMenu::ActionForItem(Entry.Item) == ESolidMainMenuAction::OpenSquad
+		&& !SolidSquadBuilder::CanOpen(GameMode->GetMaxSquadSize()))
+	{
+		return;
+	}
+	if (Entry.Item == ESolidMainMenuItem::AutoPlay)
+	{
+		const USolidGameState* State = GameMode->GetConfiguration();
+		if (State && !FSolidAutoPlay::CanStart(*State))
+		{
+			return;
+		}
+	}
+
+	Hide();
+	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
+	switch (Action)
+	{
+	case ESolidMainMenuAction::ShowCredits:
+		Show(LiveWorld, GetCredits());
+		break;
+	case ESolidMainMenuAction::Quit:
+		GetConfirmation().Open(SolidExit::Prompt());
+		Show(LiveWorld, GetConfirmation());
+		break;
+	case ESolidMainMenuAction::OpenPortal:
+		GetPortal().SetIndex(0);
+		Show(LiveWorld, GetPortal());
+		break;
+	case ESolidMainMenuAction::ShowJournal:
+		GetJournal().LoadRows(LiveWorld);
+		Show(LiveWorld, GetJournal());
+		break;
+	case ESolidMainMenuAction::OpenSquad:
+		GameMode->EnsureCompanyAndSquad();
+		GetSquadBuilder().Refresh(LiveWorld);
+		Show(LiveWorld, GetSquadBuilder());
+		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+		{
+			Game->RequestCompanyCompanions();
+		}
+		break;
+	case ESolidMainMenuAction::TakeDebugShot:
+		GameMode->RunDebugShot();
+		break;
+	case ESolidMainMenuAction::StartAutoPlay:
+		if (USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>())
+		{
+			if (USolidGameState* State = Instance->GetConfiguration())
+			{
+				if (Captain)
+				{
+					Captain->StopSprint();
+				}
+				Instance->GetAutoPlay().Start(*State);
+			}
+		}
+		break;
+	default:
+		break;
+	}
 }
 
 bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld)

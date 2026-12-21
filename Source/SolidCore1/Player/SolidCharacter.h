@@ -111,6 +111,7 @@ public:
 	 * The pawn stays, so the camera does not jump. His mesh and capsule miss the pointer ray.
 	 */
 	void SetArrangeHidden(bool bHide);
+	void StopSprint();
 	/** Player Esc and F10. True when a running script was stopped. */
 	bool StopAutoPlay(const TCHAR* Reason);
 
@@ -168,7 +169,6 @@ protected:
 	void StartJump();
 	void StopJumpFromInput();
 	void StartSprint();
-	void StopSprint();
 	bool IsMenuOverlayOpen() const;
 	ASolidHUD* GetSolidHUD() const;
 

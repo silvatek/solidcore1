@@ -908,28 +908,13 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 
 void ASolidCharacter::ConfirmPortalSelection()
 {
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->GetUiManager().GetPortal().IsOpen())
+	if (UWorld* World = GetWorld())
 	{
-		return;
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetUiManager().ConfirmPortal(World);
+		}
 	}
-
-	SolidPortal::FChoice Choice;
-	if (!SolidPortal::FindChoice(GameMode->GetUiManager().GetPortal().GetIndex(), Choice))
-	{
-		return;
-	}
-
-	const bool bTown = Choice.Place == SolidPortal::EPlace::Town;
-	const bool bArrived = bTown
-		? GameMode->TeleportSquadToTown(Choice.TownId)
-		: GameMode->TeleportSquadToTunnelMouth(Choice.TunnelEnd);
-	if (!bArrived)
-	{
-		return;
-	}
-	GameMode->GetUiManager().Hide();
 }
 
 void ASolidCharacter::ArriveByPortal(const FVector& NewLocation, const float YawDegrees, const float PitchDegrees)
@@ -1061,243 +1046,30 @@ void ASolidCharacter::MainMenuConfirm()
 	{
 		return;
 	}
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return;
+	}
 	if (IsArrangingFurniture() && !IsMenuOverlayOpen() && IsPointerShown())
 	{
 		UpdateCavePassageHover();
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->ConfirmArrangeBrowser();
-			}
-		}
+		GameMode->ConfirmArrangeBrowser();
 		return;
 	}
-	if (UWorld* CompanyWorld = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = CompanyWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
-			{
-				FSolidCompanySelect& Choice = GameMode->GetUiManager().GetCompanySelect();
-				if (Choice.Confirm(CompanyWorld)
-					&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
-				{
-					GameMode->GetUiManager().Hide();
-				}
-				return;
-			}
-		}
-	}
-	if (UWorld* NameWorld = GetWorld())
-	{
-		if (ASolidGameMode* NameMode = NameWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (NameMode->GetUiManager().GetStrongholdName().IsOpen())
-			{
-				FString Kept;
-				if (NameMode->GetUiManager().GetStrongholdName().Accept(Kept))
-				{
-					if (USolidCompany* Company = NameMode->GetCompany())
-					{
-						if (FSolidStronghold* Stronghold = Company->GetStronghold())
-						{
-							Stronghold->Name = Kept;
-						}
-					}
-					RefreshStrongholdNameSign();
-				}
-				NameMode->GetUiManager().Hide();
-				return;
-			}
-		}
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
-			{
-				GameMode->GetUiManager().Hide();
-				return;
-			}
-			if (GameMode->GetUiManager().GetConfirmation().IsOpen())
-			{
-				ConfirmExitSelection();
-				return;
-			}
-			if (GameMode->GetUiManager().GetPortal().IsOpen())
-			{
-				ConfirmPortalSelection();
-				return;
-			}
-			if (GameMode->GetUiManager().GetStrongholdSite().IsOpen())
-			{
-				FSolidStrongholdSite& SitePage = GameMode->GetUiManager().GetStrongholdSite();
-				if (SitePage.IsCancel())
-				{
-					GameMode->GetUiManager().Hide();
-				}
-				else if (SitePage.IsConfirm())
-				{
-					ConfirmStrongholdChoice();
-				}
-				return;
-			}
-		}
-	}
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD)
-	{
-		return;
-	}
-	if (UWorld* SquadWorld = GetWorld())
-	{
-		if (const ASolidGameMode* SquadMode = SquadWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (SquadMode->GetUiManager().GetSquadBuilder().IsOpen())
-			{
-				return;
-			}
-		}
-	}
-	ASolidGameMode* MenuMode = nullptr;
-	if (UWorld* World = GetWorld())
-	{
-		MenuMode = World->GetAuthGameMode<ASolidGameMode>();
-	}
-	if (!MenuMode || !MenuMode->GetUiManager().GetMainMenu().IsOpen())
-	{
-		return;
-	}
-
-	FSolidMainMenuEntry Entry;
-	if (!SolidMainMenu::FindEntry(MenuMode->GetUiManager().GetMainMenu().GetIndex(), Entry))
-	{
-		return;
-	}
-
-	if (SolidMainMenu::ActionForItem(Entry.Item) == ESolidMainMenuAction::OpenSquad
-		&& !SolidSquadBuilder::CanOpen(CurrentMaxSquadSize()))
-	{
-		return;
-	}
-	if (Entry.Item == ESolidMainMenuItem::AutoPlay)
-	{
-		const USolidGameState* State = nullptr;
-		if (UWorld* World = GetWorld())
-		{
-			if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				State = GameMode->GetConfiguration();
-			}
-		}
-		if (State && !FSolidAutoPlay::CanStart(*State))
-		{
-			return;
-		}
-	}
-	MenuMode->GetUiManager().Hide();
-	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
-	switch (Action)
-	{
-	case ESolidMainMenuAction::ShowCredits:
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetCredits());
-			}
-		}
-		break;
-	case ESolidMainMenuAction::Quit:
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().GetConfirmation().Open(SolidExit::Prompt());
-				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetConfirmation());
-			}
-		}
-		break;
-	case ESolidMainMenuAction::OpenPortal:
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().GetPortal().SetIndex(0);
-				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetPortal());
-			}
-		}
-		break;
-	case ESolidMainMenuAction::ShowJournal:
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().GetJournal().LoadRows(World);
-				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetJournal());
-			}
-		}
-		break;
-	case ESolidMainMenuAction::OpenSquad:
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->EnsureCompanyAndSquad();
-				GameMode->GetUiManager().GetSquadBuilder().Refresh(World);
-				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetSquadBuilder());
-				if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
-				{
-					Game->RequestCompanyCompanions();
-				}
-			}
-		}
-		break;
-	case ESolidMainMenuAction::TakeDebugShot:
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->RunDebugShot();
-			}
-		}
-		break;
-	case ESolidMainMenuAction::StartAutoPlay:
-		if (UWorld* World = GetWorld())
-		{
-			if (USolidGameInstance* Instance = World->GetGameInstance<USolidGameInstance>())
-			{
-				if (USolidGameState* State = Instance->GetConfiguration())
-				{
-					bIsSprinting = false;
-					ApplyWalkSpeed();
-					Instance->GetAutoPlay().Start(*State);
-				}
-			}
-		}
-		break;
-	default:
-		break;
-	}
+	GameMode->GetUiManager().Confirm(World);
 }
 
 void ASolidCharacter::ConfirmExitSelection()
 {
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->GetUiManager().GetConfirmation().IsOpen())
+	if (UWorld* World = GetWorld())
 	{
-		return;
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetUiManager().ConfirmExit(World);
+		}
 	}
-	const bool bOk = GameMode->GetUiManager().GetConfirmation().GetButton() == ESolidConfirmationButton::Ok;
-	GameMode->GetUiManager().Hide();
-	if (!bOk)
-	{
-		return;
-	}
-	SolidExit::Perform(this, Cast<APlayerController>(GetController()));
 }
 
 int32 ASolidCharacter::CurrentMaxSquadSize() const
@@ -1897,24 +1669,13 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 
 void ASolidCharacter::ConfirmStrongholdChoice()
 {
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
+	if (UWorld* World = GetWorld())
 	{
-		return;
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetUiManager().ConfirmStrongholdChoice(World);
+		}
 	}
-
-	FSolidStrongholdSite& Page = GameMode->GetUiManager().GetStrongholdSite();
-	if (!Page.IsOpen())
-	{
-		return;
-	}
-
-	const FIntPoint Cell = Page.GetCell();
-	const ESolidStrongholdSize Size = Page.GetSize();
-	const ESolidStrongholdType Type = Page.GetType();
-	GameMode->GetUiManager().Hide();
-	GameMode->EnterChosenStronghold(Cell, Size, Type);
 }
 
 SolidLair::FPassageHit ASolidCharacter::PassageOverlapping(const FVector& Location) const

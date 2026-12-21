@@ -63,7 +63,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 - ~~Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.~~
 - ~~Move HUD toggles, including F12, off `ASolidCharacter` to the HUD Manager.~~
 - ~~Use the viewport mouse for windowed menu hover, click, and the bronze pointer.~~
-- Stop using `ASolidCharacter` for Character Editor work. Hide the Captain only as part of hiding the world.
+- ~~Stop using `ASolidCharacter` for Character Editor work. Hide the Captain only as part of hiding the world.~~
   - ~~Remove the tick refresh from `ASolidCharacter`.~~
   - ~~Remove the tick camera level from `ASolidCharacter`.~~
   - ~~Remove the click path that stops while the editor is open.~~
@@ -75,8 +75,8 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Move the zoom values onto the Sight Manager.~~
   - ~~Move the raven, falcon, eagle, and true-sight camera applies onto the Sight Manager.~~
   - ~~Move `AimFalconAtCaptain`, `HideEagleSight`, and `ShowEagleSea` onto the Sight Manager.~~
-  - Move the Character Editor close and stage sync on Captain `EndPlay` off the Captain.
-  - Move the Character Editor check in `OfferStrongholdSite` off the Captain.
+  - ~~Move the Character Editor close and stage sync on Captain `EndPlay` off the Captain.~~
+  - ~~Move the Character Editor check in `OfferStrongholdSite` off the Captain.~~
 - ~~Move `FSolidCharacterEditor` and `ASolidCharacterStage` out of the menus into `Source/SolidCore1/CharacterEditor/`.~~
 - ~~Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`.~~
   - ~~Move the stage, keyboard, and mouse handling.~~

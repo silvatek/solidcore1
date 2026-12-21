@@ -2116,7 +2116,7 @@ bool FSolidAutoPlay::TickBuildSquad(
 	}
 	if (Step.bClosePage)
 	{
-		Mode.GetUiManager().GetSquadBuilder().Confirm(Mode.GetWorld());
+		SimulateKey(Captain, EKeys::Enter);
 	}
 	Advance();
 	return false;

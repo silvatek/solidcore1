@@ -1214,7 +1214,10 @@ void FSolidSquadBuilder::Press(float X, float Y, UWorld* LiveWorld)
 	}
 	if (Hit.Kind == SolidSquadBuilder::EHit::Confirm)
 	{
-		Confirm(LiveWorld);
+		if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
+		{
+			GameMode->GetUiManager().Confirm(LiveWorld);
+		}
 		return;
 	}
 	SolidSquadBuilder::FDrag Next;
@@ -1268,20 +1271,15 @@ void FSolidSquadBuilder::Scroll(float X, float Y, const float Wheel)
 
 FSolidPanelResult FSolidSquadBuilder::Confirm(UWorld* LiveWorld)
 {
+	FSolidPanelResult Result;
 	if (!IsOpen())
 	{
-		return FSolidPanelResult();
+		return Result;
 	}
 	if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
 	{
 		GameMode->RefreshFieldedSquad();
-		USolidUiManager& Ui = GameMode->GetUiManager();
-		if (Ui.GetPanel() == this)
-		{
-			Ui.Hide();
-			return FSolidPanelResult();
-		}
 	}
-	Close();
-	return FSolidPanelResult();
+	Result.bHideSelf = true;
+	return Result;
 }

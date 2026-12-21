@@ -157,8 +157,8 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	Host.Show(nullptr, Host.GetSquadBuilder());
 	TestTrue(TEXT("squad builder opens"), Host.GetSquadBuilder().IsOpen());
 	TestTrue(TEXT("the shown panel is the squad builder"), Host.GetPanel() == &Host.GetSquadBuilder());
-	Host.Hide();
-	TestFalse(TEXT("hiding closes the squad builder"), Host.GetSquadBuilder().IsOpen());
+	Host.Confirm(nullptr);
+	TestFalse(TEXT("Enter confirms the squad builder"), Host.GetSquadBuilder().IsOpen());
 	return true;
 }
 

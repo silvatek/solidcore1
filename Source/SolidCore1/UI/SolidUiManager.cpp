@@ -1662,38 +1662,12 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 		}
 		return;
 	}
-	if (GetStrongholdName().IsOpen())
-	{
-		FString Kept;
-		if (GetStrongholdName().Accept(Kept))
-		{
-			ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-			if (USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr)
-			{
-				if (FSolidStronghold* Stronghold = Company->GetStronghold())
-				{
-					Stronghold->Name = Kept;
-				}
-			}
-			APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-			if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
-			{
-				Captain->RefreshStrongholdNameSign();
-			}
-		}
-		Hide();
-		return;
-	}
 	if (GetConfirmation().IsOpen())
 	{
 		ConfirmExit(LiveWorld);
 		return;
 	}
 	if (ConfirmMainMenuCharacterEditor(LiveWorld, false))
-	{
-		return;
-	}
-	if (GetSquadBuilder().IsOpen())
 	{
 		return;
 	}

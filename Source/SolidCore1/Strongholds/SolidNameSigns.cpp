@@ -1,4 +1,10 @@
 #include "SolidNameSigns.h"
+#include "Company/SolidCompany.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "SolidCharacter.h"
+#include "SolidGameMode.h"
+#include "Strongholds/SolidStronghold.h"
 #include "Towns/SolidTownSigns.h"
 #include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
@@ -224,6 +230,35 @@ bool FSolidStrongholdName::Accept(FString& OutKept)
 	}
 	OutKept = Kept;
 	return true;
+}
+
+FSolidPanelResult FSolidStrongholdName::Confirm(UWorld* LiveWorld)
+{
+	FSolidPanelResult Result;
+	if (!IsOpen())
+	{
+		return Result;
+	}
+
+	FString Kept;
+	if (Accept(Kept))
+	{
+		ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+		if (USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr)
+		{
+			if (FSolidStronghold* Stronghold = Company->GetStronghold())
+			{
+				Stronghold->Name = Kept;
+			}
+		}
+		APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+		if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
+		{
+			Captain->RefreshStrongholdNameSign();
+		}
+	}
+	Result.bHideSelf = true;
+	return Result;
 }
 
 bool FSolidStrongholdName::TakeConfirm()

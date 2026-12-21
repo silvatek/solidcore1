@@ -88,6 +88,8 @@ public:
 	bool Accept(FString& OutKept);
 	/** True once after Confirm. The next ask clears it. */
 	bool TakeConfirm();
+	/** Keeps the draft name on the stronghold. The manager takes the page down. */
+	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 
 	virtual bool SelectAt(float X, float Y) override;
 

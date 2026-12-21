@@ -465,11 +465,10 @@ bool FSolidSquadBuilderConfirmTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the active plan is unchanged"), Squad->GetActiveAssignedSlot(), ActiveBefore);
 
 	FSolidSquadBuilder PageBuilder;
-	TestFalse(TEXT("Confirm on a closed page stays closed"), PageBuilder.IsOpen());
+	TestFalse(TEXT("confirm on a closed page does not ask to hide"), PageBuilder.Confirm(nullptr).bHideSelf);
 	PageBuilder.Open();
 	TestTrue(TEXT("the page opens"), PageBuilder.IsOpen());
-	PageBuilder.Close();
-	TestFalse(TEXT("Confirm closes the page"), PageBuilder.IsOpen());
+	TestTrue(TEXT("confirm asks the host to take the page down"), PageBuilder.Confirm(nullptr).bHideSelf);
 	return true;
 }
 

@@ -128,6 +128,9 @@ public:
 	/** Player Esc and F10. True when a running script was stopped. */
 	bool StopAutoPlay(const TCHAR* Reason);
 	void SyncCharacterStage();
+	void NudgeCharacterEditorSlider(int32 Direction);
+	void CycleInventoryContainer(int32 Delta);
+	void MoveCharacterEditor(int32 Delta);
 
 protected:
 	void ApplyNameLabel();
@@ -220,7 +223,6 @@ protected:
 	/** Raven sight. Frame the captain and the companions who are out. */
 	void FrameRavenSquad(float DeltaTime);
 	bool IsAutoPlayRunning() const;
-	void ToggleInventoryFromController();
 	void ToggleDebugPanelFromInput();
 	/** Ctrl+Shift+M. The next quad split, and the loaded ground rebuilds. */
 	void CycleQuadSplit();
@@ -235,23 +237,10 @@ protected:
 	void OpenStrongholdName();
 	/** The board shows the stronghold's name, and the pole stays clear of the opening. */
 	void RefreshStrongholdNameSign();
-	void MainMenuMoveUp();
-	void MainMenuMoveDown();
 	void MainMenuConfirm();
-	void CharacterEditorPrevious();
-	void CharacterEditorNext();
-	/** LB and L1. While the inventory is open, the previous storage container. */
-	void InventoryContainerPrevious();
-	/** RB and R1. While the inventory is open, the next storage container. */
-	void InventoryContainerNext();
-	void CycleInventoryContainer(int32 Delta);
-	void CharacterEditorNudgeLeft();
-	void CharacterEditorNudgeRight();
 	void ToggleCharacterEditorSkeleton();
 	void TurnCharacterEditorClockwise();
 	void TurnCharacterEditorAnticlockwise();
-	void MoveCharacterEditor(int32 Delta);
-	void NudgeCharacterEditorSlider(int32 Direction);
 	void ApplyEditorSliderFraction(int32 Slider, float Fraction);
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
 	void SetEditorWorldHidden(bool bHideWorld);

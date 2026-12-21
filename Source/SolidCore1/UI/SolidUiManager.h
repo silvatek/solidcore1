@@ -75,13 +75,13 @@ public:
 	FSolidCharacterEditor& GetCharacterEditor();
 	const FSolidCharacterEditor& GetCharacterEditor() const;
 
-	/** Binds UI keys on this manager. F10 opens the main menu. Escape closes it. Slash opens inventory. */
+	/** Binds UI keys on this manager. F10 opens the main menu. Escape closes it. Slash and View open inventory. */
 	void BindInput(UWorld* LiveWorld);
 	/** F10. Opens the main menu when no overlay is up. */
 	void ToggleMainMenu(UWorld* LiveWorld);
 	/** Escape. Closes the open overlay, or leaves arrange when no overlay is up. */
 	void CloseFromInput(UWorld* LiveWorld);
-	/** Slash. Opens or closes the inventory. */
+	/** Opens or closes the inventory. */
 	void ToggleInventory(UWorld* LiveWorld);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
@@ -101,9 +101,22 @@ public:
 	void ToggleMainMenuFromInput();
 	void CloseFromKey();
 	void ToggleInventoryFromInput();
+	void ToggleInventoryFromController();
+	void MoveUpFromInput();
+	void MoveDownFromInput();
+	void MoveLeftFromInput();
+	void MoveRightFromInput();
+	void PreviousFromInput();
+	void NextFromInput();
+	void PreviousContainerFromInput();
+	void NextContainerFromInput();
 	void UnbindInput();
 
 private:
+	void MoveFromInput(int32 Delta);
+	void MoveGroupFromInput(int32 Delta);
+	void StepFromInput(int32 Delta);
+	void CycleContainerFromInput(int32 Delta);
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
 
 	TUniquePtr<FSolidCredits> Credits;

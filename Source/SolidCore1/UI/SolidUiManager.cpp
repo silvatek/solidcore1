@@ -218,7 +218,114 @@ void USolidUiManager::CloseFromKey()
 
 void USolidUiManager::ToggleInventoryFromInput()
 {
+	APlayerController* PC = World.IsValid() ? World->GetFirstPlayerController() : nullptr;
+	const bool bShift = PC
+		&& (PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift));
+	if (!SolidInventory::IsToggleKey(EKeys::Slash, bShift))
+	{
+		return;
+	}
 	ToggleInventory(World.Get());
+}
+
+void USolidUiManager::ToggleInventoryFromController()
+{
+	ToggleInventory(World.Get());
+}
+
+void USolidUiManager::MoveUpFromInput()
+{
+	MoveFromInput(-1);
+}
+
+void USolidUiManager::MoveDownFromInput()
+{
+	MoveFromInput(1);
+}
+
+void USolidUiManager::MoveFromInput(const int32 Delta)
+{
+	UWorld* LiveWorld = World.Get();
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (GameMode && GameMode->IsArrangingFurniture() && !IsOverlaid())
+	{
+		if (GameMode->MoveFurnishingBrowser(Delta))
+		{
+			return;
+		}
+	}
+	Move(Delta);
+}
+
+void USolidUiManager::MoveLeftFromInput()
+{
+	MoveGroupFromInput(-1);
+}
+
+void USolidUiManager::MoveRightFromInput()
+{
+	MoveGroupFromInput(1);
+}
+
+void USolidUiManager::MoveGroupFromInput(const int32 Delta)
+{
+	if (MoveGroup(Delta))
+	{
+		return;
+	}
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
+	{
+		Captain->NudgeCharacterEditorSlider(Delta);
+	}
+}
+
+void USolidUiManager::PreviousFromInput()
+{
+	StepFromInput(-1);
+}
+
+void USolidUiManager::NextFromInput()
+{
+	StepFromInput(1);
+}
+
+void USolidUiManager::StepFromInput(const int32 Delta)
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	if (!Captain)
+	{
+		return;
+	}
+	if (GetInventory().IsOpen())
+	{
+		Captain->CycleInventoryContainer(Delta);
+		return;
+	}
+	Captain->MoveCharacterEditor(Delta);
+}
+
+void USolidUiManager::PreviousContainerFromInput()
+{
+	CycleContainerFromInput(-1);
+}
+
+void USolidUiManager::NextContainerFromInput()
+{
+	CycleContainerFromInput(1);
+}
+
+void USolidUiManager::CycleContainerFromInput(const int32 Delta)
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
+	{
+		Captain->CycleInventoryContainer(Delta);
+	}
 }
 
 bool USolidUiManager::IsOverlaid() const
@@ -407,6 +514,23 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	Bound->BindKey(SolidMainMenu::ControllerKey(), IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
 	Bound->BindKey(EKeys::Escape, IE_Pressed, this, &USolidUiManager::CloseFromKey);
 	Bound->BindKey(EKeys::Slash, IE_Pressed, this, &USolidUiManager::ToggleInventoryFromInput);
+	Bound->BindKey(SolidInventory::ControllerToggleKey(), IE_Pressed, this, &USolidUiManager::ToggleInventoryFromController);
+	Bound->BindKey(EKeys::Up, IE_Pressed, this, &USolidUiManager::MoveUpFromInput);
+	Bound->BindKey(EKeys::Up, IE_Repeat, this, &USolidUiManager::MoveUpFromInput);
+	Bound->BindKey(EKeys::Down, IE_Pressed, this, &USolidUiManager::MoveDownFromInput);
+	Bound->BindKey(EKeys::Down, IE_Repeat, this, &USolidUiManager::MoveDownFromInput);
+	Bound->BindKey(EKeys::Left, IE_Pressed, this, &USolidUiManager::MoveLeftFromInput);
+	Bound->BindKey(EKeys::Left, IE_Repeat, this, &USolidUiManager::MoveLeftFromInput);
+	Bound->BindKey(EKeys::Right, IE_Pressed, this, &USolidUiManager::MoveRightFromInput);
+	Bound->BindKey(EKeys::Right, IE_Repeat, this, &USolidUiManager::MoveRightFromInput);
+	Bound->BindKey(EKeys::PageUp, IE_Pressed, this, &USolidUiManager::PreviousFromInput);
+	Bound->BindKey(EKeys::PageUp, IE_Repeat, this, &USolidUiManager::PreviousFromInput);
+	Bound->BindKey(EKeys::PageDown, IE_Pressed, this, &USolidUiManager::NextFromInput);
+	Bound->BindKey(EKeys::PageDown, IE_Repeat, this, &USolidUiManager::NextFromInput);
+	Bound->BindKey(EKeys::Gamepad_LeftShoulder, IE_Pressed, this, &USolidUiManager::PreviousContainerFromInput);
+	Bound->BindKey(EKeys::Gamepad_LeftShoulder, IE_Repeat, this, &USolidUiManager::PreviousContainerFromInput);
+	Bound->BindKey(EKeys::Gamepad_RightShoulder, IE_Pressed, this, &USolidUiManager::NextContainerFromInput);
+	Bound->BindKey(EKeys::Gamepad_RightShoulder, IE_Repeat, this, &USolidUiManager::NextContainerFromInput);
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;
@@ -476,12 +600,6 @@ void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
 	if (GameMode && GameMode->IsArrangingFurniture())
-	{
-		return;
-	}
-	const bool bShift = PC
-		&& (PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift));
-	if (!SolidInventory::IsToggleKey(EKeys::Slash, bShift))
 	{
 		return;
 	}

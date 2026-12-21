@@ -438,7 +438,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceTop);
 	PlayerInputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
 	PlayerInputComponent->BindKey(SolidSight::ControllerToggleKey(), IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
-	PlayerInputComponent->BindKey(SolidInventory::ControllerToggleKey(), IE_Pressed, this, &ASolidCharacter::ToggleInventoryFromController);
 	PlayerInputComponent->BindKey(EKeys::F12, IE_Pressed, this, &ASolidCharacter::ToggleDebugPanelFromInput);
 	{
 		FInputKeyBinding Playshot(FInputChord(EKeys::P, false, false, true, false), IE_Pressed);
@@ -455,22 +454,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Backslash, IE_Pressed, this, &ASolidCharacter::ToggleArrangeFromInput);
 	PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ASolidCharacter::TurnArrangeClockwise);
 	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ASolidCharacter::TurnArrangeAnticlockwise);
-	PlayerInputComponent->BindKey(EKeys::Up, IE_Pressed, this, &ASolidCharacter::MainMenuMoveUp);
-	PlayerInputComponent->BindKey(EKeys::Up, IE_Repeat, this, &ASolidCharacter::MainMenuMoveUp);
-	PlayerInputComponent->BindKey(EKeys::Down, IE_Pressed, this, &ASolidCharacter::MainMenuMoveDown);
-	PlayerInputComponent->BindKey(EKeys::Down, IE_Repeat, this, &ASolidCharacter::MainMenuMoveDown);
-	PlayerInputComponent->BindKey(EKeys::Left, IE_Pressed, this, &ASolidCharacter::CharacterEditorNudgeLeft);
-	PlayerInputComponent->BindKey(EKeys::Left, IE_Repeat, this, &ASolidCharacter::CharacterEditorNudgeLeft);
-	PlayerInputComponent->BindKey(EKeys::Right, IE_Pressed, this, &ASolidCharacter::CharacterEditorNudgeRight);
-	PlayerInputComponent->BindKey(EKeys::Right, IE_Repeat, this, &ASolidCharacter::CharacterEditorNudgeRight);
-	PlayerInputComponent->BindKey(EKeys::PageUp, IE_Pressed, this, &ASolidCharacter::CharacterEditorPrevious);
-	PlayerInputComponent->BindKey(EKeys::PageUp, IE_Repeat, this, &ASolidCharacter::CharacterEditorPrevious);
-	PlayerInputComponent->BindKey(EKeys::PageDown, IE_Pressed, this, &ASolidCharacter::CharacterEditorNext);
-	PlayerInputComponent->BindKey(EKeys::PageDown, IE_Repeat, this, &ASolidCharacter::CharacterEditorNext);
-	PlayerInputComponent->BindKey(EKeys::Gamepad_LeftShoulder, IE_Pressed, this, &ASolidCharacter::InventoryContainerPrevious);
-	PlayerInputComponent->BindKey(EKeys::Gamepad_LeftShoulder, IE_Repeat, this, &ASolidCharacter::InventoryContainerPrevious);
-	PlayerInputComponent->BindKey(EKeys::Gamepad_RightShoulder, IE_Pressed, this, &ASolidCharacter::InventoryContainerNext);
-	PlayerInputComponent->BindKey(EKeys::Gamepad_RightShoulder, IE_Repeat, this, &ASolidCharacter::InventoryContainerNext);
 	PlayerInputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ASolidCharacter::ToggleCharacterEditorSkeleton);
 	PlayerInputComponent->BindKey(EKeys::Home, IE_Pressed, this, &ASolidCharacter::TurnCharacterEditorClockwise);
 	PlayerInputComponent->BindKey(EKeys::Home, IE_Repeat, this, &ASolidCharacter::TurnCharacterEditorClockwise);
@@ -704,45 +687,6 @@ void ASolidCharacter::ToggleSightFromInput()
 		return;
 	}
 	SetSight(Next);
-}
-
-void ASolidCharacter::ToggleInventoryFromController()
-{
-	if (IsArrangingFurniture())
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
-			{
-				return;
-			}
-			if (GameMode->GetUiManager().GetJournal().IsOpen())
-			{
-				GameMode->GetUiManager().Hide();
-			}
-		}
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetInventory().IsOpen())
-			{
-				GameMode->GetUiManager().Hide();
-			}
-			else
-			{
-				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetInventory());
-				GameMode->GetUiManager().GetInventory().Refresh(World);
-				GameMode->GetUiManager().RefreshShownWidget(World);
-			}
-			SyncCharacterStage();
-		}
-	}
 }
 
 bool ASolidCharacter::IsAutoPlayRunning() const
@@ -983,48 +927,6 @@ bool ASolidCharacter::ArrangeSignUnderPointer() const
 	return false;
 }
 
-void ASolidCharacter::CharacterEditorPrevious()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetInventory().IsOpen())
-			{
-				CycleInventoryContainer(-1);
-				return;
-			}
-		}
-	}
-	MoveCharacterEditor(-1);
-}
-
-void ASolidCharacter::CharacterEditorNext()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetInventory().IsOpen())
-			{
-				CycleInventoryContainer(1);
-				return;
-			}
-		}
-	}
-	MoveCharacterEditor(1);
-}
-
-void ASolidCharacter::InventoryContainerPrevious()
-{
-	CycleInventoryContainer(-1);
-}
-
-void ASolidCharacter::InventoryContainerNext()
-{
-	CycleInventoryContainer(1);
-}
-
 void ASolidCharacter::CycleInventoryContainer(const int32 Delta)
 {
 	UWorld* World = GetWorld();
@@ -1050,36 +952,6 @@ void ASolidCharacter::CycleInventoryContainer(const int32 Delta)
 	Page.CycleContainer(Delta, Count);
 	Page.Refresh(World);
 	GameMode->GetUiManager().RefreshShownWidget(World);
-}
-
-void ASolidCharacter::CharacterEditorNudgeLeft()
-{
-	if (UWorld* OverlayWorld = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().MoveGroup(-1))
-			{
-				return;
-			}
-		}
-	}
-	NudgeCharacterEditorSlider(-1);
-}
-
-void ASolidCharacter::CharacterEditorNudgeRight()
-{
-	if (UWorld* OverlayWorld = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().MoveGroup(1))
-			{
-				return;
-			}
-		}
-	}
-	NudgeCharacterEditorSlider(1);
 }
 
 void ASolidCharacter::MoveCharacterEditor(const int32 Delta)
@@ -1352,60 +1224,6 @@ void ASolidCharacter::TurnCharacterEditorAnticlockwise()
 			if (GameMode->GetUiManager().GetCharacterEditor().IsOpen() && CharacterStage)
 			{
 				CharacterStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(false));
-			}
-		}
-	}
-}
-
-void ASolidCharacter::MainMenuMoveUp()
-{
-	if (IsArrangingFurniture() && !IsMenuOverlayOpen())
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (GameMode->MoveFurnishingBrowser(-1))
-				{
-					return;
-				}
-			}
-		}
-	}
-	if (UWorld* OverlayWorld = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().Move(-1))
-			{
-				return;
-			}
-		}
-	}
-}
-
-void ASolidCharacter::MainMenuMoveDown()
-{
-	if (IsArrangingFurniture() && !IsMenuOverlayOpen())
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (GameMode->MoveFurnishingBrowser(1))
-				{
-					return;
-				}
-			}
-		}
-	}
-	if (UWorld* OverlayWorld = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().Move(1))
-			{
-				return;
 			}
 		}
 	}

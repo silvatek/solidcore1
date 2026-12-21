@@ -83,6 +83,8 @@ public:
 	void CloseFromInput(UWorld* LiveWorld);
 	/** Opens or closes the inventory. */
 	void ToggleInventory(UWorld* LiveWorld);
+	/** Opens the character editor from the main menu. */
+	void OpenCharacterEditor(UWorld* LiveWorld);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
 	void RefreshShownWidget(UWorld* LiveWorld);
@@ -110,6 +112,10 @@ public:
 	void NextFromInput();
 	void PreviousContainerFromInput();
 	void NextContainerFromInput();
+	void ToggleCharacterEditorSkeletonFromInput();
+	void TurnCharacterEditorClockwiseFromInput();
+	void TurnCharacterEditorAnticlockwiseFromInput();
+	void PollCharacterEditorPointer();
 	void UnbindInput();
 	/** Applies the editor body to the matching squad companion. */
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
@@ -140,6 +146,7 @@ private:
 	TWeakObjectPtr<UWorld> World;
 	TWeakObjectPtr<UInputComponent> Input;
 	TWeakObjectPtr<APlayerController> InputOwner;
+	FTimerHandle CharacterEditorPointerTimer;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> Pointer;

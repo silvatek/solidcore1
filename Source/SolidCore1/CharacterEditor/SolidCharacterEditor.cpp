@@ -1,8 +1,13 @@
 #include "SolidCharacterEditor.h"
+#include "SolidCharacterStage.h"
 #include "SolidBodyMesh.h"
 #include "SolidBodyParams.h"
+#include "SolidCharacter.h"
 #include "SolidGameMode.h"
 #include "Company/SolidCompany.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/GameViewportClient.h"
+#include "InputCoreTypes.h"
 #include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
 #include "Engine/World.h"
@@ -326,7 +331,199 @@ void FSolidCharacterEditor::Close()
 	LabelWidgets.Reset();
 	BarWidgets.Reset();
 	Widget.Reset();
+	if (ASolidCharacterStage* LiveStage = Stage.Get())
+	{
+		LiveStage->Destroy();
+	}
+	Stage.Reset();
+	bPointerWasDown = false;
 	FSolidUiPanel::Close();
+}
+
+ASolidCharacterStage* FSolidCharacterEditor::GetStage() const
+{
+	return Stage.Get();
+}
+
+void FSolidCharacterEditor::SyncStage(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!IsOpen())
+	{
+		if (GameMode)
+		{
+			GameMode->ShowWorld();
+		}
+		if (ASolidCharacterStage* LiveStage = Stage.Get())
+		{
+			LiveStage->Destroy();
+		}
+		Stage.Reset();
+		return;
+	}
+
+	if (GameMode)
+	{
+		GameMode->HideWorld();
+	}
+	if (!LiveWorld)
+	{
+		return;
+	}
+	if (!Stage.IsValid())
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Stage = LiveWorld->SpawnActor<ASolidCharacterStage>(
+			ASolidCharacterStage::StaticClass(),
+			FTransform::Identity,
+			Params);
+	}
+	ASolidCharacterStage* LiveStage = Stage.Get();
+	if (!LiveStage || !GameMode)
+	{
+		return;
+	}
+
+	const USolidCompany* Company = GameMode->GetCompany();
+	const FSolidCompanion* Companion = Company ? Company->GetCompanion(CompanionIndex) : nullptr;
+	if (Companion)
+	{
+		LiveStage->ShowCompanion(*Companion);
+	}
+	LiveStage->SetSkeletonLines(bSkeleton);
+}
+
+void FSolidCharacterEditor::ToggleSkeleton(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return;
+	}
+	SetSkeleton(!IsSkeleton());
+	Refresh(LiveWorld);
+	if (ASolidCharacterStage* LiveStage = Stage.Get())
+	{
+		LiveStage->SetSkeletonLines(bSkeleton);
+	}
+	if (LiveWorld)
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetUiManager().RefreshShownWidget(LiveWorld);
+		}
+	}
+}
+
+void FSolidCharacterEditor::TurnClockwise()
+{
+	if (!IsOpen())
+	{
+		return;
+	}
+	if (ASolidCharacterStage* LiveStage = Stage.Get())
+	{
+		LiveStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(true));
+	}
+}
+
+void FSolidCharacterEditor::TurnAnticlockwise()
+{
+	if (!IsOpen())
+	{
+		return;
+	}
+	if (ASolidCharacterStage* LiveStage = Stage.Get())
+	{
+		LiveStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(false));
+	}
+}
+
+void FSolidCharacterEditor::ApplySliderFraction(UWorld* LiveWorld, const int32 SliderIndex, const float Fraction)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !IsOpen())
+	{
+		return;
+	}
+	USolidCompany* Company = GameMode->GetCompany();
+	const FSolidCompanion* Record = Company ? Company->GetCompanion(CompanionIndex) : nullptr;
+	if (!Record)
+	{
+		return;
+	}
+
+	const FString Name = Record->Name;
+	FSolidBodyControls Controls;
+	Controls.Height = Record->BodyHeight;
+	Controls.Build = Record->BodyBuild;
+	Controls.Gender = Record->BodyGender;
+	SolidBodyControls::SetFraction(Controls, SliderIndex, Fraction);
+	if (!Company->SetCompanionBodyControls(CompanionIndex, Controls.Height, Controls.Build, Controls.Gender))
+	{
+		return;
+	}
+	GameMode->GetUiManager().PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
+	SyncStage(LiveWorld);
+}
+
+void FSolidCharacterEditor::UpdatePointer(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		EndDrag();
+		SetSkeletonBoneTip(FString());
+		bPointerWasDown = false;
+		return;
+	}
+
+	ASolidCharacterStage* LiveStage = Stage.Get();
+	float HoverX = 0.f;
+	float HoverY = 0.f;
+	PointerAbsolute(HoverX, HoverY);
+	SetSkeletonBoneTip(LiveStage ? LiveStage->BoneUnderPointer(HoverX, HoverY) : FString());
+
+	bool bDown = false;
+	if (APlayerController* Player = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr)
+	{
+		bDown = Player->IsInputKeyDown(EKeys::LeftMouseButton);
+	}
+
+	if (bDown && !bPointerWasDown)
+	{
+		int32 HitSlider = 0;
+		bool bBar = false;
+		float Fraction = 0.f;
+		if (Press(HoverX, HoverY, HitSlider, bBar, Fraction))
+		{
+			if (bBar)
+			{
+				ApplySliderFraction(LiveWorld, HitSlider, Fraction);
+			}
+			Refresh(LiveWorld);
+			if (LiveWorld)
+			{
+				if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+				{
+					GameMode->GetUiManager().RefreshShownWidget(LiveWorld);
+				}
+			}
+		}
+	}
+	else if (bDown && IsDragging())
+	{
+		int32 HitSlider = 0;
+		float Fraction = 0.f;
+		if (Drag(HoverX, HitSlider, Fraction))
+		{
+			ApplySliderFraction(LiveWorld, HitSlider, Fraction);
+		}
+	}
+	else if (!bDown)
+	{
+		EndDrag();
+	}
+	bPointerWasDown = bDown;
 }
 
 void FSolidCharacterEditor::Move(const int32 Delta)

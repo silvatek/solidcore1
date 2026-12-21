@@ -18,7 +18,6 @@ class UAnimSequence;
 class USceneComponent;
 class UStaticMeshComponent;
 class UTextRenderComponent;
-class ASolidCharacterStage;
 class ASolidHUD;
 class ASolidForagePile;
 class ASolidStrongholdSite;
@@ -127,7 +126,6 @@ public:
 	void SetArrangeHidden(bool bHide);
 	/** Player Esc and F10. True when a running script was stopped. */
 	bool StopAutoPlay(const TCHAR* Reason);
-	void SyncCharacterStage();
 
 protected:
 	void ApplyNameLabel();
@@ -154,7 +152,6 @@ protected:
 	void UpdatePointerMouseLook();
 	void ClickMoveFromInput();
 	void PollClickMovePress();
-	void UpdateCharacterEditorPointer();
 	void UpdateInventoryPointer();
 	void UpdateSquadBuilderPointer();
 	void UpdateMenuPointerHover();
@@ -235,12 +232,6 @@ protected:
 	/** The board shows the stronghold's name, and the pole stays clear of the opening. */
 	void RefreshStrongholdNameSign();
 	void MainMenuConfirm();
-	void ToggleCharacterEditorSkeleton();
-	void TurnCharacterEditorClockwise();
-	void TurnCharacterEditorAnticlockwise();
-	void ApplyEditorSliderFraction(int32 Slider, float Fraction);
-	void SetEditorWorldHidden(bool bHideWorld);
-	void SetEditorCameraLocked(bool bLocked);
 	int32 CurrentMaxSquadSize() const;
 	void MainMenuChoose1();
 	void MainMenuChoose2();
@@ -494,15 +485,6 @@ protected:
 
 	/** Square-walk formation demo state. */
 	SolidSquadDrill::FState SquadFormationDrill;
-
-	/** Plain room and one companion, shown from the F10 character editor. */
-	UPROPERTY(Transient)
-	TObjectPtr<ASolidCharacterStage> CharacterStage;
-
-	bool bEditorWorldHidden = false;
-	bool bEditorCameraLocked = false;
-	bool bEditorSavedBoomCollision = true;
-	FRotator EditorSavedControlRotation = FRotator::ZeroRotator;
 
 	/** Arrange mode has hidden this pawn. The cell under him does not change. */
 	bool bArrangeHidden = false;

@@ -4,6 +4,9 @@
 #include "Company/SolidCompany.h"
 #include "UI/SolidUiPanel.h"
 
+class ASolidCharacterStage;
+class UWorld;
+
 /** One slider track in the character-editor panel. */
 struct FSolidSliderBar
 {
@@ -100,6 +103,16 @@ public:
 	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
 	/** Reads the shown companion, then rebuilds the page. */
 	bool Refresh(UWorld* LiveWorld);
+	/** Spawns the stage while this editor is open, and destroys it when the editor closes. */
+	void SyncStage(UWorld* LiveWorld);
+	ASolidCharacterStage* GetStage() const;
+	/** Space. Switches the preview between the body and the skeleton. */
+	void ToggleSkeleton(UWorld* LiveWorld);
+	void TurnClockwise();
+	void TurnAnticlockwise();
+	/** Hover names a bone. A press selects or sets a slider. A drag changes that slider. */
+	void UpdatePointer(UWorld* LiveWorld);
+	void ApplySliderFraction(UWorld* LiveWorld, int32 Slider, float Fraction);
 	bool Press(float X, float Y, int32& OutSlider, bool& bBar, float& OutFraction);
 	bool Drag(float X, int32& OutSlider, float& OutFraction);
 	void EndDrag();
@@ -123,8 +136,10 @@ private:
 	FString SkeletonBoneTip;
 	bool bDragging = false;
 	int32 DragSlider = INDEX_NONE;
+	bool bPointerWasDown = false;
 	TArray<FString> Lines;
 	float SliderFraction[3] = { 0.f, 0.f, 0.f };
 	TArray<TSharedPtr<SWidget>> LabelWidgets;
 	TArray<TSharedPtr<SWidget>> BarWidgets;
+	TWeakObjectPtr<ASolidCharacterStage> Stage;
 };

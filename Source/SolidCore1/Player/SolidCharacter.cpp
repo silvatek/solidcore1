@@ -205,13 +205,14 @@ void ASolidCharacter::BeginPlay()
 
 void ASolidCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (CharacterStage)
+	if (UWorld* World = GetWorld())
 	{
-		CharacterStage->Destroy();
-		CharacterStage = nullptr;
+		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetUiManager().GetCharacterEditor().Close();
+			GameMode->GetUiManager().GetCharacterEditor().SyncStage(World);
+		}
 	}
-	SetEditorWorldHidden(false);
-	SetEditorCameraLocked(false);
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -353,7 +354,6 @@ void ASolidCharacter::Tick(float DeltaTime)
 	TickClickMove();
 	SolidGroundMove::Hold(this);
 	UpdateBodyShadow();
-	UpdateCharacterEditorPointer();
 	UpdateInventoryPointer();
 	UpdateSquadBuilderPointer();
 	UpdateLocomotionAnim();
@@ -454,11 +454,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Backslash, IE_Pressed, this, &ASolidCharacter::ToggleArrangeFromInput);
 	PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ASolidCharacter::TurnArrangeClockwise);
 	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ASolidCharacter::TurnArrangeAnticlockwise);
-	PlayerInputComponent->BindKey(EKeys::SpaceBar, IE_Pressed, this, &ASolidCharacter::ToggleCharacterEditorSkeleton);
-	PlayerInputComponent->BindKey(EKeys::Home, IE_Pressed, this, &ASolidCharacter::TurnCharacterEditorClockwise);
-	PlayerInputComponent->BindKey(EKeys::Home, IE_Repeat, this, &ASolidCharacter::TurnCharacterEditorClockwise);
-	PlayerInputComponent->BindKey(EKeys::End, IE_Pressed, this, &ASolidCharacter::TurnCharacterEditorAnticlockwise);
-	PlayerInputComponent->BindKey(EKeys::End, IE_Repeat, this, &ASolidCharacter::TurnCharacterEditorAnticlockwise);
 	PlayerInputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASolidCharacter::MainMenuConfirm);
 	PlayerInputComponent->BindKey(EKeys::One, IE_Pressed, this, &ASolidCharacter::MainMenuChoose1);
 	PlayerInputComponent->BindKey(EKeys::Two, IE_Pressed, this, &ASolidCharacter::MainMenuChoose2);
@@ -925,208 +920,6 @@ bool ASolidCharacter::ArrangeSignUnderPointer() const
 		}
 	}
 	return false;
-}
-
-void ASolidCharacter::ApplyEditorSliderFraction(const int32 Slider, const float Fraction)
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
-	{
-		return;
-	}
-	USolidCompany* Company = GameMode->GetCompany();
-	const int32 Index = GameMode->GetUiManager().GetCharacterEditor().GetCompanionIndex();
-	const FSolidCompanion* Record = Company ? Company->GetCompanion(Index) : nullptr;
-	if (!Record)
-	{
-		return;
-	}
-
-	const FString Name = Record->Name;
-	FSolidBodyControls Controls;
-	Controls.Height = Record->BodyHeight;
-	Controls.Build = Record->BodyBuild;
-	Controls.Gender = Record->BodyGender;
-	SolidBodyControls::SetFraction(Controls, Slider, Fraction);
-	if (!Company->SetCompanionBodyControls(Index, Controls.Height, Controls.Build, Controls.Gender))
-	{
-		return;
-	}
-	GameMode->GetUiManager().PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
-	SyncCharacterStage();
-}
-
-void ASolidCharacter::SetEditorWorldHidden(const bool bHideWorld)
-{
-	if (bHideWorld == bEditorWorldHidden)
-	{
-		return;
-	}
-	bEditorWorldHidden = bHideWorld;
-
-	if (USkeletalMeshComponent* CaptainMesh = GetMesh())
-	{
-		CaptainMesh->SetVisibility(!bHideWorld, true);
-	}
-	if (bHideWorld)
-	{
-		if (NameLabelRoot)
-		{
-			NameLabelRoot->SetVisibility(false, true);
-		}
-	}
-	else
-	{
-		UpdateNameLabelVisibility();
-	}
-
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return;
-	}
-	for (const TObjectPtr<ASolidCompanionCharacter>& Companion : GameMode->GetCompanions())
-	{
-		ASolidCompanionCharacter* Actor = Companion.Get();
-		if (Actor && !Actor->IsStagePreview())
-		{
-			Actor->SetActorHiddenInGame(bHideWorld);
-		}
-	}
-}
-
-void ASolidCharacter::SetEditorCameraLocked(const bool bLocked)
-{
-	if (bLocked == bEditorCameraLocked)
-	{
-		return;
-	}
-	bEditorCameraLocked = bLocked;
-	if (bLocked)
-	{
-		if (CameraBoom)
-		{
-			bEditorSavedBoomCollision = CameraBoom->bDoCollisionTest;
-			CameraBoom->bDoCollisionTest = false;
-		}
-		if (Controller)
-		{
-			EditorSavedControlRotation = Controller->GetControlRotation();
-			FRotator Level = EditorSavedControlRotation;
-			Level.Pitch = 0.f;
-			Level.Roll = 0.f;
-			Controller->SetControlRotation(Level);
-		}
-		return;
-	}
-
-	if (CameraBoom)
-	{
-		CameraBoom->bDoCollisionTest = bEditorSavedBoomCollision;
-	}
-	if (Controller)
-	{
-		Controller->SetControlRotation(EditorSavedControlRotation);
-	}
-}
-
-void ASolidCharacter::SyncCharacterStage()
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	const bool bOpen = GameMode && GameMode->GetUiManager().GetCharacterEditor().IsOpen();
-	if (!bOpen)
-	{
-		SetEditorCameraLocked(false);
-		SetEditorWorldHidden(false);
-		if (CharacterStage)
-		{
-			CharacterStage->Destroy();
-			CharacterStage = nullptr;
-		}
-		return;
-	}
-
-	SetEditorWorldHidden(true);
-	SetEditorCameraLocked(true);
-
-	if (!World)
-	{
-		return;
-	}
-	if (!CharacterStage)
-	{
-		FActorSpawnParameters Params;
-		Params.Owner = this;
-		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		CharacterStage = World->SpawnActor<ASolidCharacterStage>(
-			ASolidCharacterStage::StaticClass(),
-			GetActorTransform(),
-			Params);
-	}
-	if (!CharacterStage || !GameMode)
-	{
-		return;
-	}
-
-	const USolidCompany* Company = GameMode->GetCompany();
-	const FSolidCharacterEditor& Editor = GameMode->GetUiManager().GetCharacterEditor();
-	const FSolidCompanion* Companion = Company
-		? Company->GetCompanion(Editor.GetCompanionIndex())
-		: nullptr;
-	if (Companion)
-	{
-		CharacterStage->ShowCompanion(*Companion);
-	}
-	CharacterStage->SetSkeletonLines(Editor.IsSkeleton());
-}
-
-void ASolidCharacter::ToggleCharacterEditorSkeleton()
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
-	{
-		return;
-	}
-	FSolidCharacterEditor& Editor = GameMode->GetUiManager().GetCharacterEditor();
-	Editor.SetSkeleton(!Editor.IsSkeleton());
-	Editor.Refresh(World);
-	GameMode->GetUiManager().RefreshShownWidget(World);
-	if (CharacterStage)
-	{
-		CharacterStage->SetSkeletonLines(Editor.IsSkeleton());
-	}
-}
-
-void ASolidCharacter::TurnCharacterEditorClockwise()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetCharacterEditor().IsOpen() && CharacterStage)
-			{
-				CharacterStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(true));
-			}
-		}
-	}
-}
-
-void ASolidCharacter::TurnCharacterEditorAnticlockwise()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetCharacterEditor().IsOpen() && CharacterStage)
-			{
-				CharacterStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(false));
-			}
-		}
-	}
 }
 
 void ASolidCharacter::MainMenuChoose1()
@@ -1644,24 +1437,9 @@ void ASolidCharacter::MainMenuConfirm()
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 			{
-				GameMode->EnsureCompanyAndSquad();
+				GameMode->GetUiManager().OpenCharacterEditor(World);
 			}
 		}
-		if (UWorld* EditorWorld = GetWorld())
-		{
-			if (ASolidGameMode* EditorMode = EditorWorld->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (EditorMode->GetUiManager().GetInventory().IsOpen())
-				{
-					EditorMode->GetUiManager().Hide();
-				}
-				FSolidCharacterEditor& Page = EditorMode->GetUiManager().GetCharacterEditor();
-				EditorMode->GetUiManager().Show(EditorWorld, Page);
-				Page.Refresh(EditorWorld);
-				EditorMode->GetUiManager().RefreshShownWidget(EditorWorld);
-			}
-		}
-		SyncCharacterStage();
 		break;
 	default:
 		break;
@@ -2591,22 +2369,8 @@ void ASolidCharacter::PollClickMovePress()
 	{
 		if (ASolidGameMode* EditorMode = EditorWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			FSolidCharacterEditor& Editor = EditorMode->GetUiManager().GetCharacterEditor();
-			if (Editor.IsOpen())
+			if (EditorMode->GetUiManager().GetCharacterEditor().IsOpen())
 			{
-				int32 Slider = 0;
-				bool bBar = false;
-				float Fraction = 0.f;
-				if (ReadPointerPosition(X, Y)
-					&& Editor.Press(X, Y, Slider, bBar, Fraction))
-				{
-					if (bBar)
-					{
-						ApplyEditorSliderFraction(Slider, Fraction);
-					}
-					Editor.Refresh(EditorWorld);
-					EditorMode->GetUiManager().RefreshShownWidget(EditorWorld);
-				}
 				return;
 			}
 		}
@@ -2937,68 +2701,6 @@ void ASolidCharacter::UpdateSquadBuilderPointer()
 		}
 	}
 	bSquadPointerWasDown = bDown;
-}
-
-void ASolidCharacter::UpdateCharacterEditorPointer()
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	FSolidCharacterEditor* Editor = GameMode ? &GameMode->GetUiManager().GetCharacterEditor() : nullptr;
-	if (!Editor || !Editor->IsOpen())
-	{
-		if (Editor)
-		{
-			Editor->EndDrag();
-			Editor->SetSkeletonBoneTip(FString());
-		}
-		return;
-	}
-
-	if (!CharacterStage)
-	{
-		Editor->SetSkeletonBoneTip(FString());
-	}
-	else
-	{
-		float HoverX = 0.f;
-		float HoverY = 0.f;
-		Editor->SetSkeletonBoneTip(
-			ReadPointerPosition(HoverX, HoverY)
-				? CharacterStage->BoneUnderPointer(HoverX, HoverY)
-				: FString());
-	}
-
-	bool bDown = false;
-	if (const ASolidPlayerController* SolidController = Cast<ASolidPlayerController>(Controller))
-	{
-		bDown = SolidController->IsLeftMouseHeld();
-	}
-	else if (const APlayerController* PlayerController = Cast<APlayerController>(Controller))
-	{
-		bDown = PlayerController->IsInputKeyDown(EKeys::LeftMouseButton);
-	}
-	if (!bDown)
-	{
-		Editor->EndDrag();
-		return;
-	}
-	if (!Editor->IsDragging())
-	{
-		return;
-	}
-
-	float X = 0.f;
-	float Y = 0.f;
-	if (!ReadPointerPosition(X, Y))
-	{
-		return;
-	}
-	int32 Slider = 0;
-	float Fraction = 0.f;
-	if (Editor->Drag(X, Slider, Fraction))
-	{
-		ApplyEditorSliderFraction(Slider, Fraction);
-	}
 }
 
 void ASolidCharacter::TickClickMove()

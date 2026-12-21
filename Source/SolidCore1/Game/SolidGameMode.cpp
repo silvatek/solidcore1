@@ -7,6 +7,8 @@
 #include "SolidPlayerController.h"
 #include "SolidCore1.h"
 #include "Company/SolidCompanionCharacter.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "SolidBodyMesh.h"
 #include "SolidBodyParams.h"
 #include "BattlePlans/SolidBattlePlan.h"
@@ -222,6 +224,96 @@ bool ASolidGameMode::CraftFromInventory()
 {
 	USolidGameState* State = GetConfiguration();
 	return State && SolidInventory::Craft(State->Inventory);
+}
+
+void ASolidGameMode::HideWorld()
+{
+	if (bWorldHidden)
+	{
+		return;
+	}
+	bWorldHidden = true;
+
+	APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = Player ? Cast<ASolidCharacter>(Player->GetPawn()) : nullptr;
+	if (Captain)
+	{
+		if (USkeletalMeshComponent* CaptainMesh = Captain->GetMesh())
+		{
+			CaptainMesh->SetVisibility(false, true);
+		}
+		if (USceneComponent* NameLabelRoot = Captain->GetNameLabelRoot())
+		{
+			NameLabelRoot->SetVisibility(false, true);
+		}
+		if (!bWorldCameraLocked)
+		{
+			bWorldCameraLocked = true;
+			if (USpringArmComponent* CameraBoom = Captain->GetCameraBoom())
+			{
+				bWorldSavedBoomCollision = CameraBoom->bDoCollisionTest;
+				CameraBoom->bDoCollisionTest = false;
+			}
+			if (Player)
+			{
+				WorldSavedControlRotation = Player->GetControlRotation();
+				FRotator Level = WorldSavedControlRotation;
+				Level.Pitch = 0.f;
+				Level.Roll = 0.f;
+				Player->SetControlRotation(Level);
+			}
+		}
+	}
+
+	for (const TObjectPtr<ASolidCompanionCharacter>& Companion : SpawnedCompanions)
+	{
+		ASolidCompanionCharacter* Actor = Companion.Get();
+		if (Actor && !Actor->IsStagePreview())
+		{
+			Actor->SetActorHiddenInGame(true);
+		}
+	}
+}
+
+void ASolidGameMode::ShowWorld()
+{
+	if (!bWorldHidden)
+	{
+		return;
+	}
+	bWorldHidden = false;
+
+	APlayerController* Player = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = Player ? Cast<ASolidCharacter>(Player->GetPawn()) : nullptr;
+	if (Captain)
+	{
+		if (USkeletalMeshComponent* CaptainMesh = Captain->GetMesh())
+		{
+			CaptainMesh->SetVisibility(true, true);
+		}
+		Captain->UpdateNameLabelVisibility();
+		if (bWorldCameraLocked)
+		{
+			bWorldCameraLocked = false;
+			if (USpringArmComponent* CameraBoom = Captain->GetCameraBoom())
+			{
+				CameraBoom->bDoCollisionTest = bWorldSavedBoomCollision;
+			}
+			if (Player)
+			{
+				Player->SetControlRotation(WorldSavedControlRotation);
+			}
+		}
+	}
+
+	for (const TObjectPtr<ASolidCompanionCharacter>& Companion : SpawnedCompanions)
+	{
+		ASolidCompanionCharacter* Actor = Companion.Get();
+		if (Actor && !Actor->IsStagePreview())
+		{
+			Actor->SetActorHiddenInGame(false);
+		}
+	}
 }
 
 void ASolidGameMode::EnsureCompanyAndSquad()

@@ -205,6 +205,10 @@ void USolidUiManager::UnbindInput()
 			PC->PopInputComponent(Bound);
 		}
 	}
+	if (UWorld* LiveWorld = World.Get())
+	{
+		LiveWorld->GetTimerManager().ClearTimer(CharacterEditorPointerTimer);
+	}
 	Input.Reset();
 	InputOwner.Reset();
 }
@@ -354,11 +358,7 @@ void USolidUiManager::MoveCharacterEditor(const int32 Delta)
 	GetCharacterEditor().MoveCompanion(Delta, Count);
 	GetCharacterEditor().Refresh(LiveWorld);
 	RefreshShownWidget(LiveWorld);
-	APlayerController* PC = LiveWorld->GetFirstPlayerController();
-	if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
-	{
-		Captain->SyncCharacterStage();
-	}
+	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
 void USolidUiManager::NudgeCharacterEditorSlider(const int32 Direction)
@@ -388,11 +388,7 @@ void USolidUiManager::NudgeCharacterEditorSlider(const int32 Direction)
 		return;
 	}
 	PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
-	APlayerController* PC = LiveWorld->GetFirstPlayerController();
-	if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
-	{
-		Captain->SyncCharacterStage();
-	}
+	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
 void USolidUiManager::PushEditorBodyToSquad(
@@ -625,9 +621,40 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	Bound->BindKey(EKeys::Gamepad_LeftShoulder, IE_Repeat, this, &USolidUiManager::PreviousContainerFromInput);
 	Bound->BindKey(EKeys::Gamepad_RightShoulder, IE_Pressed, this, &USolidUiManager::NextContainerFromInput);
 	Bound->BindKey(EKeys::Gamepad_RightShoulder, IE_Repeat, this, &USolidUiManager::NextContainerFromInput);
+	Bound->BindKey(EKeys::SpaceBar, IE_Pressed, this, &USolidUiManager::ToggleCharacterEditorSkeletonFromInput);
+	Bound->BindKey(EKeys::Home, IE_Pressed, this, &USolidUiManager::TurnCharacterEditorClockwiseFromInput);
+	Bound->BindKey(EKeys::Home, IE_Repeat, this, &USolidUiManager::TurnCharacterEditorClockwiseFromInput);
+	Bound->BindKey(EKeys::End, IE_Pressed, this, &USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput);
+	Bound->BindKey(EKeys::End, IE_Repeat, this, &USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput);
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;
+	LiveWorld->GetTimerManager().SetTimer(
+		CharacterEditorPointerTimer,
+		this,
+		&USolidUiManager::PollCharacterEditorPointer,
+		0.f,
+		true);
+}
+
+void USolidUiManager::ToggleCharacterEditorSkeletonFromInput()
+{
+	GetCharacterEditor().ToggleSkeleton(World.Get());
+}
+
+void USolidUiManager::TurnCharacterEditorClockwiseFromInput()
+{
+	GetCharacterEditor().TurnClockwise();
+}
+
+void USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput()
+{
+	GetCharacterEditor().TurnAnticlockwise();
+}
+
+void USolidUiManager::PollCharacterEditorPointer()
+{
+	GetCharacterEditor().UpdatePointer(World.Get());
 }
 
 void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
@@ -654,10 +681,7 @@ void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
 	}
 	GetMainMenu().SetIndex(0);
 	Show(LiveWorld, GetMainMenu());
-	if (Captain)
-	{
-		Captain->SyncCharacterStage();
-	}
+	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
 void USolidUiManager::CloseFromInput(UWorld* LiveWorld)
@@ -682,10 +706,7 @@ void USolidUiManager::CloseFromInput(UWorld* LiveWorld)
 	{
 		Hide();
 	}
-	if (Captain)
-	{
-		Captain->SyncCharacterStage();
-	}
+	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
 void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
@@ -715,10 +736,26 @@ void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
 		GetInventory().Refresh(LiveWorld);
 		RefreshShownWidget(LiveWorld);
 	}
-	if (Captain)
+	GetCharacterEditor().SyncStage(LiveWorld);
+}
+
+void USolidUiManager::OpenCharacterEditor(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
 	{
-		Captain->SyncCharacterStage();
+		return;
 	}
+	GameMode->EnsureCompanyAndSquad();
+	if (GetInventory().IsOpen())
+	{
+		Hide();
+	}
+	FSolidCharacterEditor& Page = GetCharacterEditor();
+	Show(LiveWorld, Page);
+	Page.Refresh(LiveWorld);
+	RefreshShownWidget(LiveWorld);
+	Page.SyncStage(LiveWorld);
 }
 
 void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
@@ -766,6 +803,7 @@ void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 			Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
 		}
 	}
+	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
 bool USolidUiManager::CloseAt(const float X, const float Y)
@@ -899,6 +937,10 @@ void USolidUiManager::Hide()
 	if (Panel)
 	{
 		Panel->Close();
+	}
+	if (CharacterEditor)
+	{
+		CharacterEditor->SyncStage(LiveWorld);
 	}
 	Pointer.Reset();
 	Widget.Reset();

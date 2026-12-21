@@ -115,6 +115,15 @@ public:
 	USolidUiManager& GetUiManager() { return *UiManager; }
 	const USolidUiManager& GetUiManager() const { return *UiManager; }
 
+	/**
+	 * Hide the world. The captain and the squad hide because they are part of the world.
+	 * The camera locks while the world is hidden.
+	 */
+	void HideWorld();
+	/** Show the world again, and restore the camera. */
+	void ShowWorld();
+	bool IsWorldHidden() const { return bWorldHidden; }
+
 	/** Open-world encounters after Place. Empty before the monsters are chosen. */
 	const TArray<FSolidEncounter>& GetEncounters() const { return Encounters; }
 
@@ -461,6 +470,10 @@ protected:
 	ASolidLairInterior* LairInterior = nullptr;
 	UPROPERTY(Transient)
 	TObjectPtr<USolidUiManager> UiManager;
+	bool bWorldHidden = false;
+	bool bWorldCameraLocked = false;
+	bool bWorldSavedBoomCollision = true;
+	FRotator WorldSavedControlRotation = FRotator::ZeroRotator;
 	bool bCaptainTravelApplied = false;
 	bool bCaptainPlacedInStronghold = false;
 	bool bCaptainPlacedInLair = false;

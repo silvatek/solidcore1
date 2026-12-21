@@ -2217,7 +2217,13 @@ bool FSolidAutoPlay::TickFaceDirection(
 bool FSolidAutoPlay::TickTakePlayshot(ASolidCharacter& Captain)
 {
 	HoldQuitUntilPlayshotWritten();
-	Captain.TakePlayshot();
+	if (UWorld* LiveWorld = Captain.GetWorld())
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetUiManager().TakePlayshot();
+		}
+	}
 	Advance();
 	return false;
 }

@@ -1,9 +1,4 @@
 #include "SolidCharacter.h"
-#include "SolidPlayshot.h"
-#include "SolidBuildId.h"
-#include "UnrealClient.h"
-#include "HAL/FileManager.h"
-#include "Misc/Paths.h"
 #include "Company/SolidCompanionCharacter.h"
 #include "HUD/SolidPointer.h"
 #include "SolidClickMove.h"
@@ -19,7 +14,6 @@
 #include "Vegetation/SolidForage.h"
 #include "SolidStronghold.h"
 #include "Terrain/SolidTerrainStreamer.h"
-#include "Terrain/SolidQuadSplit.h"
 #include "Terrain/SolidTerrainMap.h"
 #include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
@@ -417,18 +411,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Right, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceRight);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Left, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceLeft);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceTop);
-	{
-		FInputKeyBinding Playshot(FInputChord(EKeys::P, false, false, true, false), IE_Pressed);
-		Playshot.bConsumeInput = true;
-		Playshot.KeyDelegate.BindDelegate(this, &ASolidCharacter::TakePlayshot);
-		PlayerInputComponent->KeyBindings.Add(MoveTemp(Playshot));
-	}
-	{
-		FInputKeyBinding CycleSplit(FInputChord(EKeys::M, true, true, false, false), IE_Pressed);
-		CycleSplit.bConsumeInput = true;
-		CycleSplit.KeyDelegate.BindDelegate(this, &ASolidCharacter::CycleQuadSplit);
-		PlayerInputComponent->KeyBindings.Add(MoveTemp(CycleSplit));
-	}
 	PlayerInputComponent->BindKey(EKeys::Backslash, IE_Pressed, this, &ASolidCharacter::ToggleArrangeFromInput);
 	PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ASolidCharacter::TurnArrangeClockwise);
 	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ASolidCharacter::TurnArrangeAnticlockwise);
@@ -652,74 +634,6 @@ bool ASolidCharacter::StopAutoPlay(const TCHAR* Reason)
 	return true;
 }
 
-
-void ASolidCharacter::CycleQuadSplit()
-{
-	FSolidQuadSplit::Cycle();
-	if (ASolidTerrainStreamer* Streamer = ASolidTerrainStreamer::FindExisting(GetWorld()))
-	{
-		Streamer->RebuildLoadedChunks();
-	}
-}
-
-void ASolidCharacter::TakePlayshot()
-{
-	const FString Directory = FPaths::ProjectSavedDir() / TEXT("Playshots");
-	IFileManager::Get().MakeDirectory(*Directory, true);
-
-	TArray<FString> Existing;
-	IFileManager::Get().FindFiles(Existing, *(Directory / TEXT("*.png")), true, false);
-
-	TArray<FString> ForBuild;
-	const FString FileName = SolidPlayshot::FileName(FString(SOLID_BUILD_ID), FDateTime::Now(), Existing, ForBuild);
-	const FString Path = FPaths::ConvertRelativePathToFull(Directory / FileName);
-	UWorld* World = GetWorld();
-	TWeakObjectPtr<ASolidCharacter> Self(this);
-	TWeakObjectPtr<USolidGameInstance> Instance(World ? World->GetGameInstance<USolidGameInstance>() : nullptr);
-	TWeakObjectPtr<ASolidGameMode> Mode(World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr);
-	TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
-	*Handle = FScreenshotRequest::OnScreenshotRequestProcessed().AddLambda([Self, Path, Handle, Instance, Mode]()
-	{
-		UE_LOG(LogSolid, Warning, TEXT("Playshot callback"));
-		USolidGameInstance* Game = Instance.Get();
-		ASolidGameMode* PlayshotMode = Mode.Get();
-		UE_LOG(LogSolid, Warning, TEXT("Playshot callback game instance %s"),
-			Game ? TEXT("present") : TEXT("missing"));
-		// Unbind destroys this lambda, so the path and the lines are copied first.
-		const FString FilePath = Path;
-		const FDelegateHandle Stamp = *Handle;
-		FString Text;
-		ASolidHUD* PlayshotHUD = nullptr;
-		if (ASolidCharacter* Captain = Self.Get())
-		{
-			if (ASolidHUD* HUD = Captain->GetSolidHUD())
-			{
-				Text = FString::Join(HUD->GetDebugPanelLines(), TEXT("\n"));
-				PlayshotHUD = HUD;
-			}
-		}
-		FScreenshotRequest::OnScreenshotRequestProcessed().Remove(Stamp);
-		if (PlayshotHUD)
-		{
-			PlayshotHUD->NotePlayshotCaptured();
-		}
-		const bool bStamped = Text.IsEmpty() || SolidPlayshot::StampHudFile(FilePath, Text);
-		if (Game)
-		{
-			Game->GetAutoPlay().ReleaseQuitHold();
-		}
-		if (PlayshotMode)
-		{
-			PlayshotMode->NotePlayshotWritten();
-		}
-		if (bStamped)
-		{
-			return;
-		}
-		UE_LOG(LogSolid, Warning, TEXT("Playshot left the HUD lines out of %s"), *FilePath);
-	});
-	FScreenshotRequest::RequestScreenshot(Path, true, false, false, FIntRect(), true);
-}
 
 void ASolidCharacter::ToggleArrangeFromInput()
 {

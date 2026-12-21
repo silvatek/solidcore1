@@ -77,6 +77,16 @@ public:
 
 	/** Binds UI keys on this manager. F10 opens the main menu. Escape closes it. Slash and View open inventory. */
 	void BindInput(UWorld* LiveWorld);
+	/**
+	 * Alt-P, and a debug shot. One picture of the Play In Editor view, in Saved/Playshots.
+	 * Playshot sits on the UI Manager until a better home is chosen.
+	 */
+	void TakePlayshot();
+	/**
+	 * Ctrl-Shift-M. The next quad split, and the loaded ground rebuilds.
+	 * Quad-split sits on the UI Manager until a better home is chosen.
+	 */
+	void CycleQuadSplit();
 	/** F10. Opens the main menu when no overlay is up. */
 	void ToggleMainMenu(UWorld* LiveWorld);
 	/** Escape. Closes the open overlay, or leaves arrange when no overlay is up. */

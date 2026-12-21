@@ -13,6 +13,14 @@
 #include "TimerManager.h"
 #include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
+#include "HUD/SolidHUD.h"
+#include "SolidBuildId.h"
+#include "SolidPlayshot.h"
+#include "Terrain/SolidQuadSplit.h"
+#include "Terrain/SolidTerrainStreamer.h"
+#include "HAL/FileManager.h"
+#include "Misc/Paths.h"
+#include "UnrealClient.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "Widgets/SViewport.h"
@@ -227,6 +235,80 @@ void USolidUiManager::UnbindInput()
 	}
 	Input.Reset();
 	InputOwner.Reset();
+}
+
+void USolidUiManager::CycleQuadSplit()
+{
+	FSolidQuadSplit::Cycle();
+	if (ASolidTerrainStreamer* Streamer = ASolidTerrainStreamer::FindExisting(World.Get()))
+	{
+		Streamer->RebuildLoadedChunks();
+	}
+}
+
+void USolidUiManager::TakePlayshot()
+{
+	const FString Directory = FPaths::ProjectSavedDir() / TEXT("Playshots");
+	IFileManager::Get().MakeDirectory(*Directory, true);
+
+	TArray<FString> Existing;
+	IFileManager::Get().FindFiles(Existing, *(Directory / TEXT("*.png")), true, false);
+
+	TArray<FString> ForBuild;
+	const FString FileName = SolidPlayshot::FileName(FString(SOLID_BUILD_ID), FDateTime::Now(), Existing, ForBuild);
+	const FString Path = FPaths::ConvertRelativePathToFull(Directory / FileName);
+	UWorld* LiveWorld = World.Get();
+	TWeakObjectPtr<USolidUiManager> Self(this);
+	TWeakObjectPtr<USolidGameInstance> Instance(LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr);
+	TWeakObjectPtr<ASolidGameMode> Mode(LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr);
+	TSharedRef<FDelegateHandle> Handle = MakeShared<FDelegateHandle>();
+	*Handle = FScreenshotRequest::OnScreenshotRequestProcessed().AddLambda([Self, Path, Handle, Instance, Mode]()
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Playshot callback"));
+		USolidGameInstance* Game = Instance.Get();
+		ASolidGameMode* PlayshotMode = Mode.Get();
+		UE_LOG(LogSolid, Warning, TEXT("Playshot callback game instance %s"),
+			Game ? TEXT("present") : TEXT("missing"));
+		// Unbind destroys this lambda, so the path and the lines are copied first.
+		const FString FilePath = Path;
+		const FDelegateHandle Stamp = *Handle;
+		FString Text;
+		ASolidHUD* PlayshotHUD = nullptr;
+		if (USolidUiManager* Manager = Self.Get())
+		{
+			if (UWorld* ShotWorld = Manager->World.Get())
+			{
+				if (APlayerController* PC = ShotWorld->GetFirstPlayerController())
+				{
+					if (ASolidHUD* HUD = Cast<ASolidHUD>(PC->GetHUD()))
+					{
+						Text = FString::Join(HUD->GetDebugPanelLines(), TEXT("\n"));
+						PlayshotHUD = HUD;
+					}
+				}
+			}
+		}
+		FScreenshotRequest::OnScreenshotRequestProcessed().Remove(Stamp);
+		if (PlayshotHUD)
+		{
+			PlayshotHUD->NotePlayshotCaptured();
+		}
+		const bool bStamped = Text.IsEmpty() || SolidPlayshot::StampHudFile(FilePath, Text);
+		if (Game)
+		{
+			Game->GetAutoPlay().ReleaseQuitHold();
+		}
+		if (PlayshotMode)
+		{
+			PlayshotMode->NotePlayshotWritten();
+		}
+		if (bStamped)
+		{
+			return;
+		}
+		UE_LOG(LogSolid, Warning, TEXT("Playshot left the HUD lines out of %s"), *FilePath);
+	});
+	FScreenshotRequest::RequestScreenshot(Path, true, false, false, FIntRect(), true);
 }
 
 void USolidUiManager::ToggleMainMenuFromInput()
@@ -657,6 +739,18 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	Bound->BindKey(EKeys::Home, IE_Repeat, this, &USolidUiManager::TurnCharacterEditorClockwiseFromInput);
 	Bound->BindKey(EKeys::End, IE_Pressed, this, &USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput);
 	Bound->BindKey(EKeys::End, IE_Repeat, this, &USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput);
+	{
+		FInputKeyBinding Playshot(FInputChord(EKeys::P, false, false, true, false), IE_Pressed);
+		Playshot.bConsumeInput = true;
+		Playshot.KeyDelegate.BindUObject(this, &USolidUiManager::TakePlayshot);
+		Bound->KeyBindings.Add(MoveTemp(Playshot));
+	}
+	{
+		FInputKeyBinding CycleSplit(FInputChord(EKeys::M, true, true, false, false), IE_Pressed);
+		CycleSplit.bConsumeInput = true;
+		CycleSplit.KeyDelegate.BindUObject(this, &USolidUiManager::CycleQuadSplit);
+		Bound->KeyBindings.Add(MoveTemp(CycleSplit));
+	}
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;

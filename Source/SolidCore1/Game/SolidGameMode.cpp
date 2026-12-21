@@ -1988,9 +1988,9 @@ void ASolidGameMode::RunDebugShot()
 		Handle,
 		FTimerDelegate::CreateWeakLambda(this, [this]()
 		{
-			if (ASolidCharacter* ShotCaptain = FindCaptain(GetWorld()))
+			if (UiManager)
 			{
-				ShotCaptain->TakePlayshot();
+				UiManager->TakePlayshot();
 			}
 		}),
 		SolidDebugShot::CaptureDelaySeconds,

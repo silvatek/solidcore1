@@ -1934,7 +1934,6 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC);
-	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
 	bool bDown = false;
 	if (SolidPC)
 	{
@@ -1966,25 +1965,9 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 		return false;
 	}
 
-	float X = 0.f;
-	float Y = 0.f;
-	if (!PC || !PC->GetMousePosition(X, Y) || !SelectAt(X, Y))
-	{
-		return false;
-	}
-
-	FSolidMainMenuEntry Entry;
-	if (!SolidMainMenu::FindEntry(GetMainMenu().GetIndex(), Entry)
-		|| SolidMainMenu::ActionForItem(Entry.Item) != ESolidMainMenuAction::OpenCharacterEditor)
-	{
-		return false;
-	}
-	if (!GetMainMenu().ChooseCurrent() || !GetMainMenu().TakeChosenRow())
-	{
-		return false;
-	}
-
-	return ConfirmMainMenuCharacterEditor(LiveWorld);
+	// The overlay click selects the row and confirms it, including Character Editor.
+	// Selecting here rebuilds the menu lines, and that click then misses the new lines.
+	return false;
 }
 
 void USolidUiManager::CloseCharacterEditor()

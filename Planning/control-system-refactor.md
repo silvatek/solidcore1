@@ -35,7 +35,6 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 
 ## Changes
 
-- Leave Captain and Squad control on `ASolidCharacter`: True Sight look, movement, jump, sprint, world interaction such as picking up sticks, and battle-plan keys F1–F8.
 - Move looking outside True Sight, zoom, and F9 off `ASolidCharacter` to the Sight Manager.
 - Move remaining UI interactions off `ASolidCharacter` to the UI Manager. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
 - Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.

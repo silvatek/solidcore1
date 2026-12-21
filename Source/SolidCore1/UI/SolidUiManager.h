@@ -18,8 +18,7 @@
 
 class FSolidUiPanel;
 class UWorld;
-class UInputComponent;
-class APlayerController;
+class USolidUiInput;
 
 /**
  * The manager for the game's interactive panels.
@@ -107,8 +106,7 @@ private:
 	TUniquePtr<FSolidStrongholdSite> StrongholdSite;
 	TUniquePtr<FSolidCharacterEditor> CharacterEditor;
 	TWeakObjectPtr<UWorld> World;
-	TWeakObjectPtr<UInputComponent> Input;
-	TWeakObjectPtr<APlayerController> InputOwner;
+	TWeakObjectPtr<USolidUiInput> Input;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> Pointer;

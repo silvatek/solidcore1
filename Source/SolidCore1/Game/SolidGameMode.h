@@ -32,6 +32,7 @@ class USolidTerrainMap;
 class USkeletalMesh;
 class USolidCompany;
 class USolidSquad;
+class USolidUiInput;
 UCLASS()
 class SOLIDCORE1_API ASolidGameMode : public AGameModeBase
 {
@@ -113,6 +114,7 @@ public:
 	/** The UI manager. The game mode owns it, and other code asks for this reference. */
 	FSolidUiManager& GetUiManager() { return UiManager; }
 	const FSolidUiManager& GetUiManager() const { return UiManager; }
+	USolidUiInput* GetUiInput();
 
 	/** Open-world encounters after Place. Empty before the monsters are chosen. */
 	const TArray<FSolidEncounter>& GetEncounters() const { return Encounters; }
@@ -459,6 +461,9 @@ protected:
 	/** Interior spawned for this tunnel visit. The world keeps the actor alive. */
 	ASolidLairInterior* LairInterior = nullptr;
 	FSolidUiManager UiManager;
+	/** The UI Manager's input object. The game mode owns it so BindKey has a UObject. */
+	UPROPERTY(Transient)
+	TObjectPtr<USolidUiInput> UiInput;
 	bool bCaptainTravelApplied = false;
 	bool bCaptainPlacedInStronghold = false;
 	bool bCaptainPlacedInLair = false;

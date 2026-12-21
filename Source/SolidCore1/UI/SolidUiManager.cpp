@@ -2,6 +2,7 @@
 
 #include "SolidGameMode.h"
 #include "SolidCharacter.h"
+#include "SolidUiInput.h"
 #include "SolidUiPanel.h"
 #include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
@@ -11,8 +12,6 @@
 #include "GameFramework/PlayerController.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
-#include "Components/InputComponent.h"
-#include "Menus/SolidMainMenu.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -188,12 +187,9 @@ FSolidUiManager::FSolidUiManager()
 
 FSolidUiManager::~FSolidUiManager()
 {
-	if (APlayerController* PC = InputOwner.Get())
+	if (USolidUiInput* Bound = Input.Get())
 	{
-		if (UInputComponent* Bound = Input.Get())
-		{
-			PC->PopInputComponent(Bound);
-		}
+		Bound->Unbind();
 	}
 	Hide();
 }
@@ -357,46 +353,23 @@ void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
 
 void FSolidUiManager::BindInput(UWorld* LiveWorld)
 {
-	if (!LiveWorld || Input.IsValid())
+	if (!LiveWorld)
 	{
 		return;
 	}
 	World = LiveWorld;
-	APlayerController* PC = LiveWorld->GetFirstPlayerController();
 	ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
-	if (!PC || !GameMode)
+	if (!GameMode)
 	{
-		TWeakObjectPtr<UWorld> WeakWorld = LiveWorld;
-		LiveWorld->GetTimerManager().SetTimerForNextTick([this, WeakWorld]()
-		{
-			BindInput(WeakWorld.Get());
-		});
 		return;
 	}
-
-	UInputComponent* Bound = NewObject<UInputComponent>(GameMode);
-	Bound->RegisterComponent();
-	Bound->bBlockInput = false;
-
-	FInputKeyBinding MenuKey(FInputChord(EKeys::F10), IE_Pressed);
-	MenuKey.bConsumeInput = true;
-	MenuKey.KeyDelegate.BindLambda([this]()
+	USolidUiInput* Bound = GameMode->GetUiInput();
+	if (!Bound)
 	{
-		ToggleMainMenu(World.Get());
-	});
-	Bound->KeyBindings.Add(MoveTemp(MenuKey));
-
-	FInputKeyBinding MenuPad(FInputChord(SolidMainMenu::ControllerKey()), IE_Pressed);
-	MenuPad.bConsumeInput = true;
-	MenuPad.KeyDelegate.BindLambda([this]()
-	{
-		ToggleMainMenu(World.Get());
-	});
-	Bound->KeyBindings.Add(MoveTemp(MenuPad));
-
-	PC->PushInputComponent(Bound);
+		return;
+	}
 	Input = Bound;
-	InputOwner = PC;
+	Bound->Bind(this, LiveWorld);
 }
 
 void FSolidUiManager::ToggleMainMenu(UWorld* LiveWorld)

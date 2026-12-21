@@ -1,4 +1,5 @@
 #include "SolidGameMode.h"
+#include "UI/SolidUiInput.h"
 #include "SolidBuildId.h"
 #include "SolidCharacter.h"
 #include "SolidContentPaths.h"
@@ -287,8 +288,21 @@ namespace
 	}
 }
 
+USolidUiInput* ASolidGameMode::GetUiInput()
+{
+	if (!UiInput)
+	{
+		UiInput = NewObject<USolidUiInput>(this);
+	}
+	return UiInput;
+}
+
 void ASolidGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UiInput)
+	{
+		UiInput->Unbind();
+	}
 	UiManager.Hide();
 	Super::EndPlay(EndPlayReason);
 }

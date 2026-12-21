@@ -125,6 +125,9 @@ public:
 	 * The pawn stays, so the camera does not jump. His mesh and capsule miss the pointer ray.
 	 */
 	void SetArrangeHidden(bool bHide);
+	/** Player Esc and F10. True when a running script was stopped. */
+	bool StopAutoPlay(const TCHAR* Reason);
+	void SyncCharacterStage();
 
 protected:
 	void ApplyNameLabel();
@@ -217,8 +220,6 @@ protected:
 	/** Raven sight. Frame the captain and the companions who are out. */
 	void FrameRavenSquad(float DeltaTime);
 	bool IsAutoPlayRunning() const;
-	/** Player Esc and F10. True when a running script was stopped. */
-	bool StopAutoPlay(const TCHAR* Reason);
 	void ToggleInventoryFromSlash();
 	void ToggleInventoryFromController();
 	void ToggleDebugPanelFromInput();
@@ -255,7 +256,6 @@ protected:
 	void NudgeCharacterEditorSlider(int32 Direction);
 	void ApplyEditorSliderFraction(int32 Slider, float Fraction);
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
-	void SyncCharacterStage();
 	void SetEditorWorldHidden(bool bHideWorld);
 	void SetEditorCameraLocked(bool bLocked);
 	int32 CurrentMaxSquadSize() const;

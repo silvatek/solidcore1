@@ -140,6 +140,8 @@ class FSolidPortal : public FSolidUiPanel
 public:
 	void Open();
 	virtual void SelectNumberedOption(int32 Index) override;
+	/** Travels to the selected place. The manager takes the panel down after a successful arrival. */
+	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 
 protected:
 	virtual void BuildWidget() override;

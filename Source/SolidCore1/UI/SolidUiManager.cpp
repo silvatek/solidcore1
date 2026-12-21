@@ -1044,7 +1044,7 @@ void USolidUiManager::PollOverlayClick()
 			&& GetPortal().ChooseCurrent()
 			&& GetPortal().TakeChosenRow())
 		{
-			ConfirmPortal(LiveWorld);
+			Confirm(LiveWorld);
 		}
 		return;
 	}
@@ -1689,24 +1689,6 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 		ConfirmExit(LiveWorld);
 		return;
 	}
-	if (GetPortal().IsOpen())
-	{
-		ConfirmPortal(LiveWorld);
-		return;
-	}
-	if (GetStrongholdSite().IsOpen())
-	{
-		FSolidStrongholdSite& SitePage = GetStrongholdSite();
-		if (SitePage.IsCancel())
-		{
-			Hide();
-		}
-		else if (SitePage.IsConfirm())
-		{
-			ConfirmStrongholdChoice(LiveWorld);
-		}
-		return;
-	}
 	if (ConfirmMainMenuCharacterEditor(LiveWorld, false))
 	{
 		return;
@@ -1727,31 +1709,6 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 	}
 }
 
-void USolidUiManager::ConfirmPortal(UWorld* LiveWorld)
-{
-	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GetPortal().IsOpen())
-	{
-		return;
-	}
-
-	SolidPortal::FChoice Choice;
-	if (!SolidPortal::FindChoice(GetPortal().GetIndex(), Choice))
-	{
-		return;
-	}
-
-	const bool bTown = Choice.Place == SolidPortal::EPlace::Town;
-	const bool bArrived = bTown
-		? GameMode->TeleportSquadToTown(Choice.TownId)
-		: GameMode->TeleportSquadToTunnelMouth(Choice.TunnelEnd);
-	if (!bArrived)
-	{
-		return;
-	}
-	Hide();
-}
-
 void USolidUiManager::ConfirmExit(UWorld* LiveWorld)
 {
 	if (!GetConfirmation().IsOpen())
@@ -1770,18 +1727,11 @@ void USolidUiManager::ConfirmExit(UWorld* LiveWorld)
 
 void USolidUiManager::ConfirmStrongholdChoice(UWorld* LiveWorld)
 {
-	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GetStrongholdSite().IsOpen())
+	const FSolidPanelResult Result = GetStrongholdSite().Confirm(LiveWorld);
+	if (Result.bHideSelf)
 	{
-		return;
+		Hide();
 	}
-
-	FSolidStrongholdSite& Page = GetStrongholdSite();
-	const FIntPoint Cell = Page.GetCell();
-	const ESolidStrongholdSize Size = Page.GetSize();
-	const ESolidStrongholdType Type = Page.GetType();
-	Hide();
-	GameMode->EnterChosenStronghold(Cell, Size, Type);
 }
 
 void USolidUiManager::ConfirmMainMenu(UWorld* LiveWorld)

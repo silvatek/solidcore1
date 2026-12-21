@@ -111,7 +111,6 @@ public:
 	void ConfirmMainMenu(UWorld* LiveWorld);
 	/** Confirms the open overlay, or the main menu when no overlay is up. */
 	void Confirm(UWorld* LiveWorld);
-	void ConfirmPortal(UWorld* LiveWorld);
 	void ConfirmExit(UWorld* LiveWorld);
 	void ConfirmStrongholdChoice(UWorld* LiveWorld);
 	/** Chooses the numbered row or button on the open panel. */

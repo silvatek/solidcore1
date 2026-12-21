@@ -147,6 +147,8 @@ bool FSolidPortalManagerTest::RunTest(const FString& Parameters)
 	Manager.Show(nullptr, Manager.GetPortal());
 	TestTrue(TEXT("that action shows the portal"), Manager.GetPortal().IsOpen());
 	TestEqual(TEXT("that action starts at the first town"), Manager.GetPortal().GetIndex(), 0);
+	TestFalse(TEXT("confirm with no world leaves the portal up"), Manager.GetPortal().Confirm(nullptr).bHideSelf);
+	TestTrue(TEXT("that miss leaves the portal open"), Manager.GetPortal().IsOpen());
 
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the portal"), Manager.GetPortal().IsOpen());

@@ -627,6 +627,11 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("a missing number does not change the selection"), Page.IsCancel());
 	Page.SetIndex(0);
 	TestEqual(TEXT("a click still selects a size"), Page.GetIndex(), 0);
+	TestFalse(TEXT("confirm on a size leaves the page up"), Page.Confirm(nullptr).bHideSelf);
+	Page.SelectButton(0);
+	TestFalse(TEXT("confirm with no world leaves the page up"), Page.Confirm(nullptr).bHideSelf);
+	Page.SelectButton(1);
+	TestTrue(TEXT("cancel asks the host to take the page down"), Page.Confirm(nullptr).bHideSelf);
 
 	Page.Close();
 	TestFalse(TEXT("closing leaves the site"), Page.IsOpen());

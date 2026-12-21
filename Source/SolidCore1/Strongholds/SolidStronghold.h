@@ -776,6 +776,8 @@ public:
 	void SelectButton(int32 Button);
 	/** True once after Confirm. The next ask clears it. */
 	bool TakeConfirm();
+	/** Cancel asks the manager to take the page down. Confirm enters the chosen stronghold. */
+	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 
 	virtual bool SelectAt(float X, float Y) override;
 

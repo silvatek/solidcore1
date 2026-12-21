@@ -16,6 +16,7 @@
 #include "Widgets/SBoxPanel.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "SolidGameMode.h"
 
 FSolidStronghold::FSolidStronghold(
 	const ESolidStrongholdType InType,
@@ -758,6 +759,37 @@ bool FSolidStrongholdSite::TakeConfirm()
 	const bool bChosen = bConfirmChosen;
 	bConfirmChosen = false;
 	return bChosen;
+}
+
+FSolidPanelResult FSolidStrongholdSite::Confirm(UWorld* LiveWorld)
+{
+	FSolidPanelResult Result;
+	if (!IsOpen())
+	{
+		return Result;
+	}
+	if (IsCancel())
+	{
+		Result.bHideSelf = true;
+		return Result;
+	}
+	if (!IsConfirm())
+	{
+		return Result;
+	}
+
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return Result;
+	}
+
+	const FIntPoint Cell = GetCell();
+	const ESolidStrongholdSize Size = GetSize();
+	const ESolidStrongholdType Type = GetType();
+	Result.bHideSelf = true;
+	GameMode->EnterChosenStronghold(Cell, Size, Type);
+	return Result;
 }
 
 void FSolidStrongholdSite::SetIndex(const int32 NewIndex)

@@ -74,6 +74,8 @@ public:
 	void SetSight(ESolidSight NewSight);
 	/** Raven sight, this look, and this boom length. */
 	void AimRaven(float PitchDeg, float YawDeg, float ArmCm);
+	/** Mouse-wheel zoom. Positive axis lengthens the boom. */
+	void ApplyWheelZoom(float Axis);
 	/** Raven-sight left click. Cleared on arrival, WASD, or true sight. */
 	bool HasClickMoveDestination() const { return bHasClickMoveDestination; }
 	FVector GetClickMoveDestination() const { return ClickMoveDestination; }
@@ -180,7 +182,6 @@ protected:
 	void ClearClickMove();
 	bool ResolveClickMoveDestination(const FVector& RayOrigin, const FVector& RayDirection, FVector& OutDestination) const;
 	bool SampleGroundZ(float X, float Y, float& OutZ) const;
-	void Zoom(const FInputActionValue& Value);
 	void StartJump();
 	void StopJumpFromInput();
 	void StartSprint();

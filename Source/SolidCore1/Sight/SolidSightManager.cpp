@@ -4,7 +4,10 @@
 #include "SolidCore1.h"
 #include "SolidGameMode.h"
 #include "SolidSight.h"
+#include "Company/SolidSquadBuilder.h"
+#include "Strongholds/Furnishings/SolidArrange.h"
 #include "Components/InputComponent.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -55,6 +58,7 @@ void USolidSightManager::BindInput(UWorld* LiveWorld)
 	Bound->bBlockInput = false;
 	Bound->BindKey(EKeys::F9, IE_Pressed, this, &USolidSightManager::ToggleSightFromInput);
 	Bound->BindKey(SolidSight::ControllerToggleKey(), IE_Pressed, this, &USolidSightManager::ToggleSightFromInput);
+	Bound->BindAxisKey(EKeys::MouseWheelAxis, this, &USolidSightManager::Zoom);
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;
@@ -95,4 +99,61 @@ void USolidSightManager::ToggleSightFromInput()
 		return;
 	}
 	Captain->SetSight(Next);
+}
+
+void USolidSightManager::Zoom(const float Axis)
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!Captain || !GameMode)
+	{
+		return;
+	}
+
+	if (GameMode->GetUiManager().GetSquadBuilder().IsOpen())
+	{
+		float X = 0.f;
+		float Y = 0.f;
+		bool bHasPoint = PC->GetMousePosition(X, Y);
+		if (!bHasPoint)
+		{
+			if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+			{
+				FVector2D Position = FVector2D::ZeroVector;
+				if (Viewport->GetMousePosition(Position))
+				{
+					X = Position.X;
+					Y = Position.Y;
+					bHasPoint = true;
+				}
+			}
+		}
+		if (bHasPoint)
+		{
+			FSolidSquadBuilder& Page = GameMode->GetUiManager().GetSquadBuilder();
+			Page.Scroll(X, Y, Axis);
+			Page.Refresh(LiveWorld);
+			GameMode->GetUiManager().RefreshShownWidget(LiveWorld);
+		}
+		return;
+	}
+	if (GameMode->IsArrangingFurniture())
+	{
+		if (!GameMode->GetUiManager().IsOverlaid())
+		{
+			const int32 Steps = FSolidArrange::WheelSteps(Axis);
+			if (Steps != 0)
+			{
+				GameMode->TurnArrangeFurniture(Steps);
+			}
+		}
+		return;
+	}
+	if (GameMode->GetUiManager().IsOverlaid() || Captain->IsTrueSight())
+	{
+		return;
+	}
+	Captain->ApplyWheelZoom(Axis);
 }

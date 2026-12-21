@@ -9,7 +9,7 @@ class APlayerController;
 
 /**
  * Sight input outside the Captain. F9 and the right stick click cycle sight.
- * The game mode owns this manager.
+ * The mouse wheel zooms. The game mode owns this manager.
  */
 UCLASS()
 class SOLIDCORE1_API USolidSightManager : public UObject
@@ -24,6 +24,8 @@ public:
 	void UnbindInput();
 	/** F9. Cycles the sights the game mode allows. */
 	void ToggleSightFromInput();
+	/** Mouse wheel. Zooms, or scrolls the squad builder, or turns arranged furniture. */
+	void Zoom(float Axis);
 
 private:
 	TWeakObjectPtr<UWorld> World;

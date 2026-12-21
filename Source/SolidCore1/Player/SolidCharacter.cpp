@@ -398,11 +398,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ASolidCharacter::StartSprint);
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &ASolidCharacter::StopSprint);
 		}
-
-		if (ZoomAction)
-		{
-			EnhancedInputComponent->BindAction(ZoomAction, ETriggerEvent::Triggered, this, &ASolidCharacter::Zoom);
-		}
 	}
 	else
 	{
@@ -2735,60 +2730,18 @@ void ASolidCharacter::StopJumpFromInput()
 	StopJumping();
 }
 
-void ASolidCharacter::Zoom(const FInputActionValue& Value)
+void ASolidCharacter::ApplyWheelZoom(const float Axis)
 {
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetSquadBuilder().IsOpen())
-			{
-				float X = 0.f;
-				float Y = 0.f;
-				if (ReadPointerPosition(X, Y))
-				{
-					FSolidSquadBuilder& Page = GameMode->GetUiManager().GetSquadBuilder();
-					Page.Scroll(X, Y, Value.Get<float>());
-					Page.Refresh(World);
-					GameMode->GetUiManager().RefreshShownWidget(World);
-				}
-				return;
-			}
-		}
-	}
-	if (IsArrangingFurniture())
-	{
-		if (!IsMenuOverlayOpen())
-		{
-			const int32 Steps = FSolidArrange::WheelSteps(Value.Get<float>());
-			if (Steps != 0)
-			{
-				if (UWorld* World = GetWorld())
-				{
-					if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-					{
-						GameMode->TurnArrangeFurniture(Steps);
-					}
-				}
-			}
-		}
-		return;
-	}
-	if (IsMenuOverlayOpen() || IsTrueSight())
-	{
-		return;
-	}
-
 	// Clamp axis — some platforms deliver large wheel spikes in one tick.
-	const float Axis = FMath::Clamp(Value.Get<float>(), -3.f, 3.f);
-	if (FMath::IsNearlyZero(Axis))
+	const float Clamped = FMath::Clamp(Axis, -3.f, 3.f);
+	if (FMath::IsNearlyZero(Clamped))
 	{
 		return;
 	}
 
 	// Scroll up (positive) zooms out → longer arm.
 	UserZoomArmLength = FMath::Clamp(
-		UserZoomArmLength + Axis * CameraZoomStep,
+		UserZoomArmLength + Clamped * CameraZoomStep,
 		CameraZoomMin,
 		CameraZoomMax);
 }

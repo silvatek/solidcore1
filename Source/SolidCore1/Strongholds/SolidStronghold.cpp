@@ -826,32 +826,32 @@ void FSolidStrongholdSite::Move(const int32 Delta)
 		Rebuild();
 		return;
 	}
-	TArray<int32> Rows;
+	TArray<int32> GroupRows;
 	for (int32 ChoiceIndex = 0; ChoiceIndex < Choices.Num(); ++ChoiceIndex)
 	{
 		if (RowInGroup(Choices[ChoiceIndex], Group) && IsRowEnabled(Choices[ChoiceIndex]))
 		{
-			Rows.Add(ChoiceIndex);
+			GroupRows.Add(ChoiceIndex);
 		}
 	}
-	if (Rows.Num() == 0)
+	if (GroupRows.Num() == 0)
 	{
 		return;
 	}
-	int32 At = Rows.IndexOfByKey(Index);
+	int32 At = GroupRows.IndexOfByKey(Index);
 	if (At == INDEX_NONE)
 	{
 		At = 0;
 	}
 	else
 	{
-		At = (At + Delta) % Rows.Num();
+		At = (At + Delta) % GroupRows.Num();
 		if (At < 0)
 		{
-			At += Rows.Num();
+			At += GroupRows.Num();
 		}
 	}
-	Index = Rows[At];
+	Index = GroupRows[At];
 	ApplyCursor();
 	Rebuild();
 }

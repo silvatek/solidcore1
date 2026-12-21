@@ -38,6 +38,8 @@
 #include "Player/SolidClickMove.h"
 #include "Strongholds/SolidNameSign.h"
 #include "Strongholds/Actors/SolidStrongholdInterior.h"
+#include "Strongholds/Furnishings/Actors/SolidFurnishing.h"
+#include "Vegetation/SolidForage.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -874,6 +876,7 @@ void USolidUiManager::PollCharacterEditorPointer()
 	PollOverlayClick();
 	PollInventoryPointer();
 	PollSquadBuilderPointer();
+	PollMenuPointerHover();
 	UWorld* LiveWorld = World.Get();
 	if (GetCharacterEditor().IsOpen() && GetCharacterEditor().Refresh(LiveWorld))
 	{
@@ -1126,6 +1129,82 @@ void USolidUiManager::HandleWorldUiClick()
 
 	if (!GameMode->IsArrangingFurniture())
 	{
+		if (Captain->PassageUnderPointer().Action != SolidLair::EHit::None)
+		{
+			return;
+		}
+		float ForageGroundCm = 0.f;
+		if (ASolidForagePile* Pile = Captain->NearestForagePile(ForageGroundCm))
+		{
+			if (SolidForage::IsWithinReach(ForageGroundCm))
+			{
+				return;
+			}
+		}
+		if (Captain->SiteUnderPointer())
+		{
+			return;
+		}
+
+		const USolidGameState* State = GameMode->GetConfiguration();
+		const USolidCompany* Company = GameMode->GetCompany();
+		const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+		if (!State || !Stronghold
+			|| !SolidStrongholdTransition::CompanyChestOpen(*State, Stronghold, GameMode->IsInStronghold()))
+		{
+			return;
+		}
+
+		float BestCm = TNumericLimits<float>::Max();
+		int32 BestIndex = INDEX_NONE;
+		for (TActorIterator<ASolidFurnishing> Piece(LiveWorld); Piece; ++Piece)
+		{
+			if (!Piece->HasPlacement() || Piece->IsGhost())
+			{
+				continue;
+			}
+			const int32 Index = Stronghold->StorageIndex(Piece->GetPlacement());
+			if (Index == INDEX_NONE)
+			{
+				continue;
+			}
+			TArray<UStaticMeshComponent*> Parts;
+			Piece->GetComponents(Parts);
+			for (const UStaticMeshComponent* Part : Parts)
+			{
+				if (!Part)
+				{
+					continue;
+				}
+				const FBox Box = Part->CalcBounds(Part->GetComponentTransform()).GetBox();
+				float DistanceCm = 0.f;
+				if (!SolidForage::RayBoxDistance(Origin, Direction, Box, SolidClickMove::MaxRayCm, DistanceCm))
+				{
+					continue;
+				}
+				if (DistanceCm < BestCm)
+				{
+					BestCm = DistanceCm;
+					BestIndex = Index;
+				}
+			}
+		}
+		if (BestIndex == INDEX_NONE || GetMessagePopup().IsOpen())
+		{
+			return;
+		}
+		FSolidInventory& Page = GetInventory();
+		if (!Page.IsOpen())
+		{
+			Show(LiveWorld, Page);
+		}
+		if (Page.IsOpen())
+		{
+			Page.SetContainer(BestIndex);
+			Page.Refresh(LiveWorld);
+			RefreshShownWidget(LiveWorld);
+		}
+		Captain->ClearClickMove();
 		return;
 	}
 	GameMode->UpdateArrangePointer(Origin, Direction, true);
@@ -1262,6 +1341,77 @@ void USolidUiManager::PollSquadBuilderPointer()
 		RefreshShownWidget(LiveWorld);
 	}
 	bSquadPointerWasDown = bDown;
+}
+
+bool USolidUiManager::MenuSelectsOnHover(
+	const bool bMainMenu,
+	const bool bExitConfirm,
+	const bool bPortal,
+	const bool bStrongholdChoice)
+{
+	return !bStrongholdChoice && (bMainMenu || bExitConfirm || bPortal);
+}
+
+void USolidUiManager::PollMenuPointerHover()
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidHUD* HUD = PC ? Cast<ASolidHUD>(PC->GetHUD()) : nullptr;
+	const bool bMainMenuOpen = GetMainMenu().IsOpen();
+	const bool bConfirmationOpen = GetConfirmation().IsOpen();
+	const bool bPortalOpen = GetPortal().IsOpen();
+	const bool bStrongholdSiteOpen = GetStrongholdSite().IsOpen();
+	const bool bChoiceList = HUD && MenuSelectsOnHover(
+		bMainMenuOpen,
+		bConfirmationOpen,
+		bPortalOpen,
+		bStrongholdSiteOpen);
+	if (!bChoiceList)
+	{
+		bMenuPointerSampled = false;
+		MenuPointerPage = 0;
+		return;
+	}
+
+	const int32 Page = bConfirmationOpen ? 5 : (bPortalOpen ? 2 : 1);
+	if (Page != MenuPointerPage)
+	{
+		MenuPointerPage = Page;
+		bMenuPointerSampled = false;
+	}
+
+	float X = 0.f;
+	float Y = 0.f;
+	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
+	if (!bHasPoint && LiveWorld)
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			FVector2D Position = FVector2D::ZeroVector;
+			if (Viewport->GetMousePosition(Position))
+			{
+				X = Position.X;
+				Y = Position.Y;
+				bHasPoint = true;
+			}
+		}
+	}
+	if (!bHasPoint)
+	{
+		return;
+	}
+
+	const FVector2D Position(X, Y);
+	if (bMenuPointerSampled && Position.Equals(MenuPointerSample, 0.5f))
+	{
+		return;
+	}
+	bMenuPointerSampled = true;
+	MenuPointerSample = Position;
+	if (bMainMenuOpen || bConfirmationOpen || bPortalOpen)
+	{
+		SelectAt(X, Y);
+	}
 }
 
 void USolidUiManager::HandleMainMenuCharacterEditorClickFromInput()

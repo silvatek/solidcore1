@@ -90,15 +90,6 @@ public:
 	void OfferStrongholdSite(const ASolidStrongholdSite* Site);
 	/** Build the selected size and type, then travel into that stronghold. */
 	void ConfirmStrongholdChoice();
-	/**
-	 * The main menu, the exit confirmation, and the portal follow the pointer.
-	 * The site page keeps its pick until a click.
-	 */
-	static bool MenuSelectsOnHover(
-		bool bMainMenu,
-		bool bExitConfirm,
-		bool bPortal,
-		bool bStrongholdChoice);
 	/** The stick a move key produces after its mapping modifiers. W is (0, 1), forward. */
 	bool StickForKey(FKey Key, FVector2D& OutStick);
 	/** Move the captain onto a landing. Pitch 0 is a level camera. Clears a click-walk and a formation drill. */
@@ -144,7 +135,6 @@ protected:
 	void UpdatePointerMouseLook();
 	void ClickMoveFromInput();
 	void PollClickMovePress();
-	void UpdateMenuPointerHover();
 	void UpdateCavePassageHover();
 	bool ReadPointerPosition(float& OutX, float& OutY) const;
 	bool ReadPointerRay(FVector& OutOrigin, FVector& OutDirection) const;
@@ -413,10 +403,6 @@ protected:
 	bool bLeftMouseWasDown = false;
 	/** False until the left button has been up on this pawn. A carried hold does not click. */
 	bool bClickSawRelease = false;
-	/** Last pointer sample while a choice list was open. A still pointer does not fight the keys. */
-	bool bMenuPointerSampled = false;
-	FVector2D MenuPointerSample = FVector2D::ZeroVector;
-	int32 MenuPointerPage = 0;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> CachedIdleAnim;

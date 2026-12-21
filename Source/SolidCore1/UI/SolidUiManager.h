@@ -157,6 +157,16 @@ public:
 	void HandleWorldUiClick();
 	void PollInventoryPointer();
 	void PollSquadBuilderPointer();
+	/**
+	 * The main menu, the exit confirmation, and the portal follow the pointer.
+	 * The site page keeps its pick until a click.
+	 */
+	static bool MenuSelectsOnHover(
+		bool bMainMenu,
+		bool bExitConfirm,
+		bool bPortal,
+		bool bStrongholdChoice);
+	void PollMenuPointerHover();
 	void HandleMainMenuCharacterEditorClickFromInput();
 	void ChooseMainMenuCharacterEditorNumberFromInput(int32 Index);
 	void ChooseMainMenuCharacterEditorNumberFromKey(FKey Key);
@@ -197,6 +207,10 @@ private:
 	bool bOverlayPointerWasDown = false;
 	bool bInventoryPointerWasDown = false;
 	bool bSquadPointerWasDown = false;
+	/** Last pointer sample while a choice list was open. A still pointer does not fight the keys. */
+	bool bMenuPointerSampled = false;
+	FVector2D MenuPointerSample = FVector2D::ZeroVector;
+	int32 MenuPointerPage = 0;
 	/** The name page hears a key once per frame. Shift and the plain chord can both match. */
 	FKey NameSignKeySeen;
 	uint64 NameSignKeyFrame = 0;

@@ -1,6 +1,5 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
-#include "SolidCharacter.h"
 #include "SolidMenuPointer.h"
 #include "SolidPortal.h"
 #include "SolidUiManager.h"
@@ -77,19 +76,19 @@ bool FSolidMenuPointerSiteHoverTest::RunTest(const FString& Parameters)
 {
 	TestFalse(
 		TEXT("the site page keeps its pick until a click"),
-		ASolidCharacter::MenuSelectsOnHover(false, false, false, true));
+		USolidUiManager::MenuSelectsOnHover(false, false, false, true));
 	TestTrue(
 		TEXT("the main menu follows the pointer"),
-		ASolidCharacter::MenuSelectsOnHover(true, false, false, false));
+		USolidUiManager::MenuSelectsOnHover(true, false, false, false));
 	TestTrue(
 		TEXT("the exit confirmation follows the pointer"),
-		ASolidCharacter::MenuSelectsOnHover(false, true, false, false));
+		USolidUiManager::MenuSelectsOnHover(false, true, false, false));
 	TestTrue(
 		TEXT("the portal follows the pointer"),
-		ASolidCharacter::MenuSelectsOnHover(false, false, true, false));
+		USolidUiManager::MenuSelectsOnHover(false, false, true, false));
 	TestFalse(
 		TEXT("a closed page does not follow the pointer"),
-		ASolidCharacter::MenuSelectsOnHover(false, false, false, false));
+		USolidUiManager::MenuSelectsOnHover(false, false, false, false));
 	return true;
 }
 

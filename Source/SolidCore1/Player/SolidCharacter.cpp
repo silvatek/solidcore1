@@ -338,7 +338,6 @@ void ASolidCharacter::Tick(float DeltaTime)
 		}
 	}
 	UpdatePointerMouseLook();
-	UpdateMenuPointerHover();
 	UpdateCavePassageHover();
 	TickClickMove();
 	SolidGroundMove::Hold(this);
@@ -1537,100 +1536,6 @@ bool ASolidCharacter::ReadPointerPosition(float& OutX, float& OutY) const
 	return false;
 }
 
-bool ASolidCharacter::MenuSelectsOnHover(
-	const bool bMainMenu,
-	const bool bExitConfirm,
-	const bool bPortal,
-	const bool bStrongholdChoice)
-{
-	return !bStrongholdChoice && (bMainMenu || bExitConfirm || bPortal);
-}
-
-void ASolidCharacter::UpdateMenuPointerHover()
-{
-	ASolidHUD* HUD = GetSolidHUD();
-	bool bMainMenuOpen = false;
-	bool bConfirmationOpen = false;
-	bool bPortalOpen = false;
-	bool bStrongholdSiteOpen = false;
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			bMainMenuOpen = GameMode->GetUiManager().GetMainMenu().IsOpen();
-			bConfirmationOpen = GameMode->GetUiManager().GetConfirmation().IsOpen();
-			bPortalOpen = GameMode->GetUiManager().GetPortal().IsOpen();
-			bStrongholdSiteOpen = GameMode->GetUiManager().GetStrongholdSite().IsOpen();
-		}
-	}
-	const bool bChoiceList = HUD && MenuSelectsOnHover(
-		bMainMenuOpen,
-		bConfirmationOpen,
-		bPortalOpen,
-		bStrongholdSiteOpen);
-	if (!bChoiceList)
-	{
-		bMenuPointerSampled = false;
-		MenuPointerPage = 0;
-		return;
-	}
-
-	const int32 Page = bConfirmationOpen ? 5 : (bPortalOpen ? 2 : 1);
-	if (Page != MenuPointerPage)
-	{
-		MenuPointerPage = Page;
-		bMenuPointerSampled = false;
-	}
-
-	float X = 0.f;
-	float Y = 0.f;
-	if (!ReadPointerPosition(X, Y))
-	{
-		return;
-	}
-
-	const FVector2D Position(X, Y);
-	if (bMenuPointerSampled && Position.Equals(MenuPointerSample, 0.5f))
-	{
-		return;
-	}
-	bMenuPointerSampled = true;
-	MenuPointerSample = Position;
-	if (bMainMenuOpen)
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().SelectAt(X, Y);
-			}
-		}
-		return;
-	}
-	if (bConfirmationOpen)
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().SelectAt(X, Y);
-			}
-		}
-		return;
-	}
-	if (bPortalOpen)
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().SelectAt(X, Y);
-			}
-		}
-		return;
-	}
-}
-
 void ASolidCharacter::PollClickMovePress()
 {
 	bool bDown = false;
@@ -1700,38 +1605,10 @@ void ASolidCharacter::PollClickMovePress()
 		OfferStrongholdSite(Site);
 		return;
 	}
-	const int32 StorageIndex = StorageContainerUnderPointer();
-	if (StorageIndex != INDEX_NONE)
+	if (StorageContainerUnderPointer() != INDEX_NONE)
 	{
-		if (UWorld* StorageWorld = GetWorld())
-		{
-			if (const ASolidGameMode* StorageMode = StorageWorld->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (StorageMode->GetUiManager().GetMessagePopup().IsOpen())
-				{
-					return;
-				}
-			}
-		}
-		if (UWorld* StorageWorld = GetWorld())
-		{
-			if (ASolidGameMode* StorageMode = StorageWorld->GetAuthGameMode<ASolidGameMode>())
-			{
-				FSolidInventory& Page = StorageMode->GetUiManager().GetInventory();
-				if (!Page.IsOpen())
-				{
-					StorageMode->GetUiManager().Show(StorageWorld, Page);
-				}
-				if (Page.IsOpen())
-				{
-					Page.SetContainer(StorageIndex);
-					Page.Refresh(StorageWorld);
-					StorageMode->GetUiManager().RefreshShownWidget(StorageWorld);
-				}
-				ClearClickMove();
-				return;
-			}
-		}
+		ClearClickMove();
+		return;
 	}
 	ClickMoveFromInput();
 }

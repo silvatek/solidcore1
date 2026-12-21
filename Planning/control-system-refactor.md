@@ -42,7 +42,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move gamepad look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
     - ~~Move right-button look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
     - ~~Move script look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
-- Move remaining UI interactions off `ASolidCharacter` to the UI Manager. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
+- ~~Move remaining UI interactions off `ASolidCharacter` to the UI Manager. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.~~
   - ~~Move Enter and `MainMenuConfirm` off the Captain.~~
     - ~~Move the main menu row confirm off the Captain.~~
     - ~~Move the overlay confirm off the Captain.~~

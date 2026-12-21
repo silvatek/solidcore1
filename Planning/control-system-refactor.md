@@ -46,4 +46,3 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 - The UI Manager opens the Character Editor from the main menu. The Captain does not open it, and `MainMenuConfirm` does not dispatch that open.
 - Game Mode owns `HideWorld` and `ShowWorld`. Opening the Character Editor calls `HideWorld`. Closing it calls `ShowWorld`. `HideWorld` currently hides the Captain and the squad, and locks the camera. Opening the Character Editor hides the entire world. The Captain hides because the Captain is part of the world.
 - Remove the leftover Character Editor checks from `ASolidCharacter`, including the tick refresh, the tick camera level, and the click path that stops while the editor is open.
-- Play stays the same. The same keys and mouse inputs still do the same things.

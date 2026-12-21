@@ -103,6 +103,8 @@ public:
 	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
 	/** Reads the shown companion, then rebuilds the page. */
 	bool Refresh(UWorld* LiveWorld);
+	/** Keeps the view level while this editor is open. */
+	void LevelCamera(UWorld* LiveWorld);
 	/** Spawns the stage while this editor is open, and destroys it when the editor closes. */
 	void SyncStage(UWorld* LiveWorld);
 	ASolidCharacterStage* GetStage() const;

@@ -673,7 +673,13 @@ void USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput()
 void USolidUiManager::PollCharacterEditorPointer()
 {
 	PollMainMenuCharacterEditorClick();
-	GetCharacterEditor().UpdatePointer(World.Get());
+	UWorld* LiveWorld = World.Get();
+	if (GetCharacterEditor().IsOpen() && GetCharacterEditor().Refresh(LiveWorld))
+	{
+		RefreshShownWidget(LiveWorld);
+	}
+	GetCharacterEditor().LevelCamera(LiveWorld);
+	GetCharacterEditor().UpdatePointer(LiveWorld);
 }
 
 void USolidUiManager::PollMainMenuCharacterEditorClick()

@@ -327,10 +327,6 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				Ui.RefreshShownWidget(ArrangeWorld);
 			}
-			if (Ui.GetCharacterEditor().IsOpen() && Ui.GetCharacterEditor().Refresh(ArrangeWorld))
-			{
-				Ui.RefreshShownWidget(ArrangeWorld);
-			}
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
@@ -365,17 +361,7 @@ void ASolidCharacter::Tick(float DeltaTime)
 			bEditorOpen = EditorMode->GetUiManager().GetCharacterEditor().IsOpen();
 		}
 	}
-	if (bEditorOpen)
-	{
-		if (Controller)
-		{
-			FRotator Level = Controller->GetControlRotation();
-			Level.Pitch = 0.f;
-			Level.Roll = 0.f;
-			Controller->SetControlRotation(Level);
-		}
-	}
-	else
+	if (!bEditorOpen)
 	{
 		UpdateSquadCameraFraming(DeltaTime);
 		ClampCameraAboveTerrain(DeltaTime);

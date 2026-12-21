@@ -557,6 +557,25 @@ float FSolidCharacterEditor::BarFractionAt(const int32 SliderIndex, const float 
 	return FMath::Clamp(Local.X / Width, 0.f, 1.f);
 }
 
+void FSolidCharacterEditor::LevelCamera(UWorld* LiveWorld)
+{
+	if (!IsOpen() || !LiveWorld)
+	{
+		return;
+	}
+
+	APlayerController* Player = LiveWorld->GetFirstPlayerController();
+	if (!Player)
+	{
+		return;
+	}
+
+	FRotator Level = Player->GetControlRotation();
+	Level.Pitch = 0.f;
+	Level.Roll = 0.f;
+	Player->SetControlRotation(Level);
+}
+
 bool FSolidCharacterEditor::Refresh(UWorld* LiveWorld)
 {
 	if (!IsOpen())

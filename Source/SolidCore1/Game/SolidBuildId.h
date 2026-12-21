@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1146")
+#define SOLID_BUILD_ID TEXT("SC1-1147")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("UI Manager handles the character editor script click.")
+#define SOLID_BUILD_NOTE TEXT("Character editor page refresh and camera levelling move off the Captain.")
 #endif

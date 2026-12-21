@@ -43,14 +43,17 @@ namespace SolidSquadBuilder
 	inline constexpr float RowH = 26.f;
 	inline constexpr float RowGap = 4.f;
 	inline constexpr float RowPitch = RowH + RowGap;
-	inline constexpr float ListW = 340.f;
-	inline constexpr float ColumnW = 180.f;
-	inline constexpr float ColumnGap = 20.f;
+	inline constexpr float ListW = 250.f;
+	inline constexpr float ColumnW = 168.f;
+	inline constexpr float ColumnGap = 8.f;
+	inline constexpr float ArrowW = 16.f;
 	inline constexpr float HeadingH = 18.f;
 	inline constexpr float BlockGap = 4.f;
 	inline constexpr float ChipH = 22.f;
 	inline constexpr float SectionGap = 14.f;
 	inline constexpr float ViewH = WindowRows * RowPitch - RowGap;
+	inline constexpr float CompanyListTop = HeadingH + BlockGap + ChipH + BlockGap;
+	inline constexpr float KeysTop = HeadingH + BlockGap + ViewH + 10.f + HeadingH + BlockGap;
 	inline constexpr float KeyGap = 6.f;
 	inline constexpr int32 KeyColumns = 2;
 	inline constexpr int32 KeyRows = 4;
@@ -67,8 +70,8 @@ namespace SolidSquadBuilder
 
 	inline void ContentSize(float& OutW, float& OutH)
 	{
-		OutW = ListW + ColumnGap + ColumnW;
-		OutH = BlockH + SectionGap + BlockH + ConfirmGap + ConfirmH;
+		OutW = ListW + ColumnGap + ArrowW + ColumnGap + ColumnW + ColumnGap + ArrowW + ColumnGap + ListW;
+		OutH = HeadingH + BlockGap + ViewH + SectionGap + HeadingH + BlockGap + ViewH + ConfirmGap + ConfirmH;
 	}
 
 	enum class EVocationFilter : uint8

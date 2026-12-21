@@ -238,32 +238,34 @@ void SolidSquadBuilder::Layout(
 	OutPage.FilledSquad = Filled;
 	OutPage.Title = FString::Printf(TEXT("Build squad  %d/%d"), Filled, MaxSquad);
 
+	const float CompanyX = 0.f;
+	const float SquadX = ListW + ColumnGap + ArrowW + ColumnGap;
+	const float PlansX = SquadX + ColumnW + ColumnGap + ArrowW + ColumnGap;
 	const float CompanyBoxY = HeadingH + BlockGap + ChipH + BlockGap;
-	OutPage.CompanyHeading = FRect{ 0.f, 0.f, ListW, HeadingH };
-	OutPage.SquadHeading = FRect{ ListW + ColumnGap, 0.f, ColumnW, HeadingH };
+	OutPage.CompanyHeading = FRect{ CompanyX, 0.f, ListW, HeadingH };
+	OutPage.SquadHeading = FRect{ SquadX, 0.f, ColumnW, HeadingH };
 	for (int32 Index = 0; Index < VocationFilterCount; ++Index)
 	{
 		OutPage.VocationChips.Add(ChipRect(
-			0.f,
+			CompanyX,
 			HeadingH + BlockGap,
 			Index,
 			VocationFilterCount));
 	}
-	OutPage.CompanyBox = FRect{ 0.f, CompanyBoxY, ListW, ViewH };
-	OutPage.SquadFrame = FRect{ ListW + ColumnGap, CompanyBoxY, ColumnW, ViewH };
+	OutPage.CompanyBox = FRect{ CompanyX, CompanyBoxY, ListW, ViewH };
+	OutPage.SquadFrame = FRect{ SquadX, HeadingH + BlockGap, ColumnW, ViewH };
 
-	const float PlansTop = BlockH + SectionGap;
-	const float PlansBoxY = PlansTop + HeadingH + BlockGap + ChipH + BlockGap;
-	OutPage.PlansHeading = FRect{ 0.f, PlansTop, ListW, HeadingH };
+	const float PlansBoxY = CompanyBoxY;
+	OutPage.PlansHeading = FRect{ PlansX, 0.f, ListW, HeadingH };
 	for (int32 Index = 0; Index < FormationFilterCount; ++Index)
 	{
 		OutPage.FormationChips.Add(ChipRect(
-			0.f,
-			PlansTop + HeadingH + BlockGap,
+			PlansX,
+			HeadingH + BlockGap,
 			Index,
 			FormationFilterCount));
 	}
-	OutPage.PlansBox = FRect{ 0.f, PlansBoxY, ListW, ViewH };
+	OutPage.PlansBox = FRect{ PlansX, PlansBoxY, ListW, ViewH };
 
 	{
 		TArray<FPendingRow> Pending;
@@ -385,8 +387,9 @@ void SolidSquadBuilder::Layout(
 		}
 		const int32 Column = Slot % KeyColumns;
 		const int32 Row = Slot / KeyColumns;
-		Key.Rect.X = ListW + ColumnGap + static_cast<float>(Column) * (KeyW + KeyGap);
-		Key.Rect.Y = PlansBoxY + static_cast<float>(Row) * (KeyH + KeyGap);
+		Key.Rect.X = SquadX + static_cast<float>(Column) * (KeyW + KeyGap);
+		Key.Rect.Y = OutPage.SquadFrame.Y + ViewH + SectionGap + HeadingH + BlockGap
+			+ static_cast<float>(Row) * (KeyH + KeyGap);
 		Key.Rect.W = KeyW;
 		Key.Rect.H = KeyH;
 		Key.bVisible = true;
@@ -1055,7 +1058,7 @@ void FSolidSquadBuilder::BuildWidget()
 	Squad->AddSlot().AutoHeight()[SquadFrameWidget.ToSharedRef()];
 
 	TSharedRef<SVerticalBox> Plans = SNew(SVerticalBox);
-	Plans->AddSlot().AutoHeight()[SolidUiLook::Line(TEXT("Plans"), Palette.Title, Font)];
+	Plans->AddSlot().AutoHeight()[SolidUiLook::Line(TEXT("Battle plans"), Palette.Title, Font)];
 	TSharedRef<SHorizontalBox> Formation = SNew(SHorizontalBox);
 	for (int32 Index = 0; Index < SolidSquadBuilder::FormationFilterCount; ++Index)
 	{
@@ -1083,19 +1086,64 @@ void FSolidSquadBuilder::BuildWidget()
 		.MinDesiredHeight(SolidSquadBuilder::ViewH)
 		[PlanRows];
 	Plans->AddSlot().AutoHeight()[PlansBoxWidget.ToSharedRef()];
-	for (int32 Slot = 0; Slot < Page.Keys.Num(); ++Slot)
-	{
-		const SolidSquadBuilder::FEntry& Key = Page.Keys[Slot];
-		const FString Text = Key.Label.IsEmpty()
-			? FString::Printf(TEXT("F%d"), Slot + 1)
-			: FString::Printf(TEXT("F%d  %s"), Slot + 1, *Key.Label);
-		TSharedRef<SWidget> Line = SolidUiLook::UnselectedLine(Text, Palette.Ink);
-		KeyWidgets.Add(Line);
-		Plans->AddSlot().AutoHeight()[Line];
-	}
 
-	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 12.f, 0.f))[ListFrame(Company, Palette)];
-	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 12.f, 0.f))[ListFrame(Squad, Palette)];
+	TSharedRef<SVerticalBox> Available = SNew(SVerticalBox);
+	Available->AddSlot().AutoHeight().Padding(FMargin(0.f, 10.f, 0.f, 4.f))
+		[SolidUiLook::Line(TEXT("Available plans"), Palette.Title, Font)];
+	TSharedRef<SVerticalBox> KeyRows = SNew(SVerticalBox);
+	for (int32 Row = 0; Row < SolidSquadBuilder::KeyRows; ++Row)
+	{
+		TSharedRef<SHorizontalBox> KeyLine = SNew(SHorizontalBox);
+		for (int32 Column = 0; Column < SolidSquadBuilder::KeyColumns; ++Column)
+		{
+			const int32 Slot = Row * SolidSquadBuilder::KeyColumns + Column;
+			if (!Page.Keys.IsValidIndex(Slot))
+			{
+				continue;
+			}
+			const SolidSquadBuilder::FEntry& Key = Page.Keys[Slot];
+			const FString Text = Key.Label.IsEmpty()
+				? FString::Printf(TEXT("F%d"), Slot + 1)
+				: FString::Printf(TEXT("F%d  %s"), Slot + 1, *Key.Label);
+			TSharedRef<SWidget> Line = SolidUiLook::UnselectedLine(Text, Palette.Ink);
+			KeyWidgets.Add(Line);
+			KeyLine->AddSlot().FillWidth(1.f).Padding(FMargin(0.f, 0.f, Column == 0 ? 4.f : 0.f, 4.f))[Line];
+		}
+		KeyRows->AddSlot().AutoHeight()[KeyLine];
+	}
+	Available->AddSlot().AutoHeight()
+		[SNew(SBox).MinDesiredWidth(SolidSquadBuilder::ColumnW).MinDesiredHeight(SolidSquadBuilder::ViewH)[KeyRows]];
+	Squad->AddSlot().AutoHeight()[Available];
+
+	TSharedRef<SVerticalBox> LeftArrow = SNew(SVerticalBox);
+	LeftArrow->AddSlot().AutoHeight().Padding(FMargin(0.f, SolidSquadBuilder::CompanyListTop, 0.f, 0.f))
+		[
+			SNew(SBox)
+			.MinDesiredWidth(SolidSquadBuilder::ArrowW)
+			.MinDesiredHeight(SolidSquadBuilder::ViewH)
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			[
+				SolidUiLook::Line(TEXT("▶"), Palette.Title, FCoreStyle::GetDefaultFontStyle("Regular", 28))
+			]
+		];
+	TSharedRef<SVerticalBox> RightArrow = SNew(SVerticalBox);
+	RightArrow->AddSlot().AutoHeight().Padding(FMargin(0.f, SolidSquadBuilder::KeysTop, 0.f, 0.f))
+		[
+			SNew(SBox)
+			.MinDesiredWidth(SolidSquadBuilder::ArrowW)
+			.MinDesiredHeight(SolidSquadBuilder::ViewH)
+			.HAlign(HAlign_Center)
+			.VAlign(VAlign_Center)
+			[
+				SolidUiLook::Line(TEXT("◀"), Palette.Title, FCoreStyle::GetDefaultFontStyle("Regular", 28))
+			]
+		];
+
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, SolidSquadBuilder::ColumnGap, 0.f))[ListFrame(Company, Palette)];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, SolidSquadBuilder::ColumnGap, 0.f))[LeftArrow];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, SolidSquadBuilder::ColumnGap, 0.f))[ListFrame(Squad, Palette)];
+	Columns->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, SolidSquadBuilder::ColumnGap, 0.f))[RightArrow];
 	Columns->AddSlot().AutoWidth()[ListFrame(Plans, Palette)];
 	Body->AddSlot().AutoHeight()[Columns];
 

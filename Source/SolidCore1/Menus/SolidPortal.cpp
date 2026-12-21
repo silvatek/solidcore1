@@ -6,6 +6,16 @@ void FSolidPortal::Open()
 	SetIndex(0);
 }
 
+void FSolidPortal::SelectNumberedOption(const int32 Index)
+{
+	if (Index < 0 || Index >= GetRowCount())
+	{
+		return;
+	}
+	SetIndex(Index);
+	RequestNumber();
+}
+
 void FSolidPortal::BuildWidget()
 {
 	BuildTitledList(TEXT("Portal"));

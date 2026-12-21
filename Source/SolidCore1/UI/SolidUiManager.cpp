@@ -217,6 +217,22 @@ USolidUiManager::USolidUiManager()
 	{
 		Hide();
 	});
+	MainMenu->SetNumberHandler([this]()
+	{
+		Confirm(World.Get());
+	});
+	Confirmation->SetNumberHandler([this]()
+	{
+		Confirm(World.Get());
+	});
+	Portal->SetNumberHandler([this]()
+	{
+		Confirm(World.Get());
+	});
+	StrongholdSite->SetNumberHandler([this]()
+	{
+		Confirm(World.Get());
+	});
 }
 
 USolidUiManager::~USolidUiManager()
@@ -824,10 +840,33 @@ void USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey(const FKey Key)
 	{
 		if (Key == NumberKeys[Index] || Key == PadKeys[Index])
 		{
-			ChooseMainMenuCharacterEditorNumberFromInput(Index);
+			if (GetStrongholdName().IsOpen())
+			{
+				GetStrongholdName().Type(Key, false);
+				RefreshShownWidget(World.Get());
+				return;
+			}
+			ChooseNumber(World.Get(), Index);
 			return;
 		}
 	}
+}
+
+void USolidUiManager::ChooseNumber(UWorld* LiveWorld, const int32 Index)
+{
+	USolidGameInstance* ScriptInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
+	if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
+	{
+		return;
+	}
+
+	if (!Panel)
+	{
+		return;
+	}
+	Panel->SelectNumberedOption(Index);
+	RefreshShownWidget(LiveWorld);
 }
 
 void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)

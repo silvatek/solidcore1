@@ -217,15 +217,6 @@ protected:
 	void OpenStrongholdName();
 	void MainMenuConfirm();
 	int32 CurrentMaxSquadSize() const;
-	void MainMenuChoose1();
-	void MainMenuChoose2();
-	void MainMenuChoose3();
-	void MainMenuChoose4();
-	void MainMenuChoose5();
-	void MainMenuChoose6();
-	void MainMenuChoose7();
-	void MainMenuChoose8();
-	void ChooseMainMenuIndex(int32 Index);
 	void ConfirmPortalSelection();
 	void ConfirmExitSelection();
 

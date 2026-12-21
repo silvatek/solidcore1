@@ -929,6 +929,15 @@ void FSolidStrongholdSite::MoveGroup(const int32 Delta)
 	}
 }
 
+void FSolidStrongholdSite::SelectNumberedOption(const int32 Index)
+{
+	SelectNumber(Index);
+	if (IsCancel() || IsConfirm())
+	{
+		RequestNumber();
+	}
+}
+
 void FSolidStrongholdSite::SelectNumber(const int32 Ordinal)
 {
 	if (Ordinal < 0)

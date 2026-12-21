@@ -108,6 +108,16 @@ bool SolidMainMenu::CanOpen(const FSolidMainMenuEntry& Entry, const int32 MaxSqu
 	return true;
 }
 
+void FSolidMainMenu::SelectNumberedOption(const int32 Index)
+{
+	if (Index < 0 || Index >= SolidMainMenu::EntryCount())
+	{
+		return;
+	}
+	SetIndex(Index);
+	RequestNumber();
+}
+
 void FSolidMainMenu::Toggle()
 {
 	if (IsOpen())

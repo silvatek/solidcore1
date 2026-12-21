@@ -34,6 +34,16 @@ void FSolidConfirmation::Select(const ESolidConfirmationButton Next)
 	RefreshButtons();
 }
 
+void FSolidConfirmation::SelectNumberedOption(const int32 Index)
+{
+	if (Index < 0 || Index >= ButtonCount)
+	{
+		return;
+	}
+	Select(static_cast<ESolidConfirmationButton>(Index));
+	RequestNumber();
+}
+
 void FSolidConfirmation::Move(const int32 Delta)
 {
 	const int32 Index = static_cast<int32>(Button);

@@ -106,6 +106,8 @@ public:
 	void ConfirmPortal(UWorld* LiveWorld);
 	void ConfirmExit(UWorld* LiveWorld);
 	void ConfirmStrongholdChoice(UWorld* LiveWorld);
+	/** Chooses the numbered row or button on the open panel. */
+	void ChooseNumber(UWorld* LiveWorld, int32 Index);
 	/** True when that number key is the Character Editor row and the editor opens. */
 	bool ChooseMainMenuCharacterEditorNumber(int32 Index);
 	/** True when a main-menu click on the Character Editor row opens the editor. */

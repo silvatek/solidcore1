@@ -55,9 +55,13 @@ public:
 
 	/** Selects the option whose label is Text. True when that option is on this panel. */
 	virtual bool SelectOptionWithText(const FString& Text);
+	/** Selects the numbered option. The default leaves the panel unchanged. */
+	virtual void SelectNumberedOption(int32 Index);
 
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);
+	/** A numbered choice asks the host to confirm this panel. */
+	void SetNumberHandler(TFunction<void()> Handler);
 
 protected:
 	/** A subclass builds its own widget and Close button. */
@@ -77,6 +81,7 @@ protected:
 	void RefreshRows();
 
 	void RequestClose();
+	void RequestNumber();
 
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> CloseButton;
@@ -89,4 +94,5 @@ private:
 	int32 RowIndex = 0;
 	bool bRowChosen = false;
 	TFunction<void()> CloseHandler;
+	TFunction<void()> NumberHandler;
 };

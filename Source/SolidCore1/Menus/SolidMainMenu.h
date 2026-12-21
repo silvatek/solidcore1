@@ -66,6 +66,7 @@ public:
 	void Toggle();
 	/** Rows that cannot open draw the disabled look. */
 	void SetAvailability(int32 MaxSquadSize, const USolidGameState* State);
+	virtual void SelectNumberedOption(int32 Index) override;
 
 protected:
 	virtual void BuildWidget() override;

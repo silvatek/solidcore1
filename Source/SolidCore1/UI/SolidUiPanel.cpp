@@ -275,6 +275,11 @@ bool FSolidUiPanel::ClickButton(const FString& Text)
 	return true;
 }
 
+void FSolidUiPanel::SelectNumberedOption(int32 Index)
+{
+	(void)Index;
+}
+
 bool FSolidUiPanel::SelectOptionWithText(const FString& Text)
 {
 	const int32 Count = GetRowCount();
@@ -296,6 +301,11 @@ void FSolidUiPanel::SetCloseHandler(TFunction<void()> Handler)
 	CloseHandler = MoveTemp(Handler);
 }
 
+void FSolidUiPanel::SetNumberHandler(TFunction<void()> Handler)
+{
+	NumberHandler = MoveTemp(Handler);
+}
+
 void FSolidUiPanel::BuildWidget()
 {
 }
@@ -305,5 +315,13 @@ void FSolidUiPanel::RequestClose()
 	if (CloseHandler)
 	{
 		CloseHandler();
+	}
+}
+
+void FSolidUiPanel::RequestNumber()
+{
+	if (NumberHandler)
+	{
+		NumberHandler();
 	}
 }

@@ -48,7 +48,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move the overlay confirm off the Captain.~~
     - Move the arrange Enter confirm off the Captain.
     - Move the Enter bind off the Captain.
-  - Move the number keys off the Captain.
+  - ~~Move the number keys off the Captain.~~
   - Move the arrange keys off the Captain.
   - Move the name-page keys off the Captain.
   - Move UI presses on a left click off the Captain.

@@ -219,6 +219,11 @@ void FSolidCompanySelect::SelectNumber(const int32 Ordinal)
 	SelectCompany(Ordinal);
 }
 
+void FSolidCompanySelect::SelectNumberedOption(const int32 Index)
+{
+	SelectNumber(Index);
+}
+
 void FSolidCompanySelect::SelectCompany(const int32 NewIndex)
 {
 	if (NewIndex < 0 || NewIndex >= Count)

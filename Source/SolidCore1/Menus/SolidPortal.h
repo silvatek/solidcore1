@@ -139,6 +139,7 @@ class FSolidPortal : public FSolidUiPanel
 {
 public:
 	void Open();
+	virtual void SelectNumberedOption(int32 Index) override;
 
 protected:
 	virtual void BuildWidget() override;

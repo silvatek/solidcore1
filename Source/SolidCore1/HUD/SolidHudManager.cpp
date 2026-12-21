@@ -1,6 +1,5 @@
 #include "HUD/SolidHudManager.h"
 
-#include "SolidCore1.h"
 #include "HUD/SolidHUD.h"
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
@@ -55,12 +54,10 @@ void USolidHudManager::BindInput(UWorld* LiveWorld)
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;
-	UE_LOG(LogSolid, Warning, TEXT("HUD Manager bound F12"));
 }
 
 void USolidHudManager::ToggleDebugPanelFromInput()
 {
-	UE_LOG(LogSolid, Warning, TEXT("HUD Manager F12 pressed"));
 	UWorld* LiveWorld = World.Get();
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidHUD* HUD = PC ? Cast<ASolidHUD>(PC->GetHUD()) : nullptr;

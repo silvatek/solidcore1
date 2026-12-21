@@ -24,6 +24,10 @@ namespace SolidStrongholdGrid
 /**
  * Runs a named autoplay script. The game instance keeps this object,
  * so a level load keeps the same script.
+ * Step implementations drive the game through simulated player input wherever
+ * that can be done. That is the default, so a script can uncover bugs the same
+ * way play does. A step may set state directly only when player input cannot
+ * reach that result.
  */
 class FSolidAutoPlay
 {

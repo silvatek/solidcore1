@@ -43,7 +43,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move right-button look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
     - ~~Move script look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
 - Move remaining UI interactions off `ASolidCharacter` to the UI Manager. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
-  - Move Enter and `MainMenuConfirm` off the Captain.
+  - ~~Move Enter and `MainMenuConfirm` off the Captain.~~
     - ~~Move the main menu row confirm off the Captain.~~
     - ~~Move the overlay confirm off the Captain.~~
     - ~~Remove Enter as an arrange confirm. A left click confirms arrange.~~
@@ -52,7 +52,10 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Move the arrange keys off the Captain.~~
   - ~~Move the name-page keys off the Captain.~~
   - Move UI presses on a left click off the Captain.
-  - Move the menu, inventory, and squad-builder pointer updates off the Captain.
+    - ~~Move overlay left clicks off the Captain.~~
+    - ~~Move the name-sign and arrange left clicks off the Captain.~~
+    - ~~Move inventory and squad-builder left clicks off the Captain.~~
+  - Move the menu pointer updates off the Captain.
 - ~~Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.~~
 - ~~Move HUD toggles, including F12, off `ASolidCharacter` to the HUD Manager.~~
 - ~~Use the viewport mouse for windowed menu hover, click, and the bronze pointer.~~

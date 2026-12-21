@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1163")
+#define SOLID_BUILD_ID TEXT("SC1-1164")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Name-page keys live on the UI Manager.")
+#define SOLID_BUILD_NOTE TEXT("UI left clicks live on the UI Manager.")
 #endif

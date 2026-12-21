@@ -152,6 +152,11 @@ public:
 	void TurnCharacterEditorAnticlockwiseFromInput();
 	void PollCharacterEditorPointer();
 	void PollMainMenuCharacterEditorClick();
+	void PollOverlayClick();
+	/** A click on the name sign, the arrange plate, or the arrange floor. */
+	void HandleWorldUiClick();
+	void PollInventoryPointer();
+	void PollSquadBuilderPointer();
 	void HandleMainMenuCharacterEditorClickFromInput();
 	void ChooseMainMenuCharacterEditorNumberFromInput(int32 Index);
 	void ChooseMainMenuCharacterEditorNumberFromKey(FKey Key);
@@ -189,6 +194,9 @@ private:
 	TWeakObjectPtr<APlayerController> InputOwner;
 	FTimerHandle CharacterEditorPointerTimer;
 	bool bMainMenuPointerWasDown = false;
+	bool bOverlayPointerWasDown = false;
+	bool bInventoryPointerWasDown = false;
+	bool bSquadPointerWasDown = false;
 	/** The name page hears a key once per frame. Shift and the plain chord can both match. */
 	FKey NameSignKeySeen;
 	uint64 NameSignKeyFrame = 0;

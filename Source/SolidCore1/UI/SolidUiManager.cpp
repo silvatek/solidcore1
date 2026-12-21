@@ -33,6 +33,11 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Framework/Application/SlateApplication.h"
+#include "EngineUtils.h"
+#include "Components/StaticMeshComponent.h"
+#include "Player/SolidClickMove.h"
+#include "Strongholds/SolidNameSign.h"
+#include "Strongholds/Actors/SolidStrongholdInterior.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -866,6 +871,9 @@ void USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput()
 void USolidUiManager::PollCharacterEditorPointer()
 {
 	PollMainMenuCharacterEditorClick();
+	PollOverlayClick();
+	PollInventoryPointer();
+	PollSquadBuilderPointer();
 	UWorld* LiveWorld = World.Get();
 	if (GetCharacterEditor().IsOpen() && GetCharacterEditor().Refresh(LiveWorld))
 	{
@@ -878,6 +886,382 @@ void USolidUiManager::PollCharacterEditorPointer()
 void USolidUiManager::PollMainMenuCharacterEditorClick()
 {
 	HandleMainMenuCharacterEditorClick(World.Get());
+}
+
+void USolidUiManager::PollOverlayClick()
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC);
+	bool bDown = false;
+	const USolidGameInstance* ClickInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	const bool bClickFromScript = ClickInstance && ClickInstance->GetAutoPlay().IsScriptInput();
+	if (bClickFromScript)
+	{
+		bDown = ClickInstance->GetAutoPlay().IsScriptClickDown();
+	}
+	else if (SolidPC)
+	{
+		bDown = SolidPC->IsLeftMouseHeld();
+	}
+	else if (PC)
+	{
+		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	}
+
+	const bool bPressed = bDown && !bOverlayPointerWasDown;
+	bOverlayPointerWasDown = bDown;
+	if (!bPressed)
+	{
+		return;
+	}
+	if (ClickInstance && ClickInstance->IsAutoPlayRunning() && !bClickFromScript)
+	{
+		return;
+	}
+
+	if (GetMessagePopup().IsOpen())
+	{
+		Hide();
+		return;
+	}
+	if (GetCharacterEditor().IsOpen() || GetSquadBuilder().IsOpen())
+	{
+		return;
+	}
+	if (!IsOverlaid())
+	{
+		HandleWorldUiClick();
+		return;
+	}
+
+	float X = 0.f;
+	float Y = 0.f;
+	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
+	if (!bHasPoint && LiveWorld)
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			FVector2D Position = FVector2D::ZeroVector;
+			if (Viewport->GetMousePosition(Position))
+			{
+				X = Position.X;
+				Y = Position.Y;
+				bHasPoint = true;
+			}
+		}
+	}
+
+	if (GetMainMenu().IsOpen())
+	{
+		if (bHasPoint
+			&& SelectAt(X, Y)
+			&& GetMainMenu().ChooseCurrent()
+			&& GetMainMenu().TakeChosenRow())
+		{
+			Confirm(LiveWorld);
+		}
+		return;
+	}
+	if (GetConfirmation().IsOpen())
+	{
+		const bool bChosen = GetConfirmation().TakeChosen();
+		const bool bSelected = bHasPoint && SelectAt(X, Y);
+		if (bChosen || bSelected)
+		{
+			Confirm(LiveWorld);
+		}
+		return;
+	}
+	if (GetPortal().IsOpen())
+	{
+		if (bHasPoint
+			&& SelectAt(X, Y)
+			&& GetPortal().ChooseCurrent()
+			&& GetPortal().TakeChosenRow())
+		{
+			ConfirmPortal(LiveWorld);
+		}
+		return;
+	}
+	if (GetCompanySelect().IsOpen())
+	{
+		FSolidCompanySelect& Choice = GetCompanySelect();
+		const bool bChosen = Choice.TakeChosen();
+		const bool bButton = bHasPoint && SelectAt(X, Y);
+		if ((bChosen || bButton)
+			&& Choice.Confirm(LiveWorld)
+			&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
+		{
+			Hide();
+		}
+		return;
+	}
+	if (GetStrongholdName().IsOpen())
+	{
+		FSolidStrongholdName& NamePage = GetStrongholdName();
+		const bool bChosen = NamePage.TakeConfirm();
+		const bool bSelected = bHasPoint && SelectAt(X, Y);
+		if (bChosen || (bSelected && NamePage.TakeConfirm()))
+		{
+			Confirm(LiveWorld);
+		}
+		return;
+	}
+	if (GetStrongholdSite().IsOpen())
+	{
+		FSolidStrongholdSite& SitePage = GetStrongholdSite();
+		const bool bChosen = SitePage.TakeConfirm();
+		const bool bSelected = bHasPoint && SelectAt(X, Y);
+		if (bChosen || (bSelected && SitePage.TakeConfirm()))
+		{
+			ConfirmStrongholdChoice(LiveWorld);
+		}
+		return;
+	}
+	if (bHasPoint)
+	{
+		CloseAt(X, Y);
+	}
+}
+
+void USolidUiManager::HandleWorldUiClick()
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!LiveWorld || !PC || !Captain || !GameMode)
+	{
+		return;
+	}
+
+	const bool bOverlay = IsOverlaid() || Captain->IsSquadFormationDrillActive();
+	float MouseX = 0.f;
+	float MouseY = 0.f;
+	bool bHasMouse = PC->GetMousePosition(MouseX, MouseY);
+	if (!bHasMouse)
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			FVector2D Position = FVector2D::ZeroVector;
+			if (Viewport->GetMousePosition(Position))
+			{
+				MouseX = Position.X;
+				MouseY = Position.Y;
+				bHasMouse = true;
+			}
+		}
+	}
+	bool bRightDown = false;
+	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
+	{
+		bRightDown = SolidPC->IsRightMouseHeld();
+	}
+	else
+	{
+		bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	}
+	const bool bPointer = bHasMouse && SolidPointer::ShouldDraw(true, bRightDown);
+	if (!SolidPointer::AcceptsPointer(bPointer, bOverlay))
+	{
+		return;
+	}
+
+	FVector Origin = FVector::ZeroVector;
+	FVector Direction = FVector::ZeroVector;
+	if (!(PC->DeprojectMousePositionToWorld(Origin, Direction) && !Direction.IsNearlyZero())
+		&& !(bHasMouse
+			&& PC->DeprojectScreenPositionToWorld(MouseX, MouseY, Origin, Direction)
+			&& !Direction.IsNearlyZero()))
+	{
+		return;
+	}
+
+	for (TActorIterator<ASolidNameSign> Sign(LiveWorld); Sign; ++Sign)
+	{
+		const UStaticMeshComponent* Parts[] = { Sign->GetPoleMesh(), Sign->GetBoardMesh() };
+		for (const UStaticMeshComponent* Part : Parts)
+		{
+			if (!Part)
+			{
+				continue;
+			}
+			const FBox Box = Part->CalcBounds(Part->GetComponentTransform()).GetBox();
+			if (SolidPointer::RayHitsBox(Origin, Direction, Box, SolidClickMove::MaxRayCm))
+			{
+				const USolidCompany* Company = GameMode->GetCompany();
+				const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+				if (Stronghold)
+				{
+					GetStrongholdName().Open(Stronghold->Name);
+					Show(LiveWorld, GetStrongholdName());
+				}
+				return;
+			}
+		}
+	}
+
+	if (!bOverlay)
+	{
+		for (TActorIterator<ASolidStrongholdInterior> Interior(LiveWorld); Interior; ++Interior)
+		{
+			const int32 Count = Interior->ArrangeSignCount();
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const UStaticMeshComponent* Plate = Interior->GetArrangeSignPlate(Index);
+				if (!Plate)
+				{
+					continue;
+				}
+				const FBox Box = Plate->CalcBounds(Plate->GetComponentTransform()).GetBox();
+				if (SolidPointer::RayHitsBox(Origin, Direction, Box, SolidClickMove::MaxRayCm))
+				{
+					GameMode->ToggleArrangeFurniture(IsOverlaid());
+					return;
+				}
+			}
+		}
+	}
+
+	if (!GameMode->IsArrangingFurniture())
+	{
+		return;
+	}
+	Captain->UpdateCavePassageHover();
+	int32 Row = INDEX_NONE;
+	if (bHasMouse && SelectAt(MouseX, MouseY))
+	{
+		Row = GetFurnishingColumn().GetIndex();
+	}
+	if (Row != INDEX_NONE)
+	{
+		GameMode->LiftFurnishingCatalog(Row);
+	}
+	else
+	{
+		GameMode->ConfirmArrangeFurniture();
+	}
+}
+
+void USolidUiManager::PollInventoryPointer()
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	bool bDown = false;
+	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
+	{
+		bDown = SolidPC->IsLeftMouseHeld();
+	}
+	else if (PC)
+	{
+		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	}
+
+	FSolidInventory& Page = GetInventory();
+	if (!Page.IsOpen())
+	{
+		Page.CancelDrag();
+		bInventoryPointerWasDown = bDown;
+		return;
+	}
+
+	float X = 0.f;
+	float Y = 0.f;
+	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
+	if (!bHasPoint && LiveWorld)
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			FVector2D Position = FVector2D::ZeroVector;
+			if (Viewport->GetMousePosition(Position))
+			{
+				X = Position.X;
+				Y = Position.Y;
+				bHasPoint = true;
+			}
+		}
+	}
+	if (bDown && !bInventoryPointerWasDown && bHasPoint)
+	{
+		Page.Press(X, Y, LiveWorld);
+	}
+	else if (!bDown && bInventoryPointerWasDown)
+	{
+		if (bHasPoint)
+		{
+			Page.Release(X, Y, LiveWorld);
+		}
+		else
+		{
+			Page.CancelDrag();
+		}
+	}
+	if (Page.IsOpen())
+	{
+		RefreshShownWidget(LiveWorld);
+	}
+	bInventoryPointerWasDown = bDown;
+}
+
+void USolidUiManager::PollSquadBuilderPointer()
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	bool bDown = false;
+	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
+	{
+		bDown = SolidPC->IsLeftMouseHeld();
+	}
+	else if (PC)
+	{
+		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
+	}
+
+	FSolidSquadBuilder& Page = GetSquadBuilder();
+	if (!Page.IsOpen())
+	{
+		Page.CancelDrag();
+		bSquadPointerWasDown = bDown;
+		return;
+	}
+
+	float X = 0.f;
+	float Y = 0.f;
+	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
+	if (!bHasPoint && LiveWorld)
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			FVector2D Position = FVector2D::ZeroVector;
+			if (Viewport->GetMousePosition(Position))
+			{
+				X = Position.X;
+				Y = Position.Y;
+				bHasPoint = true;
+			}
+		}
+	}
+	if (bDown && !bSquadPointerWasDown && bHasPoint)
+	{
+		Page.Press(X, Y, LiveWorld);
+	}
+	else if (!bDown && bSquadPointerWasDown)
+	{
+		if (bHasPoint)
+		{
+			Page.Release(X, Y, LiveWorld);
+		}
+		else
+		{
+			Page.CancelDrag();
+		}
+	}
+	if (Page.IsOpen())
+	{
+		RefreshShownWidget(LiveWorld);
+	}
+	bSquadPointerWasDown = bDown;
 }
 
 void USolidUiManager::HandleMainMenuCharacterEditorClickFromInput()

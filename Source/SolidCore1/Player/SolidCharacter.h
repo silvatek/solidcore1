@@ -144,8 +144,6 @@ protected:
 	void UpdatePointerMouseLook();
 	void ClickMoveFromInput();
 	void PollClickMovePress();
-	void UpdateInventoryPointer();
-	void UpdateSquadBuilderPointer();
 	void UpdateMenuPointerHover();
 	void UpdateCavePassageHover();
 	bool ReadPointerPosition(float& OutX, float& OutY) const;
@@ -209,10 +207,7 @@ protected:
 	bool IsArrangingFurniture() const;
 	/** The Arrange furniture plate under the pointer, including while the right button looks. */
 	bool ArrangeSignUnderPointer() const;
-	void OpenStrongholdName();
-	void MainMenuConfirm();
 	int32 CurrentMaxSquadSize() const;
-	void ConfirmPortalSelection();
 	void ConfirmExitSelection();
 
 	void ApplyWalkSpeed() const;
@@ -418,10 +413,6 @@ protected:
 	bool bLeftMouseWasDown = false;
 	/** False until the left button has been up on this pawn. A carried hold does not click. */
 	bool bClickSawRelease = false;
-	/** Previous frame's left button while the inventory page is open. */
-	bool bInventoryPointerWasDown = false;
-	/** Previous frame's left button while the squad builder is open. */
-	bool bSquadPointerWasDown = false;
 	/** Last pointer sample while a choice list was open. A still pointer does not fight the keys. */
 	bool bMenuPointerSampled = false;
 	FVector2D MenuPointerSample = FVector2D::ZeroVector;

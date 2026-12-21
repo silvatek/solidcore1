@@ -343,8 +343,6 @@ void ASolidCharacter::Tick(float DeltaTime)
 	TickClickMove();
 	SolidGroundMove::Hold(this);
 	UpdateBodyShadow();
-	UpdateInventoryPointer();
-	UpdateSquadBuilderPointer();
 	UpdateLocomotionAnim();
 	bool bEditorOpen = false;
 	if (UWorld* EditorWorld = GetWorld())
@@ -691,17 +689,6 @@ bool ASolidCharacter::ArrangeSignUnderPointer() const
 	return false;
 }
 
-void ASolidCharacter::ConfirmPortalSelection()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetUiManager().ConfirmPortal(World);
-		}
-	}
-}
-
 void ASolidCharacter::ArriveByPortal(const FVector& NewLocation, const float YawDegrees, const float PitchDegrees)
 {
 	if (IsSquadFormationDrillActive())
@@ -728,20 +715,6 @@ void ASolidCharacter::ArriveByPortal(const FVector& NewLocation, const float Yaw
 		Move->StopMovementImmediately();
 		Move->SetMovementMode(MOVE_Walking);
 	}
-}
-
-void ASolidCharacter::OpenStrongholdName()
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	const USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
-	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-	if (!GameMode || !Stronghold)
-	{
-		return;
-	}
-	GameMode->GetUiManager().GetStrongholdName().Open(Stronghold->Name);
-	GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetStrongholdName());
 }
 
 void ASolidCharacter::RefreshStrongholdNameSign()
@@ -783,23 +756,6 @@ void ASolidCharacter::RefreshStrongholdNameSign()
 		Sign->SetStrongholdName(Stronghold->Name);
 		Sign->BuildVisuals();
 	}
-}
-
-void ASolidCharacter::MainMenuConfirm()
-{
-	USolidGameInstance* ScriptInstance = GetGameInstance<USolidGameInstance>();
-	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
-	if (IsAutoPlayRunning() && !bFromScript)
-	{
-		return;
-	}
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return;
-	}
-	GameMode->GetUiManager().Confirm(World);
 }
 
 void ASolidCharacter::ConfirmExitSelection()
@@ -1700,171 +1656,22 @@ void ASolidCharacter::PollClickMovePress()
 		return;
 	}
 
-	if (UWorld* MessageWorld = GetWorld())
+	if (UWorld* OverlayWorld = GetWorld())
 	{
-		if (ASolidGameMode* MessageMode = MessageWorld->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* OverlayMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (MessageMode->GetUiManager().GetMessagePopup().IsOpen())
-			{
-				MessageMode->GetUiManager().Hide();
-				return;
-			}
-		}
-	}
-
-	float X = 0.f;
-	float Y = 0.f;
-	if (UWorld* EditorWorld = GetWorld())
-	{
-		if (ASolidGameMode* EditorMode = EditorWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (EditorMode->GetUiManager().GetCharacterEditor().IsOpen())
+			if (OverlayMode->GetUiManager().GetMessagePopup().IsOpen()
+				|| OverlayMode->GetUiManager().GetCharacterEditor().IsOpen()
+				|| OverlayMode->GetUiManager().GetSquadBuilder().IsOpen()
+				|| OverlayMode->GetUiManager().IsOverlaid())
 			{
 				return;
 			}
 		}
 	}
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		if (UWorld* SquadWorld = GetWorld())
-		{
-			if (const ASolidGameMode* SquadMode = SquadWorld->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (SquadMode->GetUiManager().GetSquadBuilder().IsOpen())
-				{
-					return;
-				}
-			}
-		}
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (GameMode->GetUiManager().IsOverlaid())
-				{
-					if (GameMode->GetUiManager().GetMainMenu().IsOpen())
-					{
-						if (ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectAt(X, Y)
-							&& GameMode->GetUiManager().GetMainMenu().ChooseCurrent()
-							&& GameMode->GetUiManager().GetMainMenu().TakeChosenRow())
-						{
-							MainMenuConfirm();
-						}
-					}
-					else if (GameMode->GetUiManager().GetConfirmation().IsOpen())
-					{
-						const bool bChosen = GameMode->GetUiManager().GetConfirmation().TakeChosen();
-						const bool bSelected = ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectAt(X, Y);
-						if (bChosen || bSelected)
-						{
-							MainMenuConfirm();
-						}
-					}
-					else if (GameMode->GetUiManager().GetPortal().IsOpen())
-					{
-						if (ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectAt(X, Y)
-							&& GameMode->GetUiManager().GetPortal().ChooseCurrent()
-							&& GameMode->GetUiManager().GetPortal().TakeChosenRow())
-						{
-							ConfirmPortalSelection();
-						}
-					}
-					else if (GameMode->GetUiManager().GetCompanySelect().IsOpen())
-					{
-						ReadPointerPosition(X, Y);
-						FSolidCompanySelect& Choice = GameMode->GetUiManager().GetCompanySelect();
-						const bool bChosen = Choice.TakeChosen();
-						const bool bButton = GameMode->GetUiManager().SelectAt(X, Y);
-						if ((bChosen || bButton)
-							&& Choice.Confirm(World)
-							&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
-						{
-							GameMode->GetUiManager().Hide();
-						}
-					}
-					else if (GameMode->GetUiManager().GetStrongholdName().IsOpen())
-					{
-						FSolidStrongholdName& NamePage = GameMode->GetUiManager().GetStrongholdName();
-						const bool bChosen = NamePage.TakeConfirm();
-						const bool bSelected = ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectAt(X, Y);
-						if (bChosen || (bSelected && NamePage.TakeConfirm()))
-						{
-							MainMenuConfirm();
-						}
-					}
-					else if (GameMode->GetUiManager().GetStrongholdSite().IsOpen())
-					{
-						FSolidStrongholdSite& SitePage = GameMode->GetUiManager().GetStrongholdSite();
-						const bool bChosen = SitePage.TakeConfirm();
-						const bool bSelected = ReadPointerPosition(X, Y)
-							&& GameMode->GetUiManager().SelectAt(X, Y);
-						if (bChosen || (bSelected && SitePage.TakeConfirm()))
-						{
-							ConfirmStrongholdChoice();
-						}
-					}
-					else if (ReadPointerPosition(X, Y))
-					{
-						GameMode->GetUiManager().CloseAt(X, Y);
-					}
-					return;
-				}
-			}
-		}
-	}
 
-	if (NameSignUnderPointer())
+	if (NameSignUnderPointer() || ArrangeSignUnderPointer() || IsArrangingFurniture())
 	{
-		OpenStrongholdName();
-		return;
-	}
-
-	if (ArrangeSignUnderPointer())
-	{
-		if (SolidPointer::AcceptsPointer(IsPointerShown(), IsMenuOverlayOpen() || IsSquadFormationDrillActive()))
-		{
-			if (UWorld* World = GetWorld())
-			{
-				if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-				{
-					GameMode->ToggleArrangeFurniture(IsMenuOverlayOpen());
-				}
-			}
-		}
-		return;
-	}
-	if (IsArrangingFurniture())
-	{
-		if (SolidPointer::AcceptsPointer(IsPointerShown(), IsMenuOverlayOpen() || IsSquadFormationDrillActive()))
-		{
-			UpdateCavePassageHover();
-			if (UWorld* World = GetWorld())
-			{
-				if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-				{
-					float RowX = 0.f;
-					float RowY = 0.f;
-					int32 Row = INDEX_NONE;
-					if (ReadPointerPosition(RowX, RowY)
-						&& GameMode->GetUiManager().SelectAt(RowX, RowY))
-					{
-						Row = GameMode->GetUiManager().GetFurnishingColumn().GetIndex();
-					}
-					if (Row != INDEX_NONE)
-					{
-						GameMode->LiftFurnishingCatalog(Row);
-					}
-					else
-					{
-						GameMode->ConfirmArrangeFurniture();
-					}
-				}
-			}
-		}
 		return;
 	}
 
@@ -1927,129 +1734,6 @@ void ASolidCharacter::PollClickMovePress()
 		}
 	}
 	ClickMoveFromInput();
-}
-
-void ASolidCharacter::UpdateInventoryPointer()
-{
-	bool bDown = false;
-	if (const ASolidPlayerController* SolidController = Cast<ASolidPlayerController>(Controller))
-	{
-		bDown = SolidController->IsLeftMouseHeld();
-	}
-	else if (const APlayerController* PlayerController = Cast<APlayerController>(Controller))
-	{
-		bDown = PlayerController->IsInputKeyDown(EKeys::LeftMouseButton);
-	}
-
-	FSolidInventory* Page = nullptr;
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			Page = &GameMode->GetUiManager().GetInventory();
-		}
-	}
-	if (!Page || !Page->IsOpen())
-	{
-		if (Page)
-		{
-			Page->CancelDrag();
-		}
-		bInventoryPointerWasDown = bDown;
-		return;
-	}
-
-	float X = 0.f;
-	float Y = 0.f;
-	const bool bHasPoint = ReadPointerPosition(X, Y);
-	if (bDown && !bInventoryPointerWasDown && bHasPoint)
-	{
-		Page->Press(X, Y, GetWorld());
-	}
-	else if (!bDown && bInventoryPointerWasDown)
-	{
-		if (bHasPoint)
-		{
-			Page->Release(X, Y, GetWorld());
-		}
-		else
-		{
-			Page->CancelDrag();
-		}
-	}
-	if (Page->IsOpen())
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().RefreshShownWidget(World);
-			}
-		}
-	}
-	bInventoryPointerWasDown = bDown;
-}
-
-void ASolidCharacter::UpdateSquadBuilderPointer()
-{
-	ASolidHUD* HUD = GetSolidHUD();
-	bool bDown = false;
-	if (const ASolidPlayerController* SolidController = Cast<ASolidPlayerController>(Controller))
-	{
-		bDown = SolidController->IsLeftMouseHeld();
-	}
-	else if (const APlayerController* PlayerController = Cast<APlayerController>(Controller))
-	{
-		bDown = PlayerController->IsInputKeyDown(EKeys::LeftMouseButton);
-	}
-
-	FSolidSquadBuilder* Page = nullptr;
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			Page = &GameMode->GetUiManager().GetSquadBuilder();
-		}
-	}
-	if (!Page || !Page->IsOpen())
-	{
-		if (Page)
-		{
-			Page->CancelDrag();
-		}
-		bSquadPointerWasDown = bDown;
-		return;
-	}
-
-	float X = 0.f;
-	float Y = 0.f;
-	const bool bHasPoint = ReadPointerPosition(X, Y);
-	if (bDown && !bSquadPointerWasDown && bHasPoint)
-	{
-		Page->Press(X, Y, GetWorld());
-	}
-	else if (!bDown && bSquadPointerWasDown)
-	{
-		if (bHasPoint)
-		{
-			Page->Release(X, Y, GetWorld());
-		}
-		else
-		{
-			Page->CancelDrag();
-		}
-	}
-	if (Page->IsOpen())
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				GameMode->GetUiManager().RefreshShownWidget(World);
-			}
-		}
-	}
-	bSquadPointerWasDown = bDown;
 }
 
 void ASolidCharacter::TickClickMove()

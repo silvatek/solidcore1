@@ -59,11 +59,10 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Move the `MainMenuConfirm` check for that Character Editor row off the Captain.~~
   - ~~Move the ordinary left click for that Character Editor row off the Captain.~~
   - ~~Move the script left click for that Character Editor row off the Captain.~~
-- Move `HideWorld` and `ShowWorld` onto Game Mode.
+- ~~Move `HideWorld` and `ShowWorld` onto Game Mode.~~
   - ~~Move `HideWorld` and `ShowWorld` onto Game Mode.~~
   - ~~Call `HideWorld` when the Character Editor opens, and `ShowWorld` when it closes.~~
   - ~~Hide the Captain and the squad, and lock the camera, in `HideWorld`.~~
-  - Hide the entire world when the Character Editor opens, including the Captain.
 - Remove the leftover Character Editor checks from `ASolidCharacter`.
   - ~~Remove the tick refresh from `ASolidCharacter`.~~
   - ~~Remove the tick camera level from `ASolidCharacter`.~~

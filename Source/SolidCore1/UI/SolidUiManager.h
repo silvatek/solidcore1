@@ -155,6 +155,8 @@ public:
 	void HandleMainMenuCharacterEditorClickFromInput();
 	void ChooseMainMenuCharacterEditorNumberFromInput(int32 Index);
 	void ChooseMainMenuCharacterEditorNumberFromKey(FKey Key);
+	/** A letter, digit, space, or Backspace while the name page is open. */
+	void NameSignKey(FKey Key);
 	void UnbindInput();
 	/** Applies the editor body to the matching squad companion. */
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
@@ -187,6 +189,9 @@ private:
 	TWeakObjectPtr<APlayerController> InputOwner;
 	FTimerHandle CharacterEditorPointerTimer;
 	bool bMainMenuPointerWasDown = false;
+	/** The name page hears a key once per frame. Shift and the plain chord can both match. */
+	FKey NameSignKeySeen;
+	uint64 NameSignKeyFrame = 0;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> Pointer;

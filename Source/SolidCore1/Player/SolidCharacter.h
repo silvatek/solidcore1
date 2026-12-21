@@ -209,8 +209,6 @@ protected:
 	bool IsArrangingFurniture() const;
 	/** The Arrange furniture plate under the pointer, including while the right button looks. */
 	bool ArrangeSignUnderPointer() const;
-	/** A letter, digit, space, or Backspace while the name page is open. */
-	void NameSignKey(FKey Key);
 	void OpenStrongholdName();
 	void MainMenuConfirm();
 	int32 CurrentMaxSquadSize() const;
@@ -418,9 +416,6 @@ protected:
 	FVector ClickMoveDestination = FVector::ZeroVector;
 	/** Previous frame's left button, so one click is a single press. */
 	bool bLeftMouseWasDown = false;
-	/** The name page hears a key once per frame. Shift and the plain chord can both match. */
-	FKey NameSignKeySeen;
-	uint64 NameSignKeyFrame = 0;
 	/** False until the left button has been up on this pawn. A carried hold does not click. */
 	bool bClickSawRelease = false;
 	/** Previous frame's left button while the inventory page is open. */

@@ -26,7 +26,6 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
-#include "Framework/Application/SlateApplication.h"
 #include "Engine/SkeletalMesh.h"
 #include "Components/InputComponent.h"
 #include "EnhancedInputComponent.h"
@@ -411,21 +410,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Right, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceRight);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Left, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceLeft);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceTop);
-	// The name page. Shift is its own chord, so a capital still arrives as the letter.
-	// Alt stays up. Alt-P is the playshot chord beside F12, and NameSignKey drops it.
-	// The binding does not consume the key. Enter, Esc, and F10 keep their own handlers.
-	const EInputEvent Events[] = { IE_Pressed, IE_Repeat };
-	const bool Shifts[] = { false, true };
-	for (const EInputEvent Event : Events)
-	{
-		for (const bool bShift : Shifts)
-		{
-			FInputKeyBinding Binding(FInputChord(EKeys::AnyKey, bShift, false, false, false), Event);
-			Binding.bConsumeInput = false;
-			Binding.KeyDelegate.BindDelegate(this, &ASolidCharacter::NameSignKey);
-			PlayerInputComponent->KeyBindings.Add(MoveTemp(Binding));
-		}
-	}
 }
 
 ASolidHUD* ASolidCharacter::GetSolidHUD() const
@@ -744,44 +728,6 @@ void ASolidCharacter::ArriveByPortal(const FVector& NewLocation, const float Yaw
 		Move->StopMovementImmediately();
 		Move->SetMovementMode(MOVE_Walking);
 	}
-}
-
-void ASolidCharacter::NameSignKey(FKey Key)
-{
-	UWorld* NameWorld = GetWorld();
-	ASolidGameMode* NameMode = NameWorld ? NameWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!NameMode || !NameMode->GetUiManager().GetStrongholdName().IsOpen())
-	{
-		return;
-	}
-	if (Key == NameSignKeySeen && GFrameCounter == NameSignKeyFrame)
-	{
-		return;
-	}
-	NameSignKeySeen = Key;
-	NameSignKeyFrame = GFrameCounter;
-
-	bool bShift = false;
-	bool bCaps = false;
-	bool bAlt = false;
-	if (const APlayerController* PC = Cast<APlayerController>(GetController()))
-	{
-		bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
-		bAlt = PC->IsInputKeyDown(EKeys::LeftAlt) || PC->IsInputKeyDown(EKeys::RightAlt);
-	}
-	if (FSlateApplication::IsInitialized())
-	{
-		const FModifierKeysState Mods = FSlateApplication::Get().GetModifierKeys();
-		bShift = bShift || Mods.IsShiftDown();
-		bAlt = bAlt || Mods.IsAltDown();
-		bCaps = Mods.AreCapsLocked();
-	}
-	if (bAlt)
-	{
-		return;
-	}
-	NameMode->GetUiManager().GetStrongholdName().Type(Key, bShift != bCaps);
-	NameMode->GetUiManager().RefreshShownWidget(NameWorld);
 }
 
 void ASolidCharacter::OpenStrongholdName()

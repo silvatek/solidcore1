@@ -32,6 +32,7 @@
 #include "Widgets/SViewport.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -771,7 +772,7 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	}
 	Bound->BindKey(EKeys::Backslash, IE_Pressed, this, &USolidUiManager::ToggleArrangeFromInput);
 	{
-		// Q and E also type on the name page. The Captain still hears those keys.
+		// Q and E also type on the name page. The name-page binding still hears those keys.
 		FInputKeyBinding Clockwise(FInputChord(EKeys::Q), IE_Pressed);
 		Clockwise.bConsumeInput = false;
 		Clockwise.KeyDelegate.BindDelegate(this, &USolidUiManager::TurnArrangeClockwiseFromInput);
@@ -780,6 +781,23 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 		Anticlockwise.bConsumeInput = false;
 		Anticlockwise.KeyDelegate.BindDelegate(this, &USolidUiManager::TurnArrangeAnticlockwiseFromInput);
 		Bound->KeyBindings.Add(MoveTemp(Anticlockwise));
+	}
+	// The name page. Shift is its own chord, so a capital still arrives as the letter.
+	// Alt stays up. Alt-P is the playshot chord beside F12, and NameSignKey drops it.
+	// The binding does not consume the key. Enter, Esc, and F10 keep their own handlers.
+	{
+		const EInputEvent Events[] = { IE_Pressed, IE_Repeat };
+		const bool Shifts[] = { false, true };
+		for (const EInputEvent Event : Events)
+		{
+			for (const bool bShift : Shifts)
+			{
+				FInputKeyBinding Binding(FInputChord(EKeys::AnyKey, bShift, false, false, false), Event);
+				Binding.bConsumeInput = false;
+				Binding.KeyDelegate.BindDelegate(this, &USolidUiManager::NameSignKey);
+				Bound->KeyBindings.Add(MoveTemp(Binding));
+			}
+		}
 	}
 	Bound->BindKey(EKeys::F10, IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
 	Bound->BindKey(SolidMainMenu::ControllerKey(), IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
@@ -896,6 +914,42 @@ void USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey(const FKey Key)
 			return;
 		}
 	}
+}
+
+void USolidUiManager::NameSignKey(FKey Key)
+{
+	if (!GetStrongholdName().IsOpen())
+	{
+		return;
+	}
+	if (Key == NameSignKeySeen && GFrameCounter == NameSignKeyFrame)
+	{
+		return;
+	}
+	NameSignKeySeen = Key;
+	NameSignKeyFrame = GFrameCounter;
+
+	bool bShift = false;
+	bool bCaps = false;
+	bool bAlt = false;
+	if (const APlayerController* PC = World.IsValid() ? World->GetFirstPlayerController() : nullptr)
+	{
+		bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
+		bAlt = PC->IsInputKeyDown(EKeys::LeftAlt) || PC->IsInputKeyDown(EKeys::RightAlt);
+	}
+	if (FSlateApplication::IsInitialized())
+	{
+		const FModifierKeysState Mods = FSlateApplication::Get().GetModifierKeys();
+		bShift = bShift || Mods.IsShiftDown();
+		bAlt = bAlt || Mods.IsAltDown();
+		bCaps = Mods.AreCapsLocked();
+	}
+	if (bAlt)
+	{
+		return;
+	}
+	GetStrongholdName().Type(Key, bShift != bCaps);
+	RefreshShownWidget(World.Get());
 }
 
 void USolidUiManager::ChooseNumber(UWorld* LiveWorld, const int32 Index)

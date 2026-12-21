@@ -47,7 +47,11 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 - Move opening the Character Editor from the main menu onto the UI Manager.
   - ~~Move the Character Editor open onto the UI Manager.~~
   - Stop the Captain opening the Character Editor, and stop `MainMenuConfirm` dispatching that open.
-  - Move Enter, the number key, the left click, and the `MainMenuConfirm` check for that Character Editor row off the Captain.
+  - Move Enter for that Character Editor row off the Captain.
+  - Move the number key for that Character Editor row off the Captain.
+  - Move the `MainMenuConfirm` check for that Character Editor row off the Captain.
+  - Move the ordinary left click for that Character Editor row off the Captain.
+  - Move the script left click for that Character Editor row off the Captain.
 - Move `HideWorld` and `ShowWorld` onto Game Mode.
   - ~~Move `HideWorld` and `ShowWorld` onto Game Mode.~~
   - ~~Call `HideWorld` when the Character Editor opens, and `ShowWorld` when it closes.~~

@@ -88,7 +88,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("a closed company choice stays closed"), Manager.GetCompanySelect().IsOpen());
 	Manager.GetCompanySelect().LoadRows(nullptr);
 	Manager.Show(nullptr, Manager.GetCompanySelect());
-	TestFalse(TEXT("confirm waits for a focused button"), Manager.GetCompanySelect().Confirm(nullptr));
+	TestFalse(TEXT("confirm waits for a focused button"), Manager.GetCompanySelect().ConfirmButton(nullptr));
 	TestTrue(TEXT("company choice takes Left and Right"), Manager.MoveGroup(1));
 	TestTrue(TEXT("Right moves company choice to the buttons"), Manager.GetCompanySelect().IsButtonFocused());
 	TestFalse(TEXT("a miss leaves the company choice unchosen"), Manager.GetCompanySelect().TakeChosen());

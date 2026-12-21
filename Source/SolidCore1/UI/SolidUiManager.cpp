@@ -1054,7 +1054,7 @@ void USolidUiManager::PollOverlayClick()
 		const bool bChosen = Choice.TakeChosen();
 		const bool bButton = bHasPoint && SelectAt(X, Y);
 		if ((bChosen || bButton)
-			&& Choice.Confirm(LiveWorld)
+			&& Choice.ConfirmButton(LiveWorld)
 			&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
 		{
 			Hide();
@@ -1651,7 +1651,7 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 	if (GetCompanySelect().IsOpen())
 	{
 		FSolidCompanySelect& Choice = GetCompanySelect();
-		if (Choice.Confirm(LiveWorld)
+		if (Choice.ConfirmButton(LiveWorld)
 			&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
 		{
 			Hide();

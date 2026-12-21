@@ -59,7 +59,7 @@ public:
 	/** True once after a button click. The next ask clears it. */
 	bool TakeChosen();
 	/** Confirms the focused button. True when that confirm ran. Quit leaves the page up. */
-	bool Confirm(UWorld* LiveWorld);
+	bool ConfirmButton(UWorld* LiveWorld);
 
 protected:
 	virtual void BuildWidget() override;

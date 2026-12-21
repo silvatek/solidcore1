@@ -292,7 +292,7 @@ bool FSolidCompanySelect::TakeChosen()
 	return bWasChosen;
 }
 
-bool FSolidCompanySelect::Confirm(UWorld* LiveWorld)
+bool FSolidCompanySelect::ConfirmButton(UWorld* LiveWorld)
 {
 	if (!IsOpen() || !IsButtonFocused())
 	{

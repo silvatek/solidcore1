@@ -285,7 +285,7 @@ public:
 	void Press(float X, float Y, UWorld* LiveWorld);
 	void Release(float X, float Y, UWorld* LiveWorld);
 	void Scroll(float X, float Y, float Wheel);
-	void Confirm(UWorld* LiveWorld);
+	virtual void Confirm(UWorld* LiveWorld) override;
 
 	/** Filters and scroll. Close replaces this with a fresh view. */
 	SolidSquadBuilder::FView View;

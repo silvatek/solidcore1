@@ -112,6 +112,8 @@ public:
 	 */
 	void SetArrangeHidden(bool bHide);
 	void StopSprint();
+	/** The board shows the stronghold's name, and the pole stays clear of the opening. */
+	void RefreshStrongholdNameSign();
 	/** Player Esc and F10. True when a running script was stopped. */
 	bool StopAutoPlay(const TCHAR* Reason);
 
@@ -213,8 +215,6 @@ protected:
 	/** A letter, digit, space, or Backspace while the name page is open. */
 	void NameSignKey(FKey Key);
 	void OpenStrongholdName();
-	/** The board shows the stronghold's name, and the pole stays clear of the opening. */
-	void RefreshStrongholdNameSign();
 	void MainMenuConfirm();
 	int32 CurrentMaxSquadSize() const;
 	void MainMenuChoose1();

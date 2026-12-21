@@ -18,6 +18,8 @@
 
 class FSolidUiPanel;
 class UWorld;
+class UInputComponent;
+class APlayerController;
 
 /**
  * The manager for the game's interactive panels.
@@ -69,6 +71,10 @@ public:
 	FSolidCharacterEditor& GetCharacterEditor();
 	const FSolidCharacterEditor& GetCharacterEditor() const;
 
+	/** Binds UI keys on this manager. F10 opens the main menu. */
+	void BindInput(UWorld* LiveWorld);
+	/** F10. Opens the main menu when no overlay is up. */
+	void ToggleMainMenu(UWorld* LiveWorld);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
 	void RefreshShownWidget(UWorld* LiveWorld);
@@ -101,6 +107,8 @@ private:
 	TUniquePtr<FSolidStrongholdSite> StrongholdSite;
 	TUniquePtr<FSolidCharacterEditor> CharacterEditor;
 	TWeakObjectPtr<UWorld> World;
+	TWeakObjectPtr<UInputComponent> Input;
+	TWeakObjectPtr<APlayerController> InputOwner;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> Pointer;

@@ -1,6 +1,7 @@
 #include "SolidUiManager.h"
 
 #include "SolidGameMode.h"
+#include "SolidCharacter.h"
 #include "SolidUiPanel.h"
 #include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
@@ -10,6 +11,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
+#include "Components/InputComponent.h"
+#include "Menus/SolidMainMenu.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -185,6 +188,13 @@ FSolidUiManager::FSolidUiManager()
 
 FSolidUiManager::~FSolidUiManager()
 {
+	if (APlayerController* PC = InputOwner.Get())
+	{
+		if (UInputComponent* Bound = Input.Get())
+		{
+			PC->PopInputComponent(Bound);
+		}
+	}
 	Hide();
 }
 
@@ -343,6 +353,80 @@ void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
 	TSharedPtr<SWidget> OldWidget = Widget;
 	Widget = Panel->GetWidget();
 	ReplaceShownWidget(LiveWorld, OldWidget);
+}
+
+void FSolidUiManager::BindInput(UWorld* LiveWorld)
+{
+	if (!LiveWorld || Input.IsValid())
+	{
+		return;
+	}
+	World = LiveWorld;
+	APlayerController* PC = LiveWorld->GetFirstPlayerController();
+	ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
+	if (!PC || !GameMode)
+	{
+		TWeakObjectPtr<UWorld> WeakWorld = LiveWorld;
+		LiveWorld->GetTimerManager().SetTimerForNextTick([this, WeakWorld]()
+		{
+			BindInput(WeakWorld.Get());
+		});
+		return;
+	}
+
+	UInputComponent* Bound = NewObject<UInputComponent>(GameMode);
+	Bound->RegisterComponent();
+	Bound->bBlockInput = false;
+
+	FInputKeyBinding MenuKey(FInputChord(EKeys::F10), IE_Pressed);
+	MenuKey.bConsumeInput = true;
+	MenuKey.KeyDelegate.BindLambda([this]()
+	{
+		ToggleMainMenu(World.Get());
+	});
+	Bound->KeyBindings.Add(MoveTemp(MenuKey));
+
+	FInputKeyBinding MenuPad(FInputChord(SolidMainMenu::ControllerKey()), IE_Pressed);
+	MenuPad.bConsumeInput = true;
+	MenuPad.KeyDelegate.BindLambda([this]()
+	{
+		ToggleMainMenu(World.Get());
+	});
+	Bound->KeyBindings.Add(MoveTemp(MenuPad));
+
+	PC->PushInputComponent(Bound);
+	Input = Bound;
+	InputOwner = PC;
+}
+
+void FSolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
+	if (Captain && !bFromScript && Captain->StopAutoPlay(TEXT("main menu key")))
+	{
+		return;
+	}
+	if (GameMode && GameMode->IsArrangingFurniture())
+	{
+		return;
+	}
+	if (IsOverlaid())
+	{
+		return;
+	}
+	if (GameMode)
+	{
+		GetMainMenu().SetAvailability(GameMode->GetMaxSquadSize(), GameMode->GetConfiguration());
+	}
+	GetMainMenu().SetIndex(0);
+	Show(LiveWorld, GetMainMenu());
+	if (Captain)
+	{
+		Captain->SyncCharacterStage();
+	}
 }
 
 void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)

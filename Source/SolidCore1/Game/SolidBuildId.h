@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1137")
+#define SOLID_BUILD_ID TEXT("SC1-1138")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The battle board uses the HUD chip.")
+#define SOLID_BUILD_NOTE TEXT("F10 opens the main menu through the UI Manager.")
 #endif

@@ -94,6 +94,8 @@ public:
 	/** Lets the right button up after a script drag. */
 	void ReleaseRightMouse();
 	bool IsScriptRightMouseHeld() const { return bScriptRightMouse; }
+	/** True when a script key is in flight. Clears the delayed script-key flag. */
+	bool ConsumeScriptKey();
 	/** Move the pointer and press the left button. The click handler runs. */
 	void SimulateLeftClick(float ScreenX, float ScreenY);
 	/** Open the site stone with the unlocked choices. */
@@ -214,7 +216,6 @@ protected:
 	void AimFalconAtCaptain();
 	/** Raven sight. Frame the captain and the companions who are out. */
 	void FrameRavenSquad(float DeltaTime);
-	void ToggleMainMenuFromInput();
 	bool IsAutoPlayRunning() const;
 	/** Player Esc and F10. True when a running script was stopped. */
 	bool StopAutoPlay(const TCHAR* Reason);

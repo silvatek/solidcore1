@@ -438,8 +438,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceTop);
 	PlayerInputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
 	PlayerInputComponent->BindKey(SolidSight::ControllerToggleKey(), IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
-	PlayerInputComponent->BindKey(EKeys::F10, IE_Pressed, this, &ASolidCharacter::ToggleMainMenuFromInput);
-	PlayerInputComponent->BindKey(SolidMainMenu::ControllerKey(), IE_Pressed, this, &ASolidCharacter::ToggleMainMenuFromInput);
 	PlayerInputComponent->BindKey(SolidInventory::ControllerToggleKey(), IE_Pressed, this, &ASolidCharacter::ToggleInventoryFromController);
 	PlayerInputComponent->BindKey(EKeys::F12, IE_Pressed, this, &ASolidCharacter::ToggleDebugPanelFromInput);
 	{
@@ -770,34 +768,11 @@ bool ASolidCharacter::StopAutoPlay(const TCHAR* Reason)
 	return true;
 }
 
-void ASolidCharacter::ToggleMainMenuFromInput()
+bool ASolidCharacter::ConsumeScriptKey()
 {
 	const bool bFromScript = bScriptInput || bScriptKey;
 	bScriptKey = false;
-	if (!bFromScript && StopAutoPlay(TEXT("main menu key")))
-	{
-		return;
-	}
-	if (IsArrangingFurniture())
-	{
-		return;
-	}
-	if (IsMenuOverlayOpen())
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetUiManager().GetMainMenu().SetAvailability(
-				GameMode->GetMaxSquadSize(),
-				GameMode->GetConfiguration());
-			GameMode->GetUiManager().GetMainMenu().SetIndex(0);
-			GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetMainMenu());
-			SyncCharacterStage();
-		}
-	}
+	return bFromScript;
 }
 
 void ASolidCharacter::ToggleInventoryFromSlash()

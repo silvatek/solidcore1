@@ -7,6 +7,13 @@
 class UInputAction;
 class UInputMappingContext;
 
+/**
+ * This game's player controller. Unreal requires one player controller per local player,
+ * and this game has one local player, so play has one of these.
+ * Keyboard and mouse arrive here. The controller walks the bound input components
+ * and runs the matching bind. Other input targets bind the keys they own.
+ * This class also keeps pointer mode: a free mouse until right-button look.
+ */
 UCLASS()
 class SOLIDCORE1_API ASolidPlayerController : public APlayerController
 {
@@ -25,6 +32,7 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	virtual void PlayerTick(float DeltaTime) override;
+	/** Adds the default mapping context. Key binds live on the components that own those keys. */
 	virtual void SetupInputComponent() override;
 
 	/** Free the mouse until right-button look. Hardware cursor stays hidden. */

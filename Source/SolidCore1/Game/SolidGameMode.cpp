@@ -296,6 +296,7 @@ void ASolidGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ASolidGameMode::BeginPlay()
 {
 	Super::BeginPlay();
+	UiManager.BindInput(GetWorld());
 	const FString Bar = FString::ChrN(80, TEXT('='));
 	UE_LOG(LogSolid, Warning, TEXT("%s"), *Bar);
 	UE_LOG(LogSolid, Warning, TEXT("%s"), *Bar);

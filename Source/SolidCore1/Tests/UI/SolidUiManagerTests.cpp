@@ -93,6 +93,14 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.Hide();
 	TestFalse(TEXT("hiding takes company choice down when the game is not choosing"), Manager.GetCompanySelect().IsOpen());
 
+	Manager.ToggleMainMenu(nullptr);
+	TestTrue(TEXT("F10 opens the main menu"), Manager.GetMainMenu().IsOpen());
+	TestTrue(TEXT("the shown panel is the main menu"), Manager.GetPanel() == &Manager.GetMainMenu());
+	Manager.ToggleMainMenu(nullptr);
+	TestTrue(TEXT("F10 leaves an open overlay up"), Manager.GetMainMenu().IsOpen());
+	Manager.Hide();
+	TestFalse(TEXT("hiding closes the main menu"), Manager.GetMainMenu().IsOpen());
+
 	Manager.GetMainMenu().SetIndex(0);
 	Manager.Show(nullptr, Manager.GetMainMenu());
 	TestTrue(TEXT("the manager selects a menu option by its text"), Manager.SelectOptionWithText(TEXT("Journal")));

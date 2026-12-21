@@ -126,6 +126,7 @@ public:
 	void PollMainMenuCharacterEditorClick();
 	void HandleMainMenuCharacterEditorClickFromInput();
 	void ChooseMainMenuCharacterEditorNumberFromInput(int32 Index);
+	void ChooseMainMenuCharacterEditorNumberFromKey(FKey Key);
 	void UnbindInput();
 	/** Applies the editor body to the matching squad companion. */
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);

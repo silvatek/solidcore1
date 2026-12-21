@@ -1,6 +1,7 @@
 #include "SolidUiManager.h"
 
 #include "SolidGameMode.h"
+#include "SolidGameInstance.h"
 #include "SolidCharacter.h"
 #include "SolidPlayerController.h"
 #include "SolidBodyParams.h"
@@ -614,14 +615,8 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	};
 	for (int32 Index = 0; Index < 8; ++Index)
 	{
-		Bound->BindKey(NumberKeys[Index], IE_Pressed, [this, Index]()
-		{
-			ChooseMainMenuCharacterEditorNumberFromInput(Index);
-		});
-		Bound->BindKey(PadKeys[Index], IE_Pressed, [this, Index]()
-		{
-			ChooseMainMenuCharacterEditorNumberFromInput(Index);
-		});
+		Bound->BindKey(NumberKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey);
+		Bound->BindKey(PadKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey);
 	}
 	Bound->BindKey(EKeys::F10, IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
 	Bound->BindKey(SolidMainMenu::ControllerKey(), IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
@@ -694,6 +689,26 @@ void USolidUiManager::HandleMainMenuCharacterEditorClickFromInput()
 void USolidUiManager::ChooseMainMenuCharacterEditorNumberFromInput(const int32 Index)
 {
 	ChooseMainMenuCharacterEditorNumber(Index);
+}
+
+void USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey(const FKey Key)
+{
+	const FKey NumberKeys[] = {
+		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four,
+		EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight
+	};
+	const FKey PadKeys[] = {
+		EKeys::NumPadOne, EKeys::NumPadTwo, EKeys::NumPadThree, EKeys::NumPadFour,
+		EKeys::NumPadFive, EKeys::NumPadSix, EKeys::NumPadSeven, EKeys::NumPadEight
+	};
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		if (Key == NumberKeys[Index] || Key == PadKeys[Index])
+		{
+			ChooseMainMenuCharacterEditorNumberFromInput(Index);
+			return;
+		}
+	}
 }
 
 void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
@@ -806,7 +821,8 @@ bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld)
 	APlayerController* PC = LiveWorld->GetFirstPlayerController();
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
 	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
-	if (Captain && Captain->IsAutoPlayRunning() && !bFromScript)
+	const USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>();
+	if (Instance && Instance->IsAutoPlayRunning() && !bFromScript)
 	{
 		return true;
 	}
@@ -862,7 +878,8 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 		return false;
 	}
 
-	if (Captain && Captain->IsAutoPlayRunning())
+	const USolidGameInstance* Instance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	if (Instance && Instance->IsAutoPlayRunning())
 	{
 		return false;
 	}

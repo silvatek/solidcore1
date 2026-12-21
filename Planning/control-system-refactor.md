@@ -35,20 +35,20 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 
 ## Changes
 
-- Keep Captain and Squad control on `ASolidCharacter`: True Sight look, movement, jump, sprint, world interaction such as picking up sticks, and battle-plan keys F1–F8.
-- Move looking outside True Sight, zoom, and F9 to the Sight Manager. `ASolidCharacter` does not handle those.
-- Move remaining UI interactions to the UI Manager. `ASolidCharacter` does not handle those. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
-- Move playshot and quad-split to the UI Manager until a better home is chosen.
-- Move HUD toggles, including F12, to the HUD Manager. Toggling a HUD element on or off is not interacting with that element.
-- Keep `ASolidCharacter` as the Captain. The Character Editor has nothing to do with the Captain, except that the Captain is part of the world the editor hides.
-- ~~Keep the Character Editor out of the menus. `FSolidCharacterEditor` and `ASolidCharacterStage` live in `Source/SolidCore1/CharacterEditor/`.~~
+- Leave Captain and Squad control on `ASolidCharacter`: True Sight look, movement, jump, sprint, world interaction such as picking up sticks, and battle-plan keys F1–F8.
+- Move looking outside True Sight, zoom, and F9 off `ASolidCharacter` to the Sight Manager.
+- Move remaining UI interactions off `ASolidCharacter` to the UI Manager. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
+- Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.
+- Move HUD toggles, including F12, off `ASolidCharacter` to the HUD Manager.
+- Stop using `ASolidCharacter` for Character Editor work. Hide the Captain only as part of hiding the world.
+- ~~Move `FSolidCharacterEditor` and `ASolidCharacterStage` out of the menus into `Source/SolidCore1/CharacterEditor/`.~~
 - Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`.
-  - ~~The stage, keyboard, and mouse.~~
-  - Page refresh and camera levelling while the editor is open.
-- The UI Manager opens the Character Editor from the main menu.
-  - ~~The UI Manager opens the Character Editor.~~
-  - The Captain does not open it, and `MainMenuConfirm` does not dispatch that open.
-- Game Mode owns `HideWorld` and `ShowWorld`. Opening the Character Editor calls `HideWorld`. Closing it calls `ShowWorld`.
-  - ~~`HideWorld` currently hides the Captain and the squad, and locks the camera.~~
-  - Opening the Character Editor hides the entire world. The Captain hides because the Captain is part of the world.
+  - ~~Move the stage, keyboard, and mouse handling.~~
+  - Move page refresh and camera levelling while the editor is open.
+- Move opening the Character Editor from the main menu onto the UI Manager.
+  - ~~Move the Character Editor open onto the UI Manager.~~
+  - Stop the Captain opening the Character Editor, and stop `MainMenuConfirm` dispatching that open.
+- Move `HideWorld` and `ShowWorld` onto Game Mode. Call `HideWorld` when the Character Editor opens, and `ShowWorld` when it closes.
+  - ~~Hide the Captain and the squad, and lock the camera, in `HideWorld`.~~
+  - Hide the entire world when the Character Editor opens, including the Captain.
 - Remove the leftover Character Editor checks from `ASolidCharacter`, including the tick refresh, the tick camera level, and the click path that stops while the editor is open.

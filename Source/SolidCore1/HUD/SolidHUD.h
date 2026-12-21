@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
-#include "Menus/SolidMenuPointer.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
 
@@ -30,16 +29,6 @@ public:
 
 	/** F12. The tech readout in the corner. Battle plans stay up either way. */
 	void ToggleDebugPanel();
-
-	/** F10 leaves an open HUD page. Esc closes it. */
-	void HandleMenuKey();
-	/** Rows from the choice list drawn this frame. Empty for the journal. */
-	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
-	/**
-	 * When a HUD choice list is open and the point hits a row, select it.
-	 * A miss leaves the keyboard selection alone.
-	 */
-	bool SelectChoiceAt(float X, float Y);
 
 	/** Empty clears the label. Shown beside the pointer while it rests on the cave opening. */
 	void SetCavePassageTip(const FString& Tip);

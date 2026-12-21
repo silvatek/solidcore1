@@ -1,6 +1,6 @@
 #include "SolidUiPanel.h"
 
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/SBoxPanel.h"
@@ -185,7 +185,7 @@ bool FSolidUiPanel::ChooseCurrent()
 
 void FSolidUiPanel::BuildTitledList(const FString& Title)
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	Rows = SNew(SVerticalBox);
 	bKeepsTitle = true;
 	Rows->AddSlot()
@@ -219,7 +219,7 @@ void FSolidUiPanel::RefreshRows()
 	}
 	RowWidgets.Reset();
 
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const int32 Count = GetRowCount();
 	for (int32 Row = 0; Row < Count; ++Row)
 	{

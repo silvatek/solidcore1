@@ -1,6 +1,5 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
-#include "SolidHUD.h"
 #include "SolidCharacter.h"
 #include "SolidMenuPointer.h"
 #include "SolidPortal.h"
@@ -58,31 +57,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidMenuPointerHudTest::RunTest(const FString& Parameters)
 {
-	SolidMenuPointer::FMetrics Metrics;
-	Metrics.CanvasW = 800.f;
-	Metrics.CanvasH = 600.f;
-	Metrics.ContentW = 200.f;
-	Metrics.LineHeight = 18.f;
-	Metrics.ChoiceCount = 4;
-
-	TArray<SolidMenuPointer::FRow> Rows;
-	SolidMenuPointer::ChoiceRows(Metrics, Rows);
-
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-
-	const float X = Rows[2].X + 8.f;
-	const float Y = Rows[2].Y + 1.f;
-
 	FSolidUiManager Manager;
 	Manager.GetPortal().SetIndex(0);
 	Manager.Show(nullptr, Manager.GetPortal());
 	TestFalse(TEXT("a point off the portal rows selects nothing"), Manager.SelectAt(-1.f, -1.f));
 	TestEqual(TEXT("that miss leaves the first town"), Manager.GetPortal().GetIndex(), 0);
 	TestTrue(TEXT("portal stays open"), Manager.GetPortal().IsOpen());
-
-	HUD->SetChoicePointerRows(Rows);
-	TestFalse(TEXT("a closed menu ignores the pointer"), HUD->SelectChoiceAt(X, Y));
 	return true;
 }
 

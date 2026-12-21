@@ -4,7 +4,6 @@
 #include "Menus/SolidMainMenu.h"
 #include "SolidGameInstance.h"
 #include "SolidGameState.h"
-#include "SolidHUD.h"
 #include "SolidStronghold.h"
 #include "UI/SolidUiManager.h"
 #include "SolidTravelSession.h"
@@ -381,17 +380,6 @@ bool FSolidNameSignPageTest::RunTest(const FString& Parameters)
 	Page.Close();
 	TestFalse(TEXT("Esc closes the page"), Page.IsOpen());
 	TestEqual(TEXT("Esc does not replace the caller's name"), Kept, FString(TEXT("The Cave K")));
-
-	Page.Open(TEXT("The Cave"));
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	if (!HUD)
-	{
-		return false;
-	}
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the page"), Page.IsOpen());
-	Page.Close();
 
 	Page.Open(TEXT("   "));
 	FString Previous = TEXT("The Cave");

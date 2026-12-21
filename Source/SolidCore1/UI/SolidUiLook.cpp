@@ -1,6 +1,6 @@
 #include "SolidUiLook.h"
 
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
@@ -42,19 +42,19 @@ namespace
 
 TSharedRef<SWidget> SolidUiLook::SelectedLine(const FString& Text)
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	return PaddedLine(Text, Palette.Fill, Palette.Title);
 }
 
 TSharedRef<SWidget> SolidUiLook::UnselectedLine(const FString& Text, const FLinearColor& Color)
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	return PaddedLine(Text, Color, Palette.Fill);
 }
 
 TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked Clicked)
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	return SNew(SButton)
 		.ButtonColorAndOpacity(Palette.Bronze)
 		.ContentPadding(FMargin(24.f, 8.f))
@@ -71,7 +71,7 @@ TSharedRef<SButton> SolidUiLook::SelectedButton(const FString& Label, FOnClicked
 
 TSharedRef<SButton> SolidUiLook::UnselectedButton(const FString& Label, FOnClicked Clicked)
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	return SNew(SButton)
 		.ButtonColorAndOpacity(Palette.Fill)
 		.ContentPadding(FMargin(24.f, 8.f))
@@ -88,7 +88,7 @@ TSharedRef<SButton> SolidUiLook::UnselectedButton(const FString& Label, FOnClick
 
 TSharedRef<SButton> SolidUiLook::DisabledButton(const FString& Label)
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	return SNew(SButton)
 		.IsEnabled(false)
 		.ButtonColorAndOpacity(FLinearColor(Palette.Bronze.R, Palette.Bronze.G, Palette.Bronze.B, 0.4f))
@@ -104,8 +104,8 @@ TSharedRef<SButton> SolidUiLook::DisabledButton(const FString& Label)
 
 TSharedRef<SWidget> SolidUiLook::MenuPanel(const TSharedRef<SWidget>& Body)
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-	const SolidHudTheme::FFrame Frame = SolidHudTheme::MenuFrame();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
+	const SolidUiTheme::FFrame Frame = SolidUiTheme::MenuFrame();
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 
 	return SNew(SOverlay)

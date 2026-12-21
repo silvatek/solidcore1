@@ -2,7 +2,7 @@
 
 #include "Engine/World.h"
 #include "SolidGameMode.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "Styling/CoreStyle.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
@@ -56,7 +56,7 @@ void FSolidMessagePopup::Close()
 
 void FSolidMessagePopup::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const int32 FontSize = FMath::RoundToInt(12.f * TextScale);
 	const FSlateFontInfo MessageFont = FCoreStyle::GetDefaultFontStyle("Regular", FontSize);
 

@@ -1,6 +1,6 @@
 #include "SolidConfirmation.h"
 
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/SBoxPanel.h"
 
@@ -48,7 +48,7 @@ void FSolidConfirmation::Move(const int32 Delta)
 
 void FSolidConfirmation::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	Body = SNew(SVerticalBox);
 	Body->AddSlot()
 		.AutoHeight()

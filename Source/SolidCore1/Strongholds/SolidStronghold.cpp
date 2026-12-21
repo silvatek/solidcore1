@@ -10,7 +10,7 @@
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 #include "Terrain/SolidWorldChart.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/SBoxPanel.h"
@@ -1033,7 +1033,7 @@ bool FSolidStrongholdSite::SelectAt(const float X, const float Y)
 
 void FSolidStrongholdSite::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateFontInfo Font = SolidUiLook::Font();
 	ChoiceWidgets.Reset();
 	ChoiceWidgets.SetNum(Choices.Num());

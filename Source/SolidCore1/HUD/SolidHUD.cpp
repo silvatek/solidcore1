@@ -1,6 +1,6 @@
 #include "SolidHUD.h"
 #include "HUD/SolidHudHost.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
 #include "Blueprint/UserWidget.h"
 #include "SolidBuildId.h"
@@ -8,7 +8,6 @@
 #include "Journal/SolidJournal.h"
 #include "Combat/SolidBattlePanel.h"
 #include "Combat/SolidBattle.h"
-#include "Menus/SolidMenuPointer.h"
 #include "SolidCharacter.h"
 #include "SolidSight.h"
 #include "SolidGameMode.h"
@@ -80,12 +79,12 @@ namespace SolidHUDPrivate
 		const float Y,
 		const float W,
 		const float H,
-		const SolidHudTheme::FFrame& Frame)
+		const SolidUiTheme::FFrame& Frame)
 	{
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+		const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 		float InnerW = 0.f;
 		float InnerH = 0.f;
-		if (!SolidHudTheme::InnerSize(W, H, Frame, InnerW, InnerH))
+		if (!SolidUiTheme::InnerSize(W, H, Frame, InnerW, InnerH))
 		{
 			FillRect(Canvas, X, Y, W, H, Palette.Fill);
 			return;
@@ -147,7 +146,7 @@ namespace SolidHUDPrivate
 		{
 			return;
 		}
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+		const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 		FVector2D Rim[SolidPointer::OutlineOffsetCount];
 		SolidPointer::OutlineOffsets(SolidPointer::OutlinePad, Rim);
 		for (const FVector2D& Offset : Rim)
@@ -161,155 +160,6 @@ namespace SolidHUDPrivate
 			DrawPointerLayer(Canvas, Hotspot + Offset, Palette.Bronze);
 		}
 		DrawPointerLayer(Canvas, Hotspot, Palette.BronzeBright);
-	}
-
-	static SolidMenuPointer::FRow DrawButton(
-		UCanvas* Canvas,
-		UFont* Font,
-		const FString& Label,
-		const float X,
-		const float Y,
-		const float W,
-		const float H,
-		const bool bSelected,
-		const bool bGrow);
-
-	static void DrawCenteredPopup(
-		UCanvas* Canvas,
-		const TArray<FString>& Lines,
-		const float LineGap,
-		const FString& ButtonLabel = FString(),
-		SolidMenuPointer::FRow* OutButton = nullptr,
-		const FString& SecondButtonLabel = FString(),
-		SolidMenuPointer::FRow* OutSecondButton = nullptr,
-		const float TextScale = 1.f)
-	{
-		if (!Canvas || Lines.Num() == 0)
-		{
-			return;
-		}
-
-		UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-		if (!Font && GEngine)
-		{
-			Font = GEngine->GetSmallFont();
-		}
-
-		const float Scale = TextScale > 0.f ? TextScale : 1.f;
-		float MaxWidth = 0.f;
-		float LineHeight = 18.f * Scale;
-		for (const FString& Line : Lines)
-		{
-			float W = 0.f;
-			float H = 0.f;
-			if (Font)
-			{
-				Canvas->StrLen(Font, Line.IsEmpty() ? TEXT(" ") : Line, W, H);
-			}
-			else
-			{
-				W = static_cast<float>(FMath::Max(Line.Len(), 1) * 8);
-				H = 18.f;
-			}
-			MaxWidth = FMath::Max(MaxWidth, W * Scale);
-			LineHeight = FMath::Max(LineHeight, H * Scale);
-		}
-
-		const float BoxPad = 22.f;
-		const bool bButton = !ButtonLabel.IsEmpty();
-		const bool bSecondButton = bButton && !SecondButtonLabel.IsEmpty();
-		const float ButtonH = 36.f;
-		const float ButtonGap = 16.f;
-		float ButtonW = 96.f;
-		float SecondButtonW = 96.f;
-		if (bButton && Font)
-		{
-			float TextW = 0.f;
-			float TextH = 0.f;
-			Canvas->StrLen(Font, ButtonLabel, TextW, TextH);
-			ButtonW = FMath::Max(96.f, TextW + 48.f);
-			if (bSecondButton)
-			{
-				Canvas->StrLen(Font, SecondButtonLabel, TextW, TextH);
-				SecondButtonW = FMath::Max(96.f, TextW + 48.f);
-			}
-		}
-		const float ButtonsW = bSecondButton ? (ButtonW + ButtonGap + SecondButtonW) : ButtonW;
-		const float BlockHeight = Lines.Num() * LineHeight + (Lines.Num() - 1) * LineGap;
-		const float Footer = bButton ? (ButtonGap + ButtonH) : 0.f;
-		const float BoxW = FMath::Max(MaxWidth, bButton ? ButtonsW : 0.f) + BoxPad * 2.f;
-		const float BoxH = BlockHeight + BoxPad * 2.f + Footer;
-		const float BoxX = (Canvas->SizeX - BoxW) * 0.5f;
-		const float BoxY = (Canvas->SizeY - BoxH) * 0.5f;
-
-		FCanvasTileItem Dim(
-			FVector2D(0.f, 0.f),
-			FVector2D(static_cast<float>(Canvas->SizeX), static_cast<float>(Canvas->SizeY)),
-			FLinearColor(0.f, 0.f, 0.f, 0.72f));
-		Dim.BlendMode = SE_BLEND_Translucent;
-		Canvas->DrawItem(Dim);
-
-		DrawOakFrame(Canvas, BoxX, BoxY, BoxW, BoxH, SolidHudTheme::MenuFrame());
-
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-		float Y = BoxY + BoxPad;
-		for (int32 Index = 0; Index < Lines.Num(); ++Index)
-		{
-			const FString& Line = Lines[Index];
-			FLinearColor Color = Palette.Ink;
-			if (Index == 0)
-			{
-				Color = Palette.Title;
-			}
-			else if (Line.StartsWith(TEXT("Fab assets")) || Line.StartsWith(TEXT("SolidCore1"))
-				|| Line.StartsWith(TEXT("F10")))
-			{
-				Color = Palette.Hint;
-			}
-
-			if (Index == 0 && !Line.IsEmpty())
-			{
-				const float RuleInset = SolidHudTheme::BandThickness(SolidHudTheme::MenuFrame()) + 18.f;
-				FillRect(
-					Canvas,
-					BoxX + RuleInset,
-					Y + LineHeight + LineGap * 0.35f,
-					FMath::Max(0.f, BoxW - RuleInset * 2.f),
-					2.f,
-					Palette.Bronze);
-			}
-
-			if (!Line.IsEmpty())
-			{
-				FCanvasTextItem TextItem(FVector2D(BoxX + BoxPad, Y), FText::FromString(Line), Font, Color);
-				TextItem.Scale = FVector2D(Scale, Scale);
-				TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-				Canvas->DrawItem(TextItem);
-			}
-			Y += LineHeight + LineGap;
-		}
-
-		if (bButton)
-		{
-			const float ButtonY = BoxY + BoxH - BoxPad - ButtonH;
-			float ButtonX = BoxX + (BoxW - ButtonsW) * 0.5f;
-			const SolidMenuPointer::FRow Row = DrawButton(
-				Canvas, Font, ButtonLabel, ButtonX, ButtonY, ButtonW, ButtonH, true, bSecondButton);
-			if (OutButton)
-			{
-				*OutButton = Row;
-			}
-			if (bSecondButton)
-			{
-				ButtonX += ButtonW + ButtonGap;
-				const SolidMenuPointer::FRow Second = DrawButton(
-					Canvas, Font, SecondButtonLabel, ButtonX, ButtonY, SecondButtonW, ButtonH, false, true);
-				if (OutSecondButton)
-				{
-					*OutSecondButton = Second;
-				}
-			}
-		}
 	}
 
 	/** Bronze arrow above a viewport panel. The HUD canvas sits under that panel. */
@@ -351,7 +201,7 @@ namespace SolidHUDPrivate
 				return LayerId;
 			}
 
-			const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+			const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
 			{
@@ -406,13 +256,6 @@ namespace SolidHUDPrivate
 	};
 
 	static TMap<ASolidHUD*, TSharedPtr<SHudPointer>> PointerMarks;
-	static TMap<ASolidHUD*, TArray<SolidMenuPointer::FRow>> ChoicePointerRows;
-
-	static void ForgetChoicePointerRows(ASolidHUD* HUD)
-	{
-		ChoicePointerRows.Remove(HUD);
-	}
-
 	static bool ShownPanelHidesHud(const ASolidHUD* HUD)
 	{
 		if (!HUD)
@@ -422,182 +265,6 @@ namespace SolidHUDPrivate
 		UWorld* World = HUD->GetWorld();
 		const ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
 		return GameMode && GameMode->GetUiManager().HidesHud();
-	}
-
-	static void DrawChoicePopup(
-		UCanvas* Canvas,
-		const FString& Title,
-		const TArray<FString>& ChoiceLabels,
-		const int32 SelectedIndex,
-		TArray<SolidMenuPointer::FRow>& OutRows,
-		const TArray<bool>* ChoiceEnabled = nullptr)
-	{
-		OutRows.Reset();
-		if (!Canvas)
-		{
-			return;
-		}
-
-		UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
-		if (!Font && GEngine)
-		{
-			Font = GEngine->GetSmallFont();
-		}
-
-		TArray<FString> Lines;
-		Lines.Add(Title);
-		Lines.Add(TEXT(""));
-		for (int32 Index = 0; Index < ChoiceLabels.Num(); ++Index)
-		{
-			const TCHAR* Marker = (Index == SelectedIndex) ? TEXT(">") : TEXT(" ");
-			Lines.Add(FString::Printf(TEXT("%s  %d  %s"), Marker, Index + 1, *ChoiceLabels[Index]));
-		}
-		Lines.Add(TEXT(""));
-		Lines.Add(FString::Printf(
-			TEXT("1-%d, click, Up/Down, Enter, Esc"),
-			FMath::Max(ChoiceLabels.Num(), 1)));
-
-		float MaxWidth = 0.f;
-		float LineHeight = SolidMenuPointer::FallbackLineHeight;
-		for (const FString& Line : Lines)
-		{
-			float W = 0.f;
-			float H = 0.f;
-			if (Font)
-			{
-				Canvas->StrLen(Font, Line.IsEmpty() ? TEXT(" ") : Line, W, H);
-			}
-			else
-			{
-				W = static_cast<float>(FMath::Max(Line.Len(), 1) * 8);
-				H = SolidMenuPointer::FallbackLineHeight;
-			}
-			MaxWidth = FMath::Max(MaxWidth, W);
-			LineHeight = FMath::Max(LineHeight, H);
-		}
-
-		SolidMenuPointer::FMetrics Metrics;
-		Metrics.CanvasW = static_cast<float>(Canvas->SizeX);
-		Metrics.CanvasH = static_cast<float>(Canvas->SizeY);
-		Metrics.ContentW = MaxWidth;
-		Metrics.LineHeight = LineHeight;
-		Metrics.ChoiceCount = ChoiceLabels.Num();
-		float BoxX = 0.f;
-		float BoxY = 0.f;
-		float BoxW = 0.f;
-		float BoxH = 0.f;
-		SolidMenuPointer::PanelBox(Metrics, BoxX, BoxY, BoxW, BoxH);
-		SolidMenuPointer::ChoiceRows(Metrics, OutRows);
-		(void)BoxH;
-
-		FCanvasTileItem Dim(
-			FVector2D(0.f, 0.f),
-			FVector2D(static_cast<float>(Canvas->SizeX), static_cast<float>(Canvas->SizeY)),
-			FLinearColor(0.f, 0.f, 0.f, 0.72f));
-		Dim.BlendMode = SE_BLEND_Translucent;
-		Canvas->DrawItem(Dim);
-
-		DrawOakFrame(Canvas, BoxX, BoxY, BoxW, BoxH, SolidHudTheme::MenuFrame());
-
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-		for (int32 Index = 0; Index < Lines.Num(); ++Index)
-		{
-			const FString& Line = Lines[Index];
-			const float Y = SolidMenuPointer::LineY(BoxY, Metrics, Index);
-			const int32 ChoiceIndex = Index - SolidMenuPointer::LeadingLines;
-			const bool bChoiceLine = ChoiceIndex >= 0 && ChoiceIndex < ChoiceLabels.Num();
-			const bool bChoiceEnabled = !bChoiceLine
-				|| !ChoiceEnabled
-				|| !ChoiceEnabled->IsValidIndex(ChoiceIndex)
-				|| (*ChoiceEnabled)[ChoiceIndex];
-			FLinearColor Color = Palette.Ink;
-			if (!bChoiceEnabled)
-			{
-				Color = FLinearColor(Palette.Ink.R, Palette.Ink.G, Palette.Ink.B, 0.4f);
-			}
-			else if (Index == 0 || Line.StartsWith(TEXT(">")))
-			{
-				Color = Palette.Title;
-			}
-			else if (Line.StartsWith(TEXT("1")))
-			{
-				Color = Palette.Hint;
-			}
-
-			if (Index == 0 && !Line.IsEmpty())
-			{
-				const float RuleInset = SolidHudTheme::BandThickness(SolidHudTheme::MenuFrame()) + 18.f;
-				FillRect(
-					Canvas,
-					BoxX + RuleInset,
-					Y + LineHeight + Metrics.LineGap * 0.35f,
-					FMath::Max(0.f, BoxW - RuleInset * 2.f),
-					2.f,
-					Palette.Bronze);
-			}
-
-			if (!Line.IsEmpty())
-			{
-				FCanvasTextItem TextItem(FVector2D(BoxX + Metrics.BoxPad, Y), FText::FromString(Line), Font, Color);
-				TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-				Canvas->DrawItem(TextItem);
-			}
-		}
-	}
-
-	/** The confirmation button. A highlighted one is bronze and can grow. The other is the dark face. */
-	static SolidMenuPointer::FRow DrawButton(
-		UCanvas* Canvas,
-		UFont* Font,
-		const FString& Label,
-		const float X,
-		const float Y,
-		const float W,
-		const float H,
-		const bool bSelected,
-		const bool bGrow)
-	{
-		const float Outset = (bSelected && bGrow) ? 6.f : 0.f;
-		const float DrawX = X - Outset;
-		const float DrawY = Y - Outset;
-		const float DrawW = W + Outset * 2.f;
-		const float DrawH = H + Outset * 2.f;
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-		FillRect(
-			Canvas,
-			DrawX,
-			DrawY,
-			DrawW,
-			DrawH,
-			bSelected ? Palette.Bronze : Palette.Recess);
-
-		float TextW = 0.f;
-		float TextH = SolidMenuPointer::FallbackLineHeight;
-		if (Font && Canvas)
-		{
-			Canvas->StrLen(Font, Label.IsEmpty() ? TEXT(" ") : Label, TextW, TextH);
-		}
-		else
-		{
-			TextW = static_cast<float>(FMath::Max(Label.Len(), 1) * 8);
-		}
-		if (Font)
-		{
-			FCanvasTextItem LabelItem(
-				FVector2D(DrawX + (DrawW - TextW) * 0.5f, DrawY + (DrawH - TextH) * 0.5f),
-				FText::FromString(Label),
-				Font,
-				bSelected ? Palette.Fill : Palette.Ink);
-			LabelItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
-			Canvas->DrawItem(LabelItem);
-		}
-
-		SolidMenuPointer::FRow Row;
-		Row.X = DrawX;
-		Row.Y = DrawY;
-		Row.W = DrawW;
-		Row.H = DrawH;
-		return Row;
 	}
 
 	/** Oak board on the right. The same frame as the journal. The world stays visible around it. */
@@ -693,11 +360,11 @@ namespace SolidHUDPrivate
 		const float BoxX = ViewW - Margin - BoardW;
 		const float BoxY = Margin;
 
-		const SolidHudTheme::FFrame Frame = SolidHudTheme::MenuFrame();
+		const SolidUiTheme::FFrame Frame = SolidUiTheme::MenuFrame();
 		DrawOakFrame(Canvas, BoxX, BoxY, BoardW, BoardH, Frame);
 
-		const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
-		const float Band = SolidHudTheme::BandThickness(Frame);
+		const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
+		const float Band = SolidUiTheme::BandThickness(Frame);
 		const USolidJournal::FTitlePlate Plate = USolidJournal::TitlePlate(BoxX, BoxY, BoardW, TitleW, TitleH, Band);
 		FillRect(Canvas, Plate.X, Plate.Y, Plate.W, Plate.H, Palette.Bronze);
 		if (!TitleText.IsEmpty() && Font)
@@ -855,30 +522,7 @@ void ASolidHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	RemovePointerMark();
 	RemoveHudHost();
-	SolidHUDPrivate::ForgetChoicePointerRows(this);
 	Super::EndPlay(EndPlayReason);
-}
-
-void ASolidHUD::SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows)
-{
-	SolidHUDPrivate::ChoicePointerRows.Add(this, Rows);
-}
-
-bool ASolidHUD::SelectChoiceAt(const float X, const float Y)
-{
-	const TArray<SolidMenuPointer::FRow>* Rows = SolidHUDPrivate::ChoicePointerRows.Find(this);
-	if (!Rows)
-	{
-		return false;
-	}
-
-	const int32 Hit = SolidMenuPointer::HitChoice(*Rows, X, Y);
-	if (Hit == INDEX_NONE)
-	{
-		return false;
-	}
-
-	return false;
 }
 
 void ASolidHUD::DrawHUD()
@@ -1134,7 +778,7 @@ void ASolidHUD::DrawHUD()
 						FVector2D(X, Y),
 						FText::FromString(Line),
 						Font,
-						SolidHudTheme::OakAndBronze().Title);
+						SolidUiTheme::OakAndBronze().Title);
 					TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 					Canvas->DrawItem(TextItem);
 				}
@@ -1154,7 +798,6 @@ void ASolidHUD::DrawHUD()
 		HudHost->SetBattlePlanChip(Squad, BelowTech, SolidHUDPrivate::ShownPanelHidesHud(this));
 	}
 
-	SolidHUDPrivate::ForgetChoicePointerRows(this);
 	if (!SolidHUDPrivate::ShownPanelHidesHud(this))
 	{
 		if (UWorld* BattleWorld = GetWorld())
@@ -1231,7 +874,7 @@ void ASolidHUD::DrawHUD()
 				}
 				const float LineGap = Lines.Num() > 1 ? 2.f : 0.f;
 				const float TextH = LineH * static_cast<float>(Lines.Num()) + LineGap * static_cast<float>(Lines.Num() - 1);
-				const float Band = SolidHudTheme::BandThickness(SolidHudTheme::HudFrame());
+				const float Band = SolidUiTheme::BandThickness(SolidUiTheme::HudFrame());
 				const float Pad = 6.f;
 				const SolidPointer::FTipBox Box = SolidPointer::PlaceTip(
 					Hotspot,
@@ -1239,7 +882,7 @@ void ASolidHUD::DrawHUD()
 					TextH + (Band + Pad) * 2.f,
 					Canvas->SizeX,
 					Canvas->SizeY);
-				SolidHUDPrivate::DrawOakFrame(Canvas, Box.X, Box.Y, Box.W, Box.H, SolidHudTheme::HudFrame());
+				SolidHUDPrivate::DrawOakFrame(Canvas, Box.X, Box.Y, Box.W, Box.H, SolidUiTheme::HudFrame());
 				if (TipFont)
 				{
 					for (int32 LineIndex = 0; LineIndex < Lines.Num(); ++LineIndex)
@@ -1249,7 +892,7 @@ void ASolidHUD::DrawHUD()
 							FVector2D(Box.X + Band + Pad, LineY),
 							FText::FromString(Lines[LineIndex]),
 							TipFont,
-							SolidHudTheme::OakAndBronze().Ink);
+							SolidUiTheme::OakAndBronze().Ink);
 						TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 						Canvas->DrawItem(TextItem);
 					}
@@ -1300,10 +943,6 @@ void ASolidHUD::SetCavePassageTip(const FString& Tip)
 void ASolidHUD::SetForageTip(const FString& Tip)
 {
 	ForageTip = Tip;
-}
-
-void ASolidHUD::HandleMenuKey()
-{
 }
 
 void ASolidHUD::ToggleDebugPanel()

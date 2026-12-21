@@ -3,7 +3,7 @@
 #include "SolidBodyParams.h"
 #include "SolidGameMode.h"
 #include "Company/SolidCompany.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -462,7 +462,7 @@ bool FSolidCharacterEditor::IsDragging() const
 
 void FSolidCharacterEditor::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateFontInfo Font = SolidUiLook::Font();
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 	LabelWidgets.Reset();

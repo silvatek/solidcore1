@@ -1,6 +1,6 @@
 #include "SolidFurnishingColumn.h"
 
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
@@ -14,7 +14,7 @@ bool FSolidFurnishingColumn::IsOverlay() const
 void FSolidFurnishingColumn::BuildWidget()
 {
 	BuildList();
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 	Widget = SNew(SOverlay)
 		.Visibility(EVisibility::HitTestInvisible)

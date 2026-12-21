@@ -7,7 +7,7 @@
 #include "SolidSquad.h"
 #include "UI/SolidUiManager.h"
 #include "UI/SolidUiLook.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Styling/CoreStyle.h"
@@ -18,7 +18,7 @@
 
 namespace
 {
-	TSharedRef<SWidget> ListFrame(const TSharedRef<SWidget>& Inner, const SolidHudTheme::FPalette& Palette)
+	TSharedRef<SWidget> ListFrame(const TSharedRef<SWidget>& Inner, const SolidUiTheme::FPalette& Palette)
 	{
 		const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 		return SNew(SBorder)
@@ -990,7 +990,7 @@ bool FSolidSquadBuilder::Refresh(UWorld* LiveWorld)
 
 void FSolidSquadBuilder::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateFontInfo Font = SolidUiLook::Font();
 	VocationWidgets.Reset();
 	FormationWidgets.Reset();

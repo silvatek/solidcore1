@@ -2,7 +2,7 @@
 
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "Menus/SolidExit.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
@@ -328,7 +328,7 @@ void FSolidCompanySelect::RefreshPage()
 
 void FSolidCompanySelect::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateFontInfo Font = SolidUiLook::Font();
 	RowWidgets.Reset();
 	ButtonWidgets.Reset();

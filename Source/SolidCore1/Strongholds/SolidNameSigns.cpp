@@ -1,6 +1,6 @@
 #include "SolidNameSigns.h"
 #include "Towns/SolidTownSigns.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
@@ -250,7 +250,7 @@ bool FSolidStrongholdName::SelectAt(const float X, const float Y)
 
 void FSolidStrongholdName::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateFontInfo Font = SolidUiLook::Font();
 
 	ConfirmButton = SolidUiLook::UnselectedButton(

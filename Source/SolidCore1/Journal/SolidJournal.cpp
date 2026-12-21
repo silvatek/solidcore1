@@ -4,7 +4,7 @@
 #include "SolidGameState.h"
 #include "Events/SolidEvents.h"
 #include "Events/SolidMessages.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "Lairs/SolidLair.h"
 #include "SolidSight.h"
 #include "SolidStronghold.h"
@@ -404,7 +404,7 @@ bool FSolidJournal::RefreshRows(UWorld* LiveWorld)
 
 void FSolidJournal::BuildWidget()
 {
-	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateFontInfo Font = SolidUiLook::Font();
 	float StampWidth = 0.f;
 	const bool bMeasure = FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer() != nullptr;

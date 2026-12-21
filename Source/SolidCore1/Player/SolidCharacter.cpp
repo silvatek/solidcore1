@@ -2940,7 +2940,6 @@ void ASolidCharacter::UpdateMenuPointerHover()
 		}
 		return;
 	}
-	HUD->SelectChoiceAt(X, Y);
 }
 
 void ASolidCharacter::PollClickMovePress()

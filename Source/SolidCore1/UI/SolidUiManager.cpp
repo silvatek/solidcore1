@@ -2,7 +2,7 @@
 
 #include "SolidGameMode.h"
 #include "SolidUiPanel.h"
-#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -84,7 +84,7 @@ namespace
 			{
 				Hotspot = AllottedGeometry.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos());
 			}
-			const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+			const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
 			{

@@ -41,9 +41,9 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 - Move HUD toggles, including F12, off `ASolidCharacter` to the HUD Manager.
 - Stop using `ASolidCharacter` for Character Editor work. Hide the Captain only as part of hiding the world.
 - ~~Move `FSolidCharacterEditor` and `ASolidCharacterStage` out of the menus into `Source/SolidCore1/CharacterEditor/`.~~
-- Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`.
+- ~~Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`.~~
   - ~~Move the stage, keyboard, and mouse handling.~~
-  - Move page refresh and camera levelling while the editor is open.
+  - ~~Move page refresh and camera levelling while the editor is open.~~
 - ~~Move opening the Character Editor from the main menu onto the UI Manager.~~
   - ~~Move the Character Editor open onto the UI Manager.~~
   - ~~Stop the Captain opening the Character Editor, and stop `MainMenuConfirm` dispatching that open.~~
@@ -58,8 +58,8 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Hide the Captain and the squad, and lock the camera, in `HideWorld`.~~
   - Hide the entire world when the Character Editor opens, including the Captain.
 - Remove the leftover Character Editor checks from `ASolidCharacter`.
-  - Remove the tick refresh from `ASolidCharacter`.
-  - Remove the tick camera level from `ASolidCharacter`.
+  - ~~Remove the tick refresh from `ASolidCharacter`.~~
+  - ~~Remove the tick camera level from `ASolidCharacter`.~~
   - Remove the click path that stops while the editor is open.
   - Stop squad framing and the terrain clamp while the world camera is locked.
   - Remove the Captain skip of squad framing and the terrain clamp while the editor is open.

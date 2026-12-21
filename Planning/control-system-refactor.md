@@ -41,7 +41,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 - Move playshot and quad-split to the UI Manager until a better home is chosen.
 - Move HUD toggles, including F12, to the HUD Manager. Toggling a HUD element on or off is not interacting with that element.
 - Keep `ASolidCharacter` as the Captain. The Character Editor has nothing to do with the Captain, except that the Captain is part of the world the editor hides.
-- Keep the Character Editor out of the menus. `FSolidCharacterEditor` and `ASolidCharacterStage` live in `Source/SolidCore1/CharacterEditor/`.
+- ~~Keep the Character Editor out of the menus. `FSolidCharacterEditor` and `ASolidCharacterStage` live in `Source/SolidCore1/CharacterEditor/`.~~
 - Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`. That includes the stage, keyboard, mouse, page refresh, and camera levelling while the editor is open.
 - The UI Manager opens the Character Editor from the main menu. The Captain does not open it, and `MainMenuConfirm` does not dispatch that open.
 - Game Mode owns `HideWorld` and `ShowWorld`. Opening the Character Editor calls `HideWorld`. Closing it calls `ShowWorld`. `HideWorld` currently hides the Captain and the squad, and locks the camera. Opening the Character Editor hides the entire world. The Captain hides because the Captain is part of the world.

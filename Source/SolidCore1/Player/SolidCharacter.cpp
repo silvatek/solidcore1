@@ -1583,7 +1583,6 @@ void ASolidCharacter::PollClickMovePress()
 		if (ASolidGameMode* OverlayMode = OverlayWorld->GetAuthGameMode<ASolidGameMode>())
 		{
 			if (OverlayMode->GetUiManager().GetMessagePopup().IsOpen()
-				|| OverlayMode->GetUiManager().GetCharacterEditor().IsOpen()
 				|| OverlayMode->GetUiManager().GetSquadBuilder().IsOpen()
 				|| OverlayMode->GetUiManager().IsOverlaid())
 			{

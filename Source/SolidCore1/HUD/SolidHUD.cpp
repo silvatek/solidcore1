@@ -1,5 +1,6 @@
 #include "SolidHUD.h"
 #include "HUD/SolidHudHost.h"
+#include "HUD/SolidHudTheme.h"
 #include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
 #include "Blueprint/UserWidget.h"
@@ -70,6 +71,75 @@ namespace SolidHUDPrivate
 		FCanvasTileItem Tile(FVector2D(X, Y), FVector2D(W, H), Color);
 		Tile.BlendMode = SE_BLEND_Opaque;
 		Canvas->DrawItem(Tile);
+	}
+
+	static void FillTranslucentRect(
+		UCanvas* Canvas,
+		const float X,
+		const float Y,
+		const float W,
+		const float H,
+		const FLinearColor& Color)
+	{
+		if (!Canvas || W <= 0.f || H <= 0.f)
+		{
+			return;
+		}
+		FCanvasTileItem Tile(FVector2D(X, Y), FVector2D(W, H), Color);
+		Tile.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Tile);
+	}
+
+	/** Translucent rounded chip. Each row is one span, so the fill does not double-blend. */
+	static void FillRoundedRect(
+		UCanvas* Canvas,
+		const float X,
+		const float Y,
+		const float W,
+		const float H,
+		const float Radius,
+		const FLinearColor& Color)
+	{
+		if (!Canvas || W <= 0.f || H <= 0.f)
+		{
+			return;
+		}
+
+		const float R = FMath::Clamp(Radius, 0.f, FMath::Min(W, H) * 0.5f);
+		if (R <= 0.5f)
+		{
+			FillTranslucentRect(Canvas, X, Y, W, H, Color);
+			return;
+		}
+
+		const int32 FirstRow = FMath::FloorToInt(Y);
+		const int32 LastRow = FMath::CeilToInt(Y + H) - 1;
+		for (int32 Row = FirstRow; Row <= LastRow; ++Row)
+		{
+			const float SampleY = static_cast<float>(Row) + 0.5f;
+			if (SampleY < Y || SampleY > Y + H)
+			{
+				continue;
+			}
+
+			float Inset = 0.f;
+			if (SampleY < Y + R)
+			{
+				const float Dy = (Y + R) - SampleY;
+				Inset = R - FMath::Sqrt(FMath::Max(0.f, R * R - Dy * Dy));
+			}
+			else if (SampleY > Y + H - R)
+			{
+				const float Dy = SampleY - (Y + H - R);
+				Inset = R - FMath::Sqrt(FMath::Max(0.f, R * R - Dy * Dy));
+			}
+
+			const float SpanW = W - Inset * 2.f;
+			if (SpanW > 0.f)
+			{
+				FillTranslucentRect(Canvas, X + Inset, static_cast<float>(Row), SpanW, 1.f, Color);
+			}
+		}
 	}
 
 	/** Dark oak board, bronze binding, brighter bosses on the corners. */
@@ -267,7 +337,7 @@ namespace SolidHUDPrivate
 		return GameMode && GameMode->GetUiManager().HidesHud();
 	}
 
-	/** Oak board on the right. The same frame as the journal. The world stays visible around it. */
+	/** HUD chip on the right. The world stays visible around it. */
 	static void DrawBattleBoard(UCanvas* Canvas, const FSolidBattle& Battle)
 	{
 		if (!Canvas)
@@ -338,15 +408,17 @@ namespace SolidHUDPrivate
 			TitleH = 18.f;
 		}
 
+		const SolidHudTheme::FBattleBoard Chip = SolidHudTheme::BattleBoard();
 		const float ViewW = static_cast<float>(Canvas->SizeX);
 		const float ViewH = static_cast<float>(Canvas->SizeY);
 		const float Margin = 24.f;
+		const float Pad = Chip.CornerRadius;
 		const float ColumnSpan = StampWidth > 0.f ? StampWidth + USolidJournal::ColumnGap : 0.f;
-		const float ContentW = ColumnSpan + TextWidth;
+		const float ContentW = FMath::Max(ColumnSpan + TextWidth, TitleW);
 		const float LineStep = LineHeight + USolidJournal::LineGap;
 		const float MaxBoardW = FMath::Max(0.f, FMath::Min(ViewW * 0.42f, ViewW - Margin * 2.f));
 		const float MaxBoardH = FMath::Max(0.f, ViewH - Margin * 2.f);
-		const float BoardW = FMath::Min(MaxBoardW, ContentW + USolidJournal::BoardPad * 2.f);
+		const float BoardW = FMath::Min(MaxBoardW, ContentW + Pad * 2.f);
 		int32 FlowRows = 0;
 		for (const FSolidBattlePanel::FRow& Row : Rows)
 		{
@@ -355,31 +427,24 @@ namespace SolidHUDPrivate
 				++FlowRows;
 			}
 		}
-		const float WantH = static_cast<float>(FlowRows) * LineStep + USolidJournal::BoardPad * 2.f;
-		const float BoardH = FMath::Min(MaxBoardH, FMath::Max(WantH, LineStep + USolidJournal::BoardPad * 2.f));
+		const float WantH = TitleH + USolidJournal::LineGap + static_cast<float>(FlowRows) * LineStep + Pad * 2.f;
+		const float BoardH = FMath::Min(MaxBoardH, FMath::Max(WantH, TitleH + LineStep + Pad * 2.f));
 		const float BoxX = ViewW - Margin - BoardW;
 		const float BoxY = Margin;
 
-		const SolidUiTheme::FFrame Frame = SolidUiTheme::MenuFrame();
-		DrawOakFrame(Canvas, BoxX, BoxY, BoardW, BoardH, Frame);
-
-		const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
-		const float Band = SolidUiTheme::BandThickness(Frame);
-		const USolidJournal::FTitlePlate Plate = USolidJournal::TitlePlate(BoxX, BoxY, BoardW, TitleW, TitleH, Band);
-		FillRect(Canvas, Plate.X, Plate.Y, Plate.W, Plate.H, Palette.Bronze);
+		FillRoundedRect(Canvas, BoxX, BoxY, BoardW, BoardH, Chip.CornerRadius, Chip.Fill);
 		if (!TitleText.IsEmpty() && Font)
 		{
-			const float NameX = Plate.X + (Plate.W - TitleW) * 0.5f;
-			const float NameY = Plate.Y + (Plate.H - TitleH) * 0.5f;
-			FCanvasTextItem NameItem(FVector2D(NameX, NameY), FText::FromString(TitleText), Font, Palette.Title);
-			NameItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
+			const float NameX = BoxX + (BoardW - TitleW) * 0.5f;
+			const float NameY = BoxY + Pad;
+			FCanvasTextItem NameItem(FVector2D(NameX, NameY), FText::FromString(TitleText), Font, Chip.Ink);
 			Canvas->DrawItem(NameItem);
 		}
 
-		const float OriginX = BoxX + USolidJournal::BoardPad;
+		const float OriginX = BoxX + Pad;
 		const USolidJournal::FColumns Columns = USolidJournal::Columns(OriginX, StampWidth);
-		const float Bottom = BoxY + BoardH - USolidJournal::BoardPad;
-		float Y = BoxY + USolidJournal::BoardPad;
+		const float Bottom = BoxY + BoardH - Pad;
+		float Y = BoxY + Pad + TitleH + USolidJournal::LineGap;
 
 		int32 FirstEntry = INDEX_NONE;
 		int32 EntryCount = 0;
@@ -415,29 +480,29 @@ namespace SolidHUDPrivate
 			}
 
 			const bool bHeading = Row.Kind == FSolidBattlePanel::EKind::Heading;
-			const FLinearColor Color = bHeading ? Palette.Title : Palette.Ink;
+			const bool bEmpty = Row.Kind == FSolidBattlePanel::EKind::Empty;
+			const FLinearColor Color = bEmpty
+				? FLinearColor(Chip.Ink.R, Chip.Ink.G, Chip.Ink.B, 0.45f)
+				: Chip.Ink;
 			if (Font && !Row.Stamp.IsEmpty())
 			{
 				FCanvasTextItem StampItem(FVector2D(Columns.StampX, Y), FText::FromString(Row.Stamp), Font, Color);
-				StampItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 				Canvas->DrawItem(StampItem);
 			}
 			if (Font && !Row.Text.IsEmpty())
 			{
 				FCanvasTextItem TextItem(FVector2D(Columns.TextX, Y), FText::FromString(Row.Text), Font, Color);
-				TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.85f));
 				Canvas->DrawItem(TextItem);
 			}
 			if (bHeading)
 			{
-				const float RuleInset = Band + 18.f;
-				FillRect(
+				FillTranslucentRect(
 					Canvas,
-					BoxX + RuleInset,
+					BoxX + Pad,
 					Y + LineHeight + USolidJournal::LineGap * 0.35f,
-					FMath::Max(0.f, BoardW - RuleInset * 2.f),
-					2.f,
-					Palette.Bronze);
+					FMath::Max(0.f, BoardW - Pad * 2.f),
+					1.f,
+					FLinearColor(Chip.Ink.R, Chip.Ink.G, Chip.Ink.B, 0.35f));
 			}
 			Y += LineStep;
 		}

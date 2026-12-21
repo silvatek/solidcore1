@@ -4,7 +4,7 @@
 
 /**
  * HUD chip look: the sight fill, rounded corners, and dark ink.
- * The debug readout and the battle-plan list use that chip.
+ * The debug readout, the battle-plan list, and the battle board use that chip.
  */
 namespace SolidHudTheme
 {
@@ -28,7 +28,7 @@ namespace SolidHudTheme
 		return Chip;
 	}
 
-	/** HUD chip: sight fill, rounded corners, dark ink. Debug readout and battle-plan list. */
+	/** HUD chip: sight fill, rounded corners, dark ink. Debug readout, battle-plan list, and battle board. */
 	struct FHudChip
 	{
 		float CornerRadius = 12.f;
@@ -47,6 +47,14 @@ namespace SolidHudTheme
 
 	/** Top-left debug readout. Same chip as the battle-plan list. */
 	using FDebugPanel = FHudChip;
+
+	/** Right-hand battle board. Same chip as the debug readout. */
+	using FBattleBoard = FHudChip;
+
+	inline FBattleBoard BattleBoard()
+	{
+		return HudChip();
+	}
 
 	inline FDebugPanel DebugPanel()
 	{

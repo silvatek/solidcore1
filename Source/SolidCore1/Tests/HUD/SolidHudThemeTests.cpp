@@ -45,6 +45,11 @@ bool FSolidHudThemeSightMarkerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("battle-plan fill matches the sight chip"), Hud.Fill.Equals(Chip.Fill));
 	TestTrue(TEXT("battle-plan corners are rounded"), Hud.CornerRadius > 0.f);
 	TestTrue(TEXT("battle-plan ink matches the debug ink"), Hud.Ink.Equals(Debug.Ink));
+
+	const SolidHudTheme::FBattleBoard Board = SolidHudTheme::BattleBoard();
+	TestTrue(TEXT("battle board fill matches the HUD chip"), Board.Fill.Equals(Hud.Fill));
+	TestTrue(TEXT("battle board corners match the HUD chip"), FMath::IsNearlyEqual(Board.CornerRadius, Hud.CornerRadius));
+	TestTrue(TEXT("battle board ink matches the HUD chip"), Board.Ink.Equals(Hud.Ink));
 	return true;
 }
 

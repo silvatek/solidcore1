@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1168")
+#define SOLID_BUILD_ID TEXT("SC1-1169")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Sight Manager applies the sight cameras, aims the falcon, and hides the eagle.")
+#define SOLID_BUILD_NOTE TEXT("UI Manager refreshes open panels. Captain no longer confirms stronghold or exit.")
 #endif

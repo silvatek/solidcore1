@@ -286,57 +286,6 @@ void ASolidCharacter::Tick(float DeltaTime)
 		}
 	}
 	TickSquadFormationDrill(DeltaTime);
-	if (UWorld* ArrangeWorld = GetWorld())
-	{
-		if (ASolidGameMode* ArrangeMode = ArrangeWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			USolidUiManager& Ui = ArrangeMode->GetUiManager();
-			if (Ui.GetJournal().IsOpen() && Ui.GetJournal().RefreshRows(ArrangeWorld))
-			{
-				Ui.RefreshShownWidget(ArrangeWorld);
-			}
-			USolidGameInstance* ChoiceGame = ArrangeWorld->GetGameInstance<USolidGameInstance>();
-			if (ChoiceGame && ChoiceGame->IsCompanyChoiceOpen())
-			{
-				if (!Ui.GetCompanySelect().IsOpen())
-				{
-					Ui.GetCompanySelect().LoadRows(ArrangeWorld);
-					Ui.Show(ArrangeWorld, Ui.GetCompanySelect());
-				}
-				else if (Ui.GetCompanySelect().RefreshRows(ArrangeWorld))
-				{
-					Ui.RefreshShownWidget(ArrangeWorld);
-				}
-			}
-			else if (Ui.GetCompanySelect().IsOpen())
-			{
-				Ui.Hide();
-			}
-			if (Ui.GetSquadBuilder().IsOpen() && Ui.GetSquadBuilder().Refresh(ArrangeWorld))
-			{
-				Ui.RefreshShownWidget(ArrangeWorld);
-			}
-			if (Ui.GetInventory().IsOpen() && Ui.GetInventory().Refresh(ArrangeWorld))
-			{
-				Ui.RefreshShownWidget(ArrangeWorld);
-			}
-			if (!Ui.IsOverlaid())
-			{
-				if (ArrangeMode->IsFurnishingBrowserOpen())
-				{
-					if (Ui.GetPanel() != &Ui.GetFurnishingColumn())
-					{
-						Ui.Show(ArrangeWorld, Ui.GetFurnishingColumn());
-					}
-					Ui.GetFurnishingColumn().SetIndex(ArrangeMode->FurnishingBrowserHighlight());
-				}
-				else if (Ui.GetFurnishingColumn().IsOpen())
-				{
-					Ui.Hide();
-				}
-			}
-		}
-	}
 	UpdatePointerMouseLook();
 	UpdateCavePassageHover();
 	TickClickMove();
@@ -839,17 +788,6 @@ void ASolidCharacter::RefreshStrongholdNameSign()
 		Sign->SetActorRotation(FRotator(0.f, Place.YawDeg, 0.f));
 		Sign->SetStrongholdName(Stronghold->Name);
 		Sign->BuildVisuals();
-	}
-}
-
-void ASolidCharacter::ConfirmExitSelection()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetUiManager().ConfirmExit(World);
-		}
 	}
 }
 
@@ -1445,17 +1383,6 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 	if (Page.IsOpen())
 	{
 		GameMode->GetUiManager().Show(World, Page);
-	}
-}
-
-void ASolidCharacter::ConfirmStrongholdChoice()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetUiManager().ConfirmStrongholdChoice(World);
-		}
 	}
 }
 

@@ -91,8 +91,6 @@ public:
 	void SetClickMoveDestination(const FVector& Destination);
 	/** Open the site stone with the unlocked choices. */
 	void OfferStrongholdSite(const ASolidStrongholdSite* Site);
-	/** Build the selected size and type, then travel into that stronghold. */
-	void ConfirmStrongholdChoice();
 	/** The stick a move key produces after its mapping modifiers. W is (0, 1), forward. */
 	bool StickForKey(FKey Key, FVector2D& OutStick);
 	/** Move the captain onto a landing. Pitch 0 is a level camera. Clears a click-walk and a formation drill. */
@@ -191,7 +189,6 @@ protected:
 	/** The Arrange furniture plate under the pointer, including while the right button looks. */
 	bool ArrangeSignUnderPointer() const;
 	int32 CurrentMaxSquadSize() const;
-	void ConfirmExitSelection();
 
 	void ApplyWalkSpeed() const;
 	void AddMappingContext();

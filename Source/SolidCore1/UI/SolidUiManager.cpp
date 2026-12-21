@@ -875,8 +875,64 @@ void USolidUiManager::TurnCharacterEditorAnticlockwiseFromInput()
 	GetCharacterEditor().TurnAnticlockwise();
 }
 
+void USolidUiManager::RefreshOpenPanels()
+{
+	UWorld* LiveWorld = World.Get();
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!LiveWorld || !GameMode)
+	{
+		return;
+	}
+
+	if (GetJournal().IsOpen() && GetJournal().RefreshRows(LiveWorld))
+	{
+		RefreshShownWidget(LiveWorld);
+	}
+	USolidGameInstance* ChoiceGame = LiveWorld->GetGameInstance<USolidGameInstance>();
+	if (ChoiceGame && ChoiceGame->IsCompanyChoiceOpen())
+	{
+		if (!GetCompanySelect().IsOpen())
+		{
+			GetCompanySelect().LoadRows(LiveWorld);
+			Show(LiveWorld, GetCompanySelect());
+		}
+		else if (GetCompanySelect().RefreshRows(LiveWorld))
+		{
+			RefreshShownWidget(LiveWorld);
+		}
+	}
+	else if (GetCompanySelect().IsOpen())
+	{
+		Hide();
+	}
+	if (GetSquadBuilder().IsOpen() && GetSquadBuilder().Refresh(LiveWorld))
+	{
+		RefreshShownWidget(LiveWorld);
+	}
+	if (GetInventory().IsOpen() && GetInventory().Refresh(LiveWorld))
+	{
+		RefreshShownWidget(LiveWorld);
+	}
+	if (!IsOverlaid())
+	{
+		if (GameMode->IsFurnishingBrowserOpen())
+		{
+			if (GetPanel() != &GetFurnishingColumn())
+			{
+				Show(LiveWorld, GetFurnishingColumn());
+			}
+			GetFurnishingColumn().SetIndex(GameMode->FurnishingBrowserHighlight());
+		}
+		else if (GetFurnishingColumn().IsOpen())
+		{
+			Hide();
+		}
+	}
+}
+
 void USolidUiManager::PollCharacterEditorPointer()
 {
+	RefreshOpenPanels();
 	PollMainMenuCharacterEditorClick();
 	PollOverlayClick();
 	PollInventoryPointer();

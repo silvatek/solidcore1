@@ -179,6 +179,8 @@ public:
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
 
 private:
+	/** Keeps the open journal, company choice, squad builder, inventory, and furnishing column current. */
+	void RefreshOpenPanels();
 	void MoveFromInput(int32 Delta);
 	void MoveGroupFromInput(int32 Delta);
 	void StepFromInput(int32 Delta);

@@ -1997,7 +1997,7 @@ bool FSolidAutoPlay::TickChooseStronghold(
 		Stop();
 		return false;
 	}
-	Captain.ConfirmStrongholdChoice();
+	Mode.GetUiManager().ConfirmStrongholdChoice(Mode.GetWorld());
 	Advance();
 	return false;
 }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Menus/SolidCharacterEditor.h"
+#include "CharacterEditor/SolidCharacterEditor.h"
 #include "Menus/SolidCompanySelect.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
@@ -111,12 +111,17 @@ public:
 	void PreviousContainerFromInput();
 	void NextContainerFromInput();
 	void UnbindInput();
+	/** Applies the editor body to the matching squad companion. */
+	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
 
 private:
 	void MoveFromInput(int32 Delta);
 	void MoveGroupFromInput(int32 Delta);
 	void StepFromInput(int32 Delta);
 	void CycleContainerFromInput(int32 Delta);
+	void CycleInventoryContainer(int32 Delta);
+	void MoveCharacterEditor(int32 Delta);
+	void NudgeCharacterEditorSlider(int32 Direction);
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
 
 	TUniquePtr<FSolidCredits> Credits;

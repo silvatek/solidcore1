@@ -128,9 +128,6 @@ public:
 	/** Player Esc and F10. True when a running script was stopped. */
 	bool StopAutoPlay(const TCHAR* Reason);
 	void SyncCharacterStage();
-	void NudgeCharacterEditorSlider(int32 Direction);
-	void CycleInventoryContainer(int32 Delta);
-	void MoveCharacterEditor(int32 Delta);
 
 protected:
 	void ApplyNameLabel();
@@ -242,7 +239,6 @@ protected:
 	void TurnCharacterEditorClockwise();
 	void TurnCharacterEditorAnticlockwise();
 	void ApplyEditorSliderFraction(int32 Slider, float Fraction);
-	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
 	void SetEditorWorldHidden(bool bHideWorld);
 	void SetEditorCameraLocked(bool bLocked);
 	int32 CurrentMaxSquadSize() const;

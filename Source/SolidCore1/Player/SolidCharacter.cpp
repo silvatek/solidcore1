@@ -52,13 +52,13 @@
 #include "SolidGameMode.h"
 #include "SolidGameInstance.h"
 #include "Autoplay/SolidAutoPlay.h"
-#include "Character/SolidCharacterStage.h"
+#include "CharacterEditor/SolidCharacterStage.h"
 #include "HUD/SolidHUD.h"
 #include "Inventory/SolidInventory.h"
 #include "Inventory/SolidItemType.h"
 #include "Vegetation/SolidForage.h"
 #include "Vegetation/SolidForagePile.h"
-#include "Menus/SolidCharacterEditor.h"
+#include "CharacterEditor/SolidCharacterEditor.h"
 #include "Menus/SolidMainMenu.h"
 #include "SolidBodyParams.h"
 #include "Company/SolidSquadBuilder.h"
@@ -927,79 +927,6 @@ bool ASolidCharacter::ArrangeSignUnderPointer() const
 	return false;
 }
 
-void ASolidCharacter::CycleInventoryContainer(const int32 Delta)
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return;
-	}
-	FSolidInventory& Page = GameMode->GetUiManager().GetInventory();
-	if (!Page.IsOpen() || Delta == 0)
-	{
-		return;
-	}
-	const USolidGameState* State = GameMode->GetConfiguration();
-	const USolidCompany* Company = GameMode->GetCompany();
-	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-	const bool bShowChest = State
-		&& SolidStrongholdTransition::CompanyChestOpen(
-			*State,
-			Stronghold,
-			GameMode->IsInStronghold());
-	const int32 Count = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
-	Page.CycleContainer(Delta, Count);
-	Page.Refresh(World);
-	GameMode->GetUiManager().RefreshShownWidget(World);
-}
-
-void ASolidCharacter::MoveCharacterEditor(const int32 Delta)
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
-	{
-		return;
-	}
-	const USolidCompany* Company = GameMode->GetCompany();
-	const int32 Count = Company ? Company->GetCompanionCount() : 0;
-	GameMode->GetUiManager().GetCharacterEditor().MoveCompanion(Delta, Count);
-	GameMode->GetUiManager().GetCharacterEditor().Refresh(World);
-	GameMode->GetUiManager().RefreshShownWidget(World);
-	SyncCharacterStage();
-}
-
-void ASolidCharacter::NudgeCharacterEditorSlider(const int32 Direction)
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
-	{
-		return;
-	}
-	USolidCompany* Company = GameMode->GetCompany();
-	const int32 Index = GameMode->GetUiManager().GetCharacterEditor().GetCompanionIndex();
-	const FSolidCompanion* Record = Company ? Company->GetCompanion(Index) : nullptr;
-	if (!Record)
-	{
-		return;
-	}
-
-	const FString Name = Record->Name;
-	FSolidBodyControls Controls;
-	Controls.Height = Record->BodyHeight;
-	Controls.Build = Record->BodyBuild;
-	Controls.Gender = Record->BodyGender;
-	SolidBodyControls::Nudge(Controls, GameMode->GetUiManager().GetCharacterEditor().GetSlider(), Direction);
-	if (!Company->SetCompanionBodyControls(Index, Controls.Height, Controls.Build, Controls.Gender))
-	{
-		return;
-	}
-	PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
-	SyncCharacterStage();
-}
-
 void ASolidCharacter::ApplyEditorSliderFraction(const int32 Slider, const float Fraction)
 {
 	UWorld* World = GetWorld();
@@ -1026,35 +953,8 @@ void ASolidCharacter::ApplyEditorSliderFraction(const int32 Slider, const float 
 	{
 		return;
 	}
-	PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
+	GameMode->GetUiManager().PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
 	SyncCharacterStage();
-}
-
-void ASolidCharacter::PushEditorBodyToSquad(
-	const FString& Name,
-	const float Height,
-	const float Build,
-	const float Gender)
-{
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return;
-	}
-	for (const TObjectPtr<ASolidCompanionCharacter>& Companion : GameMode->GetCompanions())
-	{
-		ASolidCompanionCharacter* Actor = Companion.Get();
-		if (!Actor || Actor->IsStagePreview())
-		{
-			continue;
-		}
-		if (Actor->GetCharacterDisplayName() != Name)
-		{
-			continue;
-		}
-		Actor->SetBodyControls(Height, Build, Gender);
-	}
 }
 
 void ASolidCharacter::SetEditorWorldHidden(const bool bHideWorld)

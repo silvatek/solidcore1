@@ -2,6 +2,9 @@
 
 #include "SolidGameMode.h"
 #include "SolidCharacter.h"
+#include "SolidBodyParams.h"
+#include "Company/SolidCompany.h"
+#include "Company/SolidCompanionCharacter.h"
 #include "SolidUiPanel.h"
 #include "Components/InputComponent.h"
 #include "Menus/SolidMainMenu.h"
@@ -273,12 +276,7 @@ void USolidUiManager::MoveGroupFromInput(const int32 Delta)
 	{
 		return;
 	}
-	UWorld* LiveWorld = World.Get();
-	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-	if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
-	{
-		Captain->NudgeCharacterEditorSlider(Delta);
-	}
+	NudgeCharacterEditorSlider(Delta);
 }
 
 void USolidUiManager::PreviousFromInput()
@@ -293,19 +291,12 @@ void USolidUiManager::NextFromInput()
 
 void USolidUiManager::StepFromInput(const int32 Delta)
 {
-	UWorld* LiveWorld = World.Get();
-	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
-	if (!Captain)
-	{
-		return;
-	}
 	if (GetInventory().IsOpen())
 	{
-		Captain->CycleInventoryContainer(Delta);
+		CycleInventoryContainer(Delta);
 		return;
 	}
-	Captain->MoveCharacterEditor(Delta);
+	MoveCharacterEditor(Delta);
 }
 
 void USolidUiManager::PreviousContainerFromInput()
@@ -320,11 +311,114 @@ void USolidUiManager::NextContainerFromInput()
 
 void USolidUiManager::CycleContainerFromInput(const int32 Delta)
 {
+	CycleInventoryContainer(Delta);
+}
+
+void USolidUiManager::CycleInventoryContainer(const int32 Delta)
+{
 	UWorld* LiveWorld = World.Get();
-	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return;
+	}
+	FSolidInventory& Page = GetInventory();
+	if (!Page.IsOpen() || Delta == 0)
+	{
+		return;
+	}
+	const USolidGameState* State = GameMode->GetConfiguration();
+	const USolidCompany* Company = GameMode->GetCompany();
+	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+	const bool bShowChest = State
+		&& SolidStrongholdTransition::CompanyChestOpen(
+			*State,
+			Stronghold,
+			GameMode->IsInStronghold());
+	const int32 Count = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
+	Page.CycleContainer(Delta, Count);
+	Page.Refresh(LiveWorld);
+	RefreshShownWidget(LiveWorld);
+}
+
+void USolidUiManager::MoveCharacterEditor(const int32 Delta)
+{
+	UWorld* LiveWorld = World.Get();
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GetCharacterEditor().IsOpen())
+	{
+		return;
+	}
+	const USolidCompany* Company = GameMode->GetCompany();
+	const int32 Count = Company ? Company->GetCompanionCount() : 0;
+	GetCharacterEditor().MoveCompanion(Delta, Count);
+	GetCharacterEditor().Refresh(LiveWorld);
+	RefreshShownWidget(LiveWorld);
+	APlayerController* PC = LiveWorld->GetFirstPlayerController();
 	if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
 	{
-		Captain->CycleInventoryContainer(Delta);
+		Captain->SyncCharacterStage();
+	}
+}
+
+void USolidUiManager::NudgeCharacterEditorSlider(const int32 Direction)
+{
+	UWorld* LiveWorld = World.Get();
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GetCharacterEditor().IsOpen())
+	{
+		return;
+	}
+	USolidCompany* Company = GameMode->GetCompany();
+	const int32 Index = GetCharacterEditor().GetCompanionIndex();
+	const FSolidCompanion* Record = Company ? Company->GetCompanion(Index) : nullptr;
+	if (!Record)
+	{
+		return;
+	}
+
+	const FString Name = Record->Name;
+	FSolidBodyControls Controls;
+	Controls.Height = Record->BodyHeight;
+	Controls.Build = Record->BodyBuild;
+	Controls.Gender = Record->BodyGender;
+	SolidBodyControls::Nudge(Controls, GetCharacterEditor().GetSlider(), Direction);
+	if (!Company->SetCompanionBodyControls(Index, Controls.Height, Controls.Build, Controls.Gender))
+	{
+		return;
+	}
+	PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
+	APlayerController* PC = LiveWorld->GetFirstPlayerController();
+	if (ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr)
+	{
+		Captain->SyncCharacterStage();
+	}
+}
+
+void USolidUiManager::PushEditorBodyToSquad(
+	const FString& Name,
+	const float Height,
+	const float Build,
+	const float Gender)
+{
+	UWorld* LiveWorld = World.Get();
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return;
+	}
+	for (const TObjectPtr<ASolidCompanionCharacter>& Companion : GameMode->GetCompanions())
+	{
+		ASolidCompanionCharacter* Actor = Companion.Get();
+		if (!Actor || Actor->IsStagePreview())
+		{
+			continue;
+		}
+		if (Actor->GetCharacterDisplayName() != Name)
+		{
+			continue;
+		}
+		Actor->SetBodyControls(Height, Build, Gender);
 	}
 }
 

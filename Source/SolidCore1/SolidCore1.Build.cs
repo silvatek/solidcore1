@@ -11,6 +11,7 @@ public class SolidCore1 : ModuleRules
 		PrivateIncludePaths.Add(ModuleDirectory + "/Player");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Sight");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Character");
+		PrivateIncludePaths.Add(ModuleDirectory + "/CharacterEditor");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Game");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Content");
 		PrivateIncludePaths.Add(ModuleDirectory + "/Terrain");

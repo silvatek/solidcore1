@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1142")
+#define SOLID_BUILD_ID TEXT("SC1-1143")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The UI Manager binds inventory, arrows, pages, and shoulders.")
+#define SOLID_BUILD_NOTE TEXT("Character editor classes move to CharacterEditor. UI Manager owns editor body edits.")
 #endif

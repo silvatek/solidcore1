@@ -186,15 +186,6 @@ protected:
 	void ApplySightPresentation();
 	/** In a lair the body does not cast a shadow, so a torch inside him can light the stone. */
 	void UpdateBodyShadow();
-	void ApplyTrueSightCamera();
-	void ApplyRavenSightCamera();
-	void ApplyFalconSightCamera();
-	void ApplyEagleSightCamera(float DeltaSeconds);
-	void ShowEagleSea(const FVector2D& WorldMin, const FVector2D& WorldMax);
-	/** Drop the eagle camera when another sight is on. */
-	void HideEagleSight();
-	/** Falcon Sight. The view stays on the captain. */
-	void AimFalconAtCaptain();
 	bool IsAutoPlayRunning() const;
 	bool IsArrangingFurniture() const;
 	/** The Arrange furniture plate under the pointer, including while the right button looks. */

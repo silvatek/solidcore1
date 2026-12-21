@@ -53,6 +53,15 @@ public:
 	void FrameRavenSquad(ASolidCharacter* Captain, float DeltaTime);
 	/** Terrain clamp, unless the open panel freezes camera movement. */
 	void ClampCameraAboveTerrain(ASolidCharacter* Captain, float DeltaTime);
+	void ApplyTrueSightCamera(ASolidCharacter* Captain);
+	void ApplyRavenSightCamera(ASolidCharacter* Captain);
+	void ApplyFalconSightCamera(ASolidCharacter* Captain);
+	void ApplyEagleSightCamera(ASolidCharacter* Captain, float DeltaSeconds);
+	/** Falcon Sight. The view stays on the captain. */
+	void AimFalconAtCaptain(ASolidCharacter* Captain);
+	/** Drop the eagle camera when another sight is on. */
+	void HideEagleSight(ASolidCharacter* Captain);
+	void ShowEagleSea(ASolidCharacter* Captain, const FVector2D& WorldMin, const FVector2D& WorldMax);
 
 	virtual void Tick(float DeltaTime) override;
 	virtual bool IsTickable() const override;

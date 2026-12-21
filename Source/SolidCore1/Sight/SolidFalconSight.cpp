@@ -1,25 +1,29 @@
 #include "SolidFalconSight.h"
 #include "SolidCharacter.h"
+#include "SolidGameMode.h"
+#include "Engine/World.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Math/RotationMatrix.h"
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 
-void ASolidCharacter::ApplyFalconSightCamera()
+#include "Sight/SolidSightManager.h"
+
+void USolidSightManager::ApplyFalconSightCamera(ASolidCharacter* Captain)
 {
-	if (!CameraBoom)
+	if (!Captain || !Captain->CameraBoom)
 	{
 		return;
 	}
 
-	const FRotator ArmRot = CameraBoom->GetTargetRotation();
-	const FVector Origin = CameraBoom->GetComponentLocation();
-	const FVector2D Captain(Origin.X, Origin.Y);
+	const FRotator ArmRot = Captain->CameraBoom->GetTargetRotation();
+	const FVector Origin = Captain->CameraBoom->GetComponentLocation();
+	const FVector2D CaptainXY(Origin.X, Origin.Y);
 	FVector2D Horizontal = FVector2D::ZeroVector;
 	float GroundZ = Origin.Z;
-	if (UWorld* World = GetWorld())
+	if (UWorld* LiveWorld = Captain->GetWorld())
 	{
-		if (const ASolidTerrainStreamer* Streamer = ASolidTerrainStreamer::FindExisting(World))
+		if (const ASolidTerrainStreamer* Streamer = ASolidTerrainStreamer::FindExisting(LiveWorld))
 		{
 			if (const USolidTerrainMap* Map = Streamer->GetTerrainMap())
 			{
@@ -27,7 +31,7 @@ void ASolidCharacter::ApplyFalconSightCamera()
 				{
 					const float MaxCm = FVector2D::Distance(Map->GetWorldMinXY(), Map->GetWorldMaxXY());
 					const FVector2D Stand = SolidSight::FalconClearXY(
-						Captain,
+						CaptainXY,
 						ArmRot,
 						200.f,
 						MaxCm,
@@ -35,7 +39,7 @@ void ASolidCharacter::ApplyFalconSightCamera()
 						{
 							return SolidSight::CameraGroundFog(*Map, At.X, At.Y);
 						});
-					Horizontal = Stand - Captain;
+					Horizontal = Stand - CaptainXY;
 				}
 			}
 			GroundZ = Streamer->GetHeightAt(Origin + FVector(Horizontal.X, Horizontal.Y, 0.f))
@@ -43,35 +47,35 @@ void ASolidCharacter::ApplyFalconSightCamera()
 		}
 	}
 
-	const float Alpha = SolidSight::FalconZoomAlpha(GetUserZoomArmLength(), GetCameraZoomMin(), GetCameraZoomMax());
+	const float Alpha = SolidSight::FalconZoomAlpha(UserZoomArmLength, CameraZoomMin, CameraZoomMax);
 	const FVector WorldOffset(
 		Horizontal.X,
 		Horizontal.Y,
 		GroundZ + SolidSight::FalconHeightCm(Alpha) - Origin.Z);
 
-	CameraBoom->TargetArmLength = 0.f;
-	CameraBoom->TargetOffset = FVector::ZeroVector;
-	CameraBoom->SocketOffset = FRotationMatrix(ArmRot).InverseTransformVector(WorldOffset);
-	CameraBoom->bEnableCameraLag = false;
-	CameraBoom->bDoCollisionTest = false;
+	Captain->CameraBoom->TargetArmLength = 0.f;
+	Captain->CameraBoom->TargetOffset = FVector::ZeroVector;
+	Captain->CameraBoom->SocketOffset = FRotationMatrix(ArmRot).InverseTransformVector(WorldOffset);
+	Captain->CameraBoom->bEnableCameraLag = false;
+	Captain->CameraBoom->bDoCollisionTest = false;
 }
 
-void ASolidCharacter::AimFalconAtCaptain()
+void USolidSightManager::AimFalconAtCaptain(ASolidCharacter* Captain)
 {
-	if (!CameraBoom)
+	if (!Captain || !Captain->CameraBoom)
 	{
 		return;
 	}
 
-	ApplyFalconSightCamera();
-	if (!Controller)
+	ApplyFalconSightCamera(Captain);
+	if (!Captain->Controller)
 	{
 		return;
 	}
 
-	const FRotator ArmRot = CameraBoom->GetTargetRotation();
-	const FVector Camera = CameraBoom->GetComponentLocation()
-		+ FRotationMatrix(ArmRot).TransformVector(CameraBoom->SocketOffset);
-	Controller->SetControlRotation(SolidSight::FalconLookAtCaptain(Camera, GetActorLocation()));
-	ApplyFalconSightCamera();
+	const FRotator ArmRot = Captain->CameraBoom->GetTargetRotation();
+	const FVector Camera = Captain->CameraBoom->GetComponentLocation()
+		+ FRotationMatrix(ArmRot).TransformVector(Captain->CameraBoom->SocketOffset);
+	Captain->Controller->SetControlRotation(SolidSight::FalconLookAtCaptain(Camera, Captain->GetActorLocation()));
+	ApplyFalconSightCamera(Captain);
 }

@@ -13,37 +13,42 @@
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 
-void ASolidCharacter::HideEagleSight()
+void USolidSightManager::HideEagleSight(ASolidCharacter* Captain)
 {
-	EagleSightHeightCm = 0.f;
-	bEagleGroundBegun = false;
-	bEagleGroundSettled = false;
-	if (EagleSea)
+	if (!Captain)
 	{
-		EagleSea->SetVisibility(false);
+		return;
+	}
+
+	Captain->EagleSightHeightCm = 0.f;
+	Captain->bEagleGroundBegun = false;
+	Captain->bEagleGroundSettled = false;
+	if (Captain->EagleSea)
+	{
+		Captain->EagleSea->SetVisibility(false);
 	}
 }
 
-void ASolidCharacter::ApplyEagleSightCamera(float DeltaSeconds)
+void USolidSightManager::ApplyEagleSightCamera(ASolidCharacter* Captain, float DeltaSeconds)
 {
-	if (!CameraBoom)
+	if (!Captain || !Captain->CameraBoom)
 	{
 		return;
 	}
 
 	const FRotator Look = SolidSight::EagleLook();
-	if (Controller)
+	if (Captain->Controller)
 	{
-		Controller->SetControlRotation(Look);
+		Captain->Controller->SetControlRotation(Look);
 	}
 
 	FVector2D WorldMin(-51200.f, -51200.f);
 	FVector2D WorldMax(51200.f, 51200.f);
 	ASolidTerrainStreamer* Streamer = nullptr;
 	const USolidTerrainMap* BuiltMap = nullptr;
-	if (UWorld* World = GetWorld())
+	if (UWorld* LiveWorld = Captain->GetWorld())
 	{
-		Streamer = ASolidTerrainStreamer::FindExisting(World);
+		Streamer = ASolidTerrainStreamer::FindExisting(LiveWorld);
 		if (Streamer)
 		{
 			if (const USolidTerrainMap* Map = Streamer->GetTerrainMap())
@@ -62,7 +67,7 @@ void ASolidCharacter::ApplyEagleSightCamera(float DeltaSeconds)
 	float ViewportH = 9.f;
 	int32 SizeX = 0;
 	int32 SizeY = 0;
-	APlayerController* PC = Cast<APlayerController>(Controller);
+	APlayerController* PC = Cast<APlayerController>(Captain->Controller);
 	if (PC)
 	{
 		PC->GetViewportSize(SizeX, SizeY);
@@ -73,37 +78,37 @@ void ASolidCharacter::ApplyEagleSightCamera(float DeltaSeconds)
 		}
 	}
 	const FVector2D Centre = SolidSight::WorldCentre(WorldMin, WorldMax);
-	const FVector2D Captain(GetActorLocation().X, GetActorLocation().Y);
-	if (!bEagleGroundBegun)
+	const FVector2D CaptainXY(Captain->GetActorLocation().X, Captain->GetActorLocation().Y);
+	if (!Captain->bEagleGroundBegun)
 	{
-		EagleKeptXY = Captain;
-		EagleCommandXY = Captain;
-		bEagleGroundBegun = true;
-		bEagleGroundSettled = false;
+		Captain->EagleKeptXY = CaptainXY;
+		Captain->EagleCommandXY = CaptainXY;
+		Captain->bEagleGroundBegun = true;
+		Captain->bEagleGroundSettled = false;
 	}
 
-	if (!bEagleGroundSettled && BuiltMap && PC && PC->PlayerCameraManager)
+	if (!Captain->bEagleGroundSettled && BuiltMap && PC && PC->PlayerCameraManager)
 	{
 		const FVector CamLoc = PC->PlayerCameraManager->GetCameraLocation();
 		const FVector2D Camera(CamLoc.X, CamLoc.Y);
-		if (FVector2D::Distance(Camera, EagleCommandXY) <= 100.f)
+		if (FVector2D::Distance(Camera, Captain->EagleCommandXY) <= 100.f)
 		{
 			const float Fog = SolidSight::CameraGroundFog(*BuiltMap, Camera.X, Camera.Y);
 			const SolidSight::FEagleCameraGround Move = SolidSight::EagleCameraGround(
-				Camera, EagleKeptXY, Centre, 200.f, Fog);
-			EagleKeptXY = Move.Kept;
-			EagleCommandXY = Move.Next;
-			bEagleGroundSettled = Move.bSettled;
+				Camera, Captain->EagleKeptXY, Centre, 200.f, Fog);
+			Captain->EagleKeptXY = Move.Kept;
+			Captain->EagleCommandXY = Move.Next;
+			Captain->bEagleGroundSettled = Move.bSettled;
 		}
 	}
-	const FVector2D Ground = EagleCommandXY;
+	const FVector2D Ground = Captain->EagleCommandXY;
 	float GroundZ = 0.f;
 	if (Streamer)
 	{
 		GroundZ = Streamer->GetHeightAt(FVector(Ground.X, Ground.Y, 0.f)) + Streamer->CollisionHeightBias;
 	}
 
-	if (EagleSightHeightCm <= 1.f)
+	if (Captain->EagleSightHeightCm <= 1.f)
 	{
 		float StartHeight = 200.f;
 		if (PC && PC->PlayerCameraManager)
@@ -114,7 +119,7 @@ void ASolidCharacter::ApplyEagleSightCamera(float DeltaSeconds)
 				StartHeight = CamHeight;
 			}
 		}
-		EagleSightHeightCm = StartHeight;
+		Captain->EagleSightHeightCm = StartHeight;
 	}
 
 	if (PC && PC->PlayerCameraManager && SizeX > 1 && SizeY > 1)
@@ -166,7 +171,7 @@ void ASolidCharacter::ApplyEagleSightCamera(float DeltaSeconds)
 				DirB);
 		FVector HitA;
 		FVector HitB;
-		float Target = EagleSightHeightCm;
+		float Target = Captain->EagleSightHeightCm;
 		bool bHaveTarget = false;
 		if (bClearRays)
 		{
@@ -194,52 +199,49 @@ void ASolidCharacter::ApplyEagleSightCamera(float DeltaSeconds)
 		if (bHaveTarget)
 		{
 			Target = FMath::Clamp(Target, 1000.f, SolidSight::EagleMaxHeightCm);
-			EagleSightHeightCm = SolidSight::EagleRiseCm(EagleSightHeightCm, Target, DeltaSeconds);
+			Captain->EagleSightHeightCm = SolidSight::EagleRiseCm(Captain->EagleSightHeightCm, Target, DeltaSeconds);
 		}
 	}
 
-	const FVector Origin = CameraBoom->GetComponentLocation();
+	const FVector Origin = Captain->CameraBoom->GetComponentLocation();
 	const FVector WorldOffset(
-		Ground.X - Origin.X, Ground.Y - Origin.Y, GroundZ + EagleSightHeightCm - Origin.Z);
+		Ground.X - Origin.X, Ground.Y - Origin.Y, GroundZ + Captain->EagleSightHeightCm - Origin.Z);
 
-	CameraBoom->TargetArmLength = 0.f;
-	CameraBoom->TargetOffset = FVector::ZeroVector;
-	CameraBoom->SocketOffset = FRotationMatrix(Look).InverseTransformVector(WorldOffset);
-	CameraBoom->bEnableCameraLag = false;
-	CameraBoom->bDoCollisionTest = false;
-	if (UWorld* LiveWorld = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetSightManager().ClearTerrainLift();
-		}
-	}
-	ShowEagleSea(WorldMin, WorldMax);
+	Captain->CameraBoom->TargetArmLength = 0.f;
+	Captain->CameraBoom->TargetOffset = FVector::ZeroVector;
+	Captain->CameraBoom->SocketOffset = FRotationMatrix(Look).InverseTransformVector(WorldOffset);
+	Captain->CameraBoom->bEnableCameraLag = false;
+	Captain->CameraBoom->bDoCollisionTest = false;
+	ClearTerrainLift();
+	ShowEagleSea(Captain, WorldMin, WorldMax);
 }
 
-void ASolidCharacter::ShowEagleSea(const FVector2D& WorldMin, const FVector2D& WorldMax)
+void USolidSightManager::ShowEagleSea(
+	ASolidCharacter* Captain,
+	const FVector2D& WorldMin,
+	const FVector2D& WorldMax)
 {
-	if (!EagleSea)
+	if (!Captain || !Captain->EagleSea)
 	{
 		return;
 	}
 
-	if (!EagleSea->GetStaticMesh())
+	if (!Captain->EagleSea->GetStaticMesh())
 	{
 		if (UStaticMesh* Plane = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane.Plane")))
 		{
-			EagleSea->SetStaticMesh(Plane);
+			Captain->EagleSea->SetStaticMesh(Plane);
 		}
 		const FLinearColor Sea = SolidBiome::Of(ESolidBiome::Sea).Color();
-		if (UMaterialInterface* Material = SolidMaterials::CreateSolidColor(this, Sea, TEXT("EagleSea")))
+		if (UMaterialInterface* Material = SolidMaterials::CreateSolidColor(Captain, Sea, TEXT("EagleSea")))
 		{
-			EagleSea->SetMaterial(0, Material);
+			Captain->EagleSea->SetMaterial(0, Material);
 		}
 	}
 
 	const SolidSight::FEagleSea Sheet = SolidSight::EagleSeaSheet(WorldMin, WorldMax);
-	EagleSea->SetWorldLocation(Sheet.Location);
-	EagleSea->SetWorldRotation(FRotator::ZeroRotator);
-	EagleSea->SetWorldScale3D(FVector(Sheet.Scale, Sheet.Scale, 1.f));
-	EagleSea->SetVisibility(true);
+	Captain->EagleSea->SetWorldLocation(Sheet.Location);
+	Captain->EagleSea->SetWorldRotation(FRotator::ZeroRotator);
+	Captain->EagleSea->SetWorldScale3D(FVector(Sheet.Scale, Sheet.Scale, 1.f));
+	Captain->EagleSea->SetVisibility(true);
 }

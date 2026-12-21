@@ -277,24 +277,24 @@ void USolidSightManager::UpdateSquadCameraFraming(ASolidCharacter* Captain, cons
 
 	if (!IsEagleSight())
 	{
-		Captain->HideEagleSight();
+		HideEagleSight(Captain);
 	}
 
 	if (IsTrueSight())
 	{
-		Captain->ApplyTrueSightCamera();
+		ApplyTrueSightCamera(Captain);
 		return;
 	}
 
 	if (IsFalconSight())
 	{
-		Captain->AimFalconAtCaptain();
+		AimFalconAtCaptain(Captain);
 		return;
 	}
 
 	if (IsEagleSight())
 	{
-		Captain->ApplyEagleSightCamera(DeltaTime);
+		ApplyEagleSightCamera(Captain, DeltaTime);
 		return;
 	}
 
@@ -439,9 +439,10 @@ void USolidSightManager::ClampCameraAboveTerrain(ASolidCharacter* Captain, const
 	{
 		return;
 	}
-	if (UWorld* FreezeWorld = Captain->GetWorld())
+	UWorld* LiveWorld = Captain->GetWorld();
+	if (LiveWorld)
 	{
-		if (const ASolidGameMode* GameMode = FreezeWorld->GetAuthGameMode<ASolidGameMode>())
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
 		{
 			if (GameMode->GetUiManager().FreezesCamera())
 			{
@@ -456,7 +457,6 @@ void USolidSightManager::ClampCameraAboveTerrain(ASolidCharacter* Captain, const
 		return;
 	}
 
-	UWorld* LiveWorld = Captain->GetWorld();
 	if (!LiveWorld)
 	{
 		return;

@@ -2,16 +2,18 @@
 #include "SolidCharacter.h"
 #include "GameFramework/SpringArmComponent.h"
 
-void ASolidCharacter::ApplyTrueSightCamera()
+#include "Sight/SolidSightManager.h"
+
+void USolidSightManager::ApplyTrueSightCamera(ASolidCharacter* Captain)
 {
-	if (!CameraBoom)
+	if (!Captain || !Captain->CameraBoom)
 	{
 		return;
 	}
 
-	CameraBoom->TargetArmLength = 0.f;
-	CameraBoom->TargetOffset = FVector(0.f, 0.f, SolidSight::TrueSightEyeHeightCm);
-	CameraBoom->SocketOffset = FVector(SolidSight::TrueSightForwardCm, 0.f, 0.f);
-	CameraBoom->bEnableCameraLag = false;
-	CameraBoom->bDoCollisionTest = false;
+	Captain->CameraBoom->TargetArmLength = 0.f;
+	Captain->CameraBoom->TargetOffset = FVector(0.f, 0.f, SolidSight::TrueSightEyeHeightCm);
+	Captain->CameraBoom->SocketOffset = FVector(SolidSight::TrueSightForwardCm, 0.f, 0.f);
+	Captain->CameraBoom->bEnableCameraLag = false;
+	Captain->CameraBoom->bDoCollisionTest = false;
 }

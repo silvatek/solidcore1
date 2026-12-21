@@ -13,25 +13,19 @@
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 
-void ASolidCharacter::ApplyRavenSightCamera()
+void USolidSightManager::ApplyRavenSightCamera(ASolidCharacter* Captain)
 {
-	if (!CameraBoom)
+	if (!Captain || !Captain->CameraBoom)
 	{
 		return;
 	}
 
-	CameraBoom->TargetArmLength = GetUserZoomArmLength();
-	CameraBoom->TargetOffset = FVector::ZeroVector;
-	CameraBoom->SocketOffset = FVector::ZeroVector;
-	if (UWorld* LiveWorld = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetSightManager().ClearTerrainLift();
-		}
-	}
-	CameraBoom->bEnableCameraLag = true;
-	CameraBoom->bDoCollisionTest = true;
+	Captain->CameraBoom->TargetArmLength = UserZoomArmLength;
+	Captain->CameraBoom->TargetOffset = FVector::ZeroVector;
+	Captain->CameraBoom->SocketOffset = FVector::ZeroVector;
+	ClearTerrainLift();
+	Captain->CameraBoom->bEnableCameraLag = true;
+	Captain->CameraBoom->bDoCollisionTest = true;
 }
 
 

@@ -449,21 +449,33 @@ void ASolidCharacter::ApplySightPresentation()
 
 	UpdateNameLabelVisibility();
 
+	USolidSightManager* SightManager = nullptr;
+	if (UWorld* LiveWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			SightManager = &GameMode->GetSightManager();
+		}
+	}
+	if (!SightManager)
+	{
+		SightManager = NewObject<USolidSightManager>();
+	}
 	if (bTrue)
 	{
-		ApplyTrueSightCamera();
+		SightManager->ApplyTrueSightCamera(this);
 	}
 	else if (IsFalconSight())
 	{
-		ApplyFalconSightCamera();
+		SightManager->ApplyFalconSightCamera(this);
 	}
 	else if (IsEagleSight())
 	{
-		ApplyEagleSightCamera(0.f);
+		SightManager->ApplyEagleSightCamera(this, 0.f);
 	}
 	else
 	{
-		ApplyRavenSightCamera();
+		SightManager->ApplyRavenSightCamera(this);
 	}
 }
 
@@ -594,16 +606,11 @@ void ASolidCharacter::SetSight(const ESolidSight NewSight)
 		return;
 	}
 
-	if (UWorld* LiveWorld = GetWorld())
+	UWorld* LiveWorld = GetWorld();
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (GameMode)
 	{
-		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->GetSightManager().SetSight(NewSight);
-		}
-		else
-		{
-			Sight = NewSight;
-		}
+		GameMode->GetSightManager().SetSight(NewSight);
 	}
 	else
 	{
@@ -619,9 +626,9 @@ void ASolidCharacter::SetSight(const ESolidSight NewSight)
 		}
 	}
 	ApplySightPresentation();
-	if (SolidSight::IsFalconSight(NewSight))
+	if (SolidSight::IsFalconSight(NewSight) && GameMode)
 	{
-		AimFalconAtCaptain();
+		GameMode->GetSightManager().AimFalconAtCaptain(this);
 	}
 	UE_LOG(LogSolid, Warning, TEXT("Sight: %s"), SolidSight::Label(GetSight()));
 }
@@ -637,9 +644,9 @@ void ASolidCharacter::AimRaven(const float PitchDeg, const float YawDeg, const f
 		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
 		{
 			GameMode->GetSightManager().SetUserZoomArmLength(ArmCm);
+			GameMode->GetSightManager().ApplyRavenSightCamera(this);
 		}
 	}
-	ApplyRavenSightCamera();
 	if (Controller)
 	{
 		Controller->SetControlRotation(FRotator(PitchDeg, YawDeg, 0.f));

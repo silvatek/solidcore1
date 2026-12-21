@@ -856,7 +856,7 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 		CharacterEditorPointerTimer,
 		this,
 		&USolidUiManager::PollCharacterEditorPointer,
-		0.f,
+		0.01f,
 		true);
 }
 

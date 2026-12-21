@@ -70,6 +70,9 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - Remove the click path that stops while the editor is open.
   - Stop squad framing and the terrain clamp while the world camera is locked.
   - Remove the Captain skip of squad framing and the terrain clamp while the editor is open.
-- Move script execution state, including the script flags, from `ASolidCharacter` to `FSolidAutoPlay`.
+- ~~Move script execution state, including the script flags, from `ASolidCharacter` to `FSolidAutoPlay`.~~
   - ~~Move the script flags from `ASolidCharacter` to `FSolidAutoPlay`.~~
-  - Move script key, click, and right-mouse simulation from `ASolidCharacter` to `FSolidAutoPlay`.
+  - ~~Move script key, click, and right-mouse simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
+    - ~~Move script key simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
+    - ~~Move script left-click simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
+    - ~~Move script right-mouse simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~

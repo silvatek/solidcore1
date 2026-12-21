@@ -1,6 +1,6 @@
 # Control system refactor
 
-Status: Ready
+Status: In Progress
 
 ## Story
 

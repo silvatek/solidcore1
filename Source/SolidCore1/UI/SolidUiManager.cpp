@@ -1648,6 +1648,10 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 	{
 		return;
 	}
+	if (!Panel)
+	{
+		return;
+	}
 	if (GetCompanySelect().IsOpen())
 	{
 		FSolidCompanySelect& Choice = GetCompanySelect();
@@ -1716,7 +1720,12 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 	{
 		return;
 	}
-	ConfirmMainMenu(LiveWorld);
+	if (GetMainMenu().IsOpen())
+	{
+		ConfirmMainMenu(LiveWorld);
+		return;
+	}
+	Panel->Confirm(LiveWorld);
 }
 
 void USolidUiManager::ConfirmPortal(UWorld* LiveWorld)
@@ -1778,11 +1787,6 @@ void USolidUiManager::ConfirmStrongholdChoice(UWorld* LiveWorld)
 
 void USolidUiManager::ConfirmMainMenu(UWorld* LiveWorld)
 {
-	if (!GetMainMenu().IsOpen())
-	{
-		return;
-	}
-
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode)
 	{

@@ -870,6 +870,10 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 	{
 		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
 	}
+	if (Captain && Captain->IsScriptClickDown())
+	{
+		bDown = true;
+	}
 
 	const bool bPressed = bDown && !bMainMenuPointerWasDown;
 	bMainMenuPointerWasDown = bDown;
@@ -879,7 +883,8 @@ bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
 	}
 
 	const USolidGameInstance* Instance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
-	if (Instance && Instance->IsAutoPlayRunning())
+	const bool bFromScript = Captain && Captain->IsScriptInput();
+	if (Instance && Instance->IsAutoPlayRunning() && !bFromScript)
 	{
 		return false;
 	}

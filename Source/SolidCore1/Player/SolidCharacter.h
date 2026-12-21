@@ -97,6 +97,10 @@ public:
 	bool ConsumeScriptKey();
 	/** Move the pointer and press the left button. The click handler runs. */
 	void SimulateLeftClick(float ScreenX, float ScreenY);
+	/** True while a script key, look, or click is in flight. */
+	bool IsScriptInput() const { return bScriptInput; }
+	/** True while SimulateLeftClick holds the left button. */
+	bool IsScriptClickDown() const { return bScriptClickDown; }
 	/** Open the site stone with the unlocked choices. */
 	void OfferStrongholdSite(const ASolidStrongholdSite* Site);
 	/** Build the selected size and type, then travel into that stronghold. */

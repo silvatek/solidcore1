@@ -1,7 +1,7 @@
 # SolidCore1 — agent rules
 
 UE 5.8 C++ Viking-only open world. Product repo: `github.com/silvatek/solidcore1`.
-Human docs: `README.md`. Open stories: `Planning/`. Shipped stories: `Planning/Done/`. Fog history: `Source/SolidCore1/Fog/README.md`. Lair notes: `Content/Lairs.md`. Stronghold mockups and code structure: `Source/SolidCore1/Strongholds/README.md`.
+Human docs: `README.md`. Open stories: `Planning/`. Shipped stories: `Planning/Done/`. Fog history: `Source/SolidCore1/Fog/README.md`. Lair notes: `Content/Lairs.md`. Stronghold mockups and code structure: `Source/SolidCore1/Strongholds/README.md`. HUD: `Source/SolidCore1/HUD/README.md`. UI: `Source/SolidCore1/UI/README.md`.
 
 ## Coding activity
 
@@ -211,6 +211,11 @@ When a test fails because `/Game/World/WorldChart` has changed, the agent may in
 The grid is 513 points by 513 points, 2 m apart. Point row 0 is the south edge and the row number counts up toward the north. Column 0 is the west edge. World +Y is north and world +X is west. Swamp and road are not painted. The dump's first row is the north edge, and the first character of a row is the west edge.
 
 A mark is a town, a stronghold, a stronghold site, a lair entrance, a lair exit, a custom note, or an encounter. A named town resolves as town. A lair mouth resolves as mountain. A stronghold uses the shelf that stronghold names. A site, a note, and an encounter leave the paint. A road is two end names and a type: trail, track, road, or highway. An end is a town or a stronghold. A site is not an end. The Iglin Tunnels Entrance is the LairEntrance south of Iglin. The Iglin Tunnels Exit is the LairExit west of Relion.
+
+## HUD and UI
+
+- Before changing the HUD, read `Source/SolidCore1/HUD/README.md`.
+- Before changing the UI, read `Source/SolidCore1/UI/README.md`.
 
 ## Lairs
 

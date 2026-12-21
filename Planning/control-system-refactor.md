@@ -30,3 +30,5 @@ A left click currently arrives on `ASolidCharacter` in `PollClickMovePress`. Tha
 `ASolidPlayerController` already owns pointer mode and mouse-button queries. The game mode owns the UI Manager in `Source/SolidCore1/UI/SolidUiManager.h`. That manager owns each panel's screen life, including `CloseAt` for a panel's own Close button. The manager does not yet take keys or mouse input for those panels.
 
 `USolidHudHost` puts the HUD chips on screen. A HUD Manager is a new class for HUD toggle input and that visibility. A Sight Manager is a new class for camera control outside True Sight. Sight camera work currently lives on the Captain in `Source/SolidCore1/Sight/`.
+
+Moving input handling off `ASolidCharacter` means the handling itself moves to the class that needs it. A thin shim in that class around the current `ASolidCharacter` code does not count.

@@ -4,8 +4,10 @@
 #include "SolidCore1.h"
 #include "SolidGameInstance.h"
 #include "SolidGameMode.h"
+#include "SolidPlayerController.h"
 #include "SolidSight.h"
 #include "Company/SolidSquadBuilder.h"
+#include "HUD/SolidPointer.h"
 #include "Strongholds/Furnishings/SolidArrange.h"
 #include "Components/InputComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -30,6 +32,7 @@ void USolidSightManager::UnbindInput()
 	}
 	Input.Reset();
 	InputOwner.Reset();
+	World.Reset();
 }
 
 void USolidSightManager::BindInput(UWorld* LiveWorld)
@@ -193,4 +196,72 @@ void USolidSightManager::LookFromStick(const float Axis)
 	}
 	Captain->AddControllerYawInput(LookX);
 	Captain->AddControllerPitchInput(LookY);
+}
+
+void USolidSightManager::LookFromPointer()
+{
+	UWorld* LiveWorld = World.Get();
+	ASolidPlayerController* PC = LiveWorld ? Cast<ASolidPlayerController>(LiveWorld->GetFirstPlayerController()) : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!Captain || Captain->IsTrueSight())
+	{
+		return;
+	}
+	const USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>();
+	if ((GameMode && GameMode->GetUiManager().IsOverlaid())
+		|| Captain->IsSquadFormationDrillActive()
+		|| (Instance && Instance->IsAutoPlayRunning()))
+	{
+		return;
+	}
+	if (!SolidPointer::AllowsMouseLook(PC->IsRightMouseHeld()))
+	{
+		return;
+	}
+
+	FVector2D LookAxis = PC->GetMappedAxis2D(Captain->GetMouseLookAction());
+	if (LookAxis.IsNearlyZero())
+	{
+		float DeltaX = 0.f;
+		float DeltaY = 0.f;
+		PC->GetInputMouseDelta(DeltaX, DeltaY);
+		LookAxis = SolidPointer::MouseLookDelta(DeltaX, DeltaY);
+	}
+	if (!LookAxis.IsNearlyZero())
+	{
+		Captain->AddControllerYawInput(LookAxis.X);
+		Captain->AddControllerPitchInput(LookAxis.Y);
+	}
+}
+
+void USolidSightManager::Tick(const float DeltaTime)
+{
+	(void)DeltaTime;
+	LookFromPointer();
+}
+
+bool USolidSightManager::IsTickable() const
+{
+	return World.IsValid();
+}
+
+bool USolidSightManager::IsTickableWhenPaused() const
+{
+	return false;
+}
+
+bool USolidSightManager::IsTickableInEditor() const
+{
+	return false;
+}
+
+TStatId USolidSightManager::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(USolidSightManager, STATGROUP_Tickables);
+}
+
+UWorld* USolidSightManager::GetTickableGameObjectWorld() const
+{
+	return World.Get();
 }

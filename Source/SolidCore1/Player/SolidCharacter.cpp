@@ -2682,7 +2682,7 @@ void ASolidCharacter::TickClickMove()
 
 void ASolidCharacter::UpdatePointerMouseLook()
 {
-	if (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning())
+	if (!IsTrueSight() || IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning())
 	{
 		return;
 	}

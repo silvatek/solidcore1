@@ -76,6 +76,8 @@ public:
 	void AimRaven(float PitchDeg, float YawDeg, float ArmCm);
 	/** Mouse-wheel zoom. Positive axis lengthens the boom. */
 	void ApplyWheelZoom(float Axis);
+	/** Mouse axes used while the right button looks. */
+	UInputAction* GetMouseLookAction() const { return MouseLookAction; }
 	/** Raven-sight left click. Cleared on arrival, WASD, or true sight. */
 	bool HasClickMoveDestination() const { return bHasClickMoveDestination; }
 	FVector GetClickMoveDestination() const { return ClickMoveDestination; }

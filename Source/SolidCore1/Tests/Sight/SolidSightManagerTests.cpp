@@ -18,6 +18,7 @@ bool FSolidSightManagerToggleTest::RunTest(const FString& Parameters)
 	Manager->ToggleSightFromInput();
 	Manager->Zoom(1.f);
 	Manager->LookFromStick(0.f);
+	Manager->LookFromPointer();
 	Manager->UnbindInput();
 	return true;
 }

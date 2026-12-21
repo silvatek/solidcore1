@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Tickable.h"
 #include "SolidSightManager.generated.h"
 
 class UWorld;
@@ -9,11 +10,11 @@ class APlayerController;
 
 /**
  * Sight input outside the Captain. F9 and the right stick click cycle sight.
- * The mouse wheel zooms. Outside True Sight the right stick looks.
+ * The mouse wheel zooms. Outside True Sight the right stick and the right mouse button look.
  * The game mode owns this manager.
  */
 UCLASS()
-class SOLIDCORE1_API USolidSightManager : public UObject
+class SOLIDCORE1_API USolidSightManager : public UObject, public FTickableGameObject
 {
 	GENERATED_BODY()
 
@@ -29,6 +30,15 @@ public:
 	void Zoom(float Axis);
 	/** Right stick. Looks while the sight is not True Sight. */
 	void LookFromStick(float Axis);
+	/** Right mouse button. Looks while the sight is not True Sight. */
+	void LookFromPointer();
+
+	virtual void Tick(float DeltaTime) override;
+	virtual bool IsTickable() const override;
+	virtual bool IsTickableWhenPaused() const override;
+	virtual bool IsTickableInEditor() const override;
+	virtual TStatId GetStatId() const override;
+	virtual UWorld* GetTickableGameObjectWorld() const override;
 
 private:
 	TWeakObjectPtr<UWorld> World;

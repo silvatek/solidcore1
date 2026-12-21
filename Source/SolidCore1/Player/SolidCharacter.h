@@ -221,7 +221,6 @@ protected:
 	/** Raven sight. Frame the captain and the companions who are out. */
 	void FrameRavenSquad(float DeltaTime);
 	bool IsAutoPlayRunning() const;
-	void ToggleDebugPanelFromInput();
 	/** Ctrl+Shift+M. The next quad split, and the loaded ground rebuilds. */
 	void CycleQuadSplit();
 	void ToggleArrangeFromInput();

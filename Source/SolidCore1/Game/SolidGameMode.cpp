@@ -134,6 +134,7 @@ ASolidGameMode::ASolidGameMode()
 	PlayerControllerClass = ASolidPlayerController::StaticClass();
 	HUDClass = ASolidHUD::StaticClass();
 	UiManager = CreateDefaultSubobject<USolidUiManager>(TEXT("UiManager"));
+	HudManager = CreateDefaultSubobject<USolidHudManager>(TEXT("HudManager"));
 	bAutoSpawnTerrainStreamer = true;
 	bAutoSpawnCompanion = true;
 	CompanionClass = ASolidCompanionCharacter::StaticClass();
@@ -387,6 +388,10 @@ void ASolidGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		UiManager->UnbindInput();
 		UiManager->Hide();
 	}
+	if (HudManager)
+	{
+		HudManager->UnbindInput();
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -396,6 +401,10 @@ void ASolidGameMode::BeginPlay()
 	if (UiManager)
 	{
 		UiManager->BindInput(GetWorld());
+	}
+	if (HudManager)
+	{
+		HudManager->BindInput(GetWorld());
 	}
 	const FString Bar = FString::ChrN(80, TEXT('='));
 	UE_LOG(LogSolid, Warning, TEXT("%s"), *Bar);

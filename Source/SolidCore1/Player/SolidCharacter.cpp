@@ -424,7 +424,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceTop);
 	PlayerInputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
 	PlayerInputComponent->BindKey(SolidSight::ControllerToggleKey(), IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
-	PlayerInputComponent->BindKey(EKeys::F12, IE_Pressed, this, &ASolidCharacter::ToggleDebugPanelFromInput);
 	{
 		FInputKeyBinding Playshot(FInputChord(EKeys::P, false, false, true, false), IE_Pressed);
 		Playshot.bConsumeInput = true;
@@ -696,14 +695,6 @@ bool ASolidCharacter::ConsumeScriptKey()
 	const bool bFromScript = bScriptInput || bScriptKey;
 	bScriptKey = false;
 	return bFromScript;
-}
-
-void ASolidCharacter::ToggleDebugPanelFromInput()
-{
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		HUD->ToggleDebugPanel();
-	}
 }
 
 void ASolidCharacter::CycleQuadSplit()

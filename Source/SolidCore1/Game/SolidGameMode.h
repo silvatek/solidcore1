@@ -12,6 +12,7 @@
 #include "SolidSight.h"
 #include "Strongholds/Furnishings/SolidArrange.h"
 #include "UI/SolidUiManager.h"
+#include "HUD/SolidHudManager.h"
 #include "SolidGameMode.generated.h"
 
 class ASolidBridge;
@@ -33,6 +34,7 @@ class USkeletalMesh;
 class USolidCompany;
 class USolidSquad;
 class USolidUiManager;
+class USolidHudManager;
 UCLASS()
 class SOLIDCORE1_API ASolidGameMode : public AGameModeBase
 {
@@ -114,6 +116,10 @@ public:
 	/** The UI manager. The game mode owns it, and other code asks for this reference. */
 	USolidUiManager& GetUiManager() { return *UiManager; }
 	const USolidUiManager& GetUiManager() const { return *UiManager; }
+
+	/** The HUD manager. The game mode owns it, and other code asks for this reference. */
+	USolidHudManager& GetHudManager() { return *HudManager; }
+	const USolidHudManager& GetHudManager() const { return *HudManager; }
 
 	/**
 	 * Hide the world. The captain and the squad hide because they are part of the world.
@@ -470,6 +476,7 @@ protected:
 	ASolidLairInterior* LairInterior = nullptr;
 	UPROPERTY(Transient)
 	TObjectPtr<USolidUiManager> UiManager;
+	TObjectPtr<USolidHudManager> HudManager;
 	bool bWorldHidden = false;
 	bool bWorldCameraLocked = false;
 	bool bWorldSavedBoomCollision = true;

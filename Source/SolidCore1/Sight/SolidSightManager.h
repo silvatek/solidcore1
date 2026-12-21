@@ -7,10 +7,11 @@
 class UWorld;
 class UInputComponent;
 class APlayerController;
+class ASolidCharacter;
 
 /**
  * Sight input outside the Captain. F9 and the right stick click cycle sight.
- * The mouse wheel zooms. Outside True Sight the right stick and the right mouse button look.
+ * The mouse wheel zooms. Outside True Sight the right stick, the right mouse button, and script look.
  * The game mode owns this manager.
  */
 UCLASS()
@@ -32,6 +33,8 @@ public:
 	void LookFromStick(float Axis);
 	/** Right mouse button. Looks while the sight is not True Sight. */
 	void LookFromPointer();
+	/** Script look. Applies while the sight is not True Sight. */
+	void ApplyScriptLook(ASolidCharacter* Captain, FVector2D LookAxis);
 
 	virtual void Tick(float DeltaTime) override;
 	virtual bool IsTickable() const override;

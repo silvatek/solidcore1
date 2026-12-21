@@ -1511,11 +1511,11 @@ void ASolidCharacter::AddTrueSightMove(const FVector2D& Stick)
 
 void ASolidCharacter::Look(const FInputActionValue& Value)
 {
-	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
+	if (!IsTrueSight())
 	{
 		return;
 	}
-	if (!bScriptInput && !IsTrueSight())
+	if (!bScriptInput && (IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning()))
 	{
 		return;
 	}

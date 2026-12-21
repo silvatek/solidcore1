@@ -235,6 +235,21 @@ void USolidSightManager::LookFromPointer()
 	}
 }
 
+void USolidSightManager::ApplyScriptLook(ASolidCharacter* Captain, const FVector2D LookAxis)
+{
+	if (!Captain || Captain->IsTrueSight() || LookAxis.IsNearlyZero())
+	{
+		return;
+	}
+	Captain->AddControllerYawInput(LookAxis.X);
+	Captain->AddControllerPitchInput(LookAxis.Y);
+	if (APlayerController* PlayerController = Cast<APlayerController>(Captain->GetController()))
+	{
+		PlayerController->UpdateRotation(0.f);
+		PlayerController->RotationInput = FRotator::ZeroRotator;
+	}
+}
+
 void USolidSightManager::Tick(const float DeltaTime)
 {
 	(void)DeltaTime;

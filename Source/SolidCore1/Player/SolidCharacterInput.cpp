@@ -1,5 +1,7 @@
 #include "SolidCharacter.h"
+#include "SolidGameMode.h"
 #include "HUD/SolidPointer.h"
+#include "Sight/SolidSightManager.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/Controller.h"
@@ -111,7 +113,17 @@ void ASolidCharacter::SimulateKey(FKey Key)
 	}
 	else if (Action == LookAction)
 	{
-		Look(FInputActionValue(Stick));
+		if (IsTrueSight())
+		{
+			Look(FInputActionValue(Stick));
+		}
+		else if (UWorld* LiveWorld = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetSightManager().ApplyScriptLook(this, Stick);
+			}
+		}
 	}
 	bScriptInput = false;
 	if (Action == LookAction)
@@ -170,6 +182,18 @@ void ASolidCharacter::DragRightMouse(const float YawDegrees, const float MaxDegr
 	const FVector2D LookAxis = SolidPointer::MouseLookDelta(Pixels.X, Pixels.Y);
 	if (LookAxis.IsNearlyZero())
 	{
+		return;
+	}
+
+	if (!IsTrueSight())
+	{
+		if (UWorld* LiveWorld = GetWorld())
+		{
+			if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetSightManager().ApplyScriptLook(this, LookAxis);
+			}
+		}
 		return;
 	}
 

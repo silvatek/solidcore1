@@ -19,6 +19,7 @@ bool FSolidSightManagerToggleTest::RunTest(const FString& Parameters)
 	Manager->Zoom(1.f);
 	Manager->LookFromStick(0.f);
 	Manager->LookFromPointer();
+	Manager->ApplyScriptLook(nullptr, FVector2D::ZeroVector);
 	Manager->UnbindInput();
 	return true;
 }

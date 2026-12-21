@@ -69,7 +69,8 @@ void USolidSightManager::ToggleSightFromInput()
 	{
 		return;
 	}
-	if (Captain->IsMenuOverlayOpen() || Captain->IsSquadFormationDrillActive())
+	ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
+	if ((GameMode && GameMode->GetUiManager().IsOverlaid()) || Captain->IsSquadFormationDrillActive())
 	{
 		return;
 	}
@@ -78,7 +79,7 @@ void USolidSightManager::ToggleSightFromInput()
 	Available.bRaven = true;
 	Available.bFalcon = true;
 	Available.bEagle = true;
-	if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+	if (GameMode)
 	{
 		Available.bTrue = GameMode->IsSightEnabled(ESolidSight::True);
 		Available.bRaven = GameMode->IsSightEnabled(ESolidSight::Raven);

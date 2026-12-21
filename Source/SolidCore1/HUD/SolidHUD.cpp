@@ -4,7 +4,6 @@
 #include "HUD/SolidPointer.h"
 #include "Blueprint/UserWidget.h"
 #include "SolidBuildId.h"
-#include "Menus/SolidCharacterEditor.h"
 #include "SolidBodyParams.h"
 #include "Journal/SolidJournal.h"
 #include "Combat/SolidBattlePanel.h"
@@ -412,6 +411,17 @@ namespace SolidHUDPrivate
 	static void ForgetChoicePointerRows(ASolidHUD* HUD)
 	{
 		ChoicePointerRows.Remove(HUD);
+	}
+
+	static bool ShownPanelHidesHud(const ASolidHUD* HUD)
+	{
+		if (!HUD)
+		{
+			return false;
+		}
+		UWorld* World = HUD->GetWorld();
+		const ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+		return GameMode && GameMode->GetUiManager().HidesHud();
 	}
 
 	static void DrawChoicePopup(
@@ -885,7 +895,7 @@ void ASolidHUD::DrawHUD()
 	}
 	if (HudHost)
 	{
-		HudHost->SetSightChipVisible(SolidSight::ShowsIndicator(bRavenSightEnabled, CharacterEditor.IsOpen()));
+		HudHost->SetSightChipVisible(SolidSight::ShowsIndicator(bRavenSightEnabled, SolidHUDPrivate::ShownPanelHidesHud(this)));
 	}
 
 	if (!Canvas)
@@ -1088,7 +1098,7 @@ void ASolidHUD::DrawHUD()
 	}
 
 	DebugPanelLines = Lines;
-	if (bShowDebugPanel && !CharacterEditor.IsOpen())
+	if (bShowDebugPanel && !SolidHUDPrivate::ShownPanelHidesHud(this))
 	{
 		if (const ASolidCharacter* Captain = Cast<ASolidCharacter>(Pawn))
 		{
@@ -1101,7 +1111,7 @@ void ASolidHUD::DrawHUD()
 	}
 	if (HudHost)
 	{
-		BelowTech = HudHost->SetDebugChip(Lines, bShowDebugPanel && !CharacterEditor.IsOpen());
+		BelowTech = HudHost->SetDebugChip(Lines, bShowDebugPanel && !SolidHUDPrivate::ShownPanelHidesHud(this));
 	}
 	}
 
@@ -1139,17 +1149,13 @@ void ASolidHUD::DrawHUD()
 			Squad = GameMode->GetSquad();
 		}
 	}
-	if (CharacterEditor.IsOpen())
-	{
-		DrawCharacterEditorPanel();
-	}
 	if (HudHost)
 	{
-		HudHost->SetBattlePlanChip(Squad, BelowTech, CharacterEditor.IsOpen());
+		HudHost->SetBattlePlanChip(Squad, BelowTech, SolidHUDPrivate::ShownPanelHidesHud(this));
 	}
 
 	SolidHUDPrivate::ForgetChoicePointerRows(this);
-	if (!CharacterEditor.IsOpen())
+	if (!SolidHUDPrivate::ShownPanelHidesHud(this))
 	{
 		if (UWorld* BattleWorld = GetWorld())
 		{
@@ -1200,32 +1206,6 @@ void ASolidHUD::DrawHUD()
 		{
 			const FVector2D Hotspot(MouseX, MouseY);
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);
-			if (CharacterEditor.IsOpen() && !SkeletonBoneTip.IsEmpty())
-			{
-				UFont* BoneFont = GEngine ? GEngine->GetMediumFont() : nullptr;
-				if (BoneFont)
-				{
-					float TextW = 0.f;
-					float TextH = 0.f;
-					Canvas->StrLen(BoneFont, SkeletonBoneTip, TextW, TextH);
-					float TipX = MouseX + 28.f;
-					float TipY = MouseY + 22.f;
-					if (TipX + TextW > static_cast<float>(Canvas->SizeX) - 8.f)
-					{
-						TipX = MouseX - TextW - 12.f;
-					}
-					if (TipY + TextH > static_cast<float>(Canvas->SizeY) - 8.f)
-					{
-						TipY = MouseY - TextH - 12.f;
-					}
-					FCanvasTextItem BoneItem(
-						FVector2D(TipX, TipY),
-						FText::FromString(SkeletonBoneTip),
-						BoneFont,
-						FLinearColor::Black);
-					Canvas->DrawItem(BoneItem);
-				}
-			}
 			const FString& PointerTip = CavePassageTip.IsEmpty() ? ForageTip : CavePassageTip;
 			if (!PointerTip.IsEmpty())
 			{
@@ -1324,290 +1304,6 @@ void ASolidHUD::SetForageTip(const FString& Tip)
 
 void ASolidHUD::HandleMenuKey()
 {
-}
-
-void ASolidHUD::CloseMenuOverlay()
-{
-	CharacterEditor.Close();
-	bCharacterEditorSkeleton = false;
-	SkeletonBoneTip.Reset();
-	EndCharacterEditorSliderDrag();
-}
-
-namespace
-{
-	int32 EditorRosterCount(const ASolidHUD* HUD)
-	{
-		if (!HUD)
-		{
-			return 0;
-		}
-		if (UWorld* World = HUD->GetWorld())
-		{
-			if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (const USolidCompany* Company = GameMode->GetCompany())
-				{
-					return Company->GetCompanionCount();
-				}
-			}
-		}
-		return 0;
-	}
-}
-
-void ASolidHUD::OpenCharacterEditor()
-{
-	CharacterEditor.Open();
-	CharacterEditorIndex = 0;
-	CharacterEditorSlider = 0;
-	bCharacterEditorSkeleton = false;
-	SkeletonBoneTip.Reset();
-	EndCharacterEditorSliderDrag();
-	SolidHUDPrivate::ForgetChoicePointerRows(this);
-}
-
-void ASolidHUD::CloseCharacterEditor()
-{
-	CharacterEditor.Close();
-	bCharacterEditorSkeleton = false;
-	SkeletonBoneTip.Reset();
-	EndCharacterEditorSliderDrag();
-}
-
-void ASolidHUD::SetCharacterEditorSkeleton(const bool bShow)
-{
-	bCharacterEditorSkeleton = bShow;
-	if (!bShow)
-	{
-		SkeletonBoneTip.Reset();
-	}
-}
-
-void ASolidHUD::SetSkeletonBoneTip(const FString& Tip)
-{
-	SkeletonBoneTip = Tip;
-}
-
-void ASolidHUD::MoveCharacterEditor(const int32 Delta)
-{
-	CharacterEditorIndex = SolidCharacterEditor::WrapIndex(
-		CharacterEditorIndex,
-		Delta,
-		EditorRosterCount(this));
-}
-
-void ASolidHUD::MoveCharacterEditorSlider(const int32 Delta)
-{
-	CharacterEditorSlider = SolidBodyControls::WrapSlider(CharacterEditorSlider, Delta);
-}
-
-bool ASolidHUD::PressCharacterEditorSlider(
-	const float X,
-	const float Y,
-	int32& OutSlider,
-	bool& bBar,
-	float& OutFraction)
-{
-	bBar = false;
-	OutFraction = 0.f;
-	const FSolidSliderHit Hit = SolidCharacterEditor::HitSliders(
-		CharacterEditorSliderRows.GetData(),
-		CharacterEditorSliderRows.Num(),
-		X,
-		Y);
-	if (Hit.Kind == ESolidSliderHit::None)
-	{
-		return false;
-	}
-
-	CharacterEditorSlider = Hit.Slider;
-	OutSlider = Hit.Slider;
-	bCharacterEditorSliderDrag = Hit.Kind == ESolidSliderHit::Bar;
-	CharacterEditorSliderDragIndex = bCharacterEditorSliderDrag ? Hit.Slider : INDEX_NONE;
-	bBar = bCharacterEditorSliderDrag;
-	if (bBar)
-	{
-		for (const FSolidSliderRow& Row : CharacterEditorSliderRows)
-		{
-			if (Row.Slider == Hit.Slider)
-			{
-				OutFraction = SolidCharacterEditor::BarFraction(Row.Bar, X);
-				break;
-			}
-		}
-	}
-	return true;
-}
-
-bool ASolidHUD::DragCharacterEditorSlider(const float X, int32& OutSlider, float& OutFraction)
-{
-	if (!bCharacterEditorSliderDrag)
-	{
-		return false;
-	}
-	for (const FSolidSliderRow& Row : CharacterEditorSliderRows)
-	{
-		if (Row.Slider != CharacterEditorSliderDragIndex)
-		{
-			continue;
-		}
-		CharacterEditorSlider = Row.Slider;
-		OutSlider = Row.Slider;
-		OutFraction = SolidCharacterEditor::BarFraction(Row.Bar, X);
-		return true;
-	}
-	return false;
-}
-
-void ASolidHUD::EndCharacterEditorSliderDrag()
-{
-	bCharacterEditorSliderDrag = false;
-	CharacterEditorSliderDragIndex = INDEX_NONE;
-}
-
-void ASolidHUD::DrawCharacterEditorPanel()
-{
-	CharacterEditorSliderRows.Reset();
-
-	TArray<FString> Lines;
-	const USolidCompany* Company = nullptr;
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			Company = GameMode->GetCompany();
-		}
-	}
-
-	const FSolidCompanion* Companion = Company
-		? Company->GetCompanion(CharacterEditorIndex)
-		: nullptr;
-	if (Companion)
-	{
-		SolidCharacterEditor::Describe(*Companion, Lines);
-	}
-	else
-	{
-		Lines.Add(TEXT("Character editor"));
-		Lines.Add(TEXT("No companions"));
-		Lines.Add(TEXT("Esc  open world"));
-	}
-	Lines.Add(SolidCharacterEditor::SkeletonHint(bCharacterEditorSkeleton));
-	Lines.Add(SolidCharacterEditor::TurnClockwiseHint());
-	Lines.Add(SolidCharacterEditor::TurnAnticlockwiseHint());
-
-	if (!Canvas || Lines.Num() == 0)
-	{
-		return;
-	}
-
-	UFont* Font = GEngine ? GEngine->GetSmallFont() : nullptr;
-	const float PadX = 16.f;
-	const float StartY = 12.f;
-	const float LineGap = 2.f;
-	const float BoxPad = 6.f;
-
-	float MaxWidth = 0.f;
-	float LineHeight = 14.f;
-	bool bHasSlider = false;
-	for (const FString& Line : Lines)
-	{
-		float W = 0.f;
-		float H = 0.f;
-		if (Font)
-		{
-			Canvas->StrLen(Font, Line, W, H);
-		}
-		else
-		{
-			W = static_cast<float>(Line.Len() * 8);
-			H = 14.f;
-		}
-		MaxWidth = FMath::Max(MaxWidth, W);
-		LineHeight = FMath::Max(LineHeight, H);
-		if (SolidCharacterEditor::SliderForLine(Line) != INDEX_NONE)
-		{
-			bHasSlider = true;
-		}
-	}
-
-	const float SliderExtra = bHasSlider
-		? SolidCharacterEditor::SliderBarGap + SolidCharacterEditor::SliderBarWidth
-		: 0.f;
-	const float BlockHeight = Lines.Num() * LineHeight + (Lines.Num() - 1) * LineGap;
-	FCanvasTileItem Background(
-		FVector2D(PadX - BoxPad, StartY - BoxPad * 0.5f),
-		FVector2D(MaxWidth + SliderExtra + BoxPad * 2.f, BlockHeight + BoxPad),
-		FLinearColor(0.f, 0.f, 0.f, 0.55f));
-	Background.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(Background);
-
-	const FLinearColor Amber(1.f, 0.78f, 0.28f);
-	const float TextRight = PadX + MaxWidth;
-	float Y = StartY;
-	for (const FString& Line : Lines)
-	{
-		const int32 Slider = SolidCharacterEditor::SliderForLine(Line);
-		const bool bSelected = Slider != INDEX_NONE && Slider == CharacterEditorSlider;
-		if (Slider != INDEX_NONE)
-		{
-			const FSolidSliderRow Row = SolidCharacterEditor::MakeSliderRow(
-				Slider, PadX, Y, LineHeight, TextRight);
-			CharacterEditorSliderRows.Add(Row);
-
-			float Value = 0.f;
-			if (Companion)
-			{
-				if (Slider == SolidBodyControls::Build)
-				{
-					Value = Companion->BodyBuild;
-				}
-				else if (Slider == SolidBodyControls::Gender)
-				{
-					Value = Companion->BodyGender;
-				}
-				else
-				{
-					Value = Companion->BodyHeight;
-				}
-			}
-			const float Fraction = SolidBodyControls::Fraction(Slider, Value);
-			const float Inset = 2.f;
-			const float TrackY = Row.Bar.Y + Inset;
-			const float TrackH = FMath::Max(4.f, Row.Bar.H - Inset * 2.f);
-			SolidHUDPrivate::FillRect(
-				Canvas,
-				Row.Bar.X - 1.f,
-				TrackY - 1.f,
-				Row.Bar.W + 2.f,
-				TrackH + 2.f,
-				FLinearColor(0.85f, 0.85f, 0.85f));
-			SolidHUDPrivate::FillRect(
-				Canvas,
-				Row.Bar.X,
-				TrackY,
-				Row.Bar.W,
-				TrackH,
-				FLinearColor(0.16f, 0.16f, 0.16f));
-			SolidHUDPrivate::FillRect(
-				Canvas,
-				Row.Bar.X,
-				TrackY,
-				FMath::Max(0.f, Row.Bar.W * Fraction),
-				TrackH,
-				bSelected ? Amber : FLinearColor(0.72f, 0.72f, 0.74f));
-		}
-
-		FCanvasTextItem TextItem(
-			FVector2D(PadX, Y),
-			FText::FromString(Line),
-			Font,
-			bSelected ? Amber : FLinearColor::White);
-		TextItem.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
-		Canvas->DrawItem(TextItem);
-		Y += LineHeight + LineGap;
-	}
 }
 
 void ASolidHUD::ToggleDebugPanel()

@@ -1,5 +1,19 @@
 #include "SolidCharacterEditor.h"
 #include "SolidBodyMesh.h"
+#include "SolidBodyParams.h"
+#include "SolidGameMode.h"
+#include "Company/SolidCompany.h"
+#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiLook.h"
+#include "Engine/World.h"
+#include "Framework/Application/SlateApplication.h"
+#include "Styling/CoreStyle.h"
+#include "Rendering/DrawElements.h"
+#include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/SLeafWidget.h"
+#include "Widgets/SOverlay.h"
 
 namespace
 {
@@ -24,6 +38,73 @@ namespace
 	{
 		Lines.Add(FString::Printf(TEXT("%s %.2f %.2f %.2f"), Label, Color.R, Color.G, Color.B));
 	}
+
+	/** Bone name beside the pointer while the skeleton is showing. */
+	class SCharacterEditorBoneTip : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SCharacterEditorBoneTip)
+		{
+		}
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments&, FSolidCharacterEditor* InEditor)
+		{
+			Editor = InEditor;
+			SetVisibility(EVisibility::HitTestInvisible);
+		}
+
+		virtual FVector2D ComputeDesiredSize(float) const override
+		{
+			return FVector2D::ZeroVector;
+		}
+
+		virtual int32 OnPaint(
+			const FPaintArgs& Args,
+			const FGeometry& AllottedGeometry,
+			const FSlateRect& MyCullingRect,
+			FSlateWindowElementList& OutDrawElements,
+			int32 LayerId,
+			const FWidgetStyle& InWidgetStyle,
+			bool bParentEnabled) const override
+		{
+			if (!Editor)
+			{
+				return LayerId;
+			}
+			const FString& Tip = Editor->GetSkeletonBoneTip();
+			if (Tip.IsEmpty() || !FSlateApplication::IsInitialized())
+			{
+				return LayerId;
+			}
+
+			const FVector2D Local = AllottedGeometry.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos());
+			const FSlateFontInfo Font = SolidUiLook::Font();
+			const FVector2D Size = AllottedGeometry.GetLocalSize();
+			FVector2D At(Local.X + 28.f, Local.Y + 22.f);
+			const FVector2D TextSize(static_cast<float>(Tip.Len()) * 8.f, 16.f);
+			if (At.X + TextSize.X > Size.X - 8.f)
+			{
+				At.X = Local.X - TextSize.X - 12.f;
+			}
+			if (At.Y + TextSize.Y > Size.Y - 8.f)
+			{
+				At.Y = Local.Y - TextSize.Y - 12.f;
+			}
+			FSlateDrawElement::MakeText(
+				OutDrawElements,
+				LayerId,
+				AllottedGeometry.ToPaintGeometry(TextSize, FSlateLayoutTransform(At)),
+				Tip,
+				Font,
+				ESlateDrawEffect::None,
+				FLinearColor::Black);
+			return LayerId;
+		}
+
+	private:
+		FSolidCharacterEditor* Editor = nullptr;
+	};
 }
 
 int32 SolidCharacterEditor::WrapIndex(const int32 Index, const int32 Delta, const int32 Count)
@@ -169,17 +250,282 @@ float SolidCharacterEditor::BarFraction(const FSolidSliderBar& Bar, const float 
 	return FMath::Clamp((X - Bar.X) / Bar.W, 0.f, 1.f);
 }
 
-bool FSolidCharacterEditor::IsOpen() const
+int32 FSolidCharacterEditor::GetCompanionIndex() const
 {
-	return bOpen;
+	return CompanionIndex;
+}
+
+void FSolidCharacterEditor::MoveCompanion(const int32 Delta, const int32 Count)
+{
+	CompanionIndex = SolidCharacterEditor::WrapIndex(CompanionIndex, Delta, Count);
+}
+
+int32 FSolidCharacterEditor::GetSlider() const
+{
+	return Slider;
+}
+
+void FSolidCharacterEditor::MoveSlider(const int32 Delta)
+{
+	Slider = SolidBodyControls::WrapSlider(Slider, Delta);
+}
+
+void FSolidCharacterEditor::SetSlider(const int32 Value)
+{
+	if (Value < 0 || Value >= SolidBodyControls::Count)
+	{
+		return;
+	}
+	Slider = Value;
+}
+
+bool FSolidCharacterEditor::IsSkeleton() const
+{
+	return bSkeleton;
+}
+
+void FSolidCharacterEditor::SetSkeleton(const bool bShow)
+{
+	bSkeleton = bShow;
+	if (!bSkeleton)
+	{
+		SkeletonBoneTip.Reset();
+	}
+}
+
+void FSolidCharacterEditor::SetSkeletonBoneTip(const FString& Tip)
+{
+	SkeletonBoneTip = Tip;
+}
+
+bool FSolidCharacterEditor::HidesHud() const
+{
+	return true;
 }
 
 void FSolidCharacterEditor::Open()
 {
-	bOpen = true;
+	CompanionIndex = 0;
+	Slider = 0;
+	bSkeleton = false;
+	SkeletonBoneTip.Reset();
+	EndDrag();
+	Lines.Reset();
+	LabelWidgets.Reset();
+	BarWidgets.Reset();
+	Widget.Reset();
+	FSolidUiPanel::Open();
 }
 
 void FSolidCharacterEditor::Close()
 {
-	bOpen = false;
+	bSkeleton = false;
+	SkeletonBoneTip.Reset();
+	EndDrag();
+	Lines.Reset();
+	LabelWidgets.Reset();
+	BarWidgets.Reset();
+	Widget.Reset();
+	FSolidUiPanel::Close();
+}
+
+void FSolidCharacterEditor::Move(const int32 Delta)
+{
+	MoveSlider(Delta);
+}
+
+void FSolidCharacterEditor::PointerAbsolute(float& X, float& Y) const
+{
+	if (FSlateApplication::IsInitialized())
+	{
+		const FVector2D Cursor = FSlateApplication::Get().GetCursorPos();
+		X = Cursor.X;
+		Y = Cursor.Y;
+	}
+}
+
+float FSolidCharacterEditor::BarFractionAt(const int32 SliderIndex, const float X) const
+{
+	if (SliderIndex < 0 || SliderIndex >= BarWidgets.Num() || !BarWidgets[SliderIndex].IsValid())
+	{
+		return 0.f;
+	}
+	const FGeometry& Geometry = BarWidgets[SliderIndex]->GetCachedGeometry();
+	const FVector2D Local = Geometry.AbsoluteToLocal(FVector2D(X, 0.f));
+	const float Width = Geometry.GetLocalSize().X;
+	if (Width <= KINDA_SMALL_NUMBER)
+	{
+		return 0.f;
+	}
+	return FMath::Clamp(Local.X / Width, 0.f, 1.f);
+}
+
+bool FSolidCharacterEditor::Refresh(UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+
+	const USolidCompany* Company = nullptr;
+	if (LiveWorld)
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			Company = GameMode->GetCompany();
+		}
+	}
+	const FSolidCompanion* Companion = Company ? Company->GetCompanion(CompanionIndex) : nullptr;
+	Lines.Reset();
+	if (Companion)
+	{
+		SolidCharacterEditor::Describe(*Companion, Lines);
+		SliderFraction[SolidBodyControls::Height] = SolidBodyControls::Fraction(
+			SolidBodyControls::Height, Companion->BodyHeight);
+		SliderFraction[SolidBodyControls::Build] = SolidBodyControls::Fraction(
+			SolidBodyControls::Build, Companion->BodyBuild);
+		SliderFraction[SolidBodyControls::Gender] = SolidBodyControls::Fraction(
+			SolidBodyControls::Gender, Companion->BodyGender);
+	}
+	else
+	{
+		Lines.Add(TEXT("Character editor"));
+		Lines.Add(TEXT("No companions"));
+		Lines.Add(TEXT("Esc  open world"));
+		SliderFraction[0] = 0.f;
+		SliderFraction[1] = 0.f;
+		SliderFraction[2] = 0.f;
+	}
+	Lines.Add(SolidCharacterEditor::SkeletonHint(bSkeleton));
+	Lines.Add(SolidCharacterEditor::TurnClockwiseHint());
+	Lines.Add(SolidCharacterEditor::TurnAnticlockwiseHint());
+	Widget.Reset();
+	BuildWidget();
+	return true;
+}
+
+bool FSolidCharacterEditor::Press(float X, float Y, int32& OutSlider, bool& bBar, float& OutFraction)
+{
+	PointerAbsolute(X, Y);
+	bBar = false;
+	OutFraction = 0.f;
+	for (int32 Index = 0; Index < BarWidgets.Num(); ++Index)
+	{
+		if (SolidUiLook::Contains(BarWidgets[Index], X, Y))
+		{
+			SetSlider(Index);
+			OutSlider = Index;
+			bDragging = true;
+			DragSlider = Index;
+			bBar = true;
+			OutFraction = BarFractionAt(Index, X);
+			return true;
+		}
+	}
+	for (int32 Index = 0; Index < LabelWidgets.Num(); ++Index)
+	{
+		if (SolidUiLook::Contains(LabelWidgets[Index], X, Y))
+		{
+			SetSlider(Index);
+			OutSlider = Index;
+			EndDrag();
+			return true;
+		}
+	}
+	return false;
+}
+
+bool FSolidCharacterEditor::Drag(float X, int32& OutSlider, float& OutFraction)
+{
+	if (!bDragging)
+	{
+		return false;
+	}
+	float Y = 0.f;
+	PointerAbsolute(X, Y);
+	SetSlider(DragSlider);
+	OutSlider = DragSlider;
+	OutFraction = BarFractionAt(DragSlider, X);
+	return true;
+}
+
+void FSolidCharacterEditor::EndDrag()
+{
+	bDragging = false;
+	DragSlider = INDEX_NONE;
+}
+
+bool FSolidCharacterEditor::IsDragging() const
+{
+	return bDragging;
+}
+
+void FSolidCharacterEditor::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateFontInfo Font = SolidUiLook::Font();
+	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+	LabelWidgets.Reset();
+	BarWidgets.Reset();
+	LabelWidgets.SetNum(SolidBodyControls::Count);
+	BarWidgets.SetNum(SolidBodyControls::Count);
+
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	for (const FString& Line : Lines)
+	{
+		const int32 LineSlider = SolidCharacterEditor::SliderForLine(Line);
+		const bool bSelected = LineSlider != INDEX_NONE && LineSlider == Slider;
+		TSharedRef<SWidget> Label = bSelected
+			? SolidUiLook::SelectedLine(Line)
+			: SolidUiLook::UnselectedLine(Line, Palette.Ink);
+		if (LineSlider == INDEX_NONE)
+		{
+			Body->AddSlot().AutoHeight().Padding(FMargin(0.f, 1.f))[Label];
+			continue;
+		}
+
+		LabelWidgets[LineSlider] = Label;
+		const float Fraction = SliderFraction[LineSlider];
+		TSharedRef<SWidget> Bar = SNew(SBox)
+			.MinDesiredWidth(SolidCharacterEditor::SliderBarWidth)
+			.MinDesiredHeight(16.f)
+			[
+				SNew(SOverlay)
+				+ SOverlay::Slot()
+				[
+					SNew(SBorder)
+					.BorderImage(White)
+					.BorderBackgroundColor(Palette.Recess)
+				]
+				+ SOverlay::Slot()
+				.HAlign(HAlign_Left)
+				[
+					SNew(SBox)
+					.MinDesiredWidth(SolidCharacterEditor::SliderBarWidth * Fraction)
+					.MinDesiredHeight(16.f)
+					[
+						SNew(SBorder)
+						.BorderImage(White)
+						.BorderBackgroundColor(bSelected ? Palette.Title : Palette.Bronze)
+					]
+				]
+			];
+		BarWidgets[LineSlider] = Bar;
+		Body->AddSlot().AutoHeight().Padding(FMargin(0.f, 1.f))
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(SolidCharacterEditor::SliderBarGap, 0.f, 0.f, 0.f))[Bar]
+		];
+	}
+
+	Widget = SNew(SOverlay)
+		+ SOverlay::Slot()
+		[
+			SolidUiLook::MenuPanel(Body)
+		]
+		+ SOverlay::Slot()
+		[
+			SNew(SCharacterEditorBoneTip, this)
+		];
 }

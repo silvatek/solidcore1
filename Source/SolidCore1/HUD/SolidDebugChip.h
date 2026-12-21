@@ -5,7 +5,7 @@
 #include "SolidDebugChip.generated.h"
 
 /**
- * Top-left debug readout. F12 hides it. The character editor hides it.
+ * Top-left debug readout. F12 hides it. A panel that hides the HUD hides it.
  * Clicks pass through to the world.
  */
 UCLASS()

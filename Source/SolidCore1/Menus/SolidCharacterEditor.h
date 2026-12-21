@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Company/SolidCompany.h"
+#include "UI/SolidUiPanel.h"
 
 /** One slider track in the character-editor panel. */
 struct FSolidSliderBar
@@ -83,14 +84,47 @@ namespace SolidCharacterEditor
 	float BarFraction(const FSolidSliderBar& Bar, float X);
 }
 
-/** The character editor page. It owns whether it is open. */
-class FSolidCharacterEditor
+/** The character editor page. It owns whether it is open, the companion, the slider, and the skeleton. */
+class FSolidCharacterEditor : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
-	void Open();
-	void Close();
+	int32 GetCompanionIndex() const;
+	void MoveCompanion(int32 Delta, int32 Count);
+	int32 GetSlider() const;
+	void MoveSlider(int32 Delta);
+	void SetSlider(int32 Value);
+	bool IsSkeleton() const;
+	void SetSkeleton(bool bShow);
+	/** Name of the bone under the pointer. Empty hides the tip. */
+	void SetSkeletonBoneTip(const FString& Tip);
+	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
+	/** Reads the shown companion, then rebuilds the page. */
+	bool Refresh(UWorld* LiveWorld);
+	bool Press(float X, float Y, int32& OutSlider, bool& bBar, float& OutFraction);
+	bool Drag(float X, int32& OutSlider, float& OutFraction);
+	void EndDrag();
+	bool IsDragging() const;
+
+	virtual void Open() override;
+	virtual void Close() override;
+	virtual void Move(int32 Delta) override;
+	virtual bool HidesHud() const override;
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
-	bool bOpen = false;
+	void PointerAbsolute(float& X, float& Y) const;
+	float BarFractionAt(int32 Slider, float X) const;
+
+	int32 CompanionIndex = 0;
+	int32 Slider = 0;
+	bool bSkeleton = false;
+	FString SkeletonBoneTip;
+	bool bDragging = false;
+	int32 DragSlider = INDEX_NONE;
+	TArray<FString> Lines;
+	float SliderFraction[3] = { 0.f, 0.f, 0.f };
+	TArray<TSharedPtr<SWidget>> LabelWidgets;
+	TArray<TSharedPtr<SWidget>> BarWidgets;
 };

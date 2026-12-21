@@ -27,6 +27,8 @@ public:
 	virtual bool IsOverlay() const;
 	/** True when this panel is drawing its own pointer. The manager then leaves the bronze arrow off. */
 	virtual bool HidesPointer() const;
+	/** True when this panel hides the HUD chips and the battle board. */
+	virtual bool HidesHud() const;
 
 	/** The widget the host puts on screen. Builds it the first time it is asked for. */
 	TSharedPtr<SWidget> GetWidget();

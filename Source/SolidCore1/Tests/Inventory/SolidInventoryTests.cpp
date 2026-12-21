@@ -419,14 +419,8 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	Manager.Hide();
 	TestFalse(TEXT("Esc closes the inventory"), Manager.GetInventory().IsOpen());
 
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	if (!HUD)
-	{
-		return false;
-	}
-	HUD->OpenCharacterEditor();
-	TestTrue(TEXT("character editor opens"), HUD->IsCharacterEditorOpen());
+	Manager.GetCharacterEditor().Open();
+	TestTrue(TEXT("character editor opens"), Manager.GetCharacterEditor().IsOpen());
 
 	return true;
 }

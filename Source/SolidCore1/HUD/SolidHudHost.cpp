@@ -102,9 +102,9 @@ void USolidHudHost::EnsureBattlePlanChip()
 	BattlePlanChip->SetVisibility(USolidBattlePlanChip::HudVisibility());
 }
 
-void USolidHudHost::SetBattlePlanChip(const USolidSquad* Squad, const float BelowTech, const bool bCharacterEditorOpen)
+void USolidHudHost::SetBattlePlanChip(const USolidSquad* Squad, const float BelowTech, const bool bHudHidden)
 {
-	const bool bShow = !bCharacterEditorOpen
+	const bool bShow = !bHudHidden
 		&& SolidBattlePlanList::IsShown(Squad ? Squad->GetAssignedCount() : 0);
 	if (bShow)
 	{

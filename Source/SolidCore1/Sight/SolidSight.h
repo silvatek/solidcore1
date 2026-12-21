@@ -199,12 +199,11 @@ namespace SolidSight
 	}
 
 	/**
-	 * Top-right oval. Hidden until raven sight unlocks, and while the character editor is open.
-	 * The editor hides it even when raven sight is unlocked.
+	 * Top-right oval. Hidden until raven sight unlocks, and while the shown panel hides the HUD.
 	 */
-	inline bool ShowsIndicator(const bool bRavenSightEnabled, const bool bCharacterEditorOpen)
+	inline bool ShowsIndicator(const bool bRavenSightEnabled, const bool bHudHidden)
 	{
-		return bRavenSightEnabled && !bCharacterEditorOpen;
+		return bRavenSightEnabled && !bHudHidden;
 	}
 }
 

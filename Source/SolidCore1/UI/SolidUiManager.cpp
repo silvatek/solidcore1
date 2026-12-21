@@ -151,6 +151,7 @@ FSolidUiManager::FSolidUiManager()
 	, SquadBuilder(MakeUnique<FSolidSquadBuilder>())
 	, StrongholdName(MakeUnique<FSolidStrongholdName>())
 	, StrongholdSite(MakeUnique<FSolidStrongholdSite>())
+	, CharacterEditor(MakeUnique<FSolidCharacterEditor>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -176,6 +177,10 @@ FSolidUiManager::FSolidUiManager()
 	{
 		Hide();
 	});
+	CharacterEditor->SetCloseHandler([this]()
+	{
+		Hide();
+	});
 }
 
 FSolidUiManager::~FSolidUiManager()
@@ -186,6 +191,11 @@ FSolidUiManager::~FSolidUiManager()
 bool FSolidUiManager::IsOverlaid() const
 {
 	return Panel != nullptr && Panel->IsOverlay();
+}
+
+bool FSolidUiManager::HidesHud() const
+{
+	return Panel != nullptr && Panel->HidesHud();
 }
 
 FSolidUiPanel* FSolidUiManager::GetPanel() const
@@ -311,6 +321,16 @@ FSolidStrongholdSite& FSolidUiManager::GetStrongholdSite()
 const FSolidStrongholdSite& FSolidUiManager::GetStrongholdSite() const
 {
 	return *StrongholdSite;
+}
+
+FSolidCharacterEditor& FSolidUiManager::GetCharacterEditor()
+{
+	return *CharacterEditor;
+}
+
+const FSolidCharacterEditor& FSolidUiManager::GetCharacterEditor() const
+{
+	return *CharacterEditor;
 }
 
 void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)

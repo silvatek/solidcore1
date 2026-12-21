@@ -85,6 +85,11 @@ bool FSolidUiPanel::HidesPointer() const
 	return false;
 }
 
+bool FSolidUiPanel::HidesHud() const
+{
+	return false;
+}
+
 TSharedPtr<SWidget> FSolidUiPanel::GetWidget()
 {
 	if (!Widget.IsValid())

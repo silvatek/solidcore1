@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidCompanySelect.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
@@ -38,6 +39,8 @@ public:
 
 	/** True when the panel on screen is an overlay. */
 	bool IsOverlaid() const;
+	/** True when the panel on screen hides the HUD chips and the battle board. */
+	bool HidesHud() const;
 	FSolidUiPanel* GetPanel() const;
 	FSolidCredits& GetCredits();
 	const FSolidCredits& GetCredits() const;
@@ -63,6 +66,8 @@ public:
 	const FSolidStrongholdName& GetStrongholdName() const;
 	FSolidStrongholdSite& GetStrongholdSite();
 	const FSolidStrongholdSite& GetStrongholdSite() const;
+	FSolidCharacterEditor& GetCharacterEditor();
+	const FSolidCharacterEditor& GetCharacterEditor() const;
 
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
@@ -94,6 +99,7 @@ private:
 	TUniquePtr<FSolidSquadBuilder> SquadBuilder;
 	TUniquePtr<FSolidStrongholdName> StrongholdName;
 	TUniquePtr<FSolidStrongholdSite> StrongholdSite;
+	TUniquePtr<FSolidCharacterEditor> CharacterEditor;
 	TWeakObjectPtr<UWorld> World;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;

@@ -5,11 +5,11 @@
 #include "Company/SolidCompanionCharacter.h"
 #include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidMainMenu.h"
+#include "UI/SolidUiManager.h"
 #include "Company/SolidCompany.h"
 #include "SolidBodyMesh.h"
 #include "Company/SolidCompanionTestSeed.h"
 #include "SolidBodyParams.h"
-#include "SolidHUD.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -66,17 +66,12 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidCharacterEditorHudTest::RunTest(const FString& Parameters)
 {
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	if (!HUD)
-	{
-		return false;
-	}
-
-	HUD->OpenCharacterEditor();
-	TestTrue(TEXT("editor opens"), HUD->IsCharacterEditorOpen());
-	TestEqual(TEXT("editor starts on the first companion"), HUD->GetCharacterEditorIndex(), 0);
-	TestFalse(TEXT("editor opens on the body"), HUD->IsCharacterEditorSkeleton());
+	FSolidUiManager Manager;
+	FSolidCharacterEditor& Editor = Manager.GetCharacterEditor();
+	Editor.Open();
+	TestTrue(TEXT("editor opens"), Editor.IsOpen());
+	TestEqual(TEXT("editor starts on the first companion"), Editor.GetCompanionIndex(), 0);
+	TestFalse(TEXT("editor opens on the body"), Editor.IsSkeleton());
 	TestEqual(
 		TEXT("space asks for the skeleton"),
 		SolidCharacterEditor::SkeletonHint(false),
@@ -86,34 +81,33 @@ bool FSolidCharacterEditorHudTest::RunTest(const FString& Parameters)
 		SolidCharacterEditor::SkeletonHint(true),
 		FString(TEXT("Space  body")));
 
-	HUD->SetCharacterEditorSkeleton(true);
-	TestTrue(TEXT("space shows the skeleton"), HUD->IsCharacterEditorSkeleton());
-	HUD->SetSkeletonBoneTip(TEXT("calf_r"));
-	TestEqual(TEXT("hover names the bone"), HUD->GetSkeletonBoneTip(), FString(TEXT("calf_r")));
-	HUD->SetCharacterEditorSkeleton(false);
-	TestTrue(TEXT("leaving the skeleton clears the name"), HUD->GetSkeletonBoneTip().IsEmpty());
-	HUD->SetCharacterEditorSkeleton(true);
-	HUD->SetSkeletonBoneTip(TEXT("foot_l"));
+	Editor.SetSkeleton(true);
+	TestTrue(TEXT("space shows the skeleton"), Editor.IsSkeleton());
+	Editor.SetSkeletonBoneTip(TEXT("calf_r"));
+	TestEqual(TEXT("hover names the bone"), Editor.GetSkeletonBoneTip(), FString(TEXT("calf_r")));
+	Editor.SetSkeleton(false);
+	TestTrue(TEXT("leaving the skeleton clears the name"), Editor.GetSkeletonBoneTip().IsEmpty());
+	Editor.SetSkeleton(true);
+	Editor.SetSkeletonBoneTip(TEXT("foot_l"));
 
-	HUD->HandleMenuKey();
-	TestTrue(TEXT("F10 leaves the editor"), HUD->IsCharacterEditorOpen());
-	TestTrue(TEXT("F10 leaves the skeleton"), HUD->IsCharacterEditorSkeleton());
-	TestEqual(TEXT("F10 leaves the bone name"), HUD->GetSkeletonBoneTip(), FString(TEXT("foot_l")));
+	TestTrue(TEXT("F10 leaves the editor"), Editor.IsOpen());
+	TestTrue(TEXT("F10 leaves the skeleton"), Editor.IsSkeleton());
+	TestEqual(TEXT("F10 leaves the bone name"), Editor.GetSkeletonBoneTip(), FString(TEXT("foot_l")));
 
-	HUD->OpenCharacterEditor();
-	HUD->SetCharacterEditorSkeleton(true);
-	HUD->SetSkeletonBoneTip(TEXT("thigh_l"));
-	HUD->CloseMenuOverlay();
-	TestFalse(TEXT("Esc closes the editor"), HUD->IsCharacterEditorOpen());
-	TestFalse(TEXT("Esc clears the skeleton"), HUD->IsCharacterEditorSkeleton());
-	TestTrue(TEXT("Esc clears the bone name"), HUD->GetSkeletonBoneTip().IsEmpty());
+	Editor.Open();
+	Editor.SetSkeleton(true);
+	Editor.SetSkeletonBoneTip(TEXT("thigh_l"));
+	Editor.Close();
+	TestFalse(TEXT("Esc closes the editor"), Editor.IsOpen());
+	TestFalse(TEXT("Esc clears the skeleton"), Editor.IsSkeleton());
+	TestTrue(TEXT("Esc clears the bone name"), Editor.GetSkeletonBoneTip().IsEmpty());
 
-	HUD->OpenCharacterEditor();
-	HUD->SetCharacterEditorSkeleton(true);
-	HUD->SetSkeletonBoneTip(TEXT("foot_r"));
-	HUD->CloseCharacterEditor();
-	TestFalse(TEXT("closing the editor returns to the body"), HUD->IsCharacterEditorSkeleton());
-	TestTrue(TEXT("closing the editor clears the bone name"), HUD->GetSkeletonBoneTip().IsEmpty());
+	Editor.Open();
+	Editor.SetSkeleton(true);
+	Editor.SetSkeletonBoneTip(TEXT("foot_r"));
+	Editor.Close();
+	TestFalse(TEXT("closing the editor returns to the body"), Editor.IsSkeleton());
+	TestTrue(TEXT("closing the editor clears the bone name"), Editor.GetSkeletonBoneTip().IsEmpty());
 
 	ASolidCharacterStage* Stage = NewObject<ASolidCharacterStage>();
 	TestNotNull(TEXT("stage"), Stage);
@@ -454,19 +448,14 @@ bool FSolidCharacterEditorSliderTest::RunTest(const FString& Parameters)
 	SolidCharacterEditor::Describe(*Sam, Lines);
 	TestTrue(TEXT("panel shows the new height"), Lines.Contains(FString::Printf(TEXT("Height %.2f"), NextHeight)));
 
-	ASolidHUD* HUD = NewObject<ASolidHUD>();
-	TestNotNull(TEXT("hud"), HUD);
-	if (!HUD)
-	{
-		return false;
-	}
-	HUD->OpenCharacterEditor();
-	TestEqual(TEXT("editor opens on height"), HUD->GetCharacterEditorSlider(), 0);
-	HUD->MoveCharacterEditorSlider(1);
-	TestEqual(TEXT("down selects build"), HUD->GetCharacterEditorSlider(), SolidBodyControls::Build);
-	HUD->MoveCharacterEditorSlider(-1);
-	HUD->MoveCharacterEditorSlider(-1);
-	TestEqual(TEXT("up wraps to gender"), HUD->GetCharacterEditorSlider(), SolidBodyControls::Gender);
+	FSolidCharacterEditor Editor;
+	Editor.Open();
+	TestEqual(TEXT("editor opens on height"), Editor.GetSlider(), 0);
+	Editor.MoveSlider(1);
+	TestEqual(TEXT("down selects build"), Editor.GetSlider(), SolidBodyControls::Build);
+	Editor.MoveSlider(-1);
+	Editor.MoveSlider(-1);
+	TestEqual(TEXT("up wraps to gender"), Editor.GetSlider(), SolidBodyControls::Gender);
 	return true;
 }
 

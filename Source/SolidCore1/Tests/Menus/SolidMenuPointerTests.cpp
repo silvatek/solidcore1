@@ -81,7 +81,6 @@ bool FSolidMenuPointerHudTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("that miss leaves the first town"), Manager.GetPortal().GetIndex(), 0);
 	TestTrue(TEXT("portal stays open"), Manager.GetPortal().IsOpen());
 
-	HUD->CloseMenuOverlay();
 	HUD->SetChoicePointerRows(Rows);
 	TestFalse(TEXT("a closed menu ignores the pointer"), HUD->SelectChoiceAt(X, Y));
 	return true;

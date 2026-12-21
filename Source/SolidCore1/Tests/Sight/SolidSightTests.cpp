@@ -122,13 +122,13 @@ bool FSolidSightIndicatorTest::RunTest(const FString& Parameters)
 		TEXT("raven sight locked hides the indicator"),
 		SolidSight::ShowsIndicator(false, false));
 	TestFalse(
-		TEXT("character editor hides it while raven sight is locked"),
+		TEXT("a panel that hides the HUD hides it while raven sight is locked"),
 		SolidSight::ShowsIndicator(false, true));
 	TestTrue(
 		TEXT("raven sight unlocked shows the indicator"),
 		SolidSight::ShowsIndicator(true, false));
 	TestFalse(
-		TEXT("character editor hides it after raven sight unlocks"),
+		TEXT("a panel that hides the HUD hides it after raven sight unlocks"),
 		SolidSight::ShowsIndicator(true, true));
 	return true;
 }

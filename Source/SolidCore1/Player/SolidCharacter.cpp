@@ -326,6 +326,10 @@ void ASolidCharacter::Tick(float DeltaTime)
 			{
 				Ui.RefreshShownWidget(ArrangeWorld);
 			}
+			if (Ui.GetCharacterEditor().IsOpen() && Ui.GetCharacterEditor().Refresh(ArrangeWorld))
+			{
+				Ui.RefreshShownWidget(ArrangeWorld);
+			}
 			if (!Ui.IsOverlaid())
 			{
 				if (ArrangeMode->IsFurnishingBrowserOpen())
@@ -353,22 +357,22 @@ void ASolidCharacter::Tick(float DeltaTime)
 	UpdateInventoryPointer();
 	UpdateSquadBuilderPointer();
 	UpdateLocomotionAnim();
-	if (const ASolidHUD* SolidHud = GetSolidHUD())
+	bool bEditorOpen = false;
+	if (UWorld* EditorWorld = GetWorld())
 	{
-		if (SolidHud->IsCharacterEditorOpen())
+		if (const ASolidGameMode* EditorMode = EditorWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			if (Controller)
-			{
-				FRotator Level = Controller->GetControlRotation();
-				Level.Pitch = 0.f;
-				Level.Roll = 0.f;
-				Controller->SetControlRotation(Level);
-			}
+			bEditorOpen = EditorMode->GetUiManager().GetCharacterEditor().IsOpen();
 		}
-		else
+	}
+	if (bEditorOpen)
+	{
+		if (Controller)
 		{
-			UpdateSquadCameraFraming(DeltaTime);
-			ClampCameraAboveTerrain(DeltaTime);
+			FRotator Level = Controller->GetControlRotation();
+			Level.Pitch = 0.f;
+			Level.Roll = 0.f;
+			Controller->SetControlRotation(Level);
 		}
 	}
 	else
@@ -531,10 +535,6 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 				return true;
 			}
 		}
-	}
-	if (const ASolidHUD* HUD = GetSolidHUD())
-	{
-		return HUD->IsCharacterEditorOpen();
 	}
 	return false;
 }
@@ -956,11 +956,7 @@ void ASolidCharacter::CloseMenuOverlayFromInput()
 			}
 		}
 	}
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		HUD->CloseMenuOverlay();
-		SyncCharacterStage();
-	}
+	SyncCharacterStage();
 }
 
 void ASolidCharacter::ToggleArrangeFromInput()
@@ -1198,26 +1194,30 @@ void ASolidCharacter::CharacterEditorNudgeRight()
 
 void ASolidCharacter::MoveCharacterEditor(const int32 Delta)
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD || !HUD->IsCharacterEditorOpen())
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
 	{
 		return;
 	}
-	HUD->MoveCharacterEditor(Delta);
+	const USolidCompany* Company = GameMode->GetCompany();
+	const int32 Count = Company ? Company->GetCompanionCount() : 0;
+	GameMode->GetUiManager().GetCharacterEditor().MoveCompanion(Delta, Count);
+	GameMode->GetUiManager().GetCharacterEditor().Refresh(World);
+	GameMode->GetUiManager().RefreshShownWidget(World);
 	SyncCharacterStage();
 }
 
 void ASolidCharacter::NudgeCharacterEditorSlider(const int32 Direction)
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD || !HUD->IsCharacterEditorOpen())
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
 	{
 		return;
 	}
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
-	const int32 Index = HUD->GetCharacterEditorIndex();
+	USolidCompany* Company = GameMode->GetCompany();
+	const int32 Index = GameMode->GetUiManager().GetCharacterEditor().GetCompanionIndex();
 	const FSolidCompanion* Record = Company ? Company->GetCompanion(Index) : nullptr;
 	if (!Record)
 	{
@@ -1229,7 +1229,7 @@ void ASolidCharacter::NudgeCharacterEditorSlider(const int32 Direction)
 	Controls.Height = Record->BodyHeight;
 	Controls.Build = Record->BodyBuild;
 	Controls.Gender = Record->BodyGender;
-	SolidBodyControls::Nudge(Controls, HUD->GetCharacterEditorSlider(), Direction);
+	SolidBodyControls::Nudge(Controls, GameMode->GetUiManager().GetCharacterEditor().GetSlider(), Direction);
 	if (!Company->SetCompanionBodyControls(Index, Controls.Height, Controls.Build, Controls.Gender))
 	{
 		return;
@@ -1240,15 +1240,14 @@ void ASolidCharacter::NudgeCharacterEditorSlider(const int32 Direction)
 
 void ASolidCharacter::ApplyEditorSliderFraction(const int32 Slider, const float Fraction)
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD || !HUD->IsCharacterEditorOpen())
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
 	{
 		return;
 	}
-	UWorld* World = GetWorld();
-	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
-	const int32 Index = HUD->GetCharacterEditorIndex();
+	USolidCompany* Company = GameMode->GetCompany();
+	const int32 Index = GameMode->GetUiManager().GetCharacterEditor().GetCompanionIndex();
 	const FSolidCompanion* Record = Company ? Company->GetCompanion(Index) : nullptr;
 	if (!Record)
 	{
@@ -1373,8 +1372,9 @@ void ASolidCharacter::SetEditorCameraLocked(const bool bLocked)
 
 void ASolidCharacter::SyncCharacterStage()
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	const bool bOpen = HUD && HUD->IsCharacterEditorOpen();
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	const bool bOpen = GameMode && GameMode->GetUiManager().GetCharacterEditor().IsOpen();
 	if (!bOpen)
 	{
 		SetEditorCameraLocked(false);
@@ -1390,7 +1390,6 @@ void ASolidCharacter::SyncCharacterStage()
 	SetEditorWorldHidden(true);
 	SetEditorCameraLocked(true);
 
-	UWorld* World = GetWorld();
 	if (!World)
 	{
 		return;
@@ -1405,55 +1404,65 @@ void ASolidCharacter::SyncCharacterStage()
 			GetActorTransform(),
 			Params);
 	}
-	if (!CharacterStage || !HUD)
+	if (!CharacterStage || !GameMode)
 	{
 		return;
 	}
 
-	const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>();
-	const USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
+	const USolidCompany* Company = GameMode->GetCompany();
+	const FSolidCharacterEditor& Editor = GameMode->GetUiManager().GetCharacterEditor();
 	const FSolidCompanion* Companion = Company
-		? Company->GetCompanion(HUD->GetCharacterEditorIndex())
+		? Company->GetCompanion(Editor.GetCompanionIndex())
 		: nullptr;
 	if (Companion)
 	{
 		CharacterStage->ShowCompanion(*Companion);
 	}
-	CharacterStage->SetSkeletonLines(HUD->IsCharacterEditorSkeleton());
+	CharacterStage->SetSkeletonLines(Editor.IsSkeleton());
 }
 
 void ASolidCharacter::ToggleCharacterEditorSkeleton()
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD || !HUD->IsCharacterEditorOpen())
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GameMode->GetUiManager().GetCharacterEditor().IsOpen())
 	{
 		return;
 	}
-	HUD->SetCharacterEditorSkeleton(!HUD->IsCharacterEditorSkeleton());
+	FSolidCharacterEditor& Editor = GameMode->GetUiManager().GetCharacterEditor();
+	Editor.SetSkeleton(!Editor.IsSkeleton());
+	Editor.Refresh(World);
+	GameMode->GetUiManager().RefreshShownWidget(World);
 	if (CharacterStage)
 	{
-		CharacterStage->SetSkeletonLines(HUD->IsCharacterEditorSkeleton());
+		CharacterStage->SetSkeletonLines(Editor.IsSkeleton());
 	}
 }
 
 void ASolidCharacter::TurnCharacterEditorClockwise()
 {
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* World = GetWorld())
 	{
-		if (HUD->IsCharacterEditorOpen() && CharacterStage)
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			CharacterStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(true));
+			if (GameMode->GetUiManager().GetCharacterEditor().IsOpen() && CharacterStage)
+			{
+				CharacterStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(true));
+			}
 		}
 	}
 }
 
 void ASolidCharacter::TurnCharacterEditorAnticlockwise()
 {
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* World = GetWorld())
 	{
-		if (HUD->IsCharacterEditorOpen() && CharacterStage)
+		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
-			CharacterStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(false));
+			if (GameMode->GetUiManager().GetCharacterEditor().IsOpen() && CharacterStage)
+			{
+				CharacterStage->AddPreviewYaw(SolidCharacterEditor::TurnYawDelta(false));
+			}
 		}
 	}
 }
@@ -1483,14 +1492,6 @@ void ASolidCharacter::MainMenuMoveUp()
 			}
 		}
 	}
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		if (HUD->IsCharacterEditorOpen())
-		{
-			HUD->MoveCharacterEditorSlider(-1);
-			return;
-		}
-	}
 }
 
 void ASolidCharacter::MainMenuMoveDown()
@@ -1516,14 +1517,6 @@ void ASolidCharacter::MainMenuMoveDown()
 			{
 				return;
 			}
-		}
-	}
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		if (HUD->IsCharacterEditorOpen())
-		{
-			HUD->MoveCharacterEditorSlider(1);
-			return;
 		}
 	}
 }
@@ -2054,9 +2047,12 @@ void ASolidCharacter::MainMenuConfirm()
 				{
 					EditorMode->GetUiManager().Hide();
 				}
+				FSolidCharacterEditor& Page = EditorMode->GetUiManager().GetCharacterEditor();
+				EditorMode->GetUiManager().Show(EditorWorld, Page);
+				Page.Refresh(EditorWorld);
+				EditorMode->GetUiManager().RefreshShownWidget(EditorWorld);
 			}
 		}
-		HUD->OpenCharacterEditor();
 		SyncCharacterStage();
 		break;
 	default:
@@ -2656,12 +2652,9 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 	{
 		return;
 	}
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (GameMode->GetUiManager().GetCharacterEditor().IsOpen())
 	{
-		if (HUD->IsCharacterEditorOpen())
-		{
-			HUD->CloseCharacterEditor();
-		}
+		GameMode->GetUiManager().Hide();
 	}
 	FSolidStrongholdSite& Page = GameMode->GetUiManager().GetStrongholdSite();
 	Page.Open(Site->GetTerrainPoint(), Choices);
@@ -2987,20 +2980,28 @@ void ASolidCharacter::PollClickMovePress()
 
 	float X = 0.f;
 	float Y = 0.f;
-	if (ASolidHUD* HUD = GetSolidHUD())
+	if (UWorld* EditorWorld = GetWorld())
 	{
-		if (HUD->IsCharacterEditorOpen())
+		if (ASolidGameMode* EditorMode = EditorWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			int32 Slider = 0;
-			bool bBar = false;
-			float Fraction = 0.f;
-			if (ReadPointerPosition(X, Y)
-				&& HUD->PressCharacterEditorSlider(X, Y, Slider, bBar, Fraction)
-				&& bBar)
+			FSolidCharacterEditor& Editor = EditorMode->GetUiManager().GetCharacterEditor();
+			if (Editor.IsOpen())
 			{
-				ApplyEditorSliderFraction(Slider, Fraction);
+				int32 Slider = 0;
+				bool bBar = false;
+				float Fraction = 0.f;
+				if (ReadPointerPosition(X, Y)
+					&& Editor.Press(X, Y, Slider, bBar, Fraction))
+				{
+					if (bBar)
+					{
+						ApplyEditorSliderFraction(Slider, Fraction);
+					}
+					Editor.Refresh(EditorWorld);
+					EditorMode->GetUiManager().RefreshShownWidget(EditorWorld);
+				}
+				return;
 			}
-			return;
 		}
 	}
 	if (ASolidHUD* HUD = GetSolidHUD())
@@ -3333,26 +3334,28 @@ void ASolidCharacter::UpdateSquadBuilderPointer()
 
 void ASolidCharacter::UpdateCharacterEditorPointer()
 {
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!HUD || !HUD->IsCharacterEditorOpen())
+	UWorld* World = GetWorld();
+	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	FSolidCharacterEditor* Editor = GameMode ? &GameMode->GetUiManager().GetCharacterEditor() : nullptr;
+	if (!Editor || !Editor->IsOpen())
 	{
-		if (HUD)
+		if (Editor)
 		{
-			HUD->EndCharacterEditorSliderDrag();
-			HUD->SetSkeletonBoneTip(FString());
+			Editor->EndDrag();
+			Editor->SetSkeletonBoneTip(FString());
 		}
 		return;
 	}
 
 	if (!CharacterStage)
 	{
-		HUD->SetSkeletonBoneTip(FString());
+		Editor->SetSkeletonBoneTip(FString());
 	}
 	else
 	{
 		float HoverX = 0.f;
 		float HoverY = 0.f;
-		HUD->SetSkeletonBoneTip(
+		Editor->SetSkeletonBoneTip(
 			ReadPointerPosition(HoverX, HoverY)
 				? CharacterStage->BoneUnderPointer(HoverX, HoverY)
 				: FString());
@@ -3369,10 +3372,10 @@ void ASolidCharacter::UpdateCharacterEditorPointer()
 	}
 	if (!bDown)
 	{
-		HUD->EndCharacterEditorSliderDrag();
+		Editor->EndDrag();
 		return;
 	}
-	if (!HUD->IsCharacterEditorSliderDragging())
+	if (!Editor->IsDragging())
 	{
 		return;
 	}
@@ -3385,7 +3388,7 @@ void ASolidCharacter::UpdateCharacterEditorPointer()
 	}
 	int32 Slider = 0;
 	float Fraction = 0.f;
-	if (HUD->DragCharacterEditorSlider(X, Slider, Fraction))
+	if (Editor->Drag(X, Slider, Fraction))
 	{
 		ApplyEditorSliderFraction(Slider, Fraction);
 	}

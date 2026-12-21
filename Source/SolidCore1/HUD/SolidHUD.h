@@ -2,7 +2,6 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
-#include "Menus/SolidCharacterEditor.h"
 #include "Menus/SolidMenuPointer.h"
 #include "GameFramework/HUD.h"
 #include "SolidStronghold.h"
@@ -32,39 +31,8 @@ public:
 	/** F12. The tech readout in the corner. Battle plans stay up either way. */
 	void ToggleDebugPanel();
 
-	/** One companion on a plain stage. Page Up and Page Down cycle the company. Esc returns to the world. */
-	void OpenCharacterEditor();
-	void CloseCharacterEditor();
-	bool IsCharacterEditorOpen() const { return CharacterEditor.IsOpen(); }
-	int32 GetCharacterEditorIndex() const { return CharacterEditorIndex; }
-	void MoveCharacterEditor(int32 Delta);
-
-	/** Up and Down wrap height, build, and gender. */
-	void MoveCharacterEditorSlider(int32 Delta);
-	int32 GetCharacterEditorSlider() const { return CharacterEditorSlider; }
-
-	/**
-	 * A press on a slider label selects it. A press on its track also starts a drag and writes OutFraction.
-	 * Returns false when the point misses every slider.
-	 */
-	bool PressCharacterEditorSlider(float X, float Y, int32& OutSlider, bool& bBar, float& OutFraction);
-	/** Continue a track drag from the horizontal position, including after the pointer leaves the row. */
-	bool DragCharacterEditorSlider(float X, int32& OutSlider, float& OutFraction);
-	void EndCharacterEditorSliderDrag();
-	bool IsCharacterEditorSliderDragging() const { return bCharacterEditorSliderDrag; }
-
-	/** Space. The stage draws the Viking skeleton as lines instead of the skinned body. */
-	void SetCharacterEditorSkeleton(bool bShow);
-	bool IsCharacterEditorSkeleton() const { return bCharacterEditorSkeleton; }
-
-	/** Name of the bone under the pointer. Empty hides the tip. */
-	void SetSkeletonBoneTip(const FString& Tip);
-	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
-
 	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
-	/** Esc. Closes the character editor. */
-	void CloseMenuOverlay();
 	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
 	/**
@@ -86,7 +54,6 @@ protected:
 	void RemoveHudHost();
 	void EnsurePointerMark();
 	void RemovePointerMark();
-	void DrawCharacterEditorPanel();
 	void DrawPlayshotNote() const;
 	/** Wall-clock time when the playshot note leaves the screen. */
 	double PlayshotNoteUntilSeconds = 0.0;
@@ -102,30 +69,6 @@ protected:
 	/** Tech readout (build, FPS, pawn, terrain). On until F12. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")
 	bool bShowDebugPanel = true;
-
-	/** Full-screen companion stage from the main menu. */
-	FSolidCharacterEditor CharacterEditor;
-
-	/** Company roster index while the character editor is open. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	int32 CharacterEditorIndex = 0;
-
-	/** Selected height, build, or gender slider. */
-	UPROPERTY(VisibleAnywhere, Category = "HUD")
-	int32 CharacterEditorSlider = 0;
-
-	/** Tracks drawn last frame. A click uses these. */
-	TArray<FSolidSliderRow> CharacterEditorSliderRows;
-
-	/** The track the pointer grabbed. */
-	bool bCharacterEditorSliderDrag = false;
-	int32 CharacterEditorSliderDragIndex = INDEX_NONE;
-
-	/** Space is showing bone lines. Closing the editor returns to the body. */
-	bool bCharacterEditorSkeleton = false;
-
-	/** Hover name drawn beside the pointer while the skeleton is showing. */
-	FString SkeletonBoneTip;
 
 	/** UMG root for always-visible HUD chips. The HUD creates it, keeps it, and takes it down. */
 	UPROPERTY()

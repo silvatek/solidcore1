@@ -35,13 +35,13 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 
 ## Changes
 
-- Move looking outside True Sight, zoom, and F9 off `ASolidCharacter` to the Sight Manager.
+- ~~Move looking outside True Sight, zoom, and F9 off `ASolidCharacter` to the Sight Manager.~~
   - ~~Move F9 and the sight controller toggle off `ASolidCharacter` to the Sight Manager.~~
   - ~~Move zoom off `ASolidCharacter` to the Sight Manager.~~
-  - Move looking outside True Sight off `ASolidCharacter` to the Sight Manager.
+  - ~~Move looking outside True Sight off `ASolidCharacter` to the Sight Manager.~~
     - ~~Move gamepad look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
     - ~~Move right-button look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
-    - Move script look outside True Sight off `ASolidCharacter` to the Sight Manager.
+    - ~~Move script look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
 - Move remaining UI interactions off `ASolidCharacter` to the UI Manager. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
 - Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.
 - ~~Move HUD toggles, including F12, off `ASolidCharacter` to the HUD Manager.~~

@@ -106,11 +106,9 @@ public:
 	/** Takes the character editor down when it is the open panel. */
 	void HideCharacterEditorIfOpen();
 	/** True when the main menu Character Editor row is confirmed and the editor opens. */
-	bool ConfirmMainMenuCharacterEditor(UWorld* LiveWorld);
+	bool ConfirmMainMenuCharacterEditor(UWorld* LiveWorld, bool bConsumeScriptKey = true);
 	/** Confirms the open main menu row. The Character Editor row opens the editor. */
 	void ConfirmMainMenu(UWorld* LiveWorld);
-	/** True when an open overlay took the confirm. */
-	bool ConfirmOverlay(UWorld* LiveWorld);
 	/** Confirms the open overlay, or the main menu when no overlay is up. */
 	void Confirm(UWorld* LiveWorld);
 	void ConfirmPortal(UWorld* LiveWorld);
@@ -152,7 +150,7 @@ public:
 	void NextFromInput();
 	void PreviousContainerFromInput();
 	void NextContainerFromInput();
-	void ConfirmMainMenuCharacterEditorFromInput();
+	void ConfirmFromInput();
 	void ToggleCharacterEditorSkeletonFromInput();
 	void TurnCharacterEditorClockwiseFromInput();
 	void TurnCharacterEditorAnticlockwiseFromInput();

@@ -285,6 +285,11 @@ void FSolidUiPanel::SelectNumberedOption(int32 Index)
 	(void)Index;
 }
 
+void FSolidUiPanel::Confirm(UWorld* LiveWorld)
+{
+	(void)LiveWorld;
+}
+
 bool FSolidUiPanel::SelectOptionWithText(const FString& Text)
 {
 	const int32 Count = GetRowCount();

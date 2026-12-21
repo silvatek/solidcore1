@@ -767,7 +767,7 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	UInputComponent* Bound = NewObject<UInputComponent>(this);
 	Bound->RegisterComponent();
 	Bound->bBlockInput = false;
-	Bound->BindKey(EKeys::Enter, IE_Pressed, this, &USolidUiManager::ConfirmMainMenuCharacterEditorFromInput);
+	Bound->BindKey(EKeys::Enter, IE_Pressed, this, &USolidUiManager::ConfirmFromInput);
 	Bound->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &USolidUiManager::HandleMainMenuCharacterEditorClickFromInput);
 	const FKey NumberKeys[] = {
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four,
@@ -1635,53 +1635,19 @@ void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
 	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
-void USolidUiManager::ConfirmMainMenuCharacterEditorFromInput()
+void USolidUiManager::ConfirmFromInput()
 {
-	const bool bOverlayOpen = GetCompanySelect().IsOpen()
-		|| GetStrongholdName().IsOpen()
-		|| GetMessagePopup().IsOpen()
-		|| GetConfirmation().IsOpen()
-		|| GetPortal().IsOpen()
-		|| GetStrongholdSite().IsOpen();
-	if (bOverlayOpen)
-	{
-		USolidGameInstance* ScriptInstance = World.IsValid() ? World->GetGameInstance<USolidGameInstance>() : nullptr;
-		const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
-		if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
-		{
-			return;
-		}
-		ConfirmOverlay(World.Get());
-		return;
-	}
-	if (ConfirmMainMenuCharacterEditor(World.Get()))
-	{
-		return;
-	}
-	USolidGameInstance* ScriptInstance = World.IsValid() ? World->GetGameInstance<USolidGameInstance>() : nullptr;
-	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
-	if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
-	{
-		return;
-	}
 	Confirm(World.Get());
 }
 
 void USolidUiManager::Confirm(UWorld* LiveWorld)
 {
-	if (ConfirmOverlay(LiveWorld))
+	USolidGameInstance* ScriptInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
+	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
+	if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
 	{
 		return;
 	}
-	if (GetSquadBuilder().IsOpen())
-	{
-		return;
-	}
-	ConfirmMainMenu(LiveWorld);
-}
-
-bool USolidUiManager::ConfirmOverlay(UWorld* LiveWorld)
-{
 	if (GetCompanySelect().IsOpen())
 	{
 		FSolidCompanySelect& Choice = GetCompanySelect();
@@ -1690,7 +1656,7 @@ bool USolidUiManager::ConfirmOverlay(UWorld* LiveWorld)
 		{
 			Hide();
 		}
-		return true;
+		return;
 	}
 	if (GetStrongholdName().IsOpen())
 	{
@@ -1712,22 +1678,22 @@ bool USolidUiManager::ConfirmOverlay(UWorld* LiveWorld)
 			}
 		}
 		Hide();
-		return true;
+		return;
 	}
 	if (GetMessagePopup().IsOpen())
 	{
 		Hide();
-		return true;
+		return;
 	}
 	if (GetConfirmation().IsOpen())
 	{
 		ConfirmExit(LiveWorld);
-		return true;
+		return;
 	}
 	if (GetPortal().IsOpen())
 	{
 		ConfirmPortal(LiveWorld);
-		return true;
+		return;
 	}
 	if (GetStrongholdSite().IsOpen())
 	{
@@ -1740,9 +1706,17 @@ bool USolidUiManager::ConfirmOverlay(UWorld* LiveWorld)
 		{
 			ConfirmStrongholdChoice(LiveWorld);
 		}
-		return true;
+		return;
 	}
-	return false;
+	if (ConfirmMainMenuCharacterEditor(LiveWorld, false))
+	{
+		return;
+	}
+	if (GetSquadBuilder().IsOpen())
+	{
+		return;
+	}
+	ConfirmMainMenu(LiveWorld);
 }
 
 void USolidUiManager::ConfirmPortal(UWorld* LiveWorld)
@@ -1893,7 +1867,7 @@ void USolidUiManager::ConfirmMainMenu(UWorld* LiveWorld)
 	}
 }
 
-bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld)
+bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld, const bool bConsumeScriptKey)
 {
 	if (!GetMainMenu().IsOpen())
 	{
@@ -1913,14 +1887,14 @@ bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld)
 		return false;
 	}
 
-	APlayerController* PC = LiveWorld->GetFirstPlayerController();
-	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
-	USolidGameInstance* ScriptInstance = LiveWorld->GetGameInstance<USolidGameInstance>();
-	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
-	const USolidGameInstance* Instance = ScriptInstance;
-	if (Instance && Instance->IsAutoPlayRunning() && !bFromScript)
+	if (bConsumeScriptKey)
 	{
-		return true;
+		USolidGameInstance* ScriptInstance = LiveWorld->GetGameInstance<USolidGameInstance>();
+		const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
+		if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
+		{
+			return true;
+		}
 	}
 
 	Hide();

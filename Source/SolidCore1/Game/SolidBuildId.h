@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1170")
+#define SOLID_BUILD_ID TEXT("SC1-1171")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Character Editor close and site check leave the Captain.")
+#define SOLID_BUILD_NOTE TEXT("UI confirm runs on the manager, and each panel has a Confirm.")
 #endif

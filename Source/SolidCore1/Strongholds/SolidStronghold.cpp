@@ -784,11 +784,11 @@ FSolidPanelResult FSolidStrongholdSite::Confirm(UWorld* LiveWorld)
 		return Result;
 	}
 
-	const FIntPoint Cell = GetCell();
+	const FIntPoint SiteCell = GetCell();
 	const ESolidStrongholdSize Size = GetSize();
 	const ESolidStrongholdType Type = GetType();
 	Result.bHideSelf = true;
-	GameMode->EnterChosenStronghold(Cell, Size, Type);
+	GameMode->EnterChosenStronghold(SiteCell, Size, Type);
 	return Result;
 }
 

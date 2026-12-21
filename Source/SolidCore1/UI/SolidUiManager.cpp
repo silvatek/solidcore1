@@ -1,5 +1,6 @@
 #include "SolidUiManager.h"
 
+#include "SolidCore1.h"
 #include "SolidGameMode.h"
 #include "SolidGameInstance.h"
 #include "SolidCharacter.h"
@@ -218,11 +219,13 @@ void USolidUiManager::UnbindInput()
 
 void USolidUiManager::ToggleMainMenuFromInput()
 {
+	UE_LOG(LogSolid, Warning, TEXT("UI Manager F10 pressed"));
 	ToggleMainMenu(World.Get());
 }
 
 void USolidUiManager::CloseFromKey()
 {
+	UE_LOG(LogSolid, Warning, TEXT("UI Manager Escape pressed"));
 	CloseFromInput(World.Get());
 }
 
@@ -647,6 +650,7 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;
+	UE_LOG(LogSolid, Warning, TEXT("UI Manager bound F10"));
 	LiveWorld->GetTimerManager().SetTimer(
 		CharacterEditorPointerTimer,
 		this,
@@ -725,16 +729,20 @@ void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
 	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
 	if (Captain && !bFromScript && Captain->StopAutoPlay(TEXT("main menu key")))
 	{
+		UE_LOG(LogSolid, Warning, TEXT("F10 stopped auto play"));
 		return;
 	}
 	if (GameMode && GameMode->IsArrangingFurniture())
 	{
+		UE_LOG(LogSolid, Warning, TEXT("F10 ignored while arranging furniture"));
 		return;
 	}
 	if (IsOverlaid())
 	{
+		UE_LOG(LogSolid, Warning, TEXT("F10 ignored while an overlay is up"));
 		return;
 	}
+	UE_LOG(LogSolid, Warning, TEXT("F10 opening the main menu"));
 	if (GameMode)
 	{
 		GetMainMenu().SetAvailability(GameMode->GetMaxSquadSize(), GameMode->GetConfiguration());

@@ -456,13 +456,13 @@ void USolidSightManager::ClampCameraAboveTerrain(ASolidCharacter* Captain, const
 		return;
 	}
 
-	UWorld* World = Captain->GetWorld();
-	if (!World)
+	UWorld* LiveWorld = Captain->GetWorld();
+	if (!LiveWorld)
 	{
 		return;
 	}
 
-	ASolidTerrainStreamer* Streamer = ASolidTerrainStreamer::FindExisting(World);
+	ASolidTerrainStreamer* Streamer = ASolidTerrainStreamer::FindExisting(LiveWorld);
 	if (!Streamer)
 	{
 		return;

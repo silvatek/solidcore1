@@ -1,6 +1,6 @@
 # HUD
 
-The HUD shows play information over the world. The player does not interact with it.
+The HUD shows play information over the world. The player does not interact with it. Toggling a HUD element on or off is not interacting with that element.
 
 The look is the translucent rounded chip the sight indicator uses.
 

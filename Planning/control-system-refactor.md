@@ -57,9 +57,9 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move inventory and squad-builder left clicks off the Captain.~~
     - ~~Move the storage click that opens the inventory off the Captain.~~
   - ~~Move the menu pointer updates off the Captain.~~
-  - Move the Captain tick refresh of the journal, company choice, squad builder, inventory, and furnishing column onto the UI Manager.
-  - Move `ConfirmStrongholdChoice` off the Captain.
-  - Remove `ConfirmExitSelection` from the Captain.
+  - ~~Move the Captain tick refresh of the journal, company choice, squad builder, inventory, and furnishing column onto the UI Manager.~~
+  - ~~Move `ConfirmStrongholdChoice` off the Captain.~~
+  - ~~Remove `ConfirmExitSelection` from the Captain.~~
 - ~~Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.~~
 - ~~Move HUD toggles, including F12, off `ASolidCharacter` to the HUD Manager.~~
 - ~~Use the viewport mouse for windowed menu hover, click, and the bronze pointer.~~

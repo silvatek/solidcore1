@@ -13,5 +13,5 @@
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Script key, click, and right mouse live on autoplay.")
+#define SOLID_BUILD_NOTE TEXT("Playshot and quad-split live on the UI Manager.")
 #endif

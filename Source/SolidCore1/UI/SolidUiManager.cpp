@@ -742,13 +742,13 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	{
 		FInputKeyBinding Playshot(FInputChord(EKeys::P, false, false, true, false), IE_Pressed);
 		Playshot.bConsumeInput = true;
-		Playshot.KeyDelegate.BindUObject(this, &USolidUiManager::TakePlayshot);
+		Playshot.KeyDelegate.BindDelegate(this, &USolidUiManager::TakePlayshot);
 		Bound->KeyBindings.Add(MoveTemp(Playshot));
 	}
 	{
 		FInputKeyBinding CycleSplit(FInputChord(EKeys::M, true, true, false, false), IE_Pressed);
 		CycleSplit.bConsumeInput = true;
-		CycleSplit.KeyDelegate.BindUObject(this, &USolidUiManager::CycleQuadSplit);
+		CycleSplit.KeyDelegate.BindDelegate(this, &USolidUiManager::CycleQuadSplit);
 		Bound->KeyBindings.Add(MoveTemp(CycleSplit));
 	}
 	PC->PushInputComponent(Bound);

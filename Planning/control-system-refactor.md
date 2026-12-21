@@ -25,7 +25,7 @@ The same function also binds zoom. Zoom is Sight Manager input. The wheel curren
 
 The same function also binds F9 and the sight controller toggle. Those keys go to the Sight Manager. F12 toggles the debug panel and goes to the HUD Manager. Playshot and quad-split keys are bound there as well, and they go to the UI Manager for now.
 
-A left click currently arrives on `ASolidCharacter` in `PollClickMovePress`. That path closes a message, presses character-editor and inventory UI, then later picks a forage pile, opens a stronghold site, opens storage, or click-moves. Picking up a stick is a world interaction. The menu, inventory, and character-editor presses on that same click are UI interactions.
+A left click is sampled independently by several pollers. The UI Manager timer polls overlay clicks, world UI clicks, inventory, the squad builder, menu hover, and the Character Editor pointer. `ASolidCharacter::PollClickMovePress` samples the same button for world interactions and click-move. Each poller keeps its own press-edge flag. Nothing marks a click as taken. A handler stays quiet by checking what else is open or under the pointer. Picking up a stick is a world interaction. Overlay, inventory, squad-builder, Character Editor, name-sign, arrange, and storage presses are UI interactions.
 
 `ASolidPlayerController` already owns pointer mode and mouse-button queries. The game mode owns the UI Manager in `Source/SolidCore1/UI/SolidUiManager.h`. That manager owns each panel's screen life, including `CloseAt` for a panel's own Close button. The manager does not yet take keys or mouse input for those panels.
 
@@ -88,4 +88,5 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move script key simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
     - ~~Move script left-click simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
     - ~~Move script right-mouse simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
+- Refactor the mouse click handling.
 - Refactor `USolidUiManager` so handling that belongs to one panel lives on that panel. The manager keeps the work shared by the panels.

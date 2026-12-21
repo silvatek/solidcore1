@@ -1,5 +1,8 @@
 #include "SolidEagleSight.h"
 #include "SolidCharacter.h"
+#include "SolidGameMode.h"
+#include "Engine/World.h"
+#include "Sight/SolidSightManager.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Content/SolidMaterials.h"
 #include "Engine/StaticMesh.h"
@@ -204,7 +207,13 @@ void ASolidCharacter::ApplyEagleSightCamera(float DeltaSeconds)
 	CameraBoom->SocketOffset = FRotationMatrix(Look).InverseTransformVector(WorldOffset);
 	CameraBoom->bEnableCameraLag = false;
 	CameraBoom->bDoCollisionTest = false;
-	CameraTerrainLiftCm = 0.f;
+	if (UWorld* LiveWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetSightManager().ClearTerrainLift();
+		}
+	}
 	ShowEagleSea(WorldMin, WorldMax);
 }
 

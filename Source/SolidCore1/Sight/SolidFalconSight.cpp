@@ -43,7 +43,7 @@ void ASolidCharacter::ApplyFalconSightCamera()
 		}
 	}
 
-	const float Alpha = SolidSight::FalconZoomAlpha(UserZoomArmLength, CameraZoomMin, CameraZoomMax);
+	const float Alpha = SolidSight::FalconZoomAlpha(GetUserZoomArmLength(), GetCameraZoomMin(), GetCameraZoomMax());
 	const FVector WorldOffset(
 		Horizontal.X,
 		Horizontal.Y,

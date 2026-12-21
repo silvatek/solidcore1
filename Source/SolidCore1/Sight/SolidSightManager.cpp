@@ -6,14 +6,22 @@
 #include "SolidGameMode.h"
 #include "SolidPlayerController.h"
 #include "SolidSight.h"
+#include "Camera/CameraComponent.h"
+#include "Company/SolidCompanionCharacter.h"
 #include "Company/SolidSquadBuilder.h"
-#include "HUD/SolidPointer.h"
-#include "Strongholds/Furnishings/SolidArrange.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "HUD/SolidPointer.h"
 #include "InputCoreTypes.h"
+#include "Math/RotationMatrix.h"
+#include "Strongholds/Furnishings/SolidArrange.h"
+#include "Terrain/SolidTerrainMap.h"
+#include "Terrain/SolidTerrainStreamer.h"
 #include "TimerManager.h"
 
 USolidSightManager::~USolidSightManager()
@@ -97,11 +105,11 @@ void USolidSightManager::ToggleSightFromInput()
 		Available.bEagle = GameMode->IsSightEnabled(ESolidSight::Eagle);
 	}
 
-	const ESolidSight Sight = Captain->GetSight();
-	const ESolidSight Next = SolidSight::Cycle(Sight, Available);
-	if (Next == Sight)
+	const ESolidSight Current = GetSight();
+	const ESolidSight Next = SolidSight::Cycle(Current, Available);
+	if (Next == Current)
 	{
-		UE_LOG(LogSolid, Warning, TEXT("Sight locked: %s"), SolidSight::Label(Sight));
+		UE_LOG(LogSolid, Warning, TEXT("Sight locked: %s"), SolidSight::Label(Current));
 		return;
 	}
 	Captain->SetSight(Next);
@@ -157,11 +165,11 @@ void USolidSightManager::Zoom(const float Axis)
 		}
 		return;
 	}
-	if (GameMode->GetUiManager().IsOverlaid() || Captain->IsTrueSight())
+	if (GameMode->GetUiManager().IsOverlaid() || IsTrueSight())
 	{
 		return;
 	}
-	Captain->ApplyWheelZoom(Axis);
+	ApplyWheelZoom(Axis);
 }
 
 void USolidSightManager::LookFromStick(const float Axis)
@@ -171,7 +179,7 @@ void USolidSightManager::LookFromStick(const float Axis)
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!Captain || Captain->IsTrueSight())
+	if (!Captain || IsTrueSight())
 	{
 		return;
 	}
@@ -204,7 +212,7 @@ void USolidSightManager::LookFromPointer()
 	ASolidPlayerController* PC = LiveWorld ? Cast<ASolidPlayerController>(LiveWorld->GetFirstPlayerController()) : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!Captain || Captain->IsTrueSight())
+	if (!Captain || IsTrueSight())
 	{
 		return;
 	}
@@ -237,7 +245,7 @@ void USolidSightManager::LookFromPointer()
 
 void USolidSightManager::ApplyScriptLook(ASolidCharacter* Captain, const FVector2D LookAxis)
 {
-	if (!Captain || Captain->IsTrueSight() || LookAxis.IsNearlyZero())
+	if (!Captain || IsTrueSight() || LookAxis.IsNearlyZero())
 	{
 		return;
 	}
@@ -248,6 +256,292 @@ void USolidSightManager::ApplyScriptLook(ASolidCharacter* Captain, const FVector
 		PlayerController->UpdateRotation(0.f);
 		PlayerController->RotationInput = FRotator::ZeroRotator;
 	}
+}
+
+void USolidSightManager::UpdateSquadCameraFraming(ASolidCharacter* Captain, const float DeltaTime)
+{
+	if (!Captain)
+	{
+		return;
+	}
+	if (UWorld* LiveWorld = Captain->GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().FreezesCamera())
+			{
+				return;
+			}
+		}
+	}
+
+	if (!IsEagleSight())
+	{
+		Captain->HideEagleSight();
+	}
+
+	if (IsTrueSight())
+	{
+		Captain->ApplyTrueSightCamera();
+		return;
+	}
+
+	if (IsFalconSight())
+	{
+		Captain->AimFalconAtCaptain();
+		return;
+	}
+
+	if (IsEagleSight())
+	{
+		Captain->ApplyEagleSightCamera(DeltaTime);
+		return;
+	}
+
+	FrameRavenSquad(Captain, DeltaTime);
+}
+
+void USolidSightManager::FrameRavenSquad(ASolidCharacter* Captain, const float DeltaTime)
+{
+	if (!Captain || !Captain->CameraBoom || !bFrameCompanions)
+	{
+		return;
+	}
+
+	// Only the locally controlled Captain drives the Squad framing camera.
+	if (!Captain->IsLocallyControlled())
+	{
+		return;
+	}
+
+	struct FSquadMember
+	{
+		FVector Location;
+		float CapsuleHalfHeight;
+	};
+
+	// Squad ≈ Captain + Companions currently present (not the full Company).
+	TArray<FSquadMember, TInlineAllocator<8>> SquadMembers;
+	{
+		float HalfHeight = 96.f;
+		if (const UCapsuleComponent* Capsule = Captain->GetCapsuleComponent())
+		{
+			HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+		}
+		SquadMembers.Add({ Captain->GetActorLocation(), HalfHeight });
+	}
+
+	if (UWorld* LiveWorld = Captain->GetWorld())
+	{
+		for (TActorIterator<ASolidCompanionCharacter> It(LiveWorld); It; ++It)
+		{
+			if (!IsValid(*It) || It->IsStagePreview())
+			{
+				continue;
+			}
+			if (FVector::DistSquared2D(Captain->GetActorLocation(), It->GetActorLocation())
+				> FramingMaxMemberCm * FramingMaxMemberCm)
+			{
+				continue;
+			}
+			float HalfHeight = 96.f;
+			if (const UCapsuleComponent* Capsule = It->GetCapsuleComponent())
+			{
+				HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+			}
+			SquadMembers.Add({ It->GetActorLocation(), HalfHeight });
+		}
+	}
+
+	const bool bSquadHasCompanions = SquadMembers.Num() > 1;
+	USpringArmComponent* CameraBoom = Captain->CameraBoom;
+
+	if (bDisableBoomCollisionWhileFraming)
+	{
+		// SC1-0025 popped narrower when the boom probe hit hills and collapsed arm length.
+		CameraBoom->bDoCollisionTest = !bSquadHasCompanions;
+	}
+
+	FVector DesiredTargetOffset = FVector::ZeroVector;
+	float FramingFitArm = 0.f;
+
+	if (bSquadHasCompanions)
+	{
+		FVector Center = FVector::ZeroVector;
+		for (const FSquadMember& Member : SquadMembers)
+		{
+			Center += Member.Location;
+		}
+		Center /= static_cast<float>(SquadMembers.Num());
+
+		FVector ToCenter = Center - Captain->GetActorLocation();
+		ToCenter.Z *= 0.45f;
+		DesiredTargetOffset = ToCenter;
+
+		FRotator ViewRot = Captain->GetControlRotation();
+		if (const APlayerController* PC = Cast<APlayerController>(Captain->GetController()))
+		{
+			ViewRot = PC->GetControlRotation();
+		}
+		const FRotationMatrix ViewMatrix(ViewRot);
+		const FVector CamRight = ViewMatrix.GetUnitAxis(EAxis::Y);
+		const FVector CamUp = ViewMatrix.GetUnitAxis(EAxis::Z);
+
+		float MaxRight = 0.f;
+		float MaxUp = 0.f;
+		for (const FSquadMember& Member : SquadMembers)
+		{
+			const FVector Delta = Member.Location - Center;
+			MaxRight = FMath::Max(MaxRight, FMath::Abs(FVector::DotProduct(Delta, CamRight)) + 45.f);
+			MaxUp = FMath::Max(
+				MaxUp,
+				FMath::Abs(FVector::DotProduct(Delta, CamUp)) + Member.CapsuleHalfHeight);
+		}
+
+		MaxRight += FramingPadding;
+		MaxUp += FramingPadding * 0.65f;
+
+		float VerticalFovDeg = Captain->FollowCamera ? Captain->FollowCamera->FieldOfView : 90.f;
+		VerticalFovDeg = FMath::Clamp(VerticalFovDeg, 40.f, 120.f);
+		const float HalfVFovRad = FMath::DegreesToRadians(VerticalFovDeg * 0.5f);
+		const float HalfHFovRad = FMath::Atan(FMath::Tan(HalfVFovRad) * FramingAspectRatio);
+
+		const float DistForWidth = MaxRight / FMath::Max(FMath::Tan(HalfHFovRad), 0.05f);
+		const float DistForHeight = MaxUp / FMath::Max(FMath::Tan(HalfVFovRad), 0.05f);
+		FramingFitArm = FMath::Clamp(
+			FMath::Max(DistForWidth, DistForHeight),
+			FramingMinArmLength,
+			FramingMaxArmLength);
+	}
+
+	// Wheel zoom owns arm length by default. Framing may only pull out if explicitly allowed
+	// (otherwise zoom-in hits CameraZoomMin while arm stays long — feels "stuck").
+	float DesiredArmLength = UserZoomArmLength;
+	if (bSquadHasCompanions && bFramingCanOverrideZoom && FramingFitArm > DesiredArmLength)
+	{
+		DesiredArmLength = FramingFitArm;
+	}
+	DesiredArmLength = FMath::Clamp(DesiredArmLength, CameraZoomMin, CameraZoomMax);
+
+	CameraBoom->TargetOffset = FMath::VInterpTo(
+		CameraBoom->TargetOffset, DesiredTargetOffset, DeltaTime, FramingOffsetInterpSpeed);
+
+	const float ArmInterpSpeed = (DesiredArmLength > CameraBoom->TargetArmLength)
+		? FramingZoomOutSpeed
+		: FramingZoomInSpeed;
+	CameraBoom->TargetArmLength = FMath::FInterpTo(
+		CameraBoom->TargetArmLength, DesiredArmLength, DeltaTime, ArmInterpSpeed);
+}
+
+void USolidSightManager::ClampCameraAboveTerrain(ASolidCharacter* Captain, const float DeltaTime)
+{
+	if (!Captain)
+	{
+		return;
+	}
+	if (UWorld* FreezeWorld = Captain->GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = FreezeWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			if (GameMode->GetUiManager().FreezesCamera())
+			{
+				return;
+			}
+		}
+	}
+
+	if (IsTrueSight() || IsFalconSight() || IsEagleSight()
+		|| !Captain->CameraBoom || !Captain->IsLocallyControlled())
+	{
+		return;
+	}
+
+	UWorld* World = Captain->GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	ASolidTerrainStreamer* Streamer = ASolidTerrainStreamer::FindExisting(World);
+	if (!Streamer)
+	{
+		return;
+	}
+
+	USpringArmComponent* CameraBoom = Captain->CameraBoom;
+	// Predict camera location the same way USpringArmComponent does (without terrain lift).
+	const FRotator ArmRot = CameraBoom->GetTargetRotation();
+	const FRotationMatrix ArmMatrix(ArmRot);
+	const FVector ArmOrigin = CameraBoom->GetComponentLocation() + CameraBoom->TargetOffset;
+	const FVector SocketXY = ArmMatrix.TransformVector(
+		FVector(CameraBoom->SocketOffset.X, CameraBoom->SocketOffset.Y, 0.f));
+	auto CameraAtScale = [&](float Scale)
+	{
+		return ArmOrigin
+			- ArmRot.Vector() * (CameraBoom->TargetArmLength * Scale)
+			+ SocketXY;
+	};
+
+	// Keep the camera over clear trail. Do not sample the camera to decide fog amount.
+	if (const USolidTerrainMap* Map = Streamer->GetTerrainMap())
+	{
+		if (Map->IsBuilt())
+		{
+			const float ClearScale = SolidSight::MaxClearScale([&](float Scale)
+			{
+				const FVector At = CameraAtScale(Scale);
+				return SolidSight::CameraGroundFog(*Map, At.X, At.Y);
+			});
+			if (ClearScale < 1.f - KINDA_SMALL_NUMBER)
+			{
+				CameraBoom->TargetArmLength *= ClearScale;
+			}
+		}
+	}
+
+	const FVector DesiredCam = CameraAtScale(1.f);
+
+	const float TerrainZ = Streamer->GetHeightAt(DesiredCam) + Streamer->CollisionHeightBias;
+	const float MinCamZ = TerrainZ + CameraTerrainClearance;
+	const float NeededLift = FMath::Clamp(
+		FMath::Max(0.f, MinCamZ - DesiredCam.Z),
+		0.f,
+		CameraTerrainLiftMax);
+
+	// Drop lift faster than we add it so the boom does not stay stuck high after cresting a hill.
+	const float LiftInterpSpeed = (NeededLift < CameraTerrainLiftCm)
+		? CameraTerrainLiftSpeed * 1.8f
+		: CameraTerrainLiftSpeed;
+	CameraTerrainLiftCm = FMath::FInterpTo(
+		CameraTerrainLiftCm, NeededLift, DeltaTime, LiftInterpSpeed);
+
+	// Convert world-up lift into spring-arm local SocketOffset so attachment keeps it.
+	const FVector LocalLift = ArmMatrix.InverseTransformVector(FVector(0.f, 0.f, CameraTerrainLiftCm));
+	CameraBoom->SocketOffset = FVector(
+		CameraBoom->SocketOffset.X,
+		CameraBoom->SocketOffset.Y,
+		0.f) + LocalLift;
+}
+
+void USolidSightManager::SetUserZoomArmLength(const float ArmCm)
+{
+	UserZoomArmLength = FMath::Clamp(ArmCm, CameraZoomMin, CameraZoomMax);
+}
+
+void USolidSightManager::ApplyWheelZoom(const float Axis)
+{
+	// Clamp axis — some platforms deliver large wheel spikes in one tick.
+	const float Clamped = FMath::Clamp(Axis, -3.f, 3.f);
+	if (FMath::IsNearlyZero(Clamped))
+	{
+		return;
+	}
+
+	// Scroll up (positive) zooms out → longer arm.
+	UserZoomArmLength = FMath::Clamp(
+		UserZoomArmLength + Clamped * CameraZoomStep,
+		CameraZoomMin,
+		CameraZoomMax);
 }
 
 void USolidSightManager::Tick(const float DeltaTime)

@@ -590,6 +590,11 @@ bool USolidUiManager::HidesHud() const
 	return Panel != nullptr && Panel->HidesHud();
 }
 
+bool USolidUiManager::FreezesCamera() const
+{
+	return Panel != nullptr && Panel->FreezesCamera();
+}
+
 FSolidUiPanel* USolidUiManager::GetPanel() const
 {
 	return Panel;

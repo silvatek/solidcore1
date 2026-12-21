@@ -37,30 +37,3 @@ float SolidSight::CameraGroundFog(const USolidTerrainMap& Map, const float World
 	return Fog;
 }
 
-void ASolidCharacter::UpdateSquadCameraFraming(float DeltaTime)
-{
-	if (!IsEagleSight())
-	{
-		HideEagleSight();
-	}
-
-	if (IsTrueSight())
-	{
-		ApplyTrueSightCamera();
-		return;
-	}
-
-	if (IsFalconSight())
-	{
-		AimFalconAtCaptain();
-		return;
-	}
-
-	if (IsEagleSight())
-	{
-		ApplyEagleSightCamera(DeltaTime);
-		return;
-	}
-
-	FrameRavenSquad(DeltaTime);
-}

@@ -124,6 +124,7 @@ public:
 	virtual void Close() override;
 	virtual void Move(int32 Delta) override;
 	virtual bool HidesHud() const override;
+	virtual bool FreezesCamera() const override;
 
 protected:
 	virtual void BuildWidget() override;

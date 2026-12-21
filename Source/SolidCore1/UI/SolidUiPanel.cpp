@@ -90,6 +90,11 @@ bool FSolidUiPanel::HidesHud() const
 	return false;
 }
 
+bool FSolidUiPanel::FreezesCamera() const
+{
+	return false;
+}
+
 TSharedPtr<SWidget> FSolidUiPanel::GetWidget()
 {
 	if (!Widget.IsValid())

@@ -308,6 +308,11 @@ bool FSolidCharacterEditor::HidesHud() const
 	return true;
 }
 
+bool FSolidCharacterEditor::FreezesCamera() const
+{
+	return true;
+}
+
 void FSolidCharacterEditor::Open()
 {
 	CompanionIndex = 0;

@@ -47,6 +47,8 @@ public:
 	bool IsOverlaid() const;
 	/** True when the panel on screen hides the HUD chips and the battle board. */
 	bool HidesHud() const;
+	/** True when the panel on screen freezes camera movement. */
+	bool FreezesCamera() const;
 	FSolidUiPanel* GetPanel() const;
 	FSolidCredits& GetCredits();
 	const FSolidCredits& GetCredits() const;

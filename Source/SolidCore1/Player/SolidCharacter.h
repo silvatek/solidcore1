@@ -42,7 +42,7 @@ public:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 	FORCEINLINE USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
-	FORCEINLINE float GetUserZoomArmLength() const { return UserZoomArmLength; }
+	float GetUserZoomArmLength() const;
 	FORCEINLINE USceneComponent* GetNameLabelRoot() const { return NameLabelRoot; }
 	FORCEINLINE UTextRenderComponent* GetNameLabel() const { return NameLabel; }
 	FORCEINLINE UStaticMeshComponent* GetNameLabelBorder() const { return NameLabelBorder; }
@@ -66,13 +66,14 @@ public:
 	float GetSquadFormationDrillPhaseRemaining() const { return SquadFormationDrill.PhaseSecondsRemaining; }
 
 	/** Mouse-wheel boom limit (cm). Fog curtains are taller than this. */
-	float GetCameraZoomMax() const { return CameraZoomMax; }
+	float GetCameraZoomMax() const;
+	float GetCameraZoomMin() const;
 
 	/** F9 cycles the sights that are unlocked. */
-	ESolidSight GetSight() const { return Sight; }
-	bool IsTrueSight() const { return SolidSight::IsTrueSight(Sight); }
-	bool IsFalconSight() const { return SolidSight::IsFalconSight(Sight); }
-	bool IsEagleSight() const { return SolidSight::IsEagleSight(Sight); }
+	ESolidSight GetSight() const;
+	bool IsTrueSight() const;
+	bool IsFalconSight() const;
+	bool IsEagleSight() const;
 	/** Entering true sight levels the camera. Yaw stays. */
 	void SetSight(ESolidSight NewSight);
 	/** Raven sight, this look, and this boom length. */
@@ -111,6 +112,7 @@ public:
 	bool StopAutoPlay(const TCHAR* Reason);
 
 	friend class FSolidAutoPlay;
+	friend class USolidSightManager;
 
 protected:
 	void ApplyNameLabel();
@@ -193,8 +195,6 @@ protected:
 	void HideEagleSight();
 	/** Falcon Sight. The view stays on the captain. */
 	void AimFalconAtCaptain();
-	/** Raven sight. Frame the captain and the companions who are out. */
-	void FrameRavenSquad(float DeltaTime);
 	bool IsAutoPlayRunning() const;
 	bool IsArrangingFurniture() const;
 	/** The Arrange furniture plate under the pointer, including while the right button looks. */
@@ -218,15 +218,6 @@ protected:
 	void UpdateLocomotionAnim();
 	bool PlayLocomotionClip(UAnimSequence* Anim);
 
-	/**
-	 * Squad camera: pull the boom toward the Squad center and optionally lengthen
-	 * so the Captain and active Companions stay framed. (Company is not framed.)
-	 */
-	void UpdateSquadCameraFraming(float DeltaTime);
-
-	/** Lift the boom socket so the camera stays above procedural terrain (no arm collapse). */
-	void ClampCameraAboveTerrain(float DeltaTime);
-
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<USpringArmComponent> CameraBoom;
 
@@ -248,78 +239,6 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character|Name", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UTextRenderComponent> NameLabel;
-
-	/** When true, camera frames the Squad (Captain + Companions currently in the world). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing")
-	bool bFrameCompanions = true;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "200.0"))
-	float FramingMinArmLength = 450.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "400.0"))
-	float FramingMaxArmLength = 4000.f;
-
-	/** Extra world centimeters outside the projected Squad extents. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "0.0"))
-	float FramingPadding = 280.f;
-
-	/** A companion farther than this is left out of the frame. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "200.0"))
-	float FramingMaxMemberCm = 2500.f;
-
-	/** Zoom-out speed when the Squad needs a wider shot. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "0.1"))
-	float FramingZoomOutSpeed = 8.f;
-
-	/** Zoom-in speed (kept low so terrain boom-collision / brief gaps do not pop Companions out). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "0.1"))
-	float FramingZoomInSpeed = 1.2f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "0.1"))
-	float FramingOffsetInterpSpeed = 6.f;
-
-	/**
-	 * Spring-arm collision against hills collapses TargetArmLength and clips Companions.
-	 * When true, collision probes are disabled while any Companion is in the Squad frame.
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing")
-	bool bDisableBoomCollisionWhileFraming = true;
-
-	/** Assumed viewport aspect when computing horizontal FOV fit. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing", meta = (ClampMin = "1.0"))
-	float FramingAspectRatio = 16.f / 9.f;
-
-	/** Minimum camera height above sampled terrain surface (cm). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Terrain", meta = (ClampMin = "0.0"))
-	float CameraTerrainClearance = 120.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Terrain", meta = (ClampMin = "0.1"))
-	float CameraTerrainLiftSpeed = 10.f;
-
-	/** Hard cap on terrain lift so hill samples cannot fling the boom (cm). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Terrain", meta = (ClampMin = "0.0"))
-	float CameraTerrainLiftMax = 280.f;
-
-	/**
-	 * When true, Squad framing may lengthen the boom past zoom.
-	 * When false (default), mouse-wheel zoom fully controls arm length; framing only recenters.
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Framing")
-	bool bFramingCanOverrideZoom = false;
-
-	/** Player-chosen boom length (cm); mouse wheel adjusts this. Framing may only pull farther out. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Zoom", meta = (ClampMin = "100.0"))
-	float UserZoomArmLength = 450.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Zoom", meta = (ClampMin = "100.0"))
-	float CameraZoomMin = 250.f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Zoom", meta = (ClampMin = "300.0"))
-	float CameraZoomMax = 2000.f;
-
-	/** Arm cm change per mouse-wheel notch (MouseWheelAxis is typically ±1). */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Camera|Zoom", meta = (ClampMin = "1.0"))
-	float CameraZoomStep = 80.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;
@@ -382,9 +301,6 @@ protected:
 	float SprintSpeed = 900.f;
 
 	bool bIsSprinting = false;
-
-	/** Smoothed world-Z lift applied via spring-arm SocketOffset (keeps camera above terrain). */
-	float CameraTerrainLiftCm = 0.f;
 
 	/** Eagle Sight height above the ground. It rises until the shorter side of the window shows the square. */
 	float EagleSightHeightCm = 0.f;

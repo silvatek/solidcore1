@@ -18,6 +18,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
 	USolidUiManager& Manager = *ManagerObject;
 	TestFalse(TEXT("the manager starts with no panel"), Manager.IsOverlaid());
+	TestFalse(TEXT("an empty manager does not freeze the camera"), Manager.FreezesCamera());
 	TestNull(TEXT("an empty manager has no panel"), Manager.GetPanel());
 	TestFalse(TEXT("the manager owns closed credits"), Manager.GetCredits().IsOpen());
 	TestTrue(TEXT("credits is an overlay"), Manager.GetCredits().IsOverlay());
@@ -38,6 +39,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 
 	Manager.Show(nullptr, Manager.GetCredits());
 	TestTrue(TEXT("the manager shows the credits panel"), Manager.IsOverlaid());
+	TestFalse(TEXT("credits does not freeze the camera"), Manager.FreezesCamera());
 	TestTrue(TEXT("the shown panel is the credits the manager owns"), Manager.GetPanel() == &Manager.GetCredits());
 	TestTrue(TEXT("showing opens the panel"), Manager.GetCredits().IsOpen());
 	TestTrue(TEXT("credits has a widget for the manager"), Manager.GetCredits().GetWidget().IsValid());
@@ -137,6 +139,14 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the shown panel is the inventory"), Manager.GetPanel() == &Manager.GetInventory());
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the inventory"), Manager.GetInventory().IsOpen());
+
+	Manager.Show(nullptr, Manager.GetMainMenu());
+	TestFalse(TEXT("the main menu does not freeze the camera"), Manager.FreezesCamera());
+	Manager.Hide();
+	Manager.Show(nullptr, Manager.GetCharacterEditor());
+	TestTrue(TEXT("the character editor freezes the camera"), Manager.FreezesCamera());
+	Manager.Hide();
+	TestFalse(TEXT("hiding the character editor unfreezes the camera"), Manager.FreezesCamera());
 	return true;
 }
 

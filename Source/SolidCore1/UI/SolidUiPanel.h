@@ -29,6 +29,8 @@ public:
 	virtual bool HidesPointer() const;
 	/** True when this panel hides the HUD chips and the battle board. */
 	virtual bool HidesHud() const;
+	/** True when this panel freezes camera movement. */
+	virtual bool FreezesCamera() const;
 
 	/** The widget the host puts on screen. Builds it the first time it is asked for. */
 	TSharedPtr<SWidget> GetWidget();

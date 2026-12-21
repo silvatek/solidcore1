@@ -111,7 +111,7 @@ ASolidCharacter::ASolidCharacter()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = UserZoomArmLength;
+	CameraBoom->TargetArmLength = 450.f;
 	CameraBoom->bUsePawnControlRotation = true;
 	CameraBoom->bEnableCameraLag = true;
 	CameraBoom->CameraLagSpeed = 10.f;
@@ -343,18 +343,13 @@ void ASolidCharacter::Tick(float DeltaTime)
 	SolidGroundMove::Hold(this);
 	UpdateBodyShadow();
 	UpdateLocomotionAnim();
-	bool bEditorOpen = false;
-	if (UWorld* EditorWorld = GetWorld())
+	if (UWorld* CameraWorld = GetWorld())
 	{
-		if (const ASolidGameMode* EditorMode = EditorWorld->GetAuthGameMode<ASolidGameMode>())
+		if (ASolidGameMode* CameraMode = CameraWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			bEditorOpen = EditorMode->GetUiManager().GetCharacterEditor().IsOpen();
+			CameraMode->GetSightManager().UpdateSquadCameraFraming(this, DeltaTime);
+			CameraMode->GetSightManager().ClampCameraAboveTerrain(this, DeltaTime);
 		}
-	}
-	if (!bEditorOpen)
-	{
-		UpdateSquadCameraFraming(DeltaTime);
-		ClampCameraAboveTerrain(DeltaTime);
 	}
 	SolidNameLabel::FaceViewCamera(NameLabelRoot, GetWorld());
 }
@@ -529,14 +524,91 @@ void ASolidCharacter::UpdateNameLabelVisibility()
 	NameLabelRoot->SetVisibility(bShow, /*bPropagateToChildren=*/true);
 }
 
+float ASolidCharacter::GetUserZoomArmLength() const
+{
+	if (const UWorld* LiveWorld = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			return GameMode->GetSightManager().GetUserZoomArmLength();
+		}
+	}
+	return 450.f;
+}
+
+float ASolidCharacter::GetCameraZoomMin() const
+{
+	if (const UWorld* LiveWorld = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			return GameMode->GetSightManager().GetCameraZoomMin();
+		}
+	}
+	return 250.f;
+}
+
+float ASolidCharacter::GetCameraZoomMax() const
+{
+	if (const UWorld* LiveWorld = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			return GameMode->GetSightManager().GetCameraZoomMax();
+		}
+	}
+	return 2000.f;
+}
+
+ESolidSight ASolidCharacter::GetSight() const
+{
+	if (const UWorld* LiveWorld = GetWorld())
+	{
+		if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			return GameMode->GetSightManager().GetSight();
+		}
+	}
+	return Sight;
+}
+
+bool ASolidCharacter::IsTrueSight() const
+{
+	return SolidSight::IsTrueSight(GetSight());
+}
+
+bool ASolidCharacter::IsFalconSight() const
+{
+	return SolidSight::IsFalconSight(GetSight());
+}
+
+bool ASolidCharacter::IsEagleSight() const
+{
+	return SolidSight::IsEagleSight(GetSight());
+}
+
 void ASolidCharacter::SetSight(const ESolidSight NewSight)
 {
-	if (Sight == NewSight)
+	if (GetSight() == NewSight)
 	{
 		return;
 	}
 
-	Sight = NewSight;
+	if (UWorld* LiveWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetSightManager().SetSight(NewSight);
+		}
+		else
+		{
+			Sight = NewSight;
+		}
+	}
+	else
+	{
+		Sight = NewSight;
+	}
 	if (SolidSight::IsTrueSight(NewSight))
 	{
 		ClearClickMove();
@@ -551,7 +623,7 @@ void ASolidCharacter::SetSight(const ESolidSight NewSight)
 	{
 		AimFalconAtCaptain();
 	}
-	UE_LOG(LogSolid, Warning, TEXT("Sight: %s"), SolidSight::Label(Sight));
+	UE_LOG(LogSolid, Warning, TEXT("Sight: %s"), SolidSight::Label(GetSight()));
 }
 
 void ASolidCharacter::AimRaven(const float PitchDeg, const float YawDeg, const float ArmCm)
@@ -560,7 +632,13 @@ void ASolidCharacter::AimRaven(const float PitchDeg, const float YawDeg, const f
 	{
 		SetSight(ESolidSight::Raven);
 	}
-	UserZoomArmLength = FMath::Clamp(ArmCm, CameraZoomMin, CameraZoomMax);
+	if (UWorld* LiveWorld = GetWorld())
+	{
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetSightManager().SetUserZoomArmLength(ArmCm);
+		}
+	}
 	ApplyRavenSightCamera();
 	if (Controller)
 	{
@@ -570,7 +648,7 @@ void ASolidCharacter::AimRaven(const float PitchDeg, const float YawDeg, const f
 
 void ASolidCharacter::ToggleSight()
 {
-	SetSight(SolidSight::Toggle(Sight));
+	SetSight(SolidSight::Toggle(GetSight()));
 }
 
 bool ASolidCharacter::IsAutoPlayRunning() const
@@ -1729,18 +1807,13 @@ void ASolidCharacter::StopJumpFromInput()
 
 void ASolidCharacter::ApplyWheelZoom(const float Axis)
 {
-	// Clamp axis — some platforms deliver large wheel spikes in one tick.
-	const float Clamped = FMath::Clamp(Axis, -3.f, 3.f);
-	if (FMath::IsNearlyZero(Clamped))
+	if (UWorld* LiveWorld = GetWorld())
 	{
-		return;
+		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+		{
+			GameMode->GetSightManager().ApplyWheelZoom(Axis);
+		}
 	}
-
-	// Scroll up (positive) zooms out → longer arm.
-	UserZoomArmLength = FMath::Clamp(
-		UserZoomArmLength + Clamped * CameraZoomStep,
-		CameraZoomMin,
-		CameraZoomMax);
 }
 
 void ASolidCharacter::StartSprint()

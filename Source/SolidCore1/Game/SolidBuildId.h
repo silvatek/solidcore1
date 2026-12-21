@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1166")
+#define SOLID_BUILD_ID TEXT("SC1-1167")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The Captain click path no longer asks whether the Character Editor is open.")
+#define SOLID_BUILD_NOTE TEXT("Sight Manager holds camera freeze, framing, terrain clamp, sight, and zoom.")
 #endif

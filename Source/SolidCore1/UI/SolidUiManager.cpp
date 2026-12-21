@@ -1128,7 +1128,7 @@ void USolidUiManager::HandleWorldUiClick()
 	{
 		return;
 	}
-	Captain->UpdateCavePassageHover();
+	GameMode->UpdateArrangePointer(Origin, Direction, true);
 	int32 Row = INDEX_NONE;
 	if (bHasMouse && SelectAt(MouseX, MouseY))
 	{

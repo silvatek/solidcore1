@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1140")
+#define SOLID_BUILD_ID TEXT("SC1-1141")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The UI Manager is a UObject and binds Escape and Slash.")
+#define SOLID_BUILD_NOTE TEXT("The game mode creates the UI Manager as a default subobject.")
 #endif

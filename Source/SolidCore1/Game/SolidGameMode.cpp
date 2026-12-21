@@ -131,7 +131,7 @@ ASolidGameMode::ASolidGameMode()
 
 	PlayerControllerClass = ASolidPlayerController::StaticClass();
 	HUDClass = ASolidHUD::StaticClass();
-	UiManager = NewObject<USolidUiManager>(this);
+	UiManager = CreateDefaultSubobject<USolidUiManager>(TEXT("UiManager"));
 	bAutoSpawnTerrainStreamer = true;
 	bAutoSpawnCompanion = true;
 	CompanionClass = ASolidCompanionCharacter::StaticClass();

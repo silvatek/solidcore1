@@ -530,8 +530,7 @@ bool ASolidCharacter::IsMenuOverlayOpen() const
 	}
 	if (const ASolidHUD* HUD = GetSolidHUD())
 	{
-		return HUD->IsCharacterEditorOpen()
-			|| HUD->IsStrongholdChoiceOpen();
+		return HUD->IsCharacterEditorOpen();
 	}
 	return false;
 }
@@ -1144,14 +1143,6 @@ void ASolidCharacter::CharacterEditorNudgeLeft()
 			}
 		}
 	}
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		if (HUD->IsStrongholdChoiceOpen())
-		{
-			HUD->MoveStrongholdChoiceGroup(-1);
-			return;
-		}
-	}
 	NudgeCharacterEditorSlider(-1);
 }
 
@@ -1165,14 +1156,6 @@ void ASolidCharacter::CharacterEditorNudgeRight()
 			{
 				return;
 			}
-		}
-	}
-	if (ASolidHUD* HUD = GetSolidHUD())
-	{
-		if (HUD->IsStrongholdChoiceOpen())
-		{
-			HUD->MoveStrongholdChoiceGroup(1);
-			return;
 		}
 	}
 	NudgeCharacterEditorSlider(1);
@@ -1472,10 +1455,6 @@ void ASolidCharacter::MainMenuMoveUp()
 			HUD->MoveCharacterEditorSlider(-1);
 			return;
 		}
-		if (HUD->IsStrongholdChoiceOpen())
-		{
-			HUD->MoveStrongholdChoice(-1);
-		}
 	}
 }
 
@@ -1510,10 +1489,6 @@ void ASolidCharacter::MainMenuMoveDown()
 		{
 			HUD->MoveCharacterEditorSlider(1);
 			return;
-		}
-		if (HUD->IsStrongholdChoiceOpen())
-		{
-			HUD->MoveStrongholdChoice(1);
 		}
 	}
 }
@@ -1593,18 +1568,26 @@ void ASolidCharacter::ChooseMainMenuIndex(const int32 Index)
 			}
 		}
 	}
-	if (HUD->IsStrongholdChoiceOpen())
+	if (UWorld* SiteWorld = GetWorld())
 	{
-		HUD->SelectStrongholdChoiceNumber(Index);
-		if (HUD->IsStrongholdCancelRow())
+		if (ASolidGameMode* SiteMode = SiteWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			HUD->CloseStrongholdChoice();
+			FSolidStrongholdSite& SitePage = SiteMode->GetUiManager().GetStrongholdSite();
+			if (SitePage.IsOpen())
+			{
+				SitePage.SelectNumber(Index);
+				SiteMode->GetUiManager().RefreshShownWidget(SiteWorld);
+				if (SitePage.IsCancel())
+				{
+					SiteMode->GetUiManager().Hide();
+				}
+				else if (SitePage.IsConfirm())
+				{
+					ConfirmStrongholdChoice();
+				}
+				return;
+			}
 		}
-		else if (HUD->IsStrongholdConfirmRow())
-		{
-			ConfirmStrongholdChoice();
-		}
-		return;
 	}
 	if (UWorld* World = GetWorld())
 	{
@@ -1872,23 +1855,24 @@ void ASolidCharacter::MainMenuConfirm()
 				ConfirmPortalSelection();
 				return;
 			}
+			if (GameMode->GetUiManager().GetStrongholdSite().IsOpen())
+			{
+				FSolidStrongholdSite& SitePage = GameMode->GetUiManager().GetStrongholdSite();
+				if (SitePage.IsCancel())
+				{
+					GameMode->GetUiManager().Hide();
+				}
+				else if (SitePage.IsConfirm())
+				{
+					ConfirmStrongholdChoice();
+				}
+				return;
+			}
 		}
 	}
 	ASolidHUD* HUD = GetSolidHUD();
 	if (!HUD)
 	{
-		return;
-	}
-	if (HUD->IsStrongholdChoiceOpen())
-	{
-		if (HUD->IsStrongholdCancelRow())
-		{
-			HUD->CloseStrongholdChoice();
-		}
-		else if (HUD->IsStrongholdConfirmRow())
-		{
-			ConfirmStrongholdChoice();
-		}
 		return;
 	}
 	if (UWorld* SquadWorld = GetWorld())
@@ -2609,8 +2593,7 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 {
 	UWorld* World = GetWorld();
 	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	ASolidHUD* HUD = GetSolidHUD();
-	if (!Site || !GameMode || !HUD)
+	if (!Site || !GameMode)
 	{
 		return;
 	}
@@ -2628,23 +2611,40 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 	{
 		return;
 	}
-	HUD->OpenStrongholdChoice(Site->GetTerrainPoint(), Choices);
+	if (ASolidHUD* HUD = GetSolidHUD())
+	{
+		if (HUD->IsCharacterEditorOpen())
+		{
+			HUD->CloseCharacterEditor();
+		}
+	}
+	FSolidStrongholdSite& Page = GameMode->GetUiManager().GetStrongholdSite();
+	Page.Open(Site->GetTerrainPoint(), Choices);
+	if (Page.IsOpen())
+	{
+		GameMode->GetUiManager().Show(World, Page);
+	}
 }
 
 void ASolidCharacter::ConfirmStrongholdChoice()
 {
-	ASolidHUD* HUD = GetSolidHUD();
 	UWorld* World = GetWorld();
 	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!HUD || !HUD->IsStrongholdChoiceOpen() || !GameMode)
+	if (!GameMode)
 	{
 		return;
 	}
 
-	const FIntPoint Cell = HUD->GetStrongholdChoiceCell();
-	const ESolidStrongholdSize Size = HUD->GetStrongholdChoiceSize();
-	const ESolidStrongholdType Type = HUD->GetStrongholdChoiceType();
-	HUD->CloseStrongholdChoice();
+	FSolidStrongholdSite& Page = GameMode->GetUiManager().GetStrongholdSite();
+	if (!Page.IsOpen())
+	{
+		return;
+	}
+
+	const FIntPoint Cell = Page.GetCell();
+	const ESolidStrongholdSize Size = Page.GetSize();
+	const ESolidStrongholdType Type = Page.GetType();
+	GameMode->GetUiManager().Hide();
 	GameMode->EnterChosenStronghold(Cell, Size, Type);
 }
 
@@ -2825,6 +2825,7 @@ void ASolidCharacter::UpdateMenuPointerHover()
 	bool bMainMenuOpen = false;
 	bool bConfirmationOpen = false;
 	bool bPortalOpen = false;
+	bool bStrongholdSiteOpen = false;
 	if (UWorld* World = GetWorld())
 	{
 		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
@@ -2832,13 +2833,14 @@ void ASolidCharacter::UpdateMenuPointerHover()
 			bMainMenuOpen = GameMode->GetUiManager().GetMainMenu().IsOpen();
 			bConfirmationOpen = GameMode->GetUiManager().GetConfirmation().IsOpen();
 			bPortalOpen = GameMode->GetUiManager().GetPortal().IsOpen();
+			bStrongholdSiteOpen = GameMode->GetUiManager().GetStrongholdSite().IsOpen();
 		}
 	}
 	const bool bChoiceList = HUD && MenuSelectsOnHover(
 		bMainMenuOpen,
 		bConfirmationOpen,
 		bPortalOpen,
-		HUD->IsStrongholdChoiceOpen());
+		bStrongholdSiteOpen);
 	if (!bChoiceList)
 	{
 		bMenuPointerSampled = false;
@@ -2968,21 +2970,6 @@ void ASolidCharacter::PollClickMovePress()
 				}
 			}
 		}
-		if (HUD->IsStrongholdChoiceOpen())
-		{
-			if (ReadPointerPosition(X, Y) && HUD->SelectChoiceAt(X, Y))
-			{
-				if (HUD->IsStrongholdCancelRow())
-				{
-					HUD->CloseStrongholdChoice();
-				}
-				else if (HUD->IsStrongholdConfirmRow())
-				{
-					ConfirmStrongholdChoice();
-				}
-			}
-			return;
-		}
 		if (UWorld* World = GetWorld())
 		{
 			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
@@ -3041,6 +3028,17 @@ void ASolidCharacter::PollClickMovePress()
 						if (bChosen || (bSelected && NamePage.TakeConfirm()))
 						{
 							MainMenuConfirm();
+						}
+					}
+					else if (GameMode->GetUiManager().GetStrongholdSite().IsOpen())
+					{
+						FSolidStrongholdSite& SitePage = GameMode->GetUiManager().GetStrongholdSite();
+						const bool bChosen = SitePage.TakeConfirm();
+						const bool bSelected = ReadPointerPosition(X, Y)
+							&& GameMode->GetUiManager().SelectAt(X, Y);
+						if (bChosen || (bSelected && SitePage.TakeConfirm()))
+						{
+							ConfirmStrongholdChoice();
 						}
 					}
 					else if (ReadPointerPosition(X, Y))

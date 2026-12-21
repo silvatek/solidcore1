@@ -1729,13 +1729,8 @@ bool FSolidAutoPlay::TickChooseStronghold(
 	ASolidCharacter& Captain,
 	const FStep& Step)
 {
-	ASolidHUD* HUD = HudOf(Captain);
-	if (!HUD)
-	{
-		return false;
-	}
-
-	if (!HUD->IsStrongholdChoiceOpen())
+	FSolidStrongholdSite& SitePage = Mode.GetUiManager().GetStrongholdSite();
+	if (!SitePage.IsOpen())
 	{
 		UWorld* World = Mode.GetWorld();
 		ASolidTerrainStreamer* Streamer = World ? ASolidTerrainStreamer::FindExisting(World) : nullptr;
@@ -1805,20 +1800,20 @@ bool FSolidAutoPlay::TickChooseStronghold(
 
 	int32 SizeIndex = INDEX_NONE;
 	int32 TypeIndex = INDEX_NONE;
-	for (int32 Index = 0; Index < HUD->GetStrongholdChoiceCount(); ++Index)
+	for (int32 Index = 0; Index < SitePage.GetCount(); ++Index)
 	{
-		HUD->SetStrongholdChoiceIndex(Index);
-		if (HUD->GetStrongholdChoiceIndex() != Index)
+		SitePage.SetIndex(Index);
+		if (SitePage.GetIndex() != Index)
 		{
 			continue;
 		}
-		if (HUD->GetStrongholdChoiceKind() == ESolidStrongholdChoiceKind::Size
-			&& HUD->GetStrongholdChoiceSize() == Step.StrongholdSize)
+		if (SitePage.GetKind() == ESolidStrongholdChoiceKind::Size
+			&& SitePage.GetSize() == Step.StrongholdSize)
 		{
 			SizeIndex = Index;
 		}
-		if (HUD->GetStrongholdChoiceKind() == ESolidStrongholdChoiceKind::Type
-			&& HUD->GetStrongholdChoiceType() == Step.StrongholdType)
+		if (SitePage.GetKind() == ESolidStrongholdChoiceKind::Type
+			&& SitePage.GetType() == Step.StrongholdType)
 		{
 			TypeIndex = Index;
 		}
@@ -1828,10 +1823,10 @@ bool FSolidAutoPlay::TickChooseStronghold(
 		Stop();
 		return false;
 	}
-	HUD->SetStrongholdChoiceIndex(SizeIndex);
-	HUD->SetStrongholdChoiceIndex(TypeIndex);
-	if (HUD->GetStrongholdChoiceSize() != Step.StrongholdSize
-		|| HUD->GetStrongholdChoiceType() != Step.StrongholdType)
+	SitePage.SetIndex(SizeIndex);
+	SitePage.SetIndex(TypeIndex);
+	if (SitePage.GetSize() != Step.StrongholdSize
+		|| SitePage.GetType() != Step.StrongholdType)
 	{
 		Stop();
 		return false;

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1131")
+#define SOLID_BUILD_ID TEXT("SC1-1132")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Squad builder uses three columns, with arrows for companions and plans.")
+#define SOLID_BUILD_NOTE TEXT("The stronghold site page is a UI Manager panel.")
 #endif

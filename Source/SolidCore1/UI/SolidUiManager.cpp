@@ -150,6 +150,7 @@ FSolidUiManager::FSolidUiManager()
 	, Inventory(MakeUnique<FSolidInventory>())
 	, SquadBuilder(MakeUnique<FSolidSquadBuilder>())
 	, StrongholdName(MakeUnique<FSolidStrongholdName>())
+	, StrongholdSite(MakeUnique<FSolidStrongholdSite>())
 {
 	Credits->SetCloseHandler([this]()
 	{
@@ -168,6 +169,10 @@ FSolidUiManager::FSolidUiManager()
 		Hide();
 	});
 	StrongholdName->SetCloseHandler([this]()
+	{
+		Hide();
+	});
+	StrongholdSite->SetCloseHandler([this]()
 	{
 		Hide();
 	});
@@ -296,6 +301,16 @@ FSolidStrongholdName& FSolidUiManager::GetStrongholdName()
 const FSolidStrongholdName& FSolidUiManager::GetStrongholdName() const
 {
 	return *StrongholdName;
+}
+
+FSolidStrongholdSite& FSolidUiManager::GetStrongholdSite()
+{
+	return *StrongholdSite;
+}
+
+const FSolidStrongholdSite& FSolidUiManager::GetStrongholdSite() const
+{
+	return *StrongholdSite;
 }
 
 void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)

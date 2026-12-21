@@ -4,6 +4,7 @@
 #include "Strongholds/Furnishings/SolidStrongholdGrid.h"
 #include "SolidTerrainTypes.h"
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
+#include "UI/SolidUiPanel.h"
 #include "SolidStronghold.generated.h"
 
 /** What the company base is. Dungeon is the first; Fortress and Tower come later. */
@@ -747,10 +748,9 @@ namespace SolidStrongholdTransition
 }
 
 /** The stronghold site page. It owns whether it is open, the cursor, and the picked size and type. */
-class FSolidStrongholdSite
+class FSolidStrongholdSite : public FSolidUiPanel
 {
 public:
-	bool IsOpen() const;
 	int32 GetIndex() const;
 	int32 GetCount() const;
 	FIntPoint GetCell() const;
@@ -763,18 +763,26 @@ public:
 	bool IsRowEnabled(const FSolidStrongholdChoice& Choice) const;
 
 	void Open(FIntPoint Cell, const TArray<FSolidStrongholdChoice>& Choices);
-	void Close();
+	virtual void Close() override;
 	void SetIndex(int32 Index);
 	/** Up and Down stay in the size list, the type list, or the buttons. */
-	void Move(int32 Delta);
+	virtual void Move(int32 Delta) override;
 	/** Left and Right move between the size list, the type list, and the buttons. */
-	void MoveGroup(int32 Delta);
+	virtual void MoveGroup(int32 Delta) override;
 	/** A number key selects that row inside the current group. */
 	void SelectNumber(int32 Ordinal);
 	/** 0 Confirm, 1 Cancel. */
 	void SelectButton(int32 Button);
+	/** True once after Confirm. The next ask clears it. */
+	bool TakeConfirm();
+
+	virtual bool SelectAt(float X, float Y) override;
+
+protected:
+	virtual void BuildWidget() override;
 
 private:
+	void Rebuild();
 	enum class EGroup : uint8
 	{
 		Size,
@@ -788,7 +796,6 @@ private:
 	bool RowInGroup(const FSolidStrongholdChoice& Choice, EGroup Which) const;
 	EGroup GroupOf(const FSolidStrongholdChoice& Choice) const;
 
-	bool bOpen = false;
 	EGroup Group = EGroup::Size;
 	int32 Index = 0;
 	int32 Button = 0;
@@ -796,4 +803,8 @@ private:
 	TArray<FSolidStrongholdChoice> Choices;
 	ESolidStrongholdSize PickedSize = ESolidStrongholdSize::Meagre;
 	ESolidStrongholdType PickedType = ESolidStrongholdType::Dungeon;
+	bool bConfirmChosen = false;
+	TArray<TSharedPtr<SWidget>> ChoiceWidgets;
+	TSharedPtr<SWidget> ConfirmButton;
+	TSharedPtr<SWidget> CancelButton;
 };

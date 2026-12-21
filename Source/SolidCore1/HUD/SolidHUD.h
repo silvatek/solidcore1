@@ -47,24 +47,6 @@ public:
 	 */
 	void CycleInventoryContainer(int32 Delta);
 
-	/** A stronghold site asked for a size and a type. Esc closes it and leaves the site. */
-	void OpenStrongholdChoice(FIntPoint Cell, const TArray<FSolidStrongholdChoice>& Choices);
-	void CloseStrongholdChoice();
-	bool IsStrongholdChoiceOpen() const { return StrongholdSite.IsOpen(); }
-	void MoveStrongholdChoice(int32 Delta);
-	void MoveStrongholdChoiceGroup(int32 Delta);
-	void SelectStrongholdChoiceNumber(int32 Ordinal);
-	void SetStrongholdChoiceIndex(int32 Index);
-	void SelectStrongholdChoiceButton(int32 Button);
-	int32 GetStrongholdChoiceIndex() const { return StrongholdSite.GetIndex(); }
-	int32 GetStrongholdChoiceCount() const { return StrongholdSite.GetCount(); }
-	FIntPoint GetStrongholdChoiceCell() const { return StrongholdSite.GetCell(); }
-	ESolidStrongholdSize GetStrongholdChoiceSize() const;
-	ESolidStrongholdType GetStrongholdChoiceType() const;
-	bool IsStrongholdConfirmRow() const;
-	bool IsStrongholdCancelRow() const;
-	ESolidStrongholdChoiceKind GetStrongholdChoiceKind() const;
-
 	/** F12. The tech readout in the corner. Battle plans stay up either way. */
 	void ToggleDebugPanel();
 
@@ -99,7 +81,7 @@ public:
 
 	/** F10 leaves an open HUD page. Esc closes it. */
 	void HandleMenuKey();
-	/** Esc. Closes the journal, the inventory, the character editor, and a stronghold choice. */
+	/** Esc. Closes the inventory and the character editor. */
 	void CloseMenuOverlay();
 	/** Rows from the choice list drawn this frame. Empty for the journal. */
 	void SetChoicePointerRows(const TArray<SolidMenuPointer::FRow>& Rows);
@@ -124,7 +106,6 @@ protected:
 	void RemovePointerMark();
 	void DrawInventoryPopup();
 	void DrawCharacterEditorPanel();
-	void DrawStrongholdChoice();
 	void DrawPlayshotNote() const;
 	/** Wall-clock time when the playshot note leaves the screen. */
 	double PlayshotNoteUntilSeconds = 0.0;
@@ -136,11 +117,6 @@ protected:
 	/** Rolling average window for the FPS gauge. */
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	float FpsAverageWindowSeconds = 2.f;
-
-	/** Size rows, type rows, Confirm, and Cancel. Confirm commits the picked size and type. */
-	FSolidStrongholdSite StrongholdSite;
-
-	bool IsStrongholdRowEnabled(const FSolidStrongholdChoice& Choice) const;
 
 	/** Tech readout (build, FPS, pawn, terrain). On until F12. */
 	UPROPERTY(VisibleAnywhere, Category = "HUD")

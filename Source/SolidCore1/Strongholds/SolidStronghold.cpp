@@ -10,6 +10,10 @@
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 #include "Terrain/SolidWorldChart.h"
+#include "HUD/SolidHudTheme.h"
+#include "UI/SolidUiLook.h"
+#include "Widgets/Input/SButton.h"
+#include "Widgets/SBoxPanel.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -618,11 +622,6 @@ bool SolidStrongholdTransition::CompanyChestOpen(
 	return Active->AcceptsEnter(State, Active, Active->Cell);
 }
 
-bool FSolidStrongholdSite::IsOpen() const
-{
-	return bOpen;
-}
-
 int32 FSolidStrongholdSite::GetIndex() const
 {
 	return Index;
@@ -707,7 +706,11 @@ bool FSolidStrongholdSite::IsRowEnabled(const FSolidStrongholdChoice& Choice) co
 
 void FSolidStrongholdSite::Open(const FIntPoint InCell, const TArray<FSolidStrongholdChoice>& InChoices)
 {
-	bOpen = true;
+	if (InChoices.Num() == 0)
+	{
+		return;
+	}
+	FSolidUiPanel::Open();
 	Cell = InCell;
 	Choices = InChoices;
 	PickedSize = ESolidStrongholdSize::Meagre;
@@ -715,6 +718,7 @@ void FSolidStrongholdSite::Open(const FIntPoint InCell, const TArray<FSolidStron
 	Index = 0;
 	Button = 0;
 	Group = EGroup::Size;
+	bConfirmChosen = false;
 	for (int32 ChoiceIndex = 0; ChoiceIndex < Choices.Num(); ++ChoiceIndex)
 	{
 		const FSolidStrongholdChoice& Choice = Choices[ChoiceIndex];
@@ -726,12 +730,34 @@ void FSolidStrongholdSite::Open(const FIntPoint InCell, const TArray<FSolidStron
 		}
 	}
 	KeepType();
+	Rebuild();
 }
 
 void FSolidStrongholdSite::Close()
 {
-	bOpen = false;
+	bConfirmChosen = false;
+	ChoiceWidgets.Reset();
+	ConfirmButton.Reset();
+	CancelButton.Reset();
+	Widget.Reset();
+	FSolidUiPanel::Close();
 	Choices.Reset();
+}
+
+void FSolidStrongholdSite::Rebuild()
+{
+	Widget.Reset();
+	if (IsOpen())
+	{
+		BuildWidget();
+	}
+}
+
+bool FSolidStrongholdSite::TakeConfirm()
+{
+	const bool bChosen = bConfirmChosen;
+	bConfirmChosen = false;
+	return bChosen;
 }
 
 void FSolidStrongholdSite::SetIndex(const int32 NewIndex)
@@ -743,6 +769,7 @@ void FSolidStrongholdSite::SetIndex(const int32 NewIndex)
 	Index = NewIndex;
 	Group = GroupOf(Choices[NewIndex]);
 	ApplyCursor();
+	Rebuild();
 }
 
 bool FSolidStrongholdSite::RowInGroup(const FSolidStrongholdChoice& Choice, const EGroup Which) const
@@ -777,6 +804,7 @@ void FSolidStrongholdSite::SelectButton(const int32 NewButton)
 	}
 	Group = EGroup::Button;
 	Button = NewButton;
+	Rebuild();
 }
 
 void FSolidStrongholdSite::Move(const int32 Delta)
@@ -795,6 +823,7 @@ void FSolidStrongholdSite::Move(const int32 Delta)
 			return;
 		}
 		Button = Button == 0 ? 1 : 0;
+		Rebuild();
 		return;
 	}
 	TArray<int32> Rows;
@@ -824,6 +853,7 @@ void FSolidStrongholdSite::Move(const int32 Delta)
 	}
 	Index = Rows[At];
 	ApplyCursor();
+	Rebuild();
 }
 
 void FSolidStrongholdSite::EnterGroup(const EGroup Next)
@@ -893,6 +923,7 @@ void FSolidStrongholdSite::MoveGroup(const int32 Delta)
 		if (bAny)
 		{
 			EnterGroup(Candidate);
+			Rebuild();
 			return;
 		}
 	}
@@ -958,4 +989,166 @@ void FSolidStrongholdSite::KeepType()
 			return;
 		}
 	}
+}
+
+bool FSolidStrongholdSite::SelectAt(const float X, const float Y)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+	for (int32 ChoiceIndex = 0; ChoiceIndex < ChoiceWidgets.Num(); ++ChoiceIndex)
+	{
+		if (!SolidUiLook::Contains(ChoiceWidgets[ChoiceIndex], X, Y))
+		{
+			continue;
+		}
+		if (!Choices.IsValidIndex(ChoiceIndex) || !IsRowEnabled(Choices[ChoiceIndex]))
+		{
+			return false;
+		}
+		SetIndex(ChoiceIndex);
+		return true;
+	}
+	if (SolidUiLook::Contains(ConfirmButton, X, Y))
+	{
+		FSolidStrongholdChoice Confirm;
+		Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
+		if (!IsRowEnabled(Confirm))
+		{
+			return false;
+		}
+		SelectButton(0);
+		bConfirmChosen = true;
+		return true;
+	}
+	if (SolidUiLook::Contains(CancelButton, X, Y))
+	{
+		SelectButton(1);
+		RequestClose();
+		return true;
+	}
+	return false;
+}
+
+void FSolidStrongholdSite::BuildWidget()
+{
+	const SolidHudTheme::FPalette Palette = SolidHudTheme::OakAndBronze();
+	const FSlateFontInfo Font = SolidUiLook::Font();
+	ChoiceWidgets.Reset();
+	ChoiceWidgets.SetNum(Choices.Num());
+
+	auto RowLabel = [this](const int32 ChoiceIndex) -> FString
+	{
+		const FSolidStrongholdChoice& Choice = Choices[ChoiceIndex];
+		if (Choice.Kind == ESolidStrongholdChoiceKind::Size)
+		{
+			const FString Name = SolidStronghold::SizeName(Choice.Size);
+			return Choice.Size == PickedSize ? FString(TEXT("* ")) + Name : Name;
+		}
+		if (Choice.Kind == ESolidStrongholdChoiceKind::Type)
+		{
+			const FString Name = SolidStronghold::TypeName(Choice.Type);
+			return Choice.Type == PickedType ? FString(TEXT("* ")) + Name : Name;
+		}
+		return FString();
+	};
+
+	auto MakeRow = [this, &RowLabel](const int32 ChoiceIndex) -> TSharedRef<SWidget>
+	{
+		const bool bEnabled = IsRowEnabled(Choices[ChoiceIndex]);
+		const bool bSelected = Group != EGroup::Button && Index == ChoiceIndex;
+		TSharedRef<SWidget> Row = !bEnabled
+			? SolidUiLook::DisabledButton(RowLabel(ChoiceIndex))
+			: (bSelected
+				? SolidUiLook::SelectedButton(
+					RowLabel(ChoiceIndex),
+					FOnClicked::CreateLambda([this, ChoiceIndex]()
+					{
+						SetIndex(ChoiceIndex);
+						return FReply::Handled();
+					}))
+				: SolidUiLook::UnselectedButton(
+					RowLabel(ChoiceIndex),
+					FOnClicked::CreateLambda([this, ChoiceIndex]()
+					{
+						SetIndex(ChoiceIndex);
+						return FReply::Handled();
+					})));
+		ChoiceWidgets[ChoiceIndex] = Row;
+		return Row;
+	};
+
+	TSharedRef<SVerticalBox> SizeList = SNew(SVerticalBox);
+	TSharedRef<SVerticalBox> TypeList = SNew(SVerticalBox);
+	SizeList->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[SolidUiLook::Line(TEXT("Size"), Palette.Title, Font)];
+	TypeList->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[SolidUiLook::Line(TEXT("Type"), Palette.Title, Font)];
+	for (int32 ChoiceIndex = 0; ChoiceIndex < Choices.Num(); ++ChoiceIndex)
+	{
+		if (Choices[ChoiceIndex].Kind == ESolidStrongholdChoiceKind::Size)
+		{
+			SizeList->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))[MakeRow(ChoiceIndex)];
+		}
+		else if (Choices[ChoiceIndex].Kind == ESolidStrongholdChoiceKind::Type)
+		{
+			TypeList->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 4.f))[MakeRow(ChoiceIndex)];
+		}
+	}
+
+	FSolidStrongholdChoice Confirm;
+	Confirm.Kind = ESolidStrongholdChoiceKind::Confirm;
+	const bool bConfirmEnabled = IsRowEnabled(Confirm);
+	ConfirmButton = !bConfirmEnabled
+		? SolidUiLook::DisabledButton(TEXT("Confirm"))
+		: (IsConfirm()
+			? SolidUiLook::SelectedButton(
+				TEXT("Confirm"),
+				FOnClicked::CreateLambda([this]()
+				{
+					SelectButton(0);
+					bConfirmChosen = true;
+					return FReply::Handled();
+				}))
+			: SolidUiLook::UnselectedButton(
+				TEXT("Confirm"),
+				FOnClicked::CreateLambda([this]()
+				{
+					SelectButton(0);
+					bConfirmChosen = true;
+					return FReply::Handled();
+				})));
+	CancelButton = IsCancel()
+		? SolidUiLook::SelectedButton(
+			TEXT("Cancel"),
+			FOnClicked::CreateLambda([this]()
+			{
+				SelectButton(1);
+				RequestClose();
+				return FReply::Handled();
+			}))
+		: SolidUiLook::UnselectedButton(
+			TEXT("Cancel"),
+			FOnClicked::CreateLambda([this]()
+			{
+				SelectButton(1);
+				RequestClose();
+				return FReply::Handled();
+			}));
+
+	TSharedRef<SHorizontalBox> Lists = SNew(SHorizontalBox);
+	Lists->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 32.f, 0.f))[SizeList];
+	Lists->AddSlot().AutoWidth()[TypeList];
+
+	TSharedRef<SHorizontalBox> Buttons = SNew(SHorizontalBox);
+	Buttons->AddSlot().AutoWidth().Padding(FMargin(0.f, 0.f, 8.f, 0.f))[ConfirmButton.ToSharedRef()];
+	Buttons->AddSlot().AutoWidth()[CancelButton.ToSharedRef()];
+
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox);
+	Body->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 12.f))
+		[SolidUiLook::Line(TEXT("Choose a stronghold"), Palette.Title, Font)];
+	Body->AddSlot().AutoHeight().Padding(FMargin(0.f, 0.f, 0.f, 16.f))[Lists];
+	Body->AddSlot().AutoHeight().HAlign(HAlign_Center)[Buttons];
+	Widget = SolidUiLook::MenuPanel(Body);
 }

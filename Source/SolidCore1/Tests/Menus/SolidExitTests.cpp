@@ -86,7 +86,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 {
-	FSolidUiManager Host;
+	USolidUiManager* HostObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), HostObject);
+	USolidUiManager& Host = *HostObject;
 	TestFalse(TEXT("confirmation starts closed"), Host.GetConfirmation().IsOpen());
 	Host.GetConfirmation().Open(SolidExit::Prompt());
 	Host.Show(nullptr, Host.GetConfirmation());

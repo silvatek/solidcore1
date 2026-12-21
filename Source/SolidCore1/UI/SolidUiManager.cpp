@@ -2,8 +2,10 @@
 
 #include "SolidGameMode.h"
 #include "SolidCharacter.h"
-#include "SolidUiInput.h"
 #include "SolidUiPanel.h"
+#include "Components/InputComponent.h"
+#include "Menus/SolidMainMenu.h"
+#include "TimerManager.h"
 #include "UI/SolidUiTheme.h"
 #include "HUD/SolidPointer.h"
 #include "Engine/GameViewportClient.h"
@@ -140,7 +142,7 @@ namespace
 	};
 }
 
-FSolidUiManager::FSolidUiManager()
+USolidUiManager::USolidUiManager()
 	: Credits(MakeUnique<FSolidCredits>())
 	, MainMenu(MakeUnique<FSolidMainMenu>())
 	, Confirmation(MakeUnique<FSolidConfirmation>())
@@ -185,161 +187,186 @@ FSolidUiManager::FSolidUiManager()
 	});
 }
 
-FSolidUiManager::~FSolidUiManager()
+USolidUiManager::~USolidUiManager()
 {
-	if (USolidUiInput* Bound = Input.Get())
-	{
-		Bound->Unbind();
-	}
+	UnbindInput();
 	Hide();
 }
 
-bool FSolidUiManager::IsOverlaid() const
+void USolidUiManager::UnbindInput()
+{
+	if (APlayerController* PC = InputOwner.Get())
+	{
+		if (UInputComponent* Bound = Input.Get())
+		{
+			PC->PopInputComponent(Bound);
+		}
+	}
+	Input.Reset();
+	InputOwner.Reset();
+}
+
+void USolidUiManager::ToggleMainMenuFromInput()
+{
+	ToggleMainMenu(World.Get());
+}
+
+void USolidUiManager::CloseFromKey()
+{
+	CloseFromInput(World.Get());
+}
+
+void USolidUiManager::ToggleInventoryFromInput()
+{
+	ToggleInventory(World.Get());
+}
+
+bool USolidUiManager::IsOverlaid() const
 {
 	return Panel != nullptr && Panel->IsOverlay();
 }
 
-bool FSolidUiManager::HidesHud() const
+bool USolidUiManager::HidesHud() const
 {
 	return Panel != nullptr && Panel->HidesHud();
 }
 
-FSolidUiPanel* FSolidUiManager::GetPanel() const
+FSolidUiPanel* USolidUiManager::GetPanel() const
 {
 	return Panel;
 }
 
-FSolidCredits& FSolidUiManager::GetCredits()
+FSolidCredits& USolidUiManager::GetCredits()
 {
 	return *Credits;
 }
 
-const FSolidCredits& FSolidUiManager::GetCredits() const
+const FSolidCredits& USolidUiManager::GetCredits() const
 {
 	return *Credits;
 }
 
-FSolidMainMenu& FSolidUiManager::GetMainMenu()
+FSolidMainMenu& USolidUiManager::GetMainMenu()
 {
 	return *MainMenu;
 }
 
-const FSolidMainMenu& FSolidUiManager::GetMainMenu() const
+const FSolidMainMenu& USolidUiManager::GetMainMenu() const
 {
 	return *MainMenu;
 }
 
-FSolidConfirmation& FSolidUiManager::GetConfirmation()
+FSolidConfirmation& USolidUiManager::GetConfirmation()
 {
 	return *Confirmation;
 }
 
-const FSolidConfirmation& FSolidUiManager::GetConfirmation() const
+const FSolidConfirmation& USolidUiManager::GetConfirmation() const
 {
 	return *Confirmation;
 }
 
-FSolidPortal& FSolidUiManager::GetPortal()
+FSolidPortal& USolidUiManager::GetPortal()
 {
 	return *Portal;
 }
 
-const FSolidPortal& FSolidUiManager::GetPortal() const
+const FSolidPortal& USolidUiManager::GetPortal() const
 {
 	return *Portal;
 }
 
-FSolidFurnishingColumn& FSolidUiManager::GetFurnishingColumn()
+FSolidFurnishingColumn& USolidUiManager::GetFurnishingColumn()
 {
 	return *FurnishingColumn;
 }
 
-const FSolidFurnishingColumn& FSolidUiManager::GetFurnishingColumn() const
+const FSolidFurnishingColumn& USolidUiManager::GetFurnishingColumn() const
 {
 	return *FurnishingColumn;
 }
 
-FSolidMessagePopup& FSolidUiManager::GetMessagePopup()
+FSolidMessagePopup& USolidUiManager::GetMessagePopup()
 {
 	return *MessagePopup;
 }
 
-const FSolidMessagePopup& FSolidUiManager::GetMessagePopup() const
+const FSolidMessagePopup& USolidUiManager::GetMessagePopup() const
 {
 	return *MessagePopup;
 }
 
-FSolidJournal& FSolidUiManager::GetJournal()
+FSolidJournal& USolidUiManager::GetJournal()
 {
 	return *Journal;
 }
 
-const FSolidJournal& FSolidUiManager::GetJournal() const
+const FSolidJournal& USolidUiManager::GetJournal() const
 {
 	return *Journal;
 }
 
-FSolidCompanySelect& FSolidUiManager::GetCompanySelect()
+FSolidCompanySelect& USolidUiManager::GetCompanySelect()
 {
 	return *CompanySelect;
 }
 
-const FSolidCompanySelect& FSolidUiManager::GetCompanySelect() const
+const FSolidCompanySelect& USolidUiManager::GetCompanySelect() const
 {
 	return *CompanySelect;
 }
 
-FSolidInventory& FSolidUiManager::GetInventory()
+FSolidInventory& USolidUiManager::GetInventory()
 {
 	return *Inventory;
 }
 
-const FSolidInventory& FSolidUiManager::GetInventory() const
+const FSolidInventory& USolidUiManager::GetInventory() const
 {
 	return *Inventory;
 }
 
-FSolidSquadBuilder& FSolidUiManager::GetSquadBuilder()
+FSolidSquadBuilder& USolidUiManager::GetSquadBuilder()
 {
 	return *SquadBuilder;
 }
 
-const FSolidSquadBuilder& FSolidUiManager::GetSquadBuilder() const
+const FSolidSquadBuilder& USolidUiManager::GetSquadBuilder() const
 {
 	return *SquadBuilder;
 }
 
-FSolidStrongholdName& FSolidUiManager::GetStrongholdName()
+FSolidStrongholdName& USolidUiManager::GetStrongholdName()
 {
 	return *StrongholdName;
 }
 
-const FSolidStrongholdName& FSolidUiManager::GetStrongholdName() const
+const FSolidStrongholdName& USolidUiManager::GetStrongholdName() const
 {
 	return *StrongholdName;
 }
 
-FSolidStrongholdSite& FSolidUiManager::GetStrongholdSite()
+FSolidStrongholdSite& USolidUiManager::GetStrongholdSite()
 {
 	return *StrongholdSite;
 }
 
-const FSolidStrongholdSite& FSolidUiManager::GetStrongholdSite() const
+const FSolidStrongholdSite& USolidUiManager::GetStrongholdSite() const
 {
 	return *StrongholdSite;
 }
 
-FSolidCharacterEditor& FSolidUiManager::GetCharacterEditor()
+FSolidCharacterEditor& USolidUiManager::GetCharacterEditor()
 {
 	return *CharacterEditor;
 }
 
-const FSolidCharacterEditor& FSolidUiManager::GetCharacterEditor() const
+const FSolidCharacterEditor& USolidUiManager::GetCharacterEditor() const
 {
 	return *CharacterEditor;
 }
 
-void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
+void USolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
 {
 	if (!Panel || !Panel->IsOpen())
 	{
@@ -351,28 +378,41 @@ void FSolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
 	ReplaceShownWidget(LiveWorld, OldWidget);
 }
 
-void FSolidUiManager::BindInput(UWorld* LiveWorld)
+void USolidUiManager::BindInput(UWorld* LiveWorld)
 {
-	if (!LiveWorld)
+	if (!LiveWorld || Input.IsValid())
 	{
 		return;
 	}
 	World = LiveWorld;
-	ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
-	if (!GameMode)
+	APlayerController* PC = LiveWorld->GetFirstPlayerController();
+	if (!PC)
 	{
+		TWeakObjectPtr<USolidUiManager> Self(this);
+		TWeakObjectPtr<UWorld> WeakWorld = LiveWorld;
+		LiveWorld->GetTimerManager().SetTimerForNextTick([Self, WeakWorld]()
+		{
+			if (USolidUiManager* Manager = Self.Get())
+			{
+				Manager->BindInput(WeakWorld.Get());
+			}
+		});
 		return;
 	}
-	USolidUiInput* Bound = GameMode->GetUiInput();
-	if (!Bound)
-	{
-		return;
-	}
+
+	UInputComponent* Bound = NewObject<UInputComponent>(this);
+	Bound->RegisterComponent();
+	Bound->bBlockInput = false;
+	Bound->BindKey(EKeys::F10, IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
+	Bound->BindKey(SolidMainMenu::ControllerKey(), IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
+	Bound->BindKey(EKeys::Escape, IE_Pressed, this, &USolidUiManager::CloseFromKey);
+	Bound->BindKey(EKeys::Slash, IE_Pressed, this, &USolidUiManager::ToggleInventoryFromInput);
+	PC->PushInputComponent(Bound);
 	Input = Bound;
-	Bound->Bind(this, LiveWorld);
+	InputOwner = PC;
 }
 
-void FSolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
+void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
@@ -402,7 +442,74 @@ void FSolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
 	}
 }
 
-void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
+void USolidUiManager::CloseFromInput(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	const bool bFromScript = Captain && Captain->ConsumeScriptKey();
+	if (Captain && !bFromScript && Captain->StopAutoPlay(TEXT("close menu overlay")))
+	{
+		return;
+	}
+	if (GameMode && !IsOverlaid() && GameMode->IsArrangingFurniture())
+	{
+		if (!GameMode->PutBackArrangeFurniture())
+		{
+			GameMode->LeaveArrangeFurniture();
+		}
+		return;
+	}
+	if (IsOverlaid())
+	{
+		Hide();
+	}
+	if (Captain)
+	{
+		Captain->SyncCharacterStage();
+	}
+}
+
+void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	if (GameMode && GameMode->IsArrangingFurniture())
+	{
+		return;
+	}
+	const bool bShift = PC
+		&& (PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift));
+	if (!SolidInventory::IsToggleKey(EKeys::Slash, bShift))
+	{
+		return;
+	}
+	if (GetMessagePopup().IsOpen())
+	{
+		return;
+	}
+	if (GetJournal().IsOpen())
+	{
+		Hide();
+	}
+	if (GetInventory().IsOpen())
+	{
+		Hide();
+	}
+	else
+	{
+		Show(LiveWorld, GetInventory());
+		GetInventory().Refresh(LiveWorld);
+		RefreshShownWidget(LiveWorld);
+	}
+	if (Captain)
+	{
+		Captain->SyncCharacterStage();
+	}
+}
+
+void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 {
 	if (Panel == &ShownPanel)
 	{
@@ -449,7 +556,7 @@ void FSolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 	}
 }
 
-bool FSolidUiManager::CloseAt(const float X, const float Y)
+bool USolidUiManager::CloseAt(const float X, const float Y)
 {
 	if (!Panel)
 	{
@@ -480,7 +587,7 @@ bool FSolidUiManager::CloseAt(const float X, const float Y)
 	return false;
 }
 
-bool FSolidUiManager::SelectAt(const float X, const float Y)
+bool USolidUiManager::SelectAt(const float X, const float Y)
 {
 	if (!Panel || !Panel->IsOpen())
 	{
@@ -508,7 +615,7 @@ bool FSolidUiManager::SelectAt(const float X, const float Y)
 	return bSelected;
 }
 
-bool FSolidUiManager::SelectOptionWithText(const FString& Text)
+bool USolidUiManager::SelectOptionWithText(const FString& Text)
 {
 	if (!Panel || !Panel->IsOpen())
 	{
@@ -519,7 +626,7 @@ bool FSolidUiManager::SelectOptionWithText(const FString& Text)
 	return bSelected;
 }
 
-bool FSolidUiManager::Move(const int32 Delta)
+bool USolidUiManager::Move(const int32 Delta)
 {
 	if (!IsOverlaid() || !Panel)
 	{
@@ -530,7 +637,7 @@ bool FSolidUiManager::Move(const int32 Delta)
 	return true;
 }
 
-bool FSolidUiManager::MoveGroup(const int32 Delta)
+bool USolidUiManager::MoveGroup(const int32 Delta)
 {
 	if (!IsOverlaid() || !Panel)
 	{
@@ -541,7 +648,7 @@ bool FSolidUiManager::MoveGroup(const int32 Delta)
 	return true;
 }
 
-void FSolidUiManager::ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget)
+void USolidUiManager::ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget)
 {
 	if (!LiveWorld || OldWidget == Widget)
 	{
@@ -560,7 +667,7 @@ void FSolidUiManager::ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWi
 	}
 }
 
-void FSolidUiManager::Hide()
+void USolidUiManager::Hide()
 {
 	UWorld* LiveWorld = World.Get();
 	if (LiveWorld)

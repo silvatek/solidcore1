@@ -1275,7 +1275,7 @@ void FSolidSquadBuilder::Confirm(UWorld* LiveWorld)
 	if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
 	{
 		GameMode->RefreshFieldedSquad();
-		FSolidUiManager& Ui = GameMode->GetUiManager();
+		USolidUiManager& Ui = GameMode->GetUiManager();
 		if (Ui.GetPanel() == this)
 		{
 			Ui.Hide();

@@ -110,7 +110,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 {
-	FSolidUiManager Host;
+	USolidUiManager* HostObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), HostObject);
+	USolidUiManager& Host = *HostObject;
 	TestFalse(TEXT("menu closed"), Host.GetMainMenu().IsOpen());
 	TestEqual(TEXT("selection starts at Use portal"), Host.GetMainMenu().GetIndex(), 0);
 

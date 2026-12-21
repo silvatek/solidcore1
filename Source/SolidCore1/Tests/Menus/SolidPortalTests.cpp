@@ -122,7 +122,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidPortalManagerTest::RunTest(const FString& Parameters)
 {
-	FSolidUiManager Manager;
+	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
+	USolidUiManager& Manager = *ManagerObject;
 	TestFalse(TEXT("portal closed"), Manager.GetPortal().IsOpen());
 
 	Manager.GetPortal().SetIndex(0);

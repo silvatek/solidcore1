@@ -15,10 +15,12 @@
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidPortal.h"
 #include "Widgets/SWidget.h"
+#include "SolidUiManager.generated.h"
 
 class FSolidUiPanel;
 class UWorld;
-class USolidUiInput;
+class UInputComponent;
+class APlayerController;
 
 /**
  * The manager for the game's interactive panels.
@@ -32,11 +34,14 @@ class USolidUiInput;
  * If each panel put itself on screen and took itself down, every panel would also
  * own the shared job of opening, covering, and closing the UI.
  */
-class FSolidUiManager
+UCLASS()
+class SOLIDCORE1_API USolidUiManager : public UObject
 {
+	GENERATED_BODY()
+
 public:
-	FSolidUiManager();
-	~FSolidUiManager();
+	USolidUiManager();
+	~USolidUiManager();
 
 	/** True when the panel on screen is an overlay. */
 	bool IsOverlaid() const;
@@ -70,10 +75,14 @@ public:
 	FSolidCharacterEditor& GetCharacterEditor();
 	const FSolidCharacterEditor& GetCharacterEditor() const;
 
-	/** Binds UI keys on this manager. F10 opens the main menu. */
+	/** Binds UI keys on this manager. F10 opens the main menu. Escape closes it. Slash opens inventory. */
 	void BindInput(UWorld* LiveWorld);
 	/** F10. Opens the main menu when no overlay is up. */
 	void ToggleMainMenu(UWorld* LiveWorld);
+	/** Escape. Closes the open overlay, or leaves arrange when no overlay is up. */
+	void CloseFromInput(UWorld* LiveWorld);
+	/** Slash. Opens or closes the inventory. */
+	void ToggleInventory(UWorld* LiveWorld);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
 	void RefreshShownWidget(UWorld* LiveWorld);
@@ -88,6 +97,11 @@ public:
 	bool Move(int32 Delta);
 	/** Moves between groups on the open overlay. True when that overlay took the move. */
 	bool MoveGroup(int32 Delta);
+
+	void ToggleMainMenuFromInput();
+	void CloseFromKey();
+	void ToggleInventoryFromInput();
+	void UnbindInput();
 
 private:
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
@@ -106,7 +120,8 @@ private:
 	TUniquePtr<FSolidStrongholdSite> StrongholdSite;
 	TUniquePtr<FSolidCharacterEditor> CharacterEditor;
 	TWeakObjectPtr<UWorld> World;
-	TWeakObjectPtr<USolidUiInput> Input;
+	TWeakObjectPtr<UInputComponent> Input;
+	TWeakObjectPtr<APlayerController> InputOwner;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> Pointer;

@@ -1,5 +1,4 @@
 #include "SolidGameMode.h"
-#include "UI/SolidUiInput.h"
 #include "SolidBuildId.h"
 #include "SolidCharacter.h"
 #include "SolidContentPaths.h"
@@ -132,6 +131,7 @@ ASolidGameMode::ASolidGameMode()
 
 	PlayerControllerClass = ASolidPlayerController::StaticClass();
 	HUDClass = ASolidHUD::StaticClass();
+	UiManager = NewObject<USolidUiManager>(this);
 	bAutoSpawnTerrainStreamer = true;
 	bAutoSpawnCompanion = true;
 	CompanionClass = ASolidCompanionCharacter::StaticClass();
@@ -288,29 +288,23 @@ namespace
 	}
 }
 
-USolidUiInput* ASolidGameMode::GetUiInput()
-{
-	if (!UiInput)
-	{
-		UiInput = NewObject<USolidUiInput>(this);
-	}
-	return UiInput;
-}
-
 void ASolidGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	if (UiInput)
+	if (UiManager)
 	{
-		UiInput->Unbind();
+		UiManager->UnbindInput();
+		UiManager->Hide();
 	}
-	UiManager.Hide();
 	Super::EndPlay(EndPlayReason);
 }
 
 void ASolidGameMode::BeginPlay()
 {
 	Super::BeginPlay();
-	UiManager.BindInput(GetWorld());
+	if (UiManager)
+	{
+		UiManager->BindInput(GetWorld());
+	}
 	const FString Bar = FString::ChrN(80, TEXT('='));
 	UE_LOG(LogSolid, Warning, TEXT("%s"), *Bar);
 	UE_LOG(LogSolid, Warning, TEXT("%s"), *Bar);
@@ -1559,10 +1553,10 @@ void ASolidGameMode::PresentEventResult(const SolidEvents::FResult& Result)
 		if (UWorld* World = GetWorld())
 		{
 			const TCHAR* Text = SolidMessages::TextFor(Result.MessageId);
-			UiManager.GetMessagePopup().Show(Result.MessageId, Text ? Text : TEXT(""), World);
-			if (UiManager.GetMessagePopup().IsOpen())
+			UiManager->GetMessagePopup().Show(Result.MessageId, Text ? Text : TEXT(""), World);
+			if (UiManager->GetMessagePopup().IsOpen())
 			{
-				UiManager.Show(World, UiManager.GetMessagePopup());
+				UiManager->Show(World, UiManager->GetMessagePopup());
 			}
 		}
 	}

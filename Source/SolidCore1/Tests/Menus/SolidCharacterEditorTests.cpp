@@ -66,7 +66,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidCharacterEditorHudTest::RunTest(const FString& Parameters)
 {
-	FSolidUiManager Manager;
+	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
+	USolidUiManager& Manager = *ManagerObject;
 	FSolidCharacterEditor& Editor = Manager.GetCharacterEditor();
 	Editor.Open();
 	TestTrue(TEXT("editor opens"), Editor.IsOpen());

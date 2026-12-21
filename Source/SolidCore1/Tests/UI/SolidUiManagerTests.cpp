@@ -14,7 +14,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 {
-	FSolidUiManager Manager;
+	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
+	USolidUiManager& Manager = *ManagerObject;
 	TestFalse(TEXT("the manager starts with no panel"), Manager.IsOverlaid());
 	TestNull(TEXT("an empty manager has no panel"), Manager.GetPanel());
 	TestFalse(TEXT("the manager owns closed credits"), Manager.GetCredits().IsOpen());
@@ -98,6 +100,12 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the shown panel is the main menu"), Manager.GetPanel() == &Manager.GetMainMenu());
 	Manager.ToggleMainMenu(nullptr);
 	TestTrue(TEXT("F10 leaves an open overlay up"), Manager.GetMainMenu().IsOpen());
+	Manager.CloseFromInput(nullptr);
+	TestFalse(TEXT("Escape closes the main menu"), Manager.GetMainMenu().IsOpen());
+	Manager.ToggleInventory(nullptr);
+	TestTrue(TEXT("Slash opens the inventory"), Manager.GetInventory().IsOpen());
+	Manager.ToggleInventory(nullptr);
+	TestFalse(TEXT("Slash closes the inventory"), Manager.GetInventory().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the main menu"), Manager.GetMainMenu().IsOpen());
 

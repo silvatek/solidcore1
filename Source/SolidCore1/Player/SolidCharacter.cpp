@@ -296,7 +296,7 @@ void ASolidCharacter::Tick(float DeltaTime)
 	{
 		if (ASolidGameMode* ArrangeMode = ArrangeWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			FSolidUiManager& Ui = ArrangeMode->GetUiManager();
+			USolidUiManager& Ui = ArrangeMode->GetUiManager();
 			if (Ui.GetJournal().IsOpen() && Ui.GetJournal().RefreshRows(ArrangeWorld))
 			{
 				Ui.RefreshShownWidget(ArrangeWorld);
@@ -452,11 +452,9 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 		CycleSplit.KeyDelegate.BindDelegate(this, &ASolidCharacter::CycleQuadSplit);
 		PlayerInputComponent->KeyBindings.Add(MoveTemp(CycleSplit));
 	}
-	PlayerInputComponent->BindKey(EKeys::Slash, IE_Pressed, this, &ASolidCharacter::ToggleInventoryFromSlash);
 	PlayerInputComponent->BindKey(EKeys::Backslash, IE_Pressed, this, &ASolidCharacter::ToggleArrangeFromInput);
 	PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ASolidCharacter::TurnArrangeClockwise);
 	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ASolidCharacter::TurnArrangeAnticlockwise);
-	PlayerInputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ASolidCharacter::CloseMenuOverlayFromInput);
 	PlayerInputComponent->BindKey(EKeys::Up, IE_Pressed, this, &ASolidCharacter::MainMenuMoveUp);
 	PlayerInputComponent->BindKey(EKeys::Up, IE_Repeat, this, &ASolidCharacter::MainMenuMoveUp);
 	PlayerInputComponent->BindKey(EKeys::Down, IE_Pressed, this, &ASolidCharacter::MainMenuMoveDown);
@@ -775,52 +773,6 @@ bool ASolidCharacter::ConsumeScriptKey()
 	return bFromScript;
 }
 
-void ASolidCharacter::ToggleInventoryFromSlash()
-{
-	if (IsArrangingFurniture())
-	{
-		return;
-	}
-	const APlayerController* PC = Cast<APlayerController>(GetController());
-	const bool bShift = PC
-		&& (PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift));
-	if (!SolidInventory::IsToggleKey(EKeys::Slash, bShift))
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetMessagePopup().IsOpen())
-			{
-				return;
-			}
-			if (GameMode->GetUiManager().GetJournal().IsOpen())
-			{
-				GameMode->GetUiManager().Hide();
-			}
-		}
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().GetInventory().IsOpen())
-			{
-				GameMode->GetUiManager().Hide();
-			}
-			else
-			{
-				GameMode->GetUiManager().Show(World, GameMode->GetUiManager().GetInventory());
-				GameMode->GetUiManager().GetInventory().Refresh(World);
-				GameMode->GetUiManager().RefreshShownWidget(World);
-			}
-			SyncCharacterStage();
-		}
-	}
-}
-
 void ASolidCharacter::ToggleDebugPanelFromInput()
 {
 	if (ASolidHUD* HUD = GetSolidHUD())
@@ -895,43 +847,6 @@ void ASolidCharacter::TakePlayshot()
 		UE_LOG(LogSolid, Warning, TEXT("Playshot left the HUD lines out of %s"), *FilePath);
 	});
 	FScreenshotRequest::RequestScreenshot(Path, true, false, false, FIntRect(), true);
-}
-
-void ASolidCharacter::CloseMenuOverlayFromInput()
-{
-	const bool bFromScript = bScriptInput || bScriptKey;
-	bScriptKey = false;
-	if (!bFromScript && StopAutoPlay(TEXT("close menu overlay")))
-	{
-		return;
-	}
-	if (!IsMenuOverlayOpen() && IsArrangingFurniture())
-	{
-		if (UWorld* World = GetWorld())
-		{
-			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				if (!GameMode->PutBackArrangeFurniture())
-				{
-					GameMode->LeaveArrangeFurniture();
-				}
-			}
-		}
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			if (GameMode->GetUiManager().IsOverlaid())
-			{
-				GameMode->GetUiManager().Hide();
-				SyncCharacterStage();
-				return;
-			}
-		}
-	}
-	SyncCharacterStage();
 }
 
 void ASolidCharacter::ToggleArrangeFromInput()

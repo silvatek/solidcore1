@@ -57,7 +57,9 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidMenuPointerHudTest::RunTest(const FString& Parameters)
 {
-	FSolidUiManager Manager;
+	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
+	USolidUiManager& Manager = *ManagerObject;
 	Manager.GetPortal().SetIndex(0);
 	Manager.Show(nullptr, Manager.GetPortal());
 	TestFalse(TEXT("a point off the portal rows selects nothing"), Manager.SelectAt(-1.f, -1.f));

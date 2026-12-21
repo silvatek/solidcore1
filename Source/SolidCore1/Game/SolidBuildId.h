@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1139")
+#define SOLID_BUILD_ID TEXT("SC1-1140")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("F10 binds on the UI Manager input object.")
+#define SOLID_BUILD_NOTE TEXT("The UI Manager is a UObject and binds Escape and Slash.")
 #endif

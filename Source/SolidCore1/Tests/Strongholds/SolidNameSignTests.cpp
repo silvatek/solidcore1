@@ -387,7 +387,9 @@ bool FSolidNameSignPageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the previous name stays"), Previous, FString(TEXT("The Cave")));
 	TestFalse(TEXT("the empty trim still closes the page"), Page.IsOpen());
 
-	FSolidUiManager Manager;
+	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
+	USolidUiManager& Manager = *ManagerObject;
 	Manager.GetStrongholdName().Open(TEXT("High Keep"));
 	Manager.Show(nullptr, Manager.GetStrongholdName());
 	TestTrue(TEXT("the manager shows the name page"), Manager.GetStrongholdName().IsOpen());

@@ -406,7 +406,9 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("3 stays a menu key"), SolidInventory::IsToggleKey(EKeys::Three, true));
 	TestEqual(TEXT("debug label"), FString(SolidInventory::ToggleKeyLabel), FString(TEXT("/")));
 
-	FSolidUiManager Manager;
+	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
+	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
+	USolidUiManager& Manager = *ManagerObject;
 	TestFalse(TEXT("inventory starts closed"), Manager.GetInventory().IsOpen());
 	Manager.Show(nullptr, Manager.GetInventory());
 	TestTrue(TEXT("/ opens the inventory"), Manager.GetInventory().IsOpen());

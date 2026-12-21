@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1150")
+#define SOLID_BUILD_ID TEXT("SC1-1151")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("F10 still opens the menu after a panel closes.")
+#define SOLID_BUILD_NOTE TEXT("Windowed menu hover and click use the viewport mouse.")
 #endif

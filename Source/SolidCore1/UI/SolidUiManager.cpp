@@ -17,7 +17,6 @@
 #include "Engine/World.h"
 #include "Widgets/SViewport.h"
 #include "GameFramework/PlayerController.h"
-#include "Framework/Application/SlateApplication.h"
 #include "InputCoreTypes.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
@@ -25,6 +24,21 @@
 
 namespace
 {
+	/** Viewport mouse pixels in the same absolute space as the open panel widgets. */
+	FVector2D ViewportAbsoluteFromMouse(UWorld* LiveWorld, const float X, const float Y)
+	{
+		FVector2D Absolute(X, Y);
+		UGameViewportClient* Viewport = LiveWorld ? LiveWorld->GetGameViewport() : nullptr;
+		TSharedPtr<SViewport> ViewportWidget = Viewport ? Viewport->GetGameViewportWidget() : nullptr;
+		if (!ViewportWidget.IsValid())
+		{
+			return Absolute;
+		}
+		const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
+		const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
+		return Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
+	}
+
 	/** Bronze arrow above the open panel. The manager paints it from the mouse each frame. */
 	class SUiPointer : public SLeafWidget
 	{
@@ -88,11 +102,10 @@ namespace
 				return LayerId;
 			}
 
-			FVector2D Hotspot(MouseX, MouseY);
-			if (FSlateApplication::IsInitialized())
-			{
-				Hotspot = AllottedGeometry.AbsoluteToLocal(FSlateApplication::Get().GetCursorPos());
-			}
+			// Viewport mouse is already in the window. Desktop cursor pixels sit
+			// off by the window position, so a windowed menu misses the rows.
+			const float Scale = AllottedGeometry.Scale > 0.f ? AllottedGeometry.Scale : 1.f;
+			const FVector2D Hotspot(MouseX / Scale, MouseY / Scale);
 			const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
@@ -989,23 +1002,7 @@ bool USolidUiManager::CloseAt(const float X, const float Y)
 	{
 		return false;
 	}
-	FVector2D Absolute(X, Y);
-	if (FSlateApplication::IsInitialized())
-	{
-		Absolute = FSlateApplication::Get().GetCursorPos();
-	}
-	else if (UWorld* LiveWorld = World.Get())
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
-			{
-				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
-				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
-				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
-			}
-		}
-	}
+	const FVector2D Absolute = ViewportAbsoluteFromMouse(World.Get(), X, Y);
 	if (Panel->CloseContains(Absolute.X, Absolute.Y))
 	{
 		Hide();
@@ -1020,23 +1017,7 @@ bool USolidUiManager::SelectAt(const float X, const float Y)
 	{
 		return false;
 	}
-	FVector2D Absolute(X, Y);
-	if (FSlateApplication::IsInitialized())
-	{
-		Absolute = FSlateApplication::Get().GetCursorPos();
-	}
-	else if (UWorld* LiveWorld = World.Get())
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			if (TSharedPtr<SViewport> ViewportWidget = Viewport->GetGameViewportWidget())
-			{
-				const FGeometry& Geometry = ViewportWidget->GetCachedGeometry();
-				const float Scale = Geometry.Scale > 0.f ? Geometry.Scale : 1.f;
-				Absolute = Geometry.LocalToAbsolute(FVector2D(X / Scale, Y / Scale));
-			}
-		}
-	}
+	const FVector2D Absolute = ViewportAbsoluteFromMouse(World.Get(), X, Y);
 	const bool bSelected = Panel->SelectAt(Absolute.X, Absolute.Y);
 	RefreshShownWidget(World.Get());
 	return bSelected;

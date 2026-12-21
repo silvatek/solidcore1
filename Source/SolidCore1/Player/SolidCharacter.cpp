@@ -411,11 +411,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Right, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceRight);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Left, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceLeft);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceTop);
-	PlayerInputComponent->BindKey(EKeys::Backslash, IE_Pressed, this, &ASolidCharacter::ToggleArrangeFromInput);
-	PlayerInputComponent->BindKey(EKeys::Q, IE_Pressed, this, &ASolidCharacter::TurnArrangeClockwise);
-	PlayerInputComponent->BindKey(EKeys::E, IE_Pressed, this, &ASolidCharacter::TurnArrangeAnticlockwise);
-	PlayerInputComponent->BindKey(EKeys::Enter, IE_Pressed, this, &ASolidCharacter::MainMenuConfirm);
-
 	// The name page. Shift is its own chord, so a capital still arrives as the letter.
 	// Alt stays up. Alt-P is the playshot chord beside F12, and NameSignKey drops it.
 	// The binding does not consume the key. Enter, Esc, and F10 keep their own handlers.
@@ -618,47 +613,6 @@ bool ASolidCharacter::StopAutoPlay(const TCHAR* Reason)
 	return true;
 }
 
-
-void ASolidCharacter::ToggleArrangeFromInput()
-{
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->ToggleArrangeFurniture(IsMenuOverlayOpen());
-		}
-	}
-}
-
-void ASolidCharacter::TurnArrangeClockwise()
-{
-	if (!IsArrangingFurniture() || IsMenuOverlayOpen())
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->TurnArrangeFurniture(1);
-		}
-	}
-}
-
-void ASolidCharacter::TurnArrangeAnticlockwise()
-{
-	if (!IsArrangingFurniture() || IsMenuOverlayOpen())
-	{
-		return;
-	}
-	if (UWorld* World = GetWorld())
-	{
-		if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			GameMode->TurnArrangeFurniture(-1);
-		}
-	}
-}
 
 bool ASolidCharacter::IsArrangingFurniture() const
 {
@@ -897,12 +851,6 @@ void ASolidCharacter::MainMenuConfirm()
 	ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode)
 	{
-		return;
-	}
-	if (IsArrangingFurniture() && !IsMenuOverlayOpen() && IsPointerShown())
-	{
-		UpdateCavePassageHover();
-		GameMode->ConfirmArrangeBrowser();
 		return;
 	}
 	GameMode->GetUiManager().Confirm(World);

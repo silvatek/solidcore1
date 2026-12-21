@@ -46,10 +46,10 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - Move Enter and `MainMenuConfirm` off the Captain.
     - ~~Move the main menu row confirm off the Captain.~~
     - ~~Move the overlay confirm off the Captain.~~
-    - Move the arrange Enter confirm off the Captain.
-    - Move the Enter bind off the Captain.
+    - ~~Remove Enter as an arrange confirm. A left click confirms arrange.~~
+    - ~~Move the Enter bind off the Captain.~~
   - ~~Move the number keys off the Captain.~~
-  - Move the arrange keys off the Captain.
+  - ~~Move the arrange keys off the Captain.~~
   - Move the name-page keys off the Captain.
   - Move UI presses on a left click off the Captain.
   - Move the menu, inventory, and squad-builder pointer updates off the Captain.

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1161")
+#define SOLID_BUILD_ID TEXT("SC1-1162")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Number keys live on the UI Manager panels.")
+#define SOLID_BUILD_NOTE TEXT("Enter and the arrange keys live on the UI Manager.")
 #endif

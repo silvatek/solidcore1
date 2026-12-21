@@ -107,7 +107,7 @@ public:
 	void HighlightHexes(TArray<SolidStrongholdGrid::FHex>& Out) const;
 
 	/**
-	 * Left click or Enter.
+	 * Left click.
 	 * A piece lifts. A legal ghost cell puts it down. An illegal cell keeps it held.
 	 * An empty cell that can hold a piece, while nothing is held, opens the browser there.
 	 * A blocked cell leaves the browser as it is.

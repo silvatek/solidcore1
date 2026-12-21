@@ -299,7 +299,7 @@ public:
 	/** Esc with nothing held, or the start of leaving the stronghold. A held piece goes back first. */
 	void LeaveArrangeFurniture();
 
-	/** Left click or Enter on the captain's floor. */
+	/** Left click on the captain's floor. */
 	void ConfirmArrangeFurniture();
 
 	/** Q and wheel up are positive. E and wheel down are negative. */

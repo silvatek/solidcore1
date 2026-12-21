@@ -333,6 +333,40 @@ void USolidUiManager::TakePlayshot()
 	FScreenshotRequest::RequestScreenshot(Path, true, false, false, FIntRect(), true);
 }
 
+void USolidUiManager::ToggleArrangeFromInput()
+{
+	ToggleArrange(World.Get());
+}
+
+void USolidUiManager::TurnArrangeClockwiseFromInput()
+{
+	TurnArrange(World.Get(), 1);
+}
+
+void USolidUiManager::TurnArrangeAnticlockwiseFromInput()
+{
+	TurnArrange(World.Get(), -1);
+}
+
+void USolidUiManager::ToggleArrange(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (GameMode)
+	{
+		GameMode->ToggleArrangeFurniture(IsOverlaid());
+	}
+}
+
+void USolidUiManager::TurnArrange(UWorld* LiveWorld, const int32 Steps)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !GameMode->IsArrangingFurniture() || IsOverlaid())
+	{
+		return;
+	}
+	GameMode->TurnArrangeFurniture(Steps);
+}
+
 void USolidUiManager::ToggleMainMenuFromInput()
 {
 	ToggleMainMenu(World.Get());
@@ -735,6 +769,18 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 		Bound->BindKey(NumberKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey);
 		Bound->BindKey(PadKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey);
 	}
+	Bound->BindKey(EKeys::Backslash, IE_Pressed, this, &USolidUiManager::ToggleArrangeFromInput);
+	{
+		// Q and E also type on the name page. The Captain still hears those keys.
+		FInputKeyBinding Clockwise(FInputChord(EKeys::Q), IE_Pressed);
+		Clockwise.bConsumeInput = false;
+		Clockwise.KeyDelegate.BindDelegate(this, &USolidUiManager::TurnArrangeClockwiseFromInput);
+		Bound->KeyBindings.Add(MoveTemp(Clockwise));
+		FInputKeyBinding Anticlockwise(FInputChord(EKeys::E), IE_Pressed);
+		Anticlockwise.bConsumeInput = false;
+		Anticlockwise.KeyDelegate.BindDelegate(this, &USolidUiManager::TurnArrangeAnticlockwiseFromInput);
+		Bound->KeyBindings.Add(MoveTemp(Anticlockwise));
+	}
 	Bound->BindKey(EKeys::F10, IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
 	Bound->BindKey(SolidMainMenu::ControllerKey(), IE_Pressed, this, &USolidUiManager::ToggleMainMenuFromInput);
 	Bound->BindKey(EKeys::Escape, IE_Pressed, this, &USolidUiManager::CloseFromKey);
@@ -976,17 +1022,13 @@ void USolidUiManager::ConfirmMainMenuCharacterEditorFromInput()
 	{
 		return;
 	}
-	if (!GetMainMenu().IsOpen())
-	{
-		return;
-	}
 	USolidGameInstance* ScriptInstance = World.IsValid() ? World->GetGameInstance<USolidGameInstance>() : nullptr;
 	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
 	if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
 	{
 		return;
 	}
-	ConfirmMainMenu(World.Get());
+	Confirm(World.Get());
 }
 
 void USolidUiManager::Confirm(UWorld* LiveWorld)

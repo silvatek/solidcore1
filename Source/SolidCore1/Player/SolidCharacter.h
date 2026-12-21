@@ -206,9 +206,6 @@ protected:
 	/** Raven sight. Frame the captain and the companions who are out. */
 	void FrameRavenSquad(float DeltaTime);
 	bool IsAutoPlayRunning() const;
-	void ToggleArrangeFromInput();
-	void TurnArrangeClockwise();
-	void TurnArrangeAnticlockwise();
 	bool IsArrangingFurniture() const;
 	/** The Arrange furniture plate under the pointer, including while the right button looks. */
 	bool ArrangeSignUnderPointer() const;

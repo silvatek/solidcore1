@@ -44,14 +44,13 @@ Input Actions and the mapping context can be replaced with Content assets on the
 | Cave chest | Drag | — | — |
 | Arrange furniture | `\` or left click the Arrange furniture plate | — | — |
 | Leave arrange mode | `\`, Esc with nothing held and the column closed, or left click the plate | — | — |
-| Open the furnishing column | Left click or Enter on an empty hex | — | — |
+| Open the furnishing column | Left click on an empty hex | — | — |
 | Move through the column | Up / Down | — | — |
 | Lift a row | Left click the row | — | — |
-| Lift the highlighted kind | Enter, unless the pointer is on a placed piece | — | — |
 | Close the column | Esc | — | — |
-| Lift a piece | Left click or Enter on the piece | — | — |
+| Lift a piece | Left click on the piece | — | — |
 | Turn a held piece | Q, E, or the wheel | — | — |
-| Put a held piece down | Left click or Enter on a free hex | — | — |
+| Put a held piece down | Left click on a free hex | — | — |
 | Put a held piece back | Esc | — | — |
 | Wheel while arranging | Turns a held piece. Does not zoom | — | — |
 

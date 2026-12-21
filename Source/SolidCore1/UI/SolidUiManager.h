@@ -93,6 +93,10 @@ public:
 	void CloseFromInput(UWorld* LiveWorld);
 	/** Opens or closes the inventory. */
 	void ToggleInventory(UWorld* LiveWorld);
+	/** Backslash. Starts or leaves arrange furniture. */
+	void ToggleArrange(UWorld* LiveWorld);
+	/** Q or E. Turns a held arrange piece. */
+	void TurnArrange(UWorld* LiveWorld, int32 Steps);
 	/** Opens the character editor from the main menu. */
 	void OpenCharacterEditor(UWorld* LiveWorld);
 	/** True when the main menu Character Editor row is confirmed and the editor opens. */
@@ -131,6 +135,9 @@ public:
 	void CloseFromKey();
 	void ToggleInventoryFromInput();
 	void ToggleInventoryFromController();
+	void ToggleArrangeFromInput();
+	void TurnArrangeClockwiseFromInput();
+	void TurnArrangeAnticlockwiseFromInput();
 	void MoveUpFromInput();
 	void MoveDownFromInput();
 	void MoveLeftFromInput();

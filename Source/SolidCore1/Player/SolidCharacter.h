@@ -22,6 +22,7 @@ class ASolidHUD;
 class ASolidForagePile;
 class ASolidStrongholdSite;
 class ASolidNameSign;
+class FSolidAutoPlay;
 
 /**
  * Captain — the single player-controlled character.
@@ -114,6 +115,8 @@ public:
 	void SetArrangeHidden(bool bHide);
 	/** Player Esc and F10. True when a running script was stopped. */
 	bool StopAutoPlay(const TCHAR* Reason);
+
+	friend class FSolidAutoPlay;
 
 protected:
 	void ApplyNameLabel();

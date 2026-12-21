@@ -43,7 +43,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move right-button look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
     - ~~Move script look outside True Sight off `ASolidCharacter` to the Sight Manager.~~
 - Move remaining UI interactions off `ASolidCharacter` to the UI Manager. That includes Enter, the number keys, `MainMenuConfirm`, arrange keys, name-page keys, and UI presses on a left click.
-- Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.
+- ~~Move playshot and quad-split off `ASolidCharacter` to the UI Manager until a better home is chosen.~~
 - ~~Move HUD toggles, including F12, off `ASolidCharacter` to the HUD Manager.~~
 - ~~Use the viewport mouse for windowed menu hover, click, and the bronze pointer.~~
 - Stop using `ASolidCharacter` for Character Editor work. Hide the Captain only as part of hiding the world.

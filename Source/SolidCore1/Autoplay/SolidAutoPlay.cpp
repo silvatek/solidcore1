@@ -12,7 +12,13 @@
 #include "Framework/Application/SlateApplication.h"
 #include "Input/Events.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/InputSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "HUD/SolidPointer.h"
+#include "InputAction.h"
+#include "InputActionValue.h"
+#include "InputKeyEventArgs.h"
+#include "Sight/SolidSightManager.h"
 #include "SolidGameInstance.h"
 #include "SolidGameState.h"
 #include "Journal/SolidJournal.h"
@@ -383,14 +389,20 @@ namespace
 		}
 
 		const float MaxDegrees = TurnDegreesPerSecond * FMath::Min(DeltaSeconds, MaxTurnSliceSeconds);
-		Captain.DragRightMouse(Yaw, MaxDegrees);
+		if (USolidGameInstance* Instance = Captain.GetGameInstance<USolidGameInstance>())
+		{
+			Instance->GetAutoPlay().DragRightMouse(Captain, Yaw, MaxDegrees);
+		}
 		return true;
 	}
 
 	/** Aim the pointer at this mesh and press the left button. The click handler runs. */
 	bool ClickMesh(ASolidCharacter& Captain, const UStaticMeshComponent* Target)
 	{
-		Captain.ReleaseRightMouse();
+		if (USolidGameInstance* Instance = Captain.GetGameInstance<USolidGameInstance>())
+		{
+			Instance->GetAutoPlay().ReleaseRightMouse(Captain);
+		}
 		APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController());
 		if (!Target || !PlayerController)
 		{
@@ -402,7 +414,10 @@ namespace
 		{
 			return false;
 		}
-		Captain.SimulateLeftClick(Screen.X, Screen.Y);
+		if (USolidGameInstance* Instance = Captain.GetGameInstance<USolidGameInstance>())
+		{
+			Instance->GetAutoPlay().SimulateLeftClick(Captain, Screen.X, Screen.Y);
+		}
 		return true;
 	}
 
@@ -649,6 +664,149 @@ void FSolidAutoPlay::HoldQuitUntilPlayshotWritten()
 	UE_LOG(LogSolid, Warning, TEXT("Autoplay playshot hold set"));
 }
 
+void FSolidAutoPlay::SimulateKey(ASolidCharacter& Captain, FKey Key)
+{
+	Captain.EnsureRuntimeInputAssets();
+	const UInputAction* Action = nullptr;
+	FVector2D Stick = FVector2D::ZeroVector;
+	if (!Captain.ValueForMappedKey(Key, Action, Stick) || Stick.IsNearlyZero())
+	{
+		BeginScriptInput();
+		BeginScriptKey();
+		if (APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController()))
+		{
+			const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.f);
+			PlayerController->InputKey(Press);
+			const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.f);
+			PlayerController->InputKey(Release);
+		}
+		EndScriptInput();
+		return;
+	}
+
+	BeginScriptInput();
+	if (Action == Captain.GetMoveAction())
+	{
+		Captain.Move(FInputActionValue(Stick));
+	}
+	else if (Action == Captain.GetLookAction())
+	{
+		if (Captain.IsTrueSight())
+		{
+			Captain.Look(FInputActionValue(Stick));
+		}
+		else if (UWorld* LiveWorld = Captain.GetWorld())
+		{
+			if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetSightManager().ApplyScriptLook(&Captain, Stick);
+			}
+		}
+	}
+	EndScriptInput();
+	if (Action == Captain.GetLookAction())
+	{
+		Captain.FlushScriptLook();
+	}
+}
+
+void FSolidAutoPlay::SimulateLeftClick(ASolidCharacter& Captain, const float ScreenX, const float ScreenY)
+{
+	if (APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController()))
+	{
+		PlayerController->SetMouseLocation(static_cast<int32>(ScreenX), static_cast<int32>(ScreenY));
+	}
+
+	BeginScriptInput();
+	SetScriptClickDown(true);
+	if (APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController()))
+	{
+		const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(
+			EKeys::LeftMouseButton, IE_Pressed, 1.f);
+		PlayerController->InputKey(Press);
+	}
+	Captain.PollClickMovePress();
+	SetScriptClickDown(false);
+	if (APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController()))
+	{
+		const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(
+			EKeys::LeftMouseButton, IE_Released, 0.f);
+		PlayerController->InputKey(Release);
+	}
+	Captain.PollClickMovePress();
+	EndScriptInput();
+}
+
+void FSolidAutoPlay::ReleaseRightMouse(ASolidCharacter& Captain)
+{
+	if (!IsScriptRightMouseHeld())
+	{
+		return;
+	}
+	SetScriptRightMouse(false);
+	if (APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController()))
+	{
+		const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(
+			EKeys::RightMouseButton, IE_Released, 0.f);
+		PlayerController->InputKey(Release);
+	}
+}
+
+void FSolidAutoPlay::DragRightMouse(ASolidCharacter& Captain, const float YawDegrees, const float MaxDegrees)
+{
+	APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController());
+	if (!PlayerController || MaxDegrees <= 0.f)
+	{
+		return;
+	}
+
+	const FRotator View = PlayerController->GetControlRotation();
+	const float YawError = FMath::FindDeltaAngleDegrees(View.Yaw, YawDegrees);
+	const float PitchError = FMath::FindDeltaAngleDegrees(View.Pitch, 0.f);
+	if (FMath::Abs(YawError) < 0.05f && FMath::Abs(PitchError) < 0.05f)
+	{
+		ReleaseRightMouse(Captain);
+		return;
+	}
+
+	if (!IsScriptRightMouseHeld())
+	{
+		SetScriptRightMouse(true);
+		const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(
+			EKeys::RightMouseButton, IE_Pressed, 1.f);
+		PlayerController->InputKey(Press);
+	}
+
+	const UInputSettings* Settings = GetDefault<UInputSettings>();
+	const bool bLegacy = Settings && Settings->bEnableLegacyInputScales;
+	const float YawScale = bLegacy ? PlayerController->InputYawScale_DEPRECATED : 1.f;
+	const float PitchScale = bLegacy ? PlayerController->InputPitchScale_DEPRECATED : 1.f;
+	const float YawStep = FMath::Clamp(YawError, -MaxDegrees, MaxDegrees);
+	const float PitchStep = FMath::Clamp(PitchError, -MaxDegrees, MaxDegrees);
+	const FVector2D Pixels = SolidPointer::MouseDragPixels(YawStep, PitchStep, YawScale, PitchScale);
+	const FVector2D LookAxis = SolidPointer::MouseLookDelta(Pixels.X, Pixels.Y);
+	if (LookAxis.IsNearlyZero())
+	{
+		return;
+	}
+
+	if (!Captain.IsTrueSight())
+	{
+		if (UWorld* LiveWorld = Captain.GetWorld())
+		{
+			if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetSightManager().ApplyScriptLook(&Captain, LookAxis);
+			}
+		}
+		return;
+	}
+
+	Captain.AddControllerYawInput(LookAxis.X);
+	Captain.AddControllerPitchInput(LookAxis.Y);
+	Captain.FlushScriptLook();
+}
+
 bool FSolidAutoPlay::ConsumeScriptKey()
 {
 	const bool bFromScript = bScriptInput || bScriptKey;
@@ -748,7 +906,7 @@ void FSolidAutoPlay::Tick(const float DeltaSeconds, ASolidGameMode& Mode, ASolid
 {
 	if (!bRunning)
 	{
-		Captain.ReleaseRightMouse();
+		ReleaseRightMouse(Captain);
 		Mode.QuitIfRequested();
 		return;
 	}
@@ -757,7 +915,7 @@ void FSolidAutoPlay::Tick(const float DeltaSeconds, ASolidGameMode& Mode, ASolid
 	if (StepIndex < 0 || StepIndex >= ScriptRun.StepCount || !ScriptRun.Steps)
 	{
 		Stop(TEXT("step index is outside the script"));
-		Captain.ReleaseRightMouse();
+		ReleaseRightMouse(Captain);
 		Mode.QuitIfRequested();
 		return;
 	}
@@ -768,13 +926,13 @@ void FSolidAutoPlay::Tick(const float DeltaSeconds, ASolidGameMode& Mode, ASolid
 	const bool bSteering = TickCurrent(DeltaSeconds, Mode, Captain, Step);
 	if (!bRunning)
 	{
-		Captain.ReleaseRightMouse();
+		ReleaseRightMouse(Captain);
 		Mode.QuitIfRequested();
 		return;
 	}
 	if (!bSteering)
 	{
-		Captain.ReleaseRightMouse();
+		ReleaseRightMouse(Captain);
 	}
 	if (StepIndex == StepAtStart && StepType != EStepType::WalkTo && StepType != EStepType::MoveTo)
 	{
@@ -1030,10 +1188,11 @@ bool FSolidAutoPlay::Steer(
 			return false;
 		}
 		const float MaxDegrees = TurnDegreesPerSecond * FMath::Min(DeltaSeconds, MaxTurnSliceSeconds);
-		Captain.DragRightMouse(
+		DragRightMouse(
+			Captain,
 			FVector(Direction.X, Direction.Y, 0.f).Rotation().Yaw,
 			MaxDegrees);
-		Captain.SimulateKey(EKeys::W);
+		SimulateKey(Captain, EKeys::W);
 		return true;
 	}
 
@@ -2070,7 +2229,7 @@ bool FSolidAutoPlay::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Cap
 		Advance();
 		return false;
 	}
-	Captain.SimulateKey(EKeys::F10);
+	SimulateKey(Captain, EKeys::F10);
 	if (Mode.GetUiManager().GetMainMenu().IsOpen())
 	{
 		Advance();
@@ -2093,7 +2252,10 @@ namespace
 {
 	bool ClickScreen(ASolidCharacter& Captain, const FVector2D& Screen)
 	{
-		Captain.SimulateLeftClick(Screen.X, Screen.Y);
+		if (USolidGameInstance* Instance = Captain.GetGameInstance<USolidGameInstance>())
+		{
+			Instance->GetAutoPlay().SimulateLeftClick(Captain, Screen.X, Screen.Y);
+		}
 		return true;
 	}
 
@@ -2217,7 +2379,7 @@ bool FSolidAutoPlay::TickSelectMenuItem(
 		Stop(TEXT("menu number is outside 1 to 8"));
 		return false;
 	}
-	Captain.SimulateKey(NumberKeys[Step.MenuNumber - 1]);
+	SimulateKey(Captain, NumberKeys[Step.MenuNumber - 1]);
 	if (!Mode.GetUiManager().GetMainMenu().IsOpen())
 	{
 		Advance();
@@ -2268,7 +2430,7 @@ bool FSolidAutoPlay::TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Capt
 				0.f,
 				FModifierKeysState());
 			FSlateApplication::Get().ProcessMouseButtonDownEvent(NativeWindow, Down);
-			Captain.SimulateLeftClick(Local.X, Local.Y);
+			SimulateLeftClick(Captain, Local.X, Local.Y);
 			const FPointerEvent Up(
 				0,
 				0,
@@ -2282,7 +2444,7 @@ bool FSolidAutoPlay::TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Capt
 		}
 		else
 		{
-			Captain.SimulateLeftClick(Local.X, Local.Y);
+			SimulateLeftClick(Captain, Local.X, Local.Y);
 		}
 		if (!Mode.GetUiManager().GetConfirmation().IsOpen())
 		{
@@ -2304,7 +2466,7 @@ bool FSolidAutoPlay::TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Capt
 		Advance();
 		return false;
 	}
-	Captain.SimulateKey(EKeys::Escape);
+	SimulateKey(Captain, EKeys::Escape);
 	if (!Mode.GetUiManager().IsOverlaid())
 	{
 		Advance();

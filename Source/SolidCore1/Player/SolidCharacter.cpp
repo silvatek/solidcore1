@@ -279,7 +279,7 @@ void ASolidCharacter::Tick(float DeltaTime)
 					if (!Instance->IsAutoPlayRunning())
 					{
 						ClearClickMove();
-						ReleaseRightMouse();
+						Instance->GetAutoPlay().ReleaseRightMouse(*this);
 					}
 				}
 			}
@@ -648,7 +648,7 @@ bool ASolidCharacter::StopAutoPlay(const TCHAR* Reason)
 	}
 	Instance->GetAutoPlay().Stop(Reason);
 	ClearClickMove();
-	ReleaseRightMouse();
+	Instance->GetAutoPlay().ReleaseRightMouse(*this);
 	return true;
 }
 

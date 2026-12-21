@@ -664,6 +664,21 @@ public:
 	/** Right button held by a script drag. Released when that drag stops. */
 	void SetScriptRightMouse(bool bHeld) { bScriptRightMouse = bHeld; }
 	bool IsScriptRightMouseHeld() const { return bScriptRightMouse; }
+	/**
+	 * One frame of a key. A mapped key, such as W, runs the mapping's modifiers and the bound handler.
+	 * Any other key presses and releases that key. Hardware input stays ignored while the script runs.
+	 */
+	void SimulateKey(ASolidCharacter& Captain, FKey Key);
+	/** Move the pointer and press the left button. The click handler runs. */
+	void SimulateLeftClick(ASolidCharacter& Captain, float ScreenX, float ScreenY);
+	/**
+	 * One step of a right-button drag toward this yaw. Pitch comes level.
+	 * MaxDegrees caps each axis this frame, so the turn sweeps.
+	 * The button stays down until the view arrives, or until ReleaseRightMouse.
+	 */
+	void DragRightMouse(ASolidCharacter& Captain, float YawDegrees, float MaxDegrees);
+	/** Lets the right button up after a script drag. */
+	void ReleaseRightMouse(ASolidCharacter& Captain);
 
 	/**
 	 * One frame. The captain's tick calls this on the live game mode.

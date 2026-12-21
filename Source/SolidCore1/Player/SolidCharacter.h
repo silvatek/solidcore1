@@ -78,26 +78,13 @@ public:
 	void ApplyWheelZoom(float Axis);
 	/** Mouse axes used while the right button looks. */
 	UInputAction* GetMouseLookAction() const { return MouseLookAction; }
+	UInputAction* GetMoveAction() const { return MoveAction; }
+	UInputAction* GetLookAction() const { return LookAction; }
 	/** Raven-sight left click. Cleared on arrival, WASD, or true sight. */
 	bool HasClickMoveDestination() const { return bHasClickMoveDestination; }
 	FVector GetClickMoveDestination() const { return ClickMoveDestination; }
 	/** Raven-sight walk toward a ground point. True sight ignores it. */
 	void SetClickMoveDestination(const FVector& Destination);
-	/**
-	 * One frame of a key. A mapped key, such as W, runs the mapping's modifiers and the bound handler.
-	 * Any other key presses and releases that key. Hardware input stays ignored while the script runs.
-	 */
-	void SimulateKey(FKey Key);
-	/**
-	 * One step of a right-button drag toward this yaw. Pitch comes level.
-	 * MaxDegrees caps each axis this frame, so the turn sweeps.
-	 * The button stays down until the view arrives, or until ReleaseRightMouse.
-	 */
-	void DragRightMouse(float YawDegrees, float MaxDegrees);
-	/** Lets the right button up after a script drag. */
-	void ReleaseRightMouse();
-	/** Move the pointer and press the left button. The click handler runs. */
-	void SimulateLeftClick(float ScreenX, float ScreenY);
 	/** Open the site stone with the unlocked choices. */
 	void OfferStrongholdSite(const ASolidStrongholdSite* Site);
 	/** Build the selected size and type, then travel into that stronghold. */

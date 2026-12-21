@@ -1515,6 +1515,10 @@ void ASolidCharacter::Look(const FInputActionValue& Value)
 	{
 		return;
 	}
+	if (!bScriptInput && !IsTrueSight())
+	{
+		return;
+	}
 
 	const FVector2D LookAxisVector = Value.Get<FVector2D>();
 

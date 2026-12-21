@@ -59,6 +59,8 @@ void USolidSightManager::BindInput(UWorld* LiveWorld)
 	Bound->BindKey(EKeys::F9, IE_Pressed, this, &USolidSightManager::ToggleSightFromInput);
 	Bound->BindKey(SolidSight::ControllerToggleKey(), IE_Pressed, this, &USolidSightManager::ToggleSightFromInput);
 	Bound->BindAxisKey(EKeys::MouseWheelAxis, this, &USolidSightManager::Zoom);
+	Bound->BindAxisKey(EKeys::Gamepad_RightX, this, &USolidSightManager::LookFromStick);
+	Bound->BindAxisKey(EKeys::Gamepad_RightY, this, &USolidSightManager::LookFromStick);
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;
@@ -156,4 +158,37 @@ void USolidSightManager::Zoom(const float Axis)
 		return;
 	}
 	Captain->ApplyWheelZoom(Axis);
+}
+
+void USolidSightManager::LookFromStick(const float Axis)
+{
+	(void)Axis;
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!Captain || Captain->IsTrueSight())
+	{
+		return;
+	}
+	if (LastStickLookFrame == GFrameCounter)
+	{
+		return;
+	}
+	LastStickLookFrame = GFrameCounter;
+	if ((GameMode && GameMode->GetUiManager().IsOverlaid())
+		|| Captain->IsSquadFormationDrillActive()
+		|| Captain->IsAutoPlayRunning())
+	{
+		return;
+	}
+
+	const float LookX = PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX);
+	const float LookY = -PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY);
+	if (FMath::IsNearlyZero(LookX) && FMath::IsNearlyZero(LookY))
+	{
+		return;
+	}
+	Captain->AddControllerYawInput(LookX);
+	Captain->AddControllerPitchInput(LookY);
 }

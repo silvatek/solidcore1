@@ -205,7 +205,6 @@ protected:
 	void SelectBattlePlanFaceLeft();
 	void SelectBattlePlanFaceTop();
 	void SelectBattlePlanFromFace(uint8 FaceIndex);
-	void ToggleSightFromInput();
 	void ApplySightPresentation();
 	/** In a lair the body does not cast a shadow, so a torch inside him can light the stone. */
 	void UpdateBodyShadow();

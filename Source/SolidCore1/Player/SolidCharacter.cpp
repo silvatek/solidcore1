@@ -422,8 +422,6 @@ void ASolidCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Right, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceRight);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Left, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceLeft);
 	PlayerInputComponent->BindKey(EKeys::Gamepad_FaceButton_Top, IE_Pressed, this, &ASolidCharacter::SelectBattlePlanFaceTop);
-	PlayerInputComponent->BindKey(EKeys::F9, IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
-	PlayerInputComponent->BindKey(SolidSight::ControllerToggleKey(), IE_Pressed, this, &ASolidCharacter::ToggleSightFromInput);
 	{
 		FInputKeyBinding Playshot(FInputChord(EKeys::P, false, false, true, false), IE_Pressed);
 		Playshot.bConsumeInput = true;
@@ -636,37 +634,6 @@ void ASolidCharacter::AimRaven(const float PitchDeg, const float YawDeg, const f
 void ASolidCharacter::ToggleSight()
 {
 	SetSight(SolidSight::Toggle(Sight));
-}
-
-void ASolidCharacter::ToggleSightFromInput()
-{
-	if (IsMenuOverlayOpen() || IsSquadFormationDrillActive())
-	{
-		return;
-	}
-
-	SolidSight::FAvailable Available;
-	Available.bRaven = true;
-	Available.bFalcon = true;
-	Available.bEagle = true;
-	if (UWorld* World = GetWorld())
-	{
-		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-		{
-			Available.bTrue = GameMode->IsSightEnabled(ESolidSight::True);
-			Available.bRaven = GameMode->IsSightEnabled(ESolidSight::Raven);
-			Available.bFalcon = GameMode->IsSightEnabled(ESolidSight::Falcon);
-			Available.bEagle = GameMode->IsSightEnabled(ESolidSight::Eagle);
-		}
-	}
-
-	const ESolidSight Next = SolidSight::Cycle(Sight, Available);
-	if (Next == Sight)
-	{
-		UE_LOG(LogSolid, Warning, TEXT("Sight locked: %s"), SolidSight::Label(Sight));
-		return;
-	}
-	SetSight(Next);
 }
 
 bool ASolidCharacter::IsAutoPlayRunning() const

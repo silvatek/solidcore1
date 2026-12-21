@@ -1,0 +1,23 @@
+#include "CoreMinimal.h"
+#include "Misc/AutomationTest.h"
+#include "Sight/SolidSightManager.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidSightManagerToggleTest,
+	"SolidCore1.Sight.ManagerToggle",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidSightManagerToggleTest::RunTest(const FString& Parameters)
+{
+	USolidSightManager* Manager = NewObject<USolidSightManager>();
+	UTEST_NOT_NULL(TEXT("sight manager"), Manager);
+
+	Manager->BindInput(nullptr);
+	Manager->ToggleSightFromInput();
+	Manager->UnbindInput();
+	return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

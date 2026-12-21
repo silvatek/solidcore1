@@ -1536,6 +1536,23 @@ bool ASolidCharacter::ReadPointerPosition(float& OutX, float& OutY) const
 	return false;
 }
 
+bool ASolidCharacter::WorldClickUnderPointer() const
+{
+	if (PassageUnderPointer().Action != SolidLair::EHit::None)
+	{
+		return true;
+	}
+	float ForageGroundCm = 0.f;
+	if (const ASolidForagePile* Pile = NearestForagePile(ForageGroundCm))
+	{
+		if (SolidForage::IsWithinReach(ForageGroundCm))
+		{
+			return true;
+		}
+	}
+	return SiteUnderPointer() != nullptr;
+}
+
 void ASolidCharacter::PollClickMovePress()
 {
 	bool bDown = false;

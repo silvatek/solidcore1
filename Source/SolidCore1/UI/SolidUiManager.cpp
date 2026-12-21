@@ -1129,19 +1129,7 @@ void USolidUiManager::HandleWorldUiClick()
 
 	if (!GameMode->IsArrangingFurniture())
 	{
-		if (Captain->PassageUnderPointer().Action != SolidLair::EHit::None)
-		{
-			return;
-		}
-		float ForageGroundCm = 0.f;
-		if (ASolidForagePile* Pile = Captain->NearestForagePile(ForageGroundCm))
-		{
-			if (SolidForage::IsWithinReach(ForageGroundCm))
-			{
-				return;
-			}
-		}
-		if (Captain->SiteUnderPointer())
+		if (Captain->WorldClickUnderPointer())
 		{
 			return;
 		}
@@ -1204,7 +1192,6 @@ void USolidUiManager::HandleWorldUiClick()
 			Page.Refresh(LiveWorld);
 			RefreshShownWidget(LiveWorld);
 		}
-		Captain->ClearClickMove();
 		return;
 	}
 	GameMode->UpdateArrangePointer(Origin, Direction, true);

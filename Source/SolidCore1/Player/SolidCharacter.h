@@ -59,6 +59,8 @@ public:
 	void StartSquadFormationDrill();
 	void StopSquadFormationDrill();
 	bool IsSquadFormationDrillActive() const;
+	/** True when a passage, a forage pile in reach, or a stronghold site is under the pointer. */
+	bool WorldClickUnderPointer() const;
 	bool IsSquadFormationDrillTurning() const;
 	int32 GetSquadFormationDrillLeg() const { return SquadFormationDrill.CurrentLeg; }
 	float GetSquadFormationDrillPhaseRemaining() const { return SquadFormationDrill.PhaseSecondsRemaining; }

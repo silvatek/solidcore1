@@ -63,9 +63,13 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 - Stop using `ASolidCharacter` for Character Editor work. Hide the Captain only as part of hiding the world.
   - ~~Remove the tick refresh from `ASolidCharacter`.~~
   - ~~Remove the tick camera level from `ASolidCharacter`.~~
-  - Remove the click path that stops while the editor is open.
-  - Stop squad framing and the terrain clamp while the world camera is locked.
-  - Remove the Captain skip of squad framing and the terrain clamp while the editor is open.
+  - ~~Remove the click path that stops while the editor is open.~~
+  - ~~Add a Freeze Camera query on the UI Manager. It returns true when the open panel should prevent camera movement.~~
+  - ~~Move squad framing and the terrain clamp onto the Sight Manager.~~
+  - ~~Have the Sight Manager ask the UI Manager whether the camera should be frozen.~~
+  - ~~Move the sight flags onto the Sight Manager. The Captain methods that expose them stay as proxies.~~
+  - ~~Move the framing and terrain-clamp values onto the Sight Manager.~~
+  - ~~Move the zoom values onto the Sight Manager.~~
 - ~~Move `FSolidCharacterEditor` and `ASolidCharacterStage` out of the menus into `Source/SolidCore1/CharacterEditor/`.~~
 - ~~Move Character Editor handling off `ASolidCharacter` onto `FSolidCharacterEditor` or `ASolidCharacterStage`.~~
   - ~~Move the stage, keyboard, and mouse handling.~~

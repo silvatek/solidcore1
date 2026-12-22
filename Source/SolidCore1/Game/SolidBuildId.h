@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1182")
+#define SOLID_BUILD_ID TEXT("SC1-1183")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Character editor keys, poll, and open work live on the editor.")
+#define SOLID_BUILD_NOTE TEXT("SetHandlers sets a panel close and number handler.")
 #endif

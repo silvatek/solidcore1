@@ -197,47 +197,28 @@ USolidUiManager::USolidUiManager()
 	, StrongholdSite(MakeUnique<FSolidStrongholdSite>())
 	, CharacterEditor(MakeUnique<FSolidCharacterEditor>())
 {
-	Credits->SetCloseHandler([this]()
+	SetHandlers(*Credits);
+	SetHandlers(*MainMenu);
+	SetHandlers(*Confirmation);
+	SetHandlers(*Portal);
+	SetHandlers(*FurnishingColumn);
+	SetHandlers(*MessagePopup);
+	SetHandlers(*Journal);
+	SetHandlers(*CompanySelect);
+	SetHandlers(*Inventory);
+	SetHandlers(*SquadBuilder);
+	SetHandlers(*StrongholdName);
+	SetHandlers(*StrongholdSite);
+	SetHandlers(*CharacterEditor);
+}
+
+void USolidUiManager::SetHandlers(FSolidUiPanel& Panel)
+{
+	Panel.SetCloseHandler([this]()
 	{
 		Hide();
 	});
-	Confirmation->SetCloseHandler([this]()
-	{
-		Hide();
-	});
-	MessagePopup->SetCloseHandler([this]()
-	{
-		Hide();
-	});
-	Journal->SetCloseHandler([this]()
-	{
-		Hide();
-	});
-	StrongholdName->SetCloseHandler([this]()
-	{
-		Hide();
-	});
-	StrongholdSite->SetCloseHandler([this]()
-	{
-		Hide();
-	});
-	CharacterEditor->SetCloseHandler([this]()
-	{
-		Hide();
-	});
-	MainMenu->SetNumberHandler([this]()
-	{
-		Confirm();
-	});
-	Confirmation->SetNumberHandler([this]()
-	{
-		Confirm();
-	});
-	Portal->SetNumberHandler([this]()
-	{
-		Confirm();
-	});
-	StrongholdSite->SetNumberHandler([this]()
+	Panel.SetNumberHandler([this]()
 	{
 		Confirm();
 	});

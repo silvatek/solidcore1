@@ -1053,11 +1053,9 @@ void USolidUiManager::PollOverlayClick()
 		FSolidCompanySelect& Choice = GetCompanySelect();
 		const bool bChosen = Choice.TakeChosen();
 		const bool bButton = bHasPoint && SelectAt(X, Y);
-		if ((bChosen || bButton)
-			&& Choice.ConfirmButton(LiveWorld)
-			&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
+		if (bChosen || bButton)
 		{
-			Hide();
+			Confirm(LiveWorld);
 		}
 		return;
 	}
@@ -1652,23 +1650,9 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 	{
 		return;
 	}
-	if (GetCompanySelect().IsOpen())
-	{
-		FSolidCompanySelect& Choice = GetCompanySelect();
-		if (Choice.ConfirmButton(LiveWorld)
-			&& Choice.GetButton() != ESolidCompanySelectButton::Quit)
-		{
-			Hide();
-		}
-		return;
-	}
 	if (GetConfirmation().IsOpen())
 	{
 		ConfirmExit(LiveWorld);
-		return;
-	}
-	if (ConfirmMainMenuCharacterEditor(LiveWorld, false))
-	{
 		return;
 	}
 	if (GetMainMenu().IsOpen())
@@ -1724,7 +1708,7 @@ void USolidUiManager::ConfirmMainMenu(UWorld* LiveWorld)
 
 	if (SolidMainMenu::ActionForItem(Entry.Item) == ESolidMainMenuAction::OpenCharacterEditor)
 	{
-		ConfirmMainMenuCharacterEditor(LiveWorld);
+		ConfirmMainMenuCharacterEditor(LiveWorld, false);
 		return;
 	}
 

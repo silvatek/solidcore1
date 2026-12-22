@@ -51,6 +51,7 @@ bool FSolidCompanySelectPageTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("that name is the picked company"), Page.GetIndex(), 0);
 	TestTrue(TEXT("New company selects that button"), Page.SelectOptionWithText(TEXT("New company")));
 	TestTrue(TEXT("the buttons are focused"), Page.IsButtonFocused());
+	TestFalse(TEXT("confirm without a game does not ask to hide"), Page.Confirm(nullptr).bHideSelf);
 	return true;
 }
 

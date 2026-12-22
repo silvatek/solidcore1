@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1177")
+#define SOLID_BUILD_ID TEXT("SC1-1178")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Squad builder and stronghold name confirm on their own panels.")
+#define SOLID_BUILD_NOTE TEXT("Company choice confirms on its own panel.")
 #endif

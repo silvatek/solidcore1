@@ -322,6 +322,16 @@ bool FSolidCompanySelect::ConfirmButton(UWorld* LiveWorld)
 	return false;
 }
 
+FSolidPanelResult FSolidCompanySelect::Confirm(UWorld* LiveWorld)
+{
+	FSolidPanelResult Result;
+	if (ConfirmButton(LiveWorld) && GetButton() != ESolidCompanySelectButton::Quit)
+	{
+		Result.bHideSelf = true;
+	}
+	return Result;
+}
+
 void FSolidCompanySelect::RefreshPage()
 {
 	Widget.Reset();

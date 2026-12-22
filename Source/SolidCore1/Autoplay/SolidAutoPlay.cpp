@@ -2266,6 +2266,38 @@ bool FSolidAutoPlay::TickSelectFurniturePiece(
 		return false;
 	}
 
+	APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController());
+	float FloorZ = 0.f;
+	if (!PlayerController || !Interior->ArrangeFloorZ(0, FloorZ))
+	{
+		return false;
+	}
+	const FVector Local = Interior->HexPointInRoom(
+		FVector(Cells[HexIndex].Center.X, Cells[HexIndex].Center.Y, FloorZ));
+	const FVector World = Interior->GetActorTransform().TransformPosition(Local);
+	FVector2D Screen = FVector2D::ZeroVector;
+	int32 SizeX = 0;
+	int32 SizeY = 0;
+	PlayerController->GetViewportSize(SizeX, SizeY);
+	const bool bProjected = PlayerController->ProjectWorldLocationToScreen(World, Screen);
+	const bool bOnScreen = bProjected
+		&& Screen.X >= 0.f
+		&& Screen.Y >= 0.f
+		&& Screen.X < static_cast<float>(SizeX)
+		&& Screen.Y < static_cast<float>(SizeY);
+	if (!bOnScreen)
+	{
+		const float YawDeg = (World - Captain.GetActorLocation()).Rotation().Yaw;
+		Captain.AimRaven(
+			Captain.GetControlRotation().Pitch,
+			YawDeg,
+			Mode.GetSightManager().GetUserZoomArmLength());
+		UE_LOG(LogSolid, Warning,
+			TEXT("Auto play select furniture: %s is off screen, aiming yaw %.0f."),
+			Step.ItemId, YawDeg);
+		return false;
+	}
+
 	ClickFloorHex(Mode, Captain, HexIndex);
 	if (FurnishingsPanel.IsHoldingFurnishing()
 		&& FString(FurnishingsPanel.HeldFurnishingName()).Equals(Step.ItemId))

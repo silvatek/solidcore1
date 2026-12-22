@@ -212,13 +212,13 @@ USolidUiManager::USolidUiManager()
 	SetHandlers(*CharacterEditor);
 }
 
-void USolidUiManager::SetHandlers(FSolidUiPanel& Panel)
+void USolidUiManager::SetHandlers(FSolidUiPanel& UiPanel)
 {
-	Panel.SetCloseHandler([this]()
+	UiPanel.SetCloseHandler([this]()
 	{
 		Hide();
 	});
-	Panel.SetNumberHandler([this]()
+	UiPanel.SetNumberHandler([this]()
 	{
 		Confirm();
 	});

@@ -588,7 +588,7 @@ void ASolidGameMode::ApplyCaptainFromSession()
 
 	const FSolidTravelSession& Session = Instance->GetSession();
 	USolidCaptain* SessionCaptain = GetCompany() ? GetCompany()->GetCaptain() : nullptr;
-	if (SessionCaptain && SolidEvents::IsSightEnabled(*SessionCaptain, Session.Sight))
+	if (SessionCaptain && IsSightEnabled(Session.Sight))
 	{
 		Captain->SetSight(Session.Sight);
 	}
@@ -1769,6 +1769,10 @@ void ASolidGameMode::FireParadeEvents()
 
 bool ASolidGameMode::IsSightEnabled(const ESolidSight Sight) const
 {
+	if (IsInStronghold() && !SolidSight::AllowedInStronghold(Sight))
+	{
+		return false;
+	}
 	USolidCompany* Company = GetCompany();
 	USolidCaptain* Captain = Company ? Company->GetCaptain() : nullptr;
 	return Captain && SolidEvents::IsSightEnabled(*Captain, Sight);

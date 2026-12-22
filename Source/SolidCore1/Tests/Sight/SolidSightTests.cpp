@@ -196,6 +196,19 @@ bool FSolidSightCycleTest::RunTest(const FString& Parameters)
 		Sight(SolidSight::Cycle(ESolidSight::Raven, SkipFalcon)),
 		Sight(ESolidSight::Eagle));
 
+	TestTrue(TEXT("true sight stays in the stronghold"), SolidSight::AllowedInStronghold(ESolidSight::True));
+	TestTrue(TEXT("raven sight stays in the stronghold"), SolidSight::AllowedInStronghold(ESolidSight::Raven));
+	TestFalse(TEXT("falcon sight stays out of the stronghold"), SolidSight::AllowedInStronghold(ESolidSight::Falcon));
+	TestFalse(TEXT("eagle sight stays out of the stronghold"), SolidSight::AllowedInStronghold(ESolidSight::Eagle));
+
+	SolidSight::FAvailable Stronghold = All;
+	Stronghold.bFalcon = SolidSight::AllowedInStronghold(ESolidSight::Falcon);
+	Stronghold.bEagle = SolidSight::AllowedInStronghold(ESolidSight::Eagle);
+	TestEqual(
+		TEXT("in the stronghold, raven sight steps to true sight"),
+		Sight(SolidSight::Cycle(ESolidSight::Raven, Stronghold)),
+		Sight(ESolidSight::True));
+
 	TestEqual(TEXT("falcon label"), FString(SolidSight::Label(ESolidSight::Falcon)), FString(TEXT("Falcon sight")));
 	TestTrue(TEXT("low zoom is 20 m"), FMath::IsNearlyEqual(SolidSight::FalconHeightCm(0.f), 2000.f));
 	TestTrue(TEXT("high zoom is 200 m"), FMath::IsNearlyEqual(SolidSight::FalconHeightCm(1.f), 20000.f));

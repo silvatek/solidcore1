@@ -38,6 +38,12 @@ namespace SolidSight
 		return Sight == ESolidSight::Eagle;
 	}
 
+	/** Falcon sight and eagle sight stay outside the stronghold. */
+	inline bool AllowedInStronghold(const ESolidSight Sight)
+	{
+		return !IsFalconSight(Sight) && !IsEagleSight(Sight);
+	}
+
 	/**
 	 * Fog that blocks a camera at this world XY.
 	 * The nearest terrain point and each neighbour that exists. 0 only when every

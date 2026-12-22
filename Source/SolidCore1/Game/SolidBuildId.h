@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1201")
+#define SOLID_BUILD_ID TEXT("SC1-1202")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Furniture management uses True Sight for the hidden-grid shot, then Raven Sight for arrange.")
+#define SOLID_BUILD_NOTE TEXT("Falcon sight and eagle sight stay outside the stronghold.")
 #endif

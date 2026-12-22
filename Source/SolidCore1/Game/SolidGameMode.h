@@ -271,51 +271,14 @@ public:
 	{
 		return UiManager && UiManager->GetFurnishings().IsOpen();
 	}
-	/** Starts the arrange floor when it is off. True when that floor is on. */
-	bool StartArrangeFurniture(bool bOverlay);
-
-	/** A piece is held on the arrange floor. */
-	bool IsHoldingFurnishing() const
-	{
-		return UiManager && UiManager->GetFurnishings().DeprecatedArrange().IsHolding();
-	}
-	/** Catalog name of the held piece. Empty when nothing is held. */
-	const TCHAR* HeldFurnishingName() const;
-
-	/** An empty hex opened the furnishing column. */
-	bool IsFurnishingBrowserOpen() const
-	{
-		return UiManager && UiManager->GetFurnishings().DeprecatedArrange().IsBrowserOpen();
-	}
-
-	/** Catalogue row lit in the column. */
-	int32 FurnishingBrowserHighlight() const
-	{
-		return UiManager ? UiManager->GetFurnishings().DeprecatedArrange().CatalogHighlight() : 0;
-	}
-
 	/** Up and Down. False when the column is closed. */
 	bool MoveFurnishingBrowser(int32 Steps);
 
 	/** A click on a column row. False when that kind is at its limit, or the column is closed. */
 	bool LiftFurnishingCatalog(int32 Row);
 
-	/**
-	 * Enter. Lifts the lit row, unless the pointer is on a piece that is already down.
-	 * Otherwise it is a floor confirm.
-	 */
-	void ConfirmArrangeBrowser();
-
-	/**
-	 * `\` or the Arrange furniture plate.
-	 * bOverlay is a menu, the inventory, the journal, a message, or the squad builder.
-	 * An overlay or the open world leaves the mode as it is.
-	 * Turning the mode off puts a held piece back.
-	 */
-	void ToggleArrangeFurniture(bool bOverlay);
-
-	/** Esc with nothing held, or the start of leaving the stronghold. A held piece goes back first. */
-	void LeaveArrangeFurniture();
+	/** The interior for this stronghold visit. The world owns it. */
+	ASolidStrongholdInterior* GetStrongholdInterior() const { return StrongholdInterior; }
 
 	/** Left click on the captain's floor. */
 	void ConfirmArrangeFurniture();
@@ -331,9 +294,6 @@ public:
 	 * bPointer is false while the right button looks, so nothing is highlighted.
 	 */
 	void UpdateArrangePointer(const FVector& Origin, const FVector& Direction, bool bPointer);
-
-	/** Catalog name beside the pointer. Empty when the hex is bare. */
-	const TCHAR* ArrangeHoverName() const;
 
 	/**
 	 * Bind the game instance's company and create the squad on the first call.
@@ -469,28 +429,6 @@ protected:
 	/** Interior spawned for this stronghold visit. The world keeps the actor alive. */
 	ASolidStrongholdInterior* StrongholdInterior = nullptr;
 
-	/** Pieces on the floor that was open when the mode turned on. The interior owns them. */
-	TArray<TWeakObjectPtr<ASolidFurnishing>> ArrangeActors;
-	/** The visit interior. The world owns it. */
-	TWeakObjectPtr<ASolidStrongholdInterior> ArrangeRoom;
-	/** The pointer is on the floor plane, off every furniture cell, while a piece is held. */
-	bool bArrangeOffFloor = false;
-	FVector ArrangeOffFloorLocal = FVector::ZeroVector;
-
-	void ApplyArrangeBody();
-	void BindArrangeFloor();
-	void ApplyArrangeActors();
-	void RefreshArrangeSign();
-	void SpawnHeldFurnishing();
-	void DiscardSpareArrangeActors();
-	/** The furnishing mesh in front of the floor point, if the ray hits one. */
-	bool FurnishingInFront(
-		const FVector& Origin,
-		const FVector& Direction,
-		float FloorDistance,
-		bool bHasFloor,
-		int32& OutX,
-		int32& OutY) const;
 	/** Interior spawned for this tunnel visit. The world keeps the actor alive. */
 	ASolidLairInterior* LairInterior = nullptr;
 	UPROPERTY(Transient)

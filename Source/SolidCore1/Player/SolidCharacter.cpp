@@ -1457,7 +1457,7 @@ void ASolidCharacter::UpdateCavePassageHover()
 			{
 				GameMode->UpdateArrangePointer(Origin, Direction, false);
 			}
-			HUD->SetForageTip(bPointer ? FString(GameMode->ArrangeHoverName()) : FString());
+			HUD->SetForageTip(bPointer ? FString(GameMode->GetUiManager().GetFurnishings().ArrangeHoverName()) : FString());
 		}
 		else
 		{

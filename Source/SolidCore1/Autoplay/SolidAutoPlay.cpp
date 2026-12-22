@@ -2128,7 +2128,7 @@ bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Ca
 		TEXT("Auto play arrange: was %s, now %s, browser %s."),
 		bWasOn ? TEXT("on") : TEXT("off"),
 		Mode.IsArrangingFurniture() ? TEXT("on") : TEXT("off"),
-		Mode.IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
+		Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
 	if (Mode.IsArrangingFurniture() != bWasOn)
 	{
 		Advance();
@@ -2196,7 +2196,7 @@ namespace
 
 bool FSolidAutoPlay::TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
-	if (Mode.IsFurnishingBrowserOpen())
+	if (Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen())
 	{
 		UE_LOG(LogSolid, Warning, TEXT("Auto play furnishings: browser already open."));
 		Advance();
@@ -2208,14 +2208,14 @@ bool FSolidAutoPlay::TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& 
 		FurnishingHex,
 		bClicked ? TEXT("sent") : TEXT("missed"),
 		Mode.IsArrangingFurniture() ? TEXT("on") : TEXT("off"),
-		Mode.IsHoldingFurnishing() ? TEXT("yes") : TEXT("no"),
-		Mode.IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
+		Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing() ? TEXT("yes") : TEXT("no"),
+		Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
 	++FurnishingHex;
-	if (Mode.IsHoldingFurnishing())
+	if (Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing())
 	{
 		Mode.PutBackArrangeFurniture();
 	}
-	if (Mode.IsFurnishingBrowserOpen())
+	if (Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen())
 	{
 		Advance();
 	}
@@ -2227,7 +2227,7 @@ bool FSolidAutoPlay::TickClickFurnishingRow(
 	ASolidCharacter& Captain,
 	const FStep& Step)
 {
-	if (Mode.IsHoldingFurnishing())
+	if (Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing())
 	{
 		Advance();
 		return false;
@@ -2246,7 +2246,7 @@ bool FSolidAutoPlay::TickClickFurnishingRow(
 	}
 	const FVector2D Local = ViewportWidget->GetCachedGeometry().AbsoluteToLocal(Absolute);
 	ClickScreen(Captain, Local);
-	if (Mode.IsHoldingFurnishing())
+	if (Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing())
 	{
 		Advance();
 	}
@@ -2255,14 +2255,14 @@ bool FSolidAutoPlay::TickClickFurnishingRow(
 
 bool FSolidAutoPlay::TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
-	if (!Mode.IsHoldingFurnishing())
+	if (!Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing())
 	{
 		Advance();
 		return false;
 	}
 	ClickFloorHex(Mode, Captain, FurnishingHex);
 	++FurnishingHex;
-	if (!Mode.IsHoldingFurnishing())
+	if (!Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing())
 	{
 		Advance();
 	}

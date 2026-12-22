@@ -1151,7 +1151,7 @@ void USolidUiManager::CloseFromInput()
 	}
 	if (GameMode && !IsOverlaid() && GameMode->IsArrangingFurniture())
 	{
-		if (!GameMode->IsHoldingFurnishing() || !GameMode->PutBackArrangeFurniture())
+		if (!GetFurnishings().IsHoldingFurnishing() || !GameMode->PutBackArrangeFurniture())
 		{
 			Hide();
 		}

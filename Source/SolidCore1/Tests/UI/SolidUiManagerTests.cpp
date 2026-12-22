@@ -27,6 +27,19 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(
 		TEXT("furnishings owns an arrange floor that starts off"),
 		Manager.GetFurnishings().DeprecatedArrange().IsOn());
+	TestFalse(TEXT("furnishings starts with nothing held"), Manager.GetFurnishings().IsHoldingFurnishing());
+	TestTrue(TEXT("furnishings starts with no held name"), FString(Manager.GetFurnishings().HeldFurnishingName()).IsEmpty());
+	TestFalse(TEXT("furnishings starts with the browser closed"), Manager.GetFurnishings().IsFurnishingBrowserOpen());
+	TestEqual(TEXT("furnishings starts on the first catalogue row"), Manager.GetFurnishings().FurnishingBrowserHighlight(), 0);
+	TestTrue(TEXT("furnishings starts with no hover name"), FString(Manager.GetFurnishings().ArrangeHoverName()).IsEmpty());
+	TestNull(TEXT("furnishings starts with no arrange interior"), Manager.GetFurnishings().ArrangeInterior());
+	Manager.GetFurnishings().ApplyArrangeActors();
+	TestNull(TEXT("applying with no floor leaves the interior empty"), Manager.GetFurnishings().ArrangeInterior());
+	int32 PieceX = 0;
+	int32 PieceY = 0;
+	TestFalse(
+		TEXT("a ray with no floor finds no furnishing"),
+		Manager.GetFurnishings().FurnishingInFront(FVector::ZeroVector, FVector::ForwardVector, 0.f, false, PieceX, PieceY));
 	TestTrue(TEXT("furnishings builds its widget"), Manager.GetFurnishings().GetWidget().IsValid());
 	TestTrue(TEXT("furnishings has a Close button"), Manager.GetFurnishings().ClickButton(TEXT("Close")));
 	TestEqual(

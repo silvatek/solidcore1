@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1208")
+#define SOLID_BUILD_ID TEXT("SC1-1209")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Furnishings owns the arrange floor, and a catalogue row can lift onto the hex under the pointer.")
+#define SOLID_BUILD_NOTE TEXT("The furnishings panel binds the arrange floor and ends arrange when it closes.")
 #endif

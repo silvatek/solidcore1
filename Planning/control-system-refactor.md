@@ -99,7 +99,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move script key simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
     - ~~Move script left-click simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
     - ~~Move script right-mouse simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
-- Refactor `USolidUiManager` so handling that belongs to one panel lives on that panel. The manager keeps the work shared by the panels.
+- ~~Refactor `USolidUiManager` so handling that belongs to one panel lives on that panel. The manager keeps the work shared by the panels.~~
   - ~~Stronghold site confirm goes through `Confirm`.~~
   - ~~Overlay click uses `SelectAt` on the open panel, then `Confirm` when that panel took the click.~~
   - ~~Squad-builder Confirm click uses `SelectAt` and `Confirm`.~~
@@ -125,8 +125,8 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~The name-sign click moves onto the stronghold name panel through `IsLaunchClick`. That click still opens the name panel while furniture is being arranged.~~
   - ~~`HandleWorldUiClick` leaves the overlay check to the caller.~~
   - ~~`HandleWorldUiClick` leaves a passage, a forage pile, and a stronghold site to the Captain.~~
-  - `PollInventoryPointer` leaves the left-button sample to the shared pointer poll. `PollPointer` polls the open panel while the inventory is open.
-  - `ToggleInventory` still opens and closes the inventory, and still hides the journal first.
+  - ~~`PollInventoryPointer` leaves the left-button sample to the shared pointer poll. `PollPointer` polls the open panel while the inventory is open.~~
+  - ~~`ToggleInventory` still opens and closes the inventory, and still hides the journal first.~~
   - ~~`SetHandlers` sets a panel close handler and number handler.~~
   - ~~`PerformUiAction` takes the action first, then the world.~~
   - ~~Callers of `Show` use `PerformUiAction` where that show is an action.~~

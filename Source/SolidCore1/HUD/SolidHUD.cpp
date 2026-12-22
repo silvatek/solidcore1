@@ -897,22 +897,32 @@ void ASolidHUD::DrawHUD()
 		{
 			bRightDown = SolidPC->IsRightMouseHeld();
 		}
-		if (bPointerMarkAdded)
-		{
-			RemovePointerMark();
-		}
-
 		bool bUiOverlaid = false;
+		bool bPanelShown = false;
 		if (UWorld* UiWorld = GetWorld())
 		{
 			if (const ASolidGameMode* GameMode = UiWorld->GetAuthGameMode<ASolidGameMode>())
 			{
 				bUiOverlaid = GameMode->GetUiManager().IsOverlaid();
+				bPanelShown = GameMode->GetUiManager().GetPanel() != nullptr;
 			}
 		}
-		if (!bUiOverlaid && SolidPointer::ShouldDraw(bHasMouse, bRightDown))
+		const bool bDrawPointer = !bUiOverlaid && SolidPointer::ShouldDraw(bHasMouse, bRightDown);
+		const FVector2D Hotspot(MouseX, MouseY);
+		if (bPanelShown && !bUiOverlaid)
 		{
-			const FVector2D Hotspot(MouseX, MouseY);
+			EnsurePointerMark();
+			if (const TSharedPtr<SolidHUDPrivate::SHudPointer> Mark = SolidHUDPrivate::PointerMarks.FindRef(this))
+			{
+				Mark->SetPointer(Hotspot, bDrawPointer);
+			}
+		}
+		else if (bPointerMarkAdded)
+		{
+			RemovePointerMark();
+		}
+		if (!bPanelShown && bDrawPointer)
+		{
 			SolidHUDPrivate::DrawPointer(Canvas, Hotspot);
 			const FString& PointerTip = CavePassageTip.IsEmpty() ? ForageTip : CavePassageTip;
 			if (!PointerTip.IsEmpty())

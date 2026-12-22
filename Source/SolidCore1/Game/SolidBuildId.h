@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1205")
+#define SOLID_BUILD_ID TEXT("SC1-1206")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Furniture management pictures nothing selected, the held table, and the placed table.")
+#define SOLID_BUILD_NOTE TEXT("The bronze pointer stays visible over the furnishings panel.")
 #endif

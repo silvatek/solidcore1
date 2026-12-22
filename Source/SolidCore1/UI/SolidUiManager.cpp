@@ -197,19 +197,13 @@ USolidUiManager::USolidUiManager()
 	, StrongholdSite(MakeUnique<FSolidStrongholdSite>())
 	, CharacterEditor(MakeUnique<FSolidCharacterEditor>())
 {
-	SetHandlers(*Credits);
-	SetHandlers(*MainMenu);
-	SetHandlers(*Confirmation);
-	SetHandlers(*Portal);
-	SetHandlers(*FurnishingColumn);
-	SetHandlers(*MessagePopup);
-	SetHandlers(*Journal);
-	SetHandlers(*CompanySelect);
-	SetHandlers(*Inventory);
-	SetHandlers(*SquadBuilder);
-	SetHandlers(*StrongholdName);
-	SetHandlers(*StrongholdSite);
-	SetHandlers(*CharacterEditor);
+	for (FSolidUiPanel* UiPanel : AllUiPanels())
+	{
+		if (UiPanel)
+		{
+			SetHandlers(*UiPanel);
+		}
+	}
 }
 
 void USolidUiManager::SetHandlers(FSolidUiPanel& UiPanel)
@@ -222,6 +216,25 @@ void USolidUiManager::SetHandlers(FSolidUiPanel& UiPanel)
 	{
 		Confirm();
 	});
+}
+
+TArray<FSolidUiPanel*> USolidUiManager::AllUiPanels()
+{
+	return {
+		Credits.Get(),
+		MainMenu.Get(),
+		Confirmation.Get(),
+		Portal.Get(),
+		FurnishingColumn.Get(),
+		MessagePopup.Get(),
+		Journal.Get(),
+		CompanySelect.Get(),
+		Inventory.Get(),
+		SquadBuilder.Get(),
+		StrongholdName.Get(),
+		StrongholdSite.Get(),
+		CharacterEditor.Get()
+	};
 }
 
 USolidUiManager::~USolidUiManager()
@@ -1028,35 +1041,20 @@ void USolidUiManager::HandleWorldUiClick()
 			return;
 		}
 
-		FSolidUiPanel* LaunchPanels[] = {
-			StrongholdName.Get(),
-			Inventory.Get(),
-			Credits.Get(),
-			MainMenu.Get(),
-			Confirmation.Get(),
-			Portal.Get(),
-			FurnishingColumn.Get(),
-			MessagePopup.Get(),
-			Journal.Get(),
-			CompanySelect.Get(),
-			SquadBuilder.Get(),
-			StrongholdSite.Get(),
-			CharacterEditor.Get()
-		};
-		for (FSolidUiPanel* LaunchPanel : LaunchPanels)
+		for (FSolidUiPanel* UiPanel : AllUiPanels())
 		{
-			if (!LaunchPanel
-				|| !LaunchPanel->IsLaunchClick(MouseX, MouseY, Origin, Direction, LiveWorld))
+			if (!UiPanel
+				|| !UiPanel->IsLaunchClick(MouseX, MouseY, Origin, Direction, LiveWorld))
 			{
 				continue;
 			}
-			if (!LaunchPanel->IsOpen())
+			if (!UiPanel->IsOpen())
 			{
-				Show(LiveWorld, *LaunchPanel);
+				Show(LiveWorld, *UiPanel);
 			}
 			else
 			{
-				LaunchPanel->AfterShow(LiveWorld);
+				UiPanel->AfterShow(LiveWorld);
 			}
 			RefreshShownWidget();
 			return;

@@ -186,6 +186,8 @@ private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Close hides this panel. A numbered choice confirms it. */
 	void SetHandlers(FSolidUiPanel& UiPanel);
+	/** Every panel this manager owns. */
+	TArray<FSolidUiPanel*> AllUiPanels();
 	/** Keeps the open journal, company choice, squad builder, inventory, and furnishing column current. */
 	void RefreshOpenPanels();
 	void MoveFromInput(int32 Delta);

@@ -1222,9 +1222,23 @@ bool FSolidAutoPlayScriptsTest::RunTest(const FString& Parameters)
 		static_cast<uint8>(FSolidAutoPlay::Furniture[8].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	TestEqual(
-		TEXT("Furniture management closes furnishings"),
+		TEXT("Furniture management turns the chest 60 degrees"),
 		static_cast<uint8>(FSolidAutoPlay::Furniture[9].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TurnFurniture));
+	TestEqual(
+		TEXT("Furniture management pictures the turned chest"),
+		static_cast<uint8>(FSolidAutoPlay::Furniture[10].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
+	TestEqual(
+		TEXT("Furniture management closes furnishings"),
+		static_cast<uint8>(FSolidAutoPlay::Furniture[11].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::ToggleArrange));
+	const FSolidAutoPlay::FStep TurnChest = FSolidAutoPlay::FStep::TurnFurniture(
+		TEXT("Turn the chest 60 degrees"));
+	TestEqual(
+		TEXT("TurnFurniture is that step"),
+		static_cast<uint8>(TurnChest.Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TurnFurniture));
 	const FSolidAutoPlay::FStep SelectChest = FSolidAutoPlay::FStep::SelectFurniturePiece(
 		TEXT("Select the chest"),
 		TEXT("Chest"));

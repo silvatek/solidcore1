@@ -874,6 +874,8 @@ bool FSolidAutoPlay::TickCurrent(
 		return TickPlaceFurnishing(Mode, Captain);
 	case EStepType::SelectFurniturePiece:
 		return TickSelectFurniturePiece(Mode, Captain, Step);
+	case EStepType::TurnFurniture:
+		return TickTurnFurniture(Mode, Captain);
 	case EStepType::SelectMenuItem:
 		return TickSelectMenuItem(Mode, Captain, Step);
 	case EStepType::ClickButton:
@@ -2301,6 +2303,26 @@ bool FSolidAutoPlay::TickSelectFurniturePiece(
 	ClickFloorHex(Mode, Captain, HexIndex);
 	if (FurnishingsPanel.IsHoldingFurnishing()
 		&& FString(FurnishingsPanel.HeldFurnishingName()).Equals(Step.ItemId))
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlay::TickTurnFurniture(ASolidGameMode& Mode, ASolidCharacter& Captain)
+{
+	FSolidFurnishings& FurnishingsPanel = Mode.GetUiManager().GetFurnishings();
+	if (!FurnishingsPanel.IsHoldingFurnishing())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Auto play turn furniture: nothing is held."));
+		return false;
+	}
+
+	const float BeforeDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
+	SimulateKey(Captain, EKeys::Q);
+	const float AfterDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
+	const float TurnedDeg = FMath::Abs(FMath::FindDeltaAngleDegrees(BeforeDeg, AfterDeg));
+	if (FMath::IsNearlyEqual(TurnedDeg, FSolidFurnishings::FacingDeg, 0.1f))
 	{
 		Advance();
 	}

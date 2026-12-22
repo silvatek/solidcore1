@@ -70,7 +70,9 @@ public:
 	 * or confirms the placement. False when arrange is off.
 	 */
 	virtual bool HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld) override;
-	/** A click on a column row. False when that kind is at its limit, or the column is closed. */
+	/** Release while a piece is held. True when that release puts the piece down. */
+	bool DropHeldFurnishing(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
+	/** A click on a list row lifts a new piece of that kind. False when that kind is at its limit. */
 	bool LiftFurnishingCatalog(int32 Row);
 	/** Left click on the captain's floor. */
 	void ConfirmArrangeFurniture();

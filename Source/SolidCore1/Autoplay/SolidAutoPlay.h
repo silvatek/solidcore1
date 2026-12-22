@@ -65,6 +65,7 @@ public:
 		SelectFurniturePiece,
 		TurnFurniture,
 		MoveFurniture,
+		DragFurnishing,
 		AddJournalRecord,
 		Custom,
 	};
@@ -90,7 +91,7 @@ public:
 	 * ChooseStronghold, BuildSquad, PortalToMarker, Pause, EnableSight,
 	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, CancelPanel,
 	 * ToggleArrange, OpenFurnishings, ClickFurnishingRow, PlaceFurnishing,
-	 * SelectFurniturePiece, TurnFurniture, MoveFurniture, AddJournalRecord, and Custom build one.
+	 * SelectFurniturePiece, TurnFurniture, MoveFurniture, DragFurnishing, AddJournalRecord, and Custom build one.
 	 * A later helper fills the one field that row also reads.
 	 */
 	struct FStep
@@ -446,6 +447,16 @@ public:
 			return Step;
 		}
 
+		/** Drags that catalogue type onto a free hex. */
+		static constexpr FStep DragFurnishing(const TCHAR* Summary, const TCHAR* Type)
+		{
+			FStep Step;
+			Step.Type = EStepType::DragFurnishing;
+			Step.Name = Summary;
+			Step.ItemId = Type;
+			return Step;
+		}
+
 		/** Presses Q. The held piece turns 60 degrees. */
 		static constexpr FStep TurnFurniture(const TCHAR* Summary)
 		{
@@ -591,7 +602,7 @@ public:
 	 * A new company portals to Dragongate, builds an Imperious Tower, wakes on the first floor, opens furnishings, pictures the panel, selects the chest, pictures that, and closes it.
 	 */
 	static const FStep Furniture[];
-	static constexpr int32 FurnitureCount = 14;
+	static constexpr int32 FurnitureCount = 16;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -789,6 +800,7 @@ private:
 	bool TickSelectFurniturePiece(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickTurnFurniture(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickMoveFurniture(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
+	bool TickDragFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain);
@@ -812,6 +824,8 @@ private:
 	bool bTurnKeySent = false;
 	/** Held facing when that Q press went out. */
 	float TurnBeforeDeg = 0.f;
+	/** 0 press the row, 1 move to the hex, 2 release. */
+	int32 DragPhase = 0;
 	/** Row whose start has been logged. INDEX_NONE after its end is logged. */
 	int32 LoggedStep = INDEX_NONE;
 	/** Last wait reason logged for the current walk. */

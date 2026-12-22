@@ -935,7 +935,22 @@ void USolidUiManager::PollOverlayClick()
 	}
 
 	const bool bPressed = bDown && !bOverlayPointerWasDown;
+	const bool bReleased = !bDown && bOverlayPointerWasDown;
 	bOverlayPointerWasDown = bDown;
+	if (bReleased && GetFurnishings().IsOpen() && GetFurnishings().IsHoldingFurnishing())
+	{
+		if (ClickInstance && ClickInstance->IsAutoPlayRunning() && !bClickFromScript)
+		{
+			return;
+		}
+		FSolidMouseInfo Mouse;
+		if (QueryMouse(Mouse, true) && !Mouse.IsCameraPanning() && !Mouse.Direction.IsNearlyZero())
+		{
+			GetFurnishings().DropHeldFurnishing(Mouse, LiveWorld);
+			RefreshShownWidget();
+		}
+		return;
+	}
 	if (!bPressed)
 	{
 		return;

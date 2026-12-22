@@ -226,7 +226,7 @@ void FSolidFurnishings::RefreshArrangeSign()
 
 bool FSolidFurnishings::LiftFurnishingCatalog(const int32 Row)
 {
-	if (!IsOn())
+	if (!IsOn() || IsHolding())
 	{
 		return false;
 	}
@@ -236,7 +236,10 @@ bool FSolidFurnishings::LiftFurnishingCatalog(const int32 Row)
 	FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
 	const TArray<SolidStrongholdFurniture::FPlacedFurnishing> None;
 	const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted = Stronghold ? Stronghold->Furnishings : None;
-	if (LiftCatalog(Row, Counted) != FSolidFurnishings::EConfirm::Lifted)
+	const FSolidFurnishings::EConfirm Lifted = bHover
+		? LiftCatalogOnHover(Row, Counted)
+		: TakeCatalogRow(Row, Counted, HoverX, HoverY);
+	if (Lifted != FSolidFurnishings::EConfirm::Lifted)
 	{
 		return false;
 	}
@@ -606,12 +609,24 @@ bool FSolidFurnishings::HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* L
 	{
 		LiftFurnishingCatalog(Row);
 	}
-	else
+	else if (!IsHolding())
 	{
 		ConfirmArrangeFurniture();
 	}
 	Refresh(LiveWorld);
 	return true;
+}
+
+bool FSolidFurnishings::DropHeldFurnishing(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
+{
+	if (!IsOpen() || !IsHolding())
+	{
+		return false;
+	}
+	UpdateArrangePointer(Mouse.Origin, Mouse.Direction, true);
+	ConfirmArrangeFurniture();
+	Refresh(LiveWorld);
+	return !IsHolding();
 }
 
 void FSolidFurnishings::BuildWidget()

@@ -878,6 +878,8 @@ bool FSolidAutoPlay::TickCurrent(
 		return TickTurnFurniture(Mode, Captain);
 	case EStepType::MoveFurniture:
 		return TickMoveFurniture(Mode, Captain, Step);
+	case EStepType::DragFurnishing:
+		return TickDragFurnishing(Mode, Captain, Step);
 	case EStepType::SelectMenuItem:
 		return TickSelectMenuItem(Mode, Captain, Step);
 	case EStepType::ClickButton:
@@ -924,6 +926,7 @@ void FSolidAutoPlay::ResetWalk()
 	WaitAccumulated = 0.f;
 	bTurnKeySent = false;
 	TurnBeforeDeg = 0.f;
+	DragPhase = 0;
 }
 
 void FSolidAutoPlay::NoteDistance(const float DeltaSeconds, const float DistanceCm)
@@ -2454,6 +2457,139 @@ bool FSolidAutoPlay::TickMoveFurniture(
 	}
 
 	ClickFloorHex(Mode, Captain, HexIndex);
+	if (!FurnishingsPanel.IsHoldingFurnishing())
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlay::TickDragFurnishing(
+	ASolidGameMode& Mode,
+	ASolidCharacter& Captain,
+	const FStep& Step)
+{
+	FSolidFurnishings& FurnishingsPanel = Mode.GetUiManager().GetFurnishings();
+	APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController());
+	if (!PlayerController)
+	{
+		return false;
+	}
+
+	int32 ItemIndex = INDEX_NONE;
+	const TArray<SolidStrongholdFurniture::FItem>& Catalog = SolidStrongholdFurniture::FurnitureCatalogue();
+	for (int32 Index = 0; Index < Catalog.Num(); ++Index)
+	{
+		if (Step.ItemId && FString(Catalog[Index].Name).Equals(Step.ItemId))
+		{
+			ItemIndex = Index;
+			break;
+		}
+	}
+	if (ItemIndex == INDEX_NONE)
+	{
+		UE_LOG(LogSolid, Warning,
+			TEXT("Auto play drag furnishing: no %s in the catalogue."),
+			Step.ItemId ? Step.ItemId : TEXT(""));
+		return false;
+	}
+
+	if (DragPhase == 0)
+	{
+		FVector2D Absolute = FVector2D::ZeroVector;
+		if (!FurnishingsPanel.RowAbsoluteCenter(ItemIndex, Absolute))
+		{
+			return false;
+		}
+		UWorld* World = Mode.GetWorld();
+		UGameViewportClient* Viewport = World ? World->GetGameViewport() : nullptr;
+		TSharedPtr<SViewport> ViewportWidget = Viewport ? Viewport->GetGameViewportWidget() : nullptr;
+		if (!ViewportWidget.IsValid())
+		{
+			return false;
+		}
+		const FVector2D Local = ViewportWidget->GetCachedGeometry().AbsoluteToLocal(Absolute);
+		PlayerController->SetMouseLocation(static_cast<int32>(Local.X), static_cast<int32>(Local.Y));
+		BeginScriptInput();
+		SetScriptClickDown(true);
+		const FInputKeyEventArgs Press = FInputKeyEventArgs::CreateSimulated(
+			EKeys::LeftMouseButton, IE_Pressed, 1.f);
+		PlayerController->InputKey(Press);
+		Mode.GetUiManager().PollOverlayClick();
+		DragPhase = 1;
+		return false;
+	}
+
+	if (!FurnishingsPanel.IsHoldingFurnishing())
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Auto play drag furnishing: the row did not lift."));
+		return false;
+	}
+
+	ASolidStrongholdInterior* Interior = FindInterior(Mode.GetWorld());
+	TArray<SolidStrongholdGrid::FHex> Cells;
+	float FloorZ = 0.f;
+	if (!Interior || !Interior->CollectArrangeFloor(0, Cells) || !Interior->ArrangeFloorZ(0, FloorZ))
+	{
+		return false;
+	}
+
+	int32 HexIndex = INDEX_NONE;
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		SolidStrongholdFurniture::FPlacedFurnishing Candidate;
+		Candidate.ItemIndex = ItemIndex;
+		Candidate.X = Cells[Index].Col;
+		Candidate.Y = Cells[Index].Row;
+		Candidate.RotationDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
+		if (FurnishingsPanel.CanPlace(Candidate))
+		{
+			HexIndex = Index;
+			break;
+		}
+	}
+	if (HexIndex == INDEX_NONE)
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Auto play drag furnishing: no free hex."));
+		return false;
+	}
+
+	const FVector Local = Interior->HexPointInRoom(
+		FVector(Cells[HexIndex].Center.X, Cells[HexIndex].Center.Y, FloorZ));
+	const FVector World = Interior->GetActorTransform().TransformPosition(Local);
+	FVector2D Screen = FVector2D::ZeroVector;
+	int32 SizeX = 0;
+	int32 SizeY = 0;
+	PlayerController->GetViewportSize(SizeX, SizeY);
+	const bool bProjected = PlayerController->ProjectWorldLocationToScreen(World, Screen);
+	const bool bOnScreen = bProjected
+		&& Screen.X >= 0.f
+		&& Screen.Y >= 0.f
+		&& Screen.X < static_cast<float>(SizeX)
+		&& Screen.Y < static_cast<float>(SizeY);
+	if (!bOnScreen)
+	{
+		const float YawDeg = (World - Captain.GetActorLocation()).Rotation().Yaw;
+		Captain.AimRaven(
+			Captain.GetControlRotation().Pitch,
+			YawDeg,
+			Mode.GetSightManager().GetUserZoomArmLength());
+		return false;
+	}
+
+	PlayerController->SetMouseLocation(static_cast<int32>(Screen.X), static_cast<int32>(Screen.Y));
+	if (DragPhase == 1)
+	{
+		DragPhase = 2;
+		return false;
+	}
+
+	SetScriptClickDown(false);
+	const FInputKeyEventArgs Release = FInputKeyEventArgs::CreateSimulated(
+		EKeys::LeftMouseButton, IE_Released, 0.f);
+	PlayerController->InputKey(Release);
+	Mode.GetUiManager().PollOverlayClick();
+	EndScriptInput();
 	if (!FurnishingsPanel.IsHoldingFurnishing())
 	{
 		Advance();

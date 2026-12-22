@@ -21,5 +21,7 @@ const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureC
 	FStep::TakePlayshot(TEXT("Take playshot of the turned chest")),
 	FStep::MoveFurniture(TEXT("Move the chest 2 hexes"), 2),
 	FStep::TakePlayshot(TEXT("Take playshot of the moved chest")),
+	FStep::DragFurnishing(TEXT("Drag the small table"), TEXT("Small Table")),
+	FStep::TakePlayshot(TEXT("Take playshot of the placed table")),
 	FStep::ToggleArrange(TEXT("Close furnishings")),
 };

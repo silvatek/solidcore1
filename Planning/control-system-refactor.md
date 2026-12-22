@@ -116,6 +116,9 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - Name-page keys move onto the stronghold name page.
   - Open-panel refresh moves onto the panel. `RefreshOpenPanels` still names the journal, company choice, squad builder, inventory, and furnishing column.
   - `ToggleInventory` and `OpenSquad` leave the page refresh to the panel.
+  - The storage click leaves opening, the container, and the page refresh to the inventory.
+  - `PollInventoryPointer` leaves the left-button sample to the shared pointer poll. `PollPointer` polls the open panel while the inventory is open.
+  - `ToggleInventory` still opens and closes the inventory, and still hides the journal first.
   - ~~`SetHandlers` sets a panel close handler and number handler.~~
   - ~~`PerformUiAction` takes the action first, then the world.~~
   - ~~Callers of `Show` use `PerformUiAction` where that show is an action.~~

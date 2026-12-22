@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1216")
+#define SOLID_BUILD_ID TEXT("SC1-1217")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("TurnFurniture turns the held chest 60 degrees, and Furniture management pictures that.")
+#define SOLID_BUILD_NOTE TEXT("TurnFurniture waits a tick for Q to turn the held chest.")
 #endif

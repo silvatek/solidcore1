@@ -796,6 +796,10 @@ private:
 	int32 StepIndex = 0;
 	/** Next floor hex an arrange click tries. */
 	int32 FurnishingHex = 0;
+	/** Q has been pressed for the current TurnFurniture row. */
+	bool bTurnKeySent = false;
+	/** Held facing when that Q press went out. */
+	float TurnBeforeDeg = 0.f;
 	/** Row whose start has been logged. INDEX_NONE after its end is logged. */
 	int32 LoggedStep = INDEX_NONE;
 	/** Last wait reason logged for the current walk. */

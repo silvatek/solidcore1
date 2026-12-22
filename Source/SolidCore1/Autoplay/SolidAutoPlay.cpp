@@ -920,6 +920,8 @@ void FSolidAutoPlay::ResetWalk()
 	BestDistanceCm = 0.f;
 	StallAccumulated = 0.f;
 	WaitAccumulated = 0.f;
+	bTurnKeySent = false;
+	TurnBeforeDeg = 0.f;
 }
 
 void FSolidAutoPlay::NoteDistance(const float DeltaSeconds, const float DistanceCm)
@@ -2318,10 +2320,16 @@ bool FSolidAutoPlay::TickTurnFurniture(ASolidGameMode& Mode, ASolidCharacter& Ca
 		return false;
 	}
 
-	const float BeforeDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
-	SimulateKey(Captain, EKeys::Q);
+	if (!bTurnKeySent)
+	{
+		TurnBeforeDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
+		SimulateKey(Captain, EKeys::Q);
+		bTurnKeySent = true;
+		return false;
+	}
+
 	const float AfterDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
-	const float TurnedDeg = FMath::Abs(FMath::FindDeltaAngleDegrees(BeforeDeg, AfterDeg));
+	const float TurnedDeg = FMath::Abs(FMath::FindDeltaAngleDegrees(TurnBeforeDeg, AfterDeg));
 	if (FMath::IsNearlyEqual(TurnedDeg, FSolidFurnishings::FacingDeg, 0.1f))
 	{
 		Advance();

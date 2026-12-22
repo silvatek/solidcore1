@@ -165,7 +165,6 @@ public:
 	void PollOverlayClick();
 	/** A click on the name sign, the arrange plate, or the arrange floor. */
 	void HandleWorldUiClick();
-	void PollInventoryPointer();
 	void PollSquadBuilderPointer();
 	/**
 	 * The main menu, the exit confirmation, and the portal follow the pointer.

@@ -844,10 +844,9 @@ void USolidUiManager::PollPointer()
 {
 	RefreshOpenPanels();
 	PollOverlayClick();
-	PollInventoryPointer();
 	PollSquadBuilderPointer();
 	PollMenuPointerHover();
-	if (Panel && !GetInventory().IsOpen() && !GetSquadBuilder().IsOpen() && Panel->Poll(World.Get(), bOverlayPointerWasDown))
+	if (Panel && !GetSquadBuilder().IsOpen() && Panel->Poll(World.Get(), bOverlayPointerWasDown))
 	{
 		RefreshShownWidget();
 	}
@@ -1013,27 +1012,6 @@ bool USolidUiManager::QueryMouse(FSolidMouseInfo& Mouse, const bool bRay) const
 		PC->DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, Mouse.Origin, Mouse.Direction);
 	}
 	return true;
-}
-
-void USolidUiManager::PollInventoryPointer()
-{
-	UWorld* LiveWorld = World.Get();
-	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-	bool bDown = false;
-	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
-	{
-		bDown = SolidPC->IsLeftMouseHeld();
-	}
-	else if (PC)
-	{
-		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
-	}
-
-	FSolidInventory& InventoryPanel = GetInventory();
-	if (InventoryPanel.Poll(LiveWorld, bDown))
-	{
-		RefreshShownWidget();
-	}
 }
 
 void USolidUiManager::PollSquadBuilderPointer()

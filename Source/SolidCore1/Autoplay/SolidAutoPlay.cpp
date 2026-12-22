@@ -52,143 +52,8 @@
 #include "Algo/Reverse.h"
 #include "Misc/Parse.h"
 
-namespace
-{
-	const SolidStrongholdGrid::FCell StandCells[] = {
-		{ -1, 0 }, { 0, 0 }, { 1, 0 }, { 1, 1 },
-	};
-
-	const SolidStrongholdGrid::FCell EntranceCells[] = {
-		{ 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -2, 0 },
-	};
-}
-
 using FStep = FSolidAutoPlay::FStep;
 using EWalk = FSolidAutoPlay::EWalk;
-
-const FStep FSolidAutoPlay::Script[FSolidAutoPlay::ScriptCount] = {
-	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
-	FStep::WakeInStronghold(TEXT("Wake in the cave")),
-	FStep::DisableEncounter(TEXT("Disable the Iglin Bridge encounter"), TEXT("Iglin Bridge")),
-	FStep::MoveTo(TEXT("Move to the stand"), StandCells, UE_ARRAY_COUNT(StandCells)),
-	FStep::CraftItem(TEXT("Craft the torch"), SolidItemType::IdTorch),
-	FStep::EquipItem(TEXT("Equip the torch"), SolidItemType::IdTorch, SolidInventory::ESlot::OffHand),
-	FStep::EquipItem(TEXT("Equip the sword"), SolidItemType::IdRustySword, SolidInventory::ESlot::MainHand).ClosePage(),
-	FStep::MoveTo(TEXT("Move to the entrance"), EntranceCells, UE_ARRAY_COUNT(EntranceCells)),
-	FStep::ExitStronghold(TEXT("Leave the cave")),
-	FStep::TakePlayshot(TEXT("Take playshot")),
-	FStep::WalkToMarker(TEXT("Walk to Iglin"), ESolidWorldChartMarkKind::Town, TEXT("Iglin")),
-	FStep::CloseMessage(TEXT("Close the driven-out message"), SolidMessages::IdDrivenFromVillage),
-	FStep::WalkToMarker(TEXT("Walk to the Iglin tunnels"), ESolidWorldChartMarkKind::LairEntrance, TEXT("Iglin tunnels")),
-	FStep::EnterLair(TEXT("Enter the Iglin tunnels"), SolidLair::IdIglinTunnels, SolidLair::Entrance),
-	FStep::MoveTo(TEXT("Move to the Iglin tunnels exit"), EWalk::Lair, SolidLair::IdIglinTunnels, SolidLair::Exit),
-	FStep::ExitLair(TEXT("Leave the Iglin tunnels"), SolidLair::IdIglinTunnels, SolidLair::Exit),
-	FStep::WalkToMarker(TEXT("Walk to Relion"), ESolidWorldChartMarkKind::Town, TEXT("Relion")),
-	FStep::WalkToMarker(TEXT("Walk to Kanfold"), ESolidWorldChartMarkKind::Town, TEXT("Kanfold")),
-	FStep::AimRaven(TEXT("Aim raven high behind the squad"), HighTrailPitchDeg, HighTrailArmCm),
-	FStep::SelectBattlePlan(TEXT("Form Line"), TEXT("Line")),
-	FStep::SelectBattlePlan(TEXT("Form Column"), TEXT("Column")),
-	FStep::SelectBattlePlan(TEXT("Form Loose mob"), TEXT("Loose mob")),
-	FStep::SelectBattlePlan(TEXT("Form Tight mob"), TEXT("Tight mob")),
-	FStep::WalkToMarker(TEXT("Walk to Dragongate"), ESolidWorldChartMarkKind::Town, TEXT("Dragongate")),
-	FStep::WalkToMarker(TEXT("Walk to the Imperious site"), ESolidWorldChartMarkKind::StrongholdSite, TEXT("Imperious")),
-	FStep::ChooseStronghold(TEXT("Choose Imperious Tower"), ESolidStrongholdSize::Imperious, ESolidStrongholdType::Tower),
-	FStep::WakeInStronghold(TEXT("Wake in the tower")),
-	FStep::ExitStronghold(TEXT("Leave the tower")),
-	FStep::BuildSquad(TEXT("Build squad Max"), TEXT("Max")),
-	FStep::BuildSquad(TEXT("Build squad Morgan"), TEXT("Morgan")),
-	FStep::BuildSquad(TEXT("Build squad Quinn"), TEXT("Quinn")).ClosePage(),
-};
-
-const FStep FSolidAutoPlay::Parade[FSolidAutoPlay::ParadeCount] = {
-	FStep::PortalToMarker(
-		TEXT("Portal to Dragongate"),
-		ESolidWorldChartMarkKind::Town,
-		TEXT("Dragongate"),
-		0.f,
-		-1000.f),
-	FStep::BuildSquad(TEXT("Build squad Sam"), TEXT("Sam")).ClosePage(),
-	FStep::FaceDirection(TEXT("Face south"), SolidTowns::SignFacesSouthYawDeg),
-	FStep::SelectBattlePlan(TEXT("Form Parade"), TEXT("Parade")),
-	FStep::EnableSight(TEXT("Enable true sight"), ESolidSight::True),
-	FStep::Pause(3.f, TEXT("Pause")),
-	FStep::TakePlayshot(TEXT("Take playshot")),
-};
-
-const FStep FSolidAutoPlay::SquadBuilder[FSolidAutoPlay::SquadBuilderCount] = {
-	FStep::PortalToMarker(
-		TEXT("Portal to Dragongate"),
-		ESolidWorldChartMarkKind::Town,
-		TEXT("Dragongate"),
-		0.f,
-		-1000.f),
-	FStep::BuildSquad(TEXT("Build squad Sam"), TEXT("Sam")),
-	FStep::Pause(3.f, TEXT("Pause on the squad builder")),
-	FStep::TakePlayshot(TEXT("Take playshot of the squad builder")),
-};
-
-const FStep FSolidAutoPlay::DragongateLook[FSolidAutoPlay::DragongateLookCount] = {
-	FStep::PortalToMarker(
-		TEXT("Portal to Dragongate"),
-		ESolidWorldChartMarkKind::Town,
-		TEXT("Dragongate"),
-		0.f,
-		-400.f),
-	FStep::FaceDirection(TEXT("Face south"), SolidTowns::SignFacesSouthYawDeg),
-	FStep::EnableSight(TEXT("Enable true sight"), ESolidSight::True),
-	FStep::Pause(3.f, TEXT("Pause")),
-	FStep::TakePlayshot(TEXT("Take playshot")),
-};
-
-const FStep FSolidAutoPlay::Playshot[FSolidAutoPlay::PlayshotCount] = {
-	FStep::Pause(3.f, TEXT("Pause")),
-	FStep::TakePlayshot(TEXT("Take playshot")),
-};
-
-const FStep FSolidAutoPlay::CaveStop[FSolidAutoPlay::CaveStopCount] = {
-	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
-	FStep::WakeInStronghold(TEXT("Wake in the cave")),
-	FStep::Pause(3.f, TEXT("Pause")),
-	FStep::TakePlayshot(TEXT("Take playshot")),
-};
-
-const FStep FSolidAutoPlay::StrongholdResume[FSolidAutoPlay::StrongholdResumeCount] = {
-	FStep::WakeInStronghold(TEXT("Wake in the stronghold")),
-	FStep::Pause(3.f, TEXT("Pause")),
-	FStep::TakePlayshot(TEXT("Take playshot")),
-};
-
-const FStep FSolidAutoPlay::MenuTest[FSolidAutoPlay::MenuTestCount] = {
-	FStep::Pause(3.f, TEXT("Pause")),
-	FStep::OpenMainMenu(TEXT("Open the main menu")),
-	FStep::Pause(3.f, TEXT("Pause on the main menu")),
-	FStep::TakePlayshot(TEXT("Take playshot of the main menu")),
-	FStep::SelectMenuItem(TEXT("Select Credits"), 6),
-	FStep::Pause(3.f, TEXT("Pause on credits")),
-	FStep::TakePlayshot(TEXT("Take playshot of credits")),
-	FStep::ClickButton(TEXT("Close credits"), TEXT("Close")),
-	FStep::OpenMainMenu(TEXT("Open the main menu again")),
-	FStep::Pause(3.f, TEXT("Pause on the main menu")),
-	FStep::SelectMenuItem(TEXT("Select Use portal"), 1),
-	FStep::Pause(3.f, TEXT("Pause on the portal destinations")),
-	FStep::TakePlayshot(TEXT("Take playshot of the portal destinations")),
-	FStep::CancelPanel(TEXT("Cancel the portal destinations")),
-	FStep::AddJournalRecord(TEXT("Add the first journal record"), TEXT("The company left Iglin")),
-	FStep::AddJournalRecord(TEXT("Add the second journal record"), TEXT("The company reached the cave")),
-	FStep::OpenMainMenu(TEXT("Open the main menu for the journal")),
-	FStep::SelectMenuItem(TEXT("Select Journal"), 2),
-	FStep::Pause(3.f, TEXT("Pause on the journal")),
-	FStep::TakePlayshot(TEXT("Take playshot of the journal")),
-	FStep::CancelPanel(TEXT("Cancel the journal")),
-};
-
-const FSolidAutoPlay::FStep FSolidAutoPlay::ExitClick[FSolidAutoPlay::ExitClickCount] = {
-	FStep::Pause(3.f, TEXT("Pause")),
-	FStep::OpenMainMenu(TEXT("Open the main menu")),
-	FStep::SelectMenuItem(TEXT("Select Exit Game"), 7),
-	FStep::Pause(1.f, TEXT("Pause on the Exit Game dialog")),
-	FStep::ClickButton(TEXT("Click Cancel"), TEXT("Cancel")),
-};
 
 const FSolidAutoPlay::FScript FSolidAutoPlay::Scripts[FSolidAutoPlay::ScriptsCount] = {
 	{ TEXT("Full-playthrough"), Script, ScriptCount, true, true },
@@ -201,28 +66,6 @@ const FSolidAutoPlay::FScript FSolidAutoPlay::Scripts[FSolidAutoPlay::ScriptsCou
 	{ TEXT("Exit click"), ExitClick, ExitClickCount, false, false },
 	{ TEXT("Furniture management"), Furniture, FurnitureCount, false, false },
 	{ TEXT("Squad builder"), SquadBuilder, SquadBuilderCount, false, false },
-};
-
-const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureCount] = {
-	FStep::PortalToMarker(
-		TEXT("Portal to Dragongate"),
-		ESolidWorldChartMarkKind::Town,
-		TEXT("Dragongate"),
-		0.f,
-		-1000.f),
-	FStep::WalkToMarker(TEXT("Walk to the Imperious site"), ESolidWorldChartMarkKind::StrongholdSite, TEXT("Imperious")),
-	FStep::ChooseStronghold(TEXT("Choose Imperious Tower"), ESolidStrongholdSize::Imperious, ESolidStrongholdType::Tower),
-	FStep::WakeInStronghold(TEXT("Wake in the tower")),
-	FStep::ToggleArrange(TEXT("Start arrange furniture")),
-	FStep::OpenFurnishings(TEXT("Open furnishings")),
-	FStep::Pause(3.f, TEXT("Pause on furnishings")),
-	FStep::TakePlayshot(TEXT("Take playshot of furnishings")),
-	FStep::ClickFurnishingRow(TEXT("Choose Small Table"), 4),
-	FStep::Pause(1.f, TEXT("Pause on the held table")),
-	FStep::PlaceFurnishing(TEXT("Put the small table down")),
-	FStep::Pause(1.f, TEXT("Pause on the placed table")),
-	FStep::TakePlayshot(TEXT("Take playshot of the placed table")),
-	FStep::ToggleArrange(TEXT("Leave arrange furniture")),
 };
 
 namespace
@@ -2262,6 +2105,11 @@ bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Ca
 {
 	const bool bWasOn = Mode.IsArrangingFurniture();
 	Mode.ToggleArrangeFurniture(false);
+	UE_LOG(LogSolid, Warning,
+		TEXT("Auto play arrange: was %s, now %s, browser %s."),
+		bWasOn ? TEXT("on") : TEXT("off"),
+		Mode.IsArrangingFurniture() ? TEXT("on") : TEXT("off"),
+		Mode.IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
 	if (Mode.IsArrangingFurniture() != bWasOn)
 	{
 		Advance();
@@ -2289,12 +2137,25 @@ namespace
 		APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController());
 		if (!Interior || !PlayerController)
 		{
+			UE_LOG(LogSolid, Warning,
+				TEXT("Auto play floor hex %d: interior %s, controller %s."),
+				HexIndex,
+				Interior ? TEXT("found") : TEXT("missing"),
+				PlayerController ? TEXT("found") : TEXT("missing"));
 			return false;
 		}
 		TArray<SolidStrongholdGrid::FHex> Cells;
 		float FloorZ = 0.f;
-		if (!Interior->CollectArrangeFloor(0, Cells) || !Interior->ArrangeFloorZ(0, FloorZ) || !Cells.IsValidIndex(HexIndex))
+		const bool bFloor = Interior->CollectArrangeFloor(0, Cells);
+		const bool bFloorZ = Interior->ArrangeFloorZ(0, FloorZ);
+		if (!bFloor || !bFloorZ || !Cells.IsValidIndex(HexIndex))
 		{
+			UE_LOG(LogSolid, Warning,
+				TEXT("Auto play floor hex %d: collect %s, floor Z %s, hexes %d."),
+				HexIndex,
+				bFloor ? TEXT("ok") : TEXT("failed"),
+				bFloorZ ? TEXT("ok") : TEXT("failed"),
+				Cells.Num());
 			return false;
 		}
 		const FVector Local = Interior->HexPointInRoom(FVector(Cells[HexIndex].Center.X, Cells[HexIndex].Center.Y, FloorZ));
@@ -2302,8 +2163,14 @@ namespace
 		FVector2D Screen = FVector2D::ZeroVector;
 		if (!PlayerController->ProjectWorldLocationToScreen(World, Screen))
 		{
+			UE_LOG(LogSolid, Warning,
+				TEXT("Auto play floor hex %d: world (%.0f, %.0f, %.0f) is off screen."),
+				HexIndex, World.X, World.Y, World.Z);
 			return false;
 		}
+		UE_LOG(LogSolid, Warning,
+			TEXT("Auto play floor hex %d: click (%.0f, %.0f) world (%.0f, %.0f, %.0f)."),
+			HexIndex, Screen.X, Screen.Y, World.X, World.Y, World.Z);
 		return ClickScreen(Captain, Screen);
 	}
 }
@@ -2312,10 +2179,18 @@ bool FSolidAutoPlay::TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& 
 {
 	if (Mode.IsFurnishingBrowserOpen())
 	{
+		UE_LOG(LogSolid, Warning, TEXT("Auto play furnishings: browser already open."));
 		Advance();
 		return false;
 	}
-	ClickFloorHex(Mode, Captain, FurnishingHex);
+	const bool bClicked = ClickFloorHex(Mode, Captain, FurnishingHex);
+	UE_LOG(LogSolid, Warning,
+		TEXT("Auto play furnishings: hex %d click %s, arrange %s, holding %s, browser %s."),
+		FurnishingHex,
+		bClicked ? TEXT("sent") : TEXT("missed"),
+		Mode.IsArrangingFurniture() ? TEXT("on") : TEXT("off"),
+		Mode.IsHoldingFurnishing() ? TEXT("yes") : TEXT("no"),
+		Mode.IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
 	++FurnishingHex;
 	if (Mode.IsHoldingFurnishing())
 	{

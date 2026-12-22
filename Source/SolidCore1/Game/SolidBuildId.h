@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1196")
+#define SOLID_BUILD_ID TEXT("SC1-1197")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("A portal to a town fires that town's EnterTown event.")
+#define SOLID_BUILD_NOTE TEXT("Furniture management pictures arrange, and each autoplay script has its own file.")
 #endif

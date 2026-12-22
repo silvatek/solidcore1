@@ -117,7 +117,7 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("selection starts at Use portal"), Host.GetMainMenu().GetIndex(), 0);
 
 	Host.GetMainMenu().SetIndex(0);
-	Host.Show(nullptr, Host.GetMainMenu());
+	Host.PerformUiAction(ESolidUiAction::ShowMainMenu);
 	TestTrue(TEXT("the host shows the menu"), Host.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the menu the host owns"), Host.GetPanel() == &Host.GetMainMenu());
 	TestTrue(TEXT("showing opens the menu"), Host.GetMainMenu().IsOpen());
@@ -149,16 +149,16 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("hiding closes the menu"), Host.GetMainMenu().IsOpen());
 
 	Host.GetJournal().LoadRows(nullptr);
-	Host.Show(nullptr, Host.GetJournal());
+	Host.PerformUiAction(ESolidUiAction::ShowJournal);
 	TestTrue(TEXT("journal opens"), Host.GetJournal().IsOpen());
 	TestTrue(TEXT("the journal is an overlay"), Host.IsOverlaid());
 	Host.Hide();
 	TestFalse(TEXT("hiding closes the journal"), Host.GetJournal().IsOpen());
 
-	Host.Show(nullptr, Host.GetSquadBuilder());
+	Host.PerformUiAction(ESolidUiAction::ShowSquad);
 	TestTrue(TEXT("squad builder opens"), Host.GetSquadBuilder().IsOpen());
 	TestTrue(TEXT("the shown panel is the squad builder"), Host.GetPanel() == &Host.GetSquadBuilder());
-	Host.Confirm(nullptr);
+	Host.Confirm();
 	TestFalse(TEXT("Enter confirms the squad builder"), Host.GetSquadBuilder().IsOpen());
 	return true;
 }

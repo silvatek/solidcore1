@@ -1667,7 +1667,7 @@ void ASolidGameMode::PresentEventResult(const SolidEvents::FResult& Result)
 			UiManager->GetMessagePopup().Show(Result.MessageId, Text ? Text : TEXT(""), World);
 			if (UiManager->GetMessagePopup().IsOpen())
 			{
-				UiManager->Show(World, UiManager->GetMessagePopup());
+				UiManager->PerformUiAction(ESolidUiAction::ShowMessagePopup);
 			}
 		}
 	}

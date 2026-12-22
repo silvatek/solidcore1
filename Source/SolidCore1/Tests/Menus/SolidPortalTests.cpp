@@ -128,7 +128,7 @@ bool FSolidPortalManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("portal closed"), Manager.GetPortal().IsOpen());
 
 	Manager.GetPortal().SetIndex(0);
-	Manager.Show(nullptr, Manager.GetPortal());
+	Manager.PerformUiAction(ESolidUiAction::OpenPortal);
 	TestTrue(TEXT("the manager shows the portal"), Manager.IsOverlaid());
 	TestTrue(TEXT("portal opens"), Manager.GetPortal().IsOpen());
 	TestTrue(TEXT("the shown panel is the portal the manager owns"), Manager.GetPanel() == &Manager.GetPortal());
@@ -144,7 +144,7 @@ bool FSolidPortalManagerTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("index clamps"), Manager.GetPortal().GetIndex(), SolidPortal::TownCount() - 1);
 
 	Manager.GetPortal().SetIndex(0);
-	Manager.Show(nullptr, Manager.GetPortal());
+	Manager.PerformUiAction(ESolidUiAction::OpenPortal);
 	TestTrue(TEXT("that action shows the portal"), Manager.GetPortal().IsOpen());
 	TestEqual(TEXT("that action starts at the first town"), Manager.GetPortal().GetIndex(), 0);
 	TestFalse(TEXT("confirm with no world leaves the portal up"), Manager.GetPortal().Confirm(nullptr).bHideSelf);

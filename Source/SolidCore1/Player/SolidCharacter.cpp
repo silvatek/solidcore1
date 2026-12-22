@@ -1364,7 +1364,7 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 	Page.Open(Site->GetTerrainPoint(), Choices);
 	if (Page.IsOpen())
 	{
-		GameMode->GetUiManager().Show(World, Page);
+		GameMode->GetUiManager().PerformUiAction(ESolidUiAction::ShowStrongholdSite);
 	}
 }
 

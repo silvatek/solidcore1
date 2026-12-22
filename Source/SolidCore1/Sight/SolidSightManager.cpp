@@ -149,7 +149,7 @@ void USolidSightManager::Zoom(const float Axis)
 			FSolidSquadBuilder& Page = GameMode->GetUiManager().GetSquadBuilder();
 			Page.Scroll(X, Y, Axis);
 			Page.Refresh(LiveWorld);
-			GameMode->GetUiManager().RefreshShownWidget(LiveWorld);
+			GameMode->GetUiManager().RefreshShownWidget();
 		}
 		return;
 	}

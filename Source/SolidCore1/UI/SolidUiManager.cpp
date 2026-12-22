@@ -227,19 +227,19 @@ USolidUiManager::USolidUiManager()
 	});
 	MainMenu->SetNumberHandler([this]()
 	{
-		Confirm(World.Get());
+		Confirm();
 	});
 	Confirmation->SetNumberHandler([this]()
 	{
-		Confirm(World.Get());
+		Confirm();
 	});
 	Portal->SetNumberHandler([this]()
 	{
-		Confirm(World.Get());
+		Confirm();
 	});
 	StrongholdSite->SetNumberHandler([this]()
 	{
-		Confirm(World.Get());
+		Confirm();
 	});
 }
 
@@ -342,21 +342,22 @@ void USolidUiManager::TakePlayshot()
 
 void USolidUiManager::ToggleArrangeFromInput()
 {
-	ToggleArrange(World.Get());
+	ToggleArrange();
 }
 
 void USolidUiManager::TurnArrangeClockwiseFromInput()
 {
-	TurnArrange(World.Get(), 1);
+	TurnArrange(1);
 }
 
 void USolidUiManager::TurnArrangeAnticlockwiseFromInput()
 {
-	TurnArrange(World.Get(), -1);
+	TurnArrange(-1);
 }
 
-void USolidUiManager::ToggleArrange(UWorld* LiveWorld)
+void USolidUiManager::ToggleArrange()
 {
+	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (GameMode)
 	{
@@ -364,8 +365,9 @@ void USolidUiManager::ToggleArrange(UWorld* LiveWorld)
 	}
 }
 
-void USolidUiManager::TurnArrange(UWorld* LiveWorld, const int32 Steps)
+void USolidUiManager::TurnArrange(const int32 Steps)
 {
+	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode || !GameMode->IsArrangingFurniture() || IsOverlaid())
 	{
@@ -376,12 +378,12 @@ void USolidUiManager::TurnArrange(UWorld* LiveWorld, const int32 Steps)
 
 void USolidUiManager::ToggleMainMenuFromInput()
 {
-	ToggleMainMenu(World.Get());
+	ToggleMainMenu();
 }
 
 void USolidUiManager::CloseFromKey()
 {
-	CloseFromInput(World.Get());
+	CloseFromInput();
 }
 
 void USolidUiManager::ToggleInventoryFromInput()
@@ -393,12 +395,12 @@ void USolidUiManager::ToggleInventoryFromInput()
 	{
 		return;
 	}
-	ToggleInventory(World.Get());
+	ToggleInventory();
 }
 
 void USolidUiManager::ToggleInventoryFromController()
 {
-	ToggleInventory(World.Get());
+	ToggleInventory();
 }
 
 void USolidUiManager::MoveUpFromInput()
@@ -503,7 +505,7 @@ void USolidUiManager::CycleInventoryContainer(const int32 Delta)
 	const int32 Count = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
 	Page.CycleContainer(Delta, Count);
 	Page.Refresh(LiveWorld);
-	RefreshShownWidget(LiveWorld);
+	RefreshShownWidget();
 }
 
 void USolidUiManager::MoveCharacterEditor(const int32 Delta)
@@ -518,7 +520,7 @@ void USolidUiManager::MoveCharacterEditor(const int32 Delta)
 	const int32 Count = Company ? Company->GetCompanionCount() : 0;
 	GetCharacterEditor().MoveCompanion(Delta, Count);
 	GetCharacterEditor().Refresh(LiveWorld);
-	RefreshShownWidget(LiveWorld);
+	RefreshShownWidget();
 	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
@@ -729,8 +731,9 @@ const FSolidCharacterEditor& USolidUiManager::GetCharacterEditor() const
 	return *CharacterEditor;
 }
 
-void USolidUiManager::RefreshShownWidget(UWorld* LiveWorld)
+void USolidUiManager::RefreshShownWidget()
 {
+	UWorld* LiveWorld = World.Get();
 	if (!Panel || !Panel->IsOpen())
 	{
 		return;
@@ -884,7 +887,7 @@ void USolidUiManager::RefreshOpenPanels()
 
 	if (GetJournal().IsOpen() && GetJournal().RefreshRows(LiveWorld))
 	{
-		RefreshShownWidget(LiveWorld);
+		RefreshShownWidget();
 	}
 	USolidGameInstance* ChoiceGame = LiveWorld->GetGameInstance<USolidGameInstance>();
 	if (ChoiceGame && ChoiceGame->IsCompanyChoiceOpen())
@@ -892,11 +895,11 @@ void USolidUiManager::RefreshOpenPanels()
 		if (!GetCompanySelect().IsOpen())
 		{
 			GetCompanySelect().LoadRows(LiveWorld);
-			Show(LiveWorld, GetCompanySelect());
+			PerformUiAction(ESolidUiAction::ShowCompanySelect);
 		}
 		else if (GetCompanySelect().RefreshRows(LiveWorld))
 		{
-			RefreshShownWidget(LiveWorld);
+			RefreshShownWidget();
 		}
 	}
 	else if (GetCompanySelect().IsOpen())
@@ -905,11 +908,11 @@ void USolidUiManager::RefreshOpenPanels()
 	}
 	if (GetSquadBuilder().IsOpen() && GetSquadBuilder().Refresh(LiveWorld))
 	{
-		RefreshShownWidget(LiveWorld);
+		RefreshShownWidget();
 	}
 	if (GetInventory().IsOpen() && GetInventory().Refresh(LiveWorld))
 	{
-		RefreshShownWidget(LiveWorld);
+		RefreshShownWidget();
 	}
 	if (!IsOverlaid())
 	{
@@ -917,7 +920,7 @@ void USolidUiManager::RefreshOpenPanels()
 		{
 			if (GetPanel() != &GetFurnishingColumn())
 			{
-				Show(LiveWorld, GetFurnishingColumn());
+				PerformUiAction(ESolidUiAction::ShowFurnishing);
 			}
 			GetFurnishingColumn().SetIndex(GameMode->FurnishingBrowserHighlight());
 		}
@@ -938,7 +941,7 @@ void USolidUiManager::PollCharacterEditorPointer()
 	UWorld* LiveWorld = World.Get();
 	if (GetCharacterEditor().IsOpen() && GetCharacterEditor().Refresh(LiveWorld))
 	{
-		RefreshShownWidget(LiveWorld);
+		RefreshShownWidget();
 	}
 	GetCharacterEditor().LevelCamera(LiveWorld);
 	GetCharacterEditor().UpdatePointer(LiveWorld);
@@ -1015,7 +1018,7 @@ void USolidUiManager::PollOverlayClick()
 			&& GetMainMenu().ChooseCurrent()
 			&& GetMainMenu().TakeChosenRow())
 		{
-			Confirm(LiveWorld);
+			Confirm();
 		}
 		return;
 	}
@@ -1025,7 +1028,7 @@ void USolidUiManager::PollOverlayClick()
 		const bool bSelected = bHasPoint && SelectAt(X, Y);
 		if (bChosen || bSelected)
 		{
-			Confirm(LiveWorld);
+			Confirm();
 		}
 		return;
 	}
@@ -1036,7 +1039,7 @@ void USolidUiManager::PollOverlayClick()
 			&& GetPortal().ChooseCurrent()
 			&& GetPortal().TakeChosenRow())
 		{
-			Confirm(LiveWorld);
+			Confirm();
 		}
 		return;
 	}
@@ -1047,7 +1050,7 @@ void USolidUiManager::PollOverlayClick()
 		const bool bButton = bHasPoint && SelectAt(X, Y);
 		if (bChosen || bButton)
 		{
-			Confirm(LiveWorld);
+			Confirm();
 		}
 		return;
 	}
@@ -1058,7 +1061,7 @@ void USolidUiManager::PollOverlayClick()
 		const bool bSelected = bHasPoint && SelectAt(X, Y);
 		if (bChosen || (bSelected && NamePage.TakeConfirm()))
 		{
-			Confirm(LiveWorld);
+			Confirm();
 		}
 		return;
 	}
@@ -1069,7 +1072,7 @@ void USolidUiManager::PollOverlayClick()
 		const bool bSelected = bHasPoint && SelectAt(X, Y);
 		if (bChosen || (bSelected && SitePage.TakeConfirm()))
 		{
-			ConfirmStrongholdChoice(LiveWorld);
+			Confirm();
 		}
 		return;
 	}
@@ -1149,7 +1152,7 @@ void USolidUiManager::HandleWorldUiClick()
 				if (Stronghold)
 				{
 					GetStrongholdName().Open(Stronghold->Name);
-					Show(LiveWorld, GetStrongholdName());
+					PerformUiAction(ESolidUiAction::ShowStrongholdName);
 				}
 				return;
 			}
@@ -1235,13 +1238,13 @@ void USolidUiManager::HandleWorldUiClick()
 		FSolidInventory& Page = GetInventory();
 		if (!Page.IsOpen())
 		{
-			Show(LiveWorld, Page);
+			PerformUiAction(ESolidUiAction::ShowInventory);
 		}
 		if (Page.IsOpen())
 		{
 			Page.SetContainer(BestIndex);
 			Page.Refresh(LiveWorld);
-			RefreshShownWidget(LiveWorld);
+			RefreshShownWidget();
 		}
 		return;
 	}
@@ -1301,13 +1304,13 @@ void USolidUiManager::PollInventoryPointer()
 	}
 	if (bDown && !bInventoryPointerWasDown && bHasPoint)
 	{
-		Page.Press(X, Y, LiveWorld);
+		Page.Press(X, Y);
 	}
 	else if (!bDown && bInventoryPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			Page.Release(X, Y, LiveWorld);
+			Page.Release(X, Y);
 		}
 		else
 		{
@@ -1316,7 +1319,7 @@ void USolidUiManager::PollInventoryPointer()
 	}
 	if (Page.IsOpen())
 	{
-		RefreshShownWidget(LiveWorld);
+		RefreshShownWidget();
 	}
 	bInventoryPointerWasDown = bDown;
 }
@@ -1361,13 +1364,13 @@ void USolidUiManager::PollSquadBuilderPointer()
 	}
 	if (bDown && !bSquadPointerWasDown && bHasPoint)
 	{
-		Page.Press(X, Y, LiveWorld);
+		Page.Press(X, Y);
 	}
 	else if (!bDown && bSquadPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			Page.Release(X, Y, LiveWorld);
+			Page.Release(X, Y);
 		}
 		else
 		{
@@ -1376,7 +1379,7 @@ void USolidUiManager::PollSquadBuilderPointer()
 	}
 	if (Page.IsOpen())
 	{
-		RefreshShownWidget(LiveWorld);
+		RefreshShownWidget();
 	}
 	bSquadPointerWasDown = bDown;
 }
@@ -1469,10 +1472,10 @@ void USolidUiManager::ChooseNumberFromKey(const FKey Key)
 			if (GetStrongholdName().IsOpen())
 			{
 				GetStrongholdName().Type(Key, false);
-				RefreshShownWidget(World.Get());
+				RefreshShownWidget();
 				return;
 			}
-			ChooseNumber(World.Get(), Index);
+			ChooseNumber(Index);
 			return;
 		}
 	}
@@ -1511,11 +1514,12 @@ void USolidUiManager::NameSignKey(FKey Key)
 		return;
 	}
 	GetStrongholdName().Type(Key, bShift != bCaps);
-	RefreshShownWidget(World.Get());
+	RefreshShownWidget();
 }
 
-void USolidUiManager::ChooseNumber(UWorld* LiveWorld, const int32 Index)
+void USolidUiManager::ChooseNumber(const int32 Index)
 {
+	UWorld* LiveWorld = World.Get();
 	USolidGameInstance* ScriptInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
 	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
 	if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
@@ -1528,11 +1532,12 @@ void USolidUiManager::ChooseNumber(UWorld* LiveWorld, const int32 Index)
 		return;
 	}
 	Panel->SelectNumberedOption(Index);
-	RefreshShownWidget(LiveWorld);
+	RefreshShownWidget();
 }
 
-void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
+void USolidUiManager::ToggleMainMenu()
 {
+	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
@@ -1555,12 +1560,13 @@ void USolidUiManager::ToggleMainMenu(UWorld* LiveWorld)
 		GetMainMenu().SetAvailability(GameMode->GetMaxSquadSize(), GameMode->GetConfiguration());
 	}
 	GetMainMenu().SetIndex(0);
-	Show(LiveWorld, GetMainMenu());
+	PerformUiAction(ESolidUiAction::ShowMainMenu);
 	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
-void USolidUiManager::CloseFromInput(UWorld* LiveWorld)
+void USolidUiManager::CloseFromInput()
 {
+	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
@@ -1585,8 +1591,9 @@ void USolidUiManager::CloseFromInput(UWorld* LiveWorld)
 	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
-void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
+void USolidUiManager::ToggleInventory()
 {
+	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
@@ -1608,20 +1615,21 @@ void USolidUiManager::ToggleInventory(UWorld* LiveWorld)
 	}
 	else
 	{
-		Show(LiveWorld, GetInventory());
+		PerformUiAction(ESolidUiAction::ShowInventory);
 		GetInventory().Refresh(LiveWorld);
-		RefreshShownWidget(LiveWorld);
+		RefreshShownWidget();
 	}
 	GetCharacterEditor().SyncStage(LiveWorld);
 }
 
 void USolidUiManager::ConfirmFromInput()
 {
-	Confirm(World.Get());
+	Confirm();
 }
 
-void USolidUiManager::Confirm(UWorld* LiveWorld)
+void USolidUiManager::Confirm()
 {
+	UWorld* LiveWorld = World.Get();
 	USolidGameInstance* ScriptInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
 	const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
 	if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
@@ -1637,20 +1645,12 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 	{
 		Hide();
 	}
-	PerformUiAction(LiveWorld, Result.Action);
+	PerformUiAction(Result.Action);
 }
 
-void USolidUiManager::ConfirmStrongholdChoice(UWorld* LiveWorld)
+void USolidUiManager::PerformUiAction(const ESolidUiAction Action)
 {
-	const FSolidPanelResult Result = GetStrongholdSite().Confirm(LiveWorld);
-	if (Result.bHideSelf)
-	{
-		Hide();
-	}
-}
-
-void USolidUiManager::PerformUiAction(UWorld* LiveWorld, const ESolidUiAction Action)
-{
+	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
@@ -1685,7 +1685,7 @@ void USolidUiManager::PerformUiAction(UWorld* LiveWorld, const ESolidUiAction Ac
 		}
 		break;
 	case ESolidUiAction::OpenCharacterEditor:
-		OpenCharacterEditor(LiveWorld);
+		OpenCharacterEditor();
 		break;
 	case ESolidUiAction::TakeDebugShot:
 		if (GameMode)
@@ -1709,6 +1709,33 @@ void USolidUiManager::PerformUiAction(UWorld* LiveWorld, const ESolidUiAction Ac
 	case ESolidUiAction::Quit:
 		SolidExit::Perform(Captain, PC);
 		break;
+	case ESolidUiAction::ShowInventory:
+		Show(LiveWorld, GetInventory());
+		break;
+	case ESolidUiAction::ShowSquad:
+		Show(LiveWorld, GetSquadBuilder());
+		break;
+	case ESolidUiAction::ShowStrongholdSite:
+		Show(LiveWorld, GetStrongholdSite());
+		break;
+	case ESolidUiAction::ShowMessagePopup:
+		Show(LiveWorld, GetMessagePopup());
+		break;
+	case ESolidUiAction::ShowCompanySelect:
+		Show(LiveWorld, GetCompanySelect());
+		break;
+	case ESolidUiAction::ShowFurnishing:
+		Show(LiveWorld, GetFurnishingColumn());
+		break;
+	case ESolidUiAction::ShowStrongholdName:
+		Show(LiveWorld, GetStrongholdName());
+		break;
+	case ESolidUiAction::ShowMainMenu:
+		Show(LiveWorld, GetMainMenu());
+		break;
+	case ESolidUiAction::ShowCharacterEditor:
+		Show(LiveWorld, GetCharacterEditor());
+		break;
 	default:
 		break;
 	}
@@ -1728,8 +1755,9 @@ void USolidUiManager::HideCharacterEditorIfOpen()
 	}
 }
 
-void USolidUiManager::OpenCharacterEditor(UWorld* LiveWorld)
+void USolidUiManager::OpenCharacterEditor()
 {
+	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode)
 	{
@@ -1743,7 +1771,7 @@ void USolidUiManager::OpenCharacterEditor(UWorld* LiveWorld)
 	FSolidCharacterEditor& Page = GetCharacterEditor();
 	Show(LiveWorld, Page);
 	Page.Refresh(LiveWorld);
-	RefreshShownWidget(LiveWorld);
+	RefreshShownWidget();
 	Page.SyncStage(LiveWorld);
 }
 
@@ -1788,7 +1816,7 @@ void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
 		if (Panel->IsOverlay())
 		{
-			Pointer = SNew(SUiPointer, LiveWorld);
+			Pointer = SNew(SUiPointer);
 			Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
 		}
 	}
@@ -1818,7 +1846,7 @@ bool USolidUiManager::SelectAt(const float X, const float Y)
 	}
 	const FVector2D Absolute = ViewportAbsoluteFromMouse(World.Get(), X, Y);
 	const bool bSelected = Panel->SelectAt(Absolute.X, Absolute.Y);
-	RefreshShownWidget(World.Get());
+	RefreshShownWidget();
 	return bSelected;
 }
 
@@ -1829,7 +1857,7 @@ bool USolidUiManager::SelectOptionWithText(const FString& Text)
 		return false;
 	}
 	const bool bSelected = Panel->SelectOptionWithText(Text);
-	RefreshShownWidget(World.Get());
+	RefreshShownWidget();
 	return bSelected;
 }
 
@@ -1840,7 +1868,7 @@ bool USolidUiManager::Move(const int32 Delta)
 		return false;
 	}
 	Panel->Move(Delta);
-	RefreshShownWidget(World.Get());
+	RefreshShownWidget();
 	return true;
 }
 
@@ -1851,7 +1879,7 @@ bool USolidUiManager::MoveGroup(const int32 Delta)
 		return false;
 	}
 	Panel->MoveGroup(Delta);
-	RefreshShownWidget(World.Get());
+	RefreshShownWidget();
 	return true;
 }
 

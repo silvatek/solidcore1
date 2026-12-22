@@ -410,13 +410,13 @@ bool FSolidInventoryToggleTest::RunTest(const FString& Parameters)
 	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
 	USolidUiManager& Manager = *ManagerObject;
 	TestFalse(TEXT("inventory starts closed"), Manager.GetInventory().IsOpen());
-	Manager.Show(nullptr, Manager.GetInventory());
+	Manager.PerformUiAction(ESolidUiAction::ShowInventory);
 	TestTrue(TEXT("/ opens the inventory"), Manager.GetInventory().IsOpen());
 	TestTrue(TEXT("the open inventory is an overlay"), Manager.IsOverlaid());
 	Manager.Hide();
 	TestFalse(TEXT("/ closes the inventory"), Manager.GetInventory().IsOpen());
 
-	Manager.Show(nullptr, Manager.GetInventory());
+	Manager.PerformUiAction(ESolidUiAction::ShowInventory);
 	TestTrue(TEXT("inventory opens"), Manager.GetInventory().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("Esc closes the inventory"), Manager.GetInventory().IsOpen());

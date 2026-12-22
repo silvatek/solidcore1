@@ -415,7 +415,7 @@ void FSolidCharacterEditor::ToggleSkeleton(UWorld* LiveWorld)
 	{
 		if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
 		{
-			GameMode->GetUiManager().RefreshShownWidget(LiveWorld);
+			GameMode->GetUiManager().RefreshShownWidget();
 		}
 	}
 }
@@ -510,7 +510,7 @@ void FSolidCharacterEditor::UpdatePointer(UWorld* LiveWorld)
 			{
 				if (ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
 				{
-					GameMode->GetUiManager().RefreshShownWidget(LiveWorld);
+					GameMode->GetUiManager().RefreshShownWidget();
 				}
 			}
 		}

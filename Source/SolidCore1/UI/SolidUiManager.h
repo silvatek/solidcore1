@@ -36,6 +36,15 @@ enum class ESolidUiAction : uint8
 	TakeDebugShot,
 	ShowConfirmation,
 	Quit,
+	ShowInventory,
+	ShowSquad,
+	ShowStrongholdSite,
+	ShowMessagePopup,
+	ShowCompanySelect,
+	ShowFurnishing,
+	ShowStrongholdName,
+	ShowMainMenu,
+	ShowCharacterEditor,
 };
 
 /**
@@ -106,29 +115,29 @@ public:
 	 */
 	void CycleQuadSplit();
 	/** F10. Opens the main menu when no overlay is up. */
-	void ToggleMainMenu(UWorld* LiveWorld);
+	void ToggleMainMenu();
 	/** Escape. Closes the open overlay, or leaves arrange when no overlay is up. */
-	void CloseFromInput(UWorld* LiveWorld);
+	void CloseFromInput();
 	/** Opens or closes the inventory. */
-	void ToggleInventory(UWorld* LiveWorld);
+	void ToggleInventory();
 	/** Backslash. Starts or leaves arrange furniture. */
-	void ToggleArrange(UWorld* LiveWorld);
+	void ToggleArrange();
 	/** Q or E. Turns a held arrange piece. */
-	void TurnArrange(UWorld* LiveWorld, int32 Steps);
+	void TurnArrange(int32 Steps);
 	/** Opens the character editor from the main menu. */
-	void OpenCharacterEditor(UWorld* LiveWorld);
+	void OpenCharacterEditor();
 	/** Closes the character editor and drops its stage. */
 	void CloseCharacterEditor();
 	/** Takes the character editor down when it is the open panel. */
 	void HideCharacterEditorIfOpen();
 	/** Confirms the open overlay, or the main menu when no overlay is up. */
-	void Confirm(UWorld* LiveWorld);
-	void ConfirmStrongholdChoice(UWorld* LiveWorld);
+	void Confirm();
 	/** Chooses the numbered row or button on the open panel. */
-	void ChooseNumber(UWorld* LiveWorld, int32 Index);
-	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
+	void ChooseNumber(int32 Index);
+	/** Performs an action the manager can take, such as showing a panel or quitting. */
+	void PerformUiAction(ESolidUiAction Action);
 	/** Puts the open panel's current widget on screen. */
-	void RefreshShownWidget(UWorld* LiveWorld);
+	void RefreshShownWidget();
 	void Hide();
 	/** Close is the panel's own button. A hit takes the panel down. */
 	bool CloseAt(float X, float Y);
@@ -184,6 +193,7 @@ public:
 	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
 
 private:
+	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Keeps the open journal, company choice, squad builder, inventory, and furnishing column current. */
 	void RefreshOpenPanels();
 	void MoveFromInput(int32 Delta);
@@ -194,8 +204,6 @@ private:
 	void MoveCharacterEditor(int32 Delta);
 	void NudgeCharacterEditorSlider(int32 Direction);
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
-	/** Performs a follow-up a panel asked for after confirm. */
-	void PerformUiAction(UWorld* LiveWorld, ESolidUiAction Action);
 
 	TUniquePtr<FSolidCredits> Credits;
 	TUniquePtr<FSolidMainMenu> MainMenu;

@@ -25,7 +25,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("the manager owns a closed furnishing column"), Manager.GetFurnishingColumn().IsOpen());
 	TestFalse(TEXT("the furnishing column is not an overlay"), Manager.GetFurnishingColumn().IsOverlay());
 	TestTrue(TEXT("the furnishing column builds its widget"), Manager.GetFurnishingColumn().GetWidget().IsValid());
-	Manager.Show(nullptr, Manager.GetFurnishingColumn());
+	Manager.PerformUiAction(ESolidUiAction::ShowFurnishing);
 	Manager.GetFurnishingColumn().SetIndex(1);
 	TestTrue(TEXT("the manager shows the furnishing column"), Manager.GetFurnishingColumn().IsOpen());
 	TestTrue(TEXT("the shown panel is the furnishing column"), Manager.GetPanel() == &Manager.GetFurnishingColumn());
@@ -37,7 +37,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.Hide();
 	TestFalse(TEXT("hiding an empty manager leaves it empty"), Manager.IsOverlaid());
 
-	Manager.Show(nullptr, Manager.GetCredits());
+	Manager.PerformUiAction(ESolidUiAction::ShowCredits);
 	TestTrue(TEXT("the manager shows the credits panel"), Manager.IsOverlaid());
 	TestFalse(TEXT("credits does not freeze the camera"), Manager.FreezesCamera());
 	TestTrue(TEXT("the shown panel is the credits the manager owns"), Manager.GetPanel() == &Manager.GetCredits());
@@ -48,24 +48,24 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("hiding clears the manager"), Manager.IsOverlaid());
 	TestFalse(TEXT("hiding closes the panel"), Manager.GetCredits().IsOpen());
 
-	Manager.Show(nullptr, Manager.GetCredits());
+	Manager.PerformUiAction(ESolidUiAction::ShowCredits);
 	TestFalse(TEXT("a miss leaves the panel up"), Manager.CloseAt(-1.f, -1.f));
 	TestTrue(TEXT("the manager still shows credits after a miss"), Manager.IsOverlaid());
 	Manager.Hide();
 
-	Manager.Show(nullptr, Manager.GetCredits());
+	Manager.PerformUiAction(ESolidUiAction::ShowCredits);
 	TestTrue(TEXT("that action shows credits"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is credits"), Manager.GetPanel() == &Manager.GetCredits());
 	Manager.Hide();
 	Manager.GetJournal().LoadRows(nullptr);
-	Manager.Show(nullptr, Manager.GetJournal());
+	Manager.PerformUiAction(ESolidUiAction::ShowJournal);
 	TestTrue(TEXT("that action shows the journal"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the journal"), Manager.GetPanel() == &Manager.GetJournal());
 	TestTrue(TEXT("the journal builds its widget"), Manager.GetJournal().GetWidget().IsValid());
 	TestTrue(TEXT("Close is on the journal"), Manager.GetJournal().ClickButton(FSolidJournal::CloseLabel));
 	TestFalse(TEXT("Close takes the journal down"), Manager.GetJournal().IsOpen());
 	Manager.GetJournal().LoadRows(nullptr);
-	Manager.Show(nullptr, Manager.GetJournal());
+	Manager.PerformUiAction(ESolidUiAction::ShowJournal);
 	TestFalse(TEXT("refresh leaves unchanged journal rows"), Manager.GetJournal().RefreshRows(nullptr));
 	TestTrue(TEXT("refresh leaves the open journal up"), Manager.GetJournal().IsOpen());
 	Manager.Hide();
@@ -75,7 +75,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 
 	TestFalse(TEXT("the manager owns a closed company choice"), Manager.GetCompanySelect().IsOpen());
 	Manager.GetCompanySelect().LoadRows(nullptr);
-	Manager.Show(nullptr, Manager.GetCompanySelect());
+	Manager.PerformUiAction(ESolidUiAction::ShowCompanySelect);
 	TestTrue(TEXT("the manager shows the company choice"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the company choice"), Manager.GetPanel() == &Manager.GetCompanySelect());
 	TestTrue(TEXT("the company choice builds its widget"), Manager.GetCompanySelect().GetWidget().IsValid());
@@ -87,7 +87,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("refresh leaves a closed company choice closed"), Manager.GetCompanySelect().RefreshRows(nullptr));
 	TestFalse(TEXT("a closed company choice stays closed"), Manager.GetCompanySelect().IsOpen());
 	Manager.GetCompanySelect().LoadRows(nullptr);
-	Manager.Show(nullptr, Manager.GetCompanySelect());
+	Manager.PerformUiAction(ESolidUiAction::ShowCompanySelect);
 	TestFalse(TEXT("confirm waits for a focused button"), Manager.GetCompanySelect().Confirm(nullptr).bHideSelf);
 	TestTrue(TEXT("company choice takes Left and Right"), Manager.MoveGroup(1));
 	TestTrue(TEXT("Right moves company choice to the buttons"), Manager.GetCompanySelect().IsButtonFocused());
@@ -97,22 +97,22 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.Hide();
 	TestFalse(TEXT("hiding takes company choice down when the game is not choosing"), Manager.GetCompanySelect().IsOpen());
 
-	Manager.ToggleMainMenu(nullptr);
+	Manager.ToggleMainMenu();
 	TestTrue(TEXT("F10 opens the main menu"), Manager.GetMainMenu().IsOpen());
 	TestTrue(TEXT("the shown panel is the main menu"), Manager.GetPanel() == &Manager.GetMainMenu());
-	Manager.ToggleMainMenu(nullptr);
+	Manager.ToggleMainMenu();
 	TestTrue(TEXT("F10 leaves an open overlay up"), Manager.GetMainMenu().IsOpen());
-	Manager.CloseFromInput(nullptr);
+	Manager.CloseFromInput();
 	TestFalse(TEXT("Escape closes the main menu"), Manager.GetMainMenu().IsOpen());
-	Manager.ToggleInventory(nullptr);
+	Manager.ToggleInventory();
 	TestTrue(TEXT("Slash opens the inventory"), Manager.GetInventory().IsOpen());
-	Manager.ToggleInventory(nullptr);
+	Manager.ToggleInventory();
 	TestFalse(TEXT("Slash closes the inventory"), Manager.GetInventory().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the main menu"), Manager.GetMainMenu().IsOpen());
 
 	Manager.GetMainMenu().SetIndex(0);
-	Manager.Show(nullptr, Manager.GetMainMenu());
+	Manager.PerformUiAction(ESolidUiAction::ShowMainMenu);
 	TestTrue(TEXT("the manager selects a menu option by its text"), Manager.SelectOptionWithText(TEXT("Journal")));
 	TestEqual(TEXT("that text selects the journal row"), Manager.GetMainMenu().GetIndex(), 1);
 	TestFalse(TEXT("missing text selects nothing"), Manager.SelectOptionWithText(TEXT("Missing")));
@@ -122,7 +122,7 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("a closed manager takes no move"), Manager.Move(1));
 
 	Manager.GetConfirmation().Open(TEXT("Exit the game?"));
-	Manager.Show(nullptr, Manager.GetConfirmation());
+	Manager.PerformUiAction(ESolidUiAction::ShowConfirmation);
 	TestTrue(TEXT("the manager shows the confirmation panel"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the confirmation the manager owns"), Manager.GetPanel() == &Manager.GetConfirmation());
 	TestEqual(TEXT("the confirmation keeps its message"), Manager.GetConfirmation().GetMessage(), FString(TEXT("Exit the game?")));
@@ -134,16 +134,16 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("the manager owns a closed stronghold name page"), Manager.GetStrongholdName().IsOpen());
 	TestFalse(TEXT("the manager owns a closed stronghold site page"), Manager.GetStrongholdSite().IsOpen());
 	TestFalse(TEXT("the manager owns a closed inventory"), Manager.GetInventory().IsOpen());
-	Manager.Show(nullptr, Manager.GetInventory());
+	Manager.PerformUiAction(ESolidUiAction::ShowInventory);
 	TestTrue(TEXT("the manager shows the inventory"), Manager.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the inventory"), Manager.GetPanel() == &Manager.GetInventory());
 	Manager.Hide();
 	TestFalse(TEXT("hiding closes the inventory"), Manager.GetInventory().IsOpen());
 
-	Manager.Show(nullptr, Manager.GetMainMenu());
+	Manager.PerformUiAction(ESolidUiAction::ShowMainMenu);
 	TestFalse(TEXT("the main menu does not freeze the camera"), Manager.FreezesCamera());
 	Manager.Hide();
-	Manager.Show(nullptr, Manager.GetCharacterEditor());
+	Manager.PerformUiAction(ESolidUiAction::ShowCharacterEditor);
 	TestTrue(TEXT("the character editor freezes the camera"), Manager.FreezesCamera());
 	Manager.Hide();
 	TestFalse(TEXT("hiding the character editor unfreezes the camera"), Manager.FreezesCamera());

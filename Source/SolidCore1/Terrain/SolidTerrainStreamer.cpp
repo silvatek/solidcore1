@@ -1021,7 +1021,7 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 					if (SolidSquadBuilder::OpenAfterStrongholdLeave(&Page, Squad, MaxSquad))
 					{
 						Page.Refresh(LeaveWorld);
-						LeaveMode->GetUiManager().Show(LeaveWorld, Page);
+						LeaveMode->GetUiManager().PerformUiAction(ESolidUiAction::ShowSquad);
 					}
 				}
 			}

@@ -1544,9 +1544,9 @@ bool FSolidAutoPlay::TickCraftItem(
 	{
 		if (UWorld* World = Mode.GetWorld())
 		{
-			Mode.GetUiManager().Show(World, Page);
+			Mode.GetUiManager().PerformUiAction(ESolidUiAction::ShowInventory);
 			Page.Refresh(World);
-			Mode.GetUiManager().RefreshShownWidget(World);
+			Mode.GetUiManager().RefreshShownWidget();
 		}
 	}
 	bPageOpen = Page.IsOpen();
@@ -1997,7 +1997,8 @@ bool FSolidAutoPlay::TickChooseStronghold(
 		Stop();
 		return false;
 	}
-	Mode.GetUiManager().ConfirmStrongholdChoice(Mode.GetWorld());
+	SitePage.SelectButton(0);
+	SimulateKey(Captain, EKeys::Enter);
 	Advance();
 	return false;
 }
@@ -2055,7 +2056,7 @@ bool FSolidAutoPlay::TickBuildSquad(
 		if (UWorld* World = Mode.GetWorld())
 		{
 			Mode.GetUiManager().GetSquadBuilder().Refresh(World);
-			Mode.GetUiManager().Show(World, Mode.GetUiManager().GetSquadBuilder());
+			Mode.GetUiManager().PerformUiAction(ESolidUiAction::ShowSquad);
 			if (USolidGameInstance* Game = World->GetGameInstance<USolidGameInstance>())
 			{
 				Game->RequestCompanyCompanions();

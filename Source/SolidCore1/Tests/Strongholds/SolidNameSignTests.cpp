@@ -395,7 +395,7 @@ bool FSolidNameSignPageTest::RunTest(const FString& Parameters)
 	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
 	USolidUiManager& Manager = *ManagerObject;
 	Manager.GetStrongholdName().Open(TEXT("High Keep"));
-	Manager.Show(nullptr, Manager.GetStrongholdName());
+	Manager.PerformUiAction(ESolidUiAction::ShowStrongholdName);
 	TestTrue(TEXT("the manager shows the name page"), Manager.GetStrongholdName().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("Esc from the overlay closes the page"), Manager.GetStrongholdName().IsOpen());

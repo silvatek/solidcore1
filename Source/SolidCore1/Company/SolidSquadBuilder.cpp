@@ -1216,7 +1216,7 @@ void FSolidSquadBuilder::Press(float X, float Y, UWorld* LiveWorld)
 	{
 		if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
 		{
-			GameMode->GetUiManager().Confirm(LiveWorld);
+			GameMode->GetUiManager().Confirm();
 		}
 		return;
 	}

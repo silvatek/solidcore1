@@ -91,7 +91,7 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	USolidUiManager& Host = *HostObject;
 	TestFalse(TEXT("confirmation starts closed"), Host.GetConfirmation().IsOpen());
 	Host.GetConfirmation().Open(SolidExit::Prompt());
-	Host.Show(nullptr, Host.GetConfirmation());
+	Host.PerformUiAction(ESolidUiAction::ShowConfirmation);
 	TestTrue(TEXT("Exit Game asks"), Host.GetConfirmation().IsOpen());
 	TestTrue(TEXT("the shown panel is the confirmation"), Host.GetPanel() == &Host.GetConfirmation());
 	TestEqual(TEXT("the prompt is the exit question"), Host.GetConfirmation().GetMessage(), FString(SolidExit::Prompt()));
@@ -115,14 +115,14 @@ bool FSolidExitConfirmTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("hiding clears the host"), Host.IsOverlaid());
 
 	Host.GetConfirmation().Open(SolidExit::Prompt());
-	Host.Show(nullptr, Host.GetConfirmation());
+	Host.PerformUiAction(ESolidUiAction::ShowConfirmation);
 	Host.GetConfirmation().Select(ESolidConfirmationButton::Ok);
 	TestEqual(TEXT("key 1 selects OK"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Ok));
 	Host.Hide();
 	TestFalse(TEXT("OK closes the confirmation"), Host.GetConfirmation().IsOpen());
 
 	Host.GetConfirmation().Open(SolidExit::Prompt());
-	Host.Show(nullptr, Host.GetConfirmation());
+	Host.PerformUiAction(ESolidUiAction::ShowConfirmation);
 	Host.GetConfirmation().Select(ESolidConfirmationButton::Cancel);
 	TestEqual(TEXT("key 2 selects Cancel"), static_cast<int32>(Host.GetConfirmation().GetButton()), static_cast<int32>(ESolidConfirmationButton::Cancel));
 	Host.Hide();

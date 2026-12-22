@@ -103,7 +103,7 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
 - Refactor `USolidUiManager` so handling that belongs to one panel lives on that panel. The manager keeps the work shared by the panels.
   - Stronghold site confirm goes through `Confirm`.
   - Overlay click uses `SelectAt` on the open panel, then `Confirm` when that panel took the click.
-  - Squad-builder press and release go through the manager.
+  - Squad-builder Confirm click uses `SelectAt` and `Confirm`.
   - Remaining character-editor work on the manager moves onto the character editor.
   - `PerformUiAction` takes the action first, then the world.
   - Callers of `Show` use `PerformUiAction` where that show is an action.

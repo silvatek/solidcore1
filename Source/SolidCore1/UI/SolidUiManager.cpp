@@ -925,17 +925,16 @@ void USolidUiManager::PollOverlayClick()
 
 void USolidUiManager::HandleWorldUiClick()
 {
-	// The click needs the world, the player, the captain, and the game mode.
+	// The click needs the world, the player, and the captain.
 	UWorld* LiveWorld = World.Get();
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
-	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!LiveWorld || !PC || !Captain || !GameMode)
+	if (!LiveWorld || !PC || !Captain)
 	{
 		return;
 	}
-	// An overlay or the squad formation drill takes the click instead.
-	if (IsOverlaid() || Captain->IsSquadFormationDrillActive())
+	// The squad formation drill takes the click instead. The caller already leaves an overlay alone.
+	if (Captain->IsSquadFormationDrillActive())
 	{
 		return;
 	}
@@ -961,12 +960,6 @@ void USolidUiManager::HandleWorldUiClick()
 	}
 
 	if (GetFurnishingColumn().HandleArrangeSignClick(Mouse, LiveWorld, IsOverlaid()))
-	{
-		return;
-	}
-
-	// A passage, a forage pile, or a stronghold site belongs to the captain.
-	if (!GameMode->IsArrangingFurniture() && Captain->WorldClickUnderPointer())
 	{
 		return;
 	}

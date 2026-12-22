@@ -560,11 +560,11 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 {
-	FSolidStrongholdSite Page;
+	FSolidStrongholdSite StrongholdSite;
 
 	TArray<FSolidStrongholdChoice> None;
-	Page.Open(FIntPoint(1, 2), None);
-	TestFalse(TEXT("an empty list does not ask"), Page.IsOpen());
+	StrongholdSite.Open(FIntPoint(1, 2), None);
+	TestFalse(TEXT("an empty list does not ask"), StrongholdSite.IsOpen());
 
 	TArray<FSolidStrongholdChoice> Choices;
 	FSolidStrongholdChoice Humble;
@@ -584,57 +584,57 @@ bool FSolidStrongholdChoiceTest::RunTest(const FString& Parameters)
 	Choices.Add(Fortress);
 	Choices.Add(Tower);
 	const FIntPoint Cell(35, 15);
-	Page.Open(Cell, Choices);
-	TestTrue(TEXT("the choice asks"), Page.IsOpen());
-	TestEqual(TEXT("the first size is selected"), Page.GetIndex(), 0);
-	TestEqual(TEXT("sizes and types are listed"), Page.GetCount(), 4);
-	TestEqual(TEXT("the choice keeps the site column"), Page.GetCell().X, Cell.X);
-	TestEqual(TEXT("the choice keeps the site row"), Page.GetCell().Y, Cell.Y);
+	StrongholdSite.Open(Cell, Choices);
+	TestTrue(TEXT("the choice asks"), StrongholdSite.IsOpen());
+	TestEqual(TEXT("the first size is selected"), StrongholdSite.GetIndex(), 0);
+	TestEqual(TEXT("sizes and types are listed"), StrongholdSite.GetCount(), 4);
+	TestEqual(TEXT("the choice keeps the site column"), StrongholdSite.GetCell().X, Cell.X);
+	TestEqual(TEXT("the choice keeps the site row"), StrongholdSite.GetCell().Y, Cell.Y);
 	TestEqual(
 		TEXT("the picked size is Humble"),
-		static_cast<uint8>(Page.GetSize()),
+		static_cast<uint8>(StrongholdSite.GetSize()),
 		static_cast<uint8>(ESolidStrongholdSize::Humble));
 	TestEqual(
 		TEXT("the picked type is a fortress"),
-		static_cast<uint8>(Page.GetType()),
+		static_cast<uint8>(StrongholdSite.GetType()),
 		static_cast<uint8>(ESolidStrongholdType::Fortress));
 
-	Page.Move(1);
-	TestEqual(TEXT("down selects Imperious"), Page.GetIndex(), 1);
+	StrongholdSite.Move(1);
+	TestEqual(TEXT("down selects Imperious"), StrongholdSite.GetIndex(), 1);
 	TestEqual(
 		TEXT("the picked size is Imperious"),
-		static_cast<uint8>(Page.GetSize()),
+		static_cast<uint8>(StrongholdSite.GetSize()),
 		static_cast<uint8>(ESolidStrongholdSize::Imperious));
-	Page.Move(1);
-	TestEqual(TEXT("down stays in the size list"), Page.GetIndex(), 0);
-	Page.Move(1);
-	TestEqual(TEXT("down returns to Imperious"), Page.GetIndex(), 1);
-	Page.MoveGroup(1);
-	TestEqual(TEXT("right moves to the type list"), Page.GetKind(), ESolidStrongholdChoiceKind::Type);
-	Page.Move(1);
-	TestEqual(TEXT("down reaches the tower"), Page.GetIndex(), 3);
+	StrongholdSite.Move(1);
+	TestEqual(TEXT("down stays in the size list"), StrongholdSite.GetIndex(), 0);
+	StrongholdSite.Move(1);
+	TestEqual(TEXT("down returns to Imperious"), StrongholdSite.GetIndex(), 1);
+	StrongholdSite.MoveGroup(1);
+	TestEqual(TEXT("right moves to the type list"), StrongholdSite.GetKind(), ESolidStrongholdChoiceKind::Type);
+	StrongholdSite.Move(1);
+	TestEqual(TEXT("down reaches the tower"), StrongholdSite.GetIndex(), 3);
 	TestEqual(
 		TEXT("the picked type is a tower"),
-		static_cast<uint8>(Page.GetType()),
+		static_cast<uint8>(StrongholdSite.GetType()),
 		static_cast<uint8>(ESolidStrongholdType::Tower));
-	Page.SelectNumber(0);
-	TestEqual(TEXT("a number key selects the first type"), Page.GetIndex(), 2);
-	Page.MoveGroup(1);
-	TestTrue(TEXT("right moves to Confirm"), Page.IsConfirm());
-	Page.SelectNumber(1);
-	TestTrue(TEXT("a number key selects Cancel"), Page.IsCancel());
-	Page.SelectNumber(9);
-	TestTrue(TEXT("a missing number does not change the selection"), Page.IsCancel());
-	Page.SetIndex(0);
-	TestEqual(TEXT("a click still selects a size"), Page.GetIndex(), 0);
-	TestFalse(TEXT("confirm on a size leaves the page up"), Page.Confirm(nullptr).bHideSelf);
-	Page.SelectButton(0);
-	TestFalse(TEXT("confirm with no world leaves the page up"), Page.Confirm(nullptr).bHideSelf);
-	Page.SelectButton(1);
-	TestTrue(TEXT("cancel asks the host to take the page down"), Page.Confirm(nullptr).bHideSelf);
+	StrongholdSite.SelectNumber(0);
+	TestEqual(TEXT("a number key selects the first type"), StrongholdSite.GetIndex(), 2);
+	StrongholdSite.MoveGroup(1);
+	TestTrue(TEXT("right moves to Confirm"), StrongholdSite.IsConfirm());
+	StrongholdSite.SelectNumber(1);
+	TestTrue(TEXT("a number key selects Cancel"), StrongholdSite.IsCancel());
+	StrongholdSite.SelectNumber(9);
+	TestTrue(TEXT("a missing number does not change the selection"), StrongholdSite.IsCancel());
+	StrongholdSite.SetIndex(0);
+	TestEqual(TEXT("a click still selects a size"), StrongholdSite.GetIndex(), 0);
+	TestFalse(TEXT("confirm on a size leaves the page up"), StrongholdSite.Confirm(nullptr).bHideSelf);
+	StrongholdSite.SelectButton(0);
+	TestFalse(TEXT("confirm with no world leaves the page up"), StrongholdSite.Confirm(nullptr).bHideSelf);
+	StrongholdSite.SelectButton(1);
+	TestTrue(TEXT("cancel asks the host to take the page down"), StrongholdSite.Confirm(nullptr).bHideSelf);
 
-	Page.Close();
-	TestFalse(TEXT("closing leaves the site"), Page.IsOpen());
+	StrongholdSite.Close();
+	TestFalse(TEXT("closing leaves the site"), StrongholdSite.IsOpen());
 	return true;
 }
 

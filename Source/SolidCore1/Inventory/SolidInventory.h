@@ -817,6 +817,8 @@ class FSolidInventory : public FSolidUiPanel
 public:
 	int32 GetContainer() const;
 	void SetContainer(int32 Index);
+	/** Shows that storage container and refreshes the inventory. */
+	void ShowContainer(int32 Index, UWorld* LiveWorld);
 	/** Page Up and Page Down. One container stays. A step that lands on another container cancels a held drag. */
 	void CycleContainer(int32 Delta, int32 Count);
 	bool IsDragging() const;
@@ -827,12 +829,17 @@ public:
 
 	virtual void Open() override;
 	virtual void Close() override;
+	virtual void AfterShow(UWorld* LiveWorld) override;
 	void BeginDrag(const SolidInventory::FSlotHit& From, const FString& Name);
 	void CancelDrag();
 	/** Reads the loadout and the open chest, then rebuilds the page. */
 	bool Refresh(UWorld* LiveWorld);
 	void Press(float X, float Y, UWorld* LiveWorld);
 	void Release(float X, float Y, UWorld* LiveWorld);
+	/** Press, drag, and release while the inventory is open. True when the inventory is open. */
+	virtual bool Poll(UWorld* LiveWorld, bool bDown) override;
+	/** Page Up, Page Down, and the shoulders step the open container. */
+	virtual bool HandleKey(FKey Key, UWorld* LiveWorld) override;
 
 	virtual bool HidesPointer() const override;
 
@@ -849,6 +856,7 @@ private:
 	SolidInventory::FSlotHit DragFrom;
 	FString DragName;
 	bool bCraftPressed = false;
+	bool bPointerWasDown = false;
 	bool bChestOpen = false;
 	int32 StorageCount = 0;
 	FString ChestHeading;

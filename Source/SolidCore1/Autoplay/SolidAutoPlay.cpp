@@ -1539,17 +1539,17 @@ bool FSolidAutoPlay::TickCraftItem(
 	{
 		return false;
 	}
-	FSolidInventory& Page = Mode.GetUiManager().GetInventory();
-	if (!Page.IsOpen())
+	FSolidInventory& InventoryPanel = Mode.GetUiManager().GetInventory();
+	if (!InventoryPanel.IsOpen())
 	{
 		if (UWorld* World = Mode.GetWorld())
 		{
 			Mode.GetUiManager().PerformUiAction(ESolidUiAction::ShowInventory);
-			Page.Refresh(World);
+			InventoryPanel.Refresh(World);
 			Mode.GetUiManager().RefreshShownWidget();
 		}
 	}
-	bPageOpen = Page.IsOpen();
+	bPageOpen = InventoryPanel.IsOpen();
 	return false;
 }
 

@@ -146,9 +146,9 @@ void USolidSightManager::Zoom(const float Axis)
 		}
 		if (bHasPoint)
 		{
-			FSolidSquadBuilder& Page = GameMode->GetUiManager().GetSquadBuilder();
-			Page.Scroll(X, Y, Axis);
-			Page.Refresh(LiveWorld);
+			FSolidSquadBuilder& SquadBuilderPanel = GameMode->GetUiManager().GetSquadBuilder();
+			SquadBuilderPanel.Scroll(X, Y, Axis);
+			SquadBuilderPanel.Refresh(LiveWorld);
 			GameMode->GetUiManager().RefreshShownWidget();
 		}
 		return;

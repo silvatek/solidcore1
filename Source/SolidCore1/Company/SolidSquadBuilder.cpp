@@ -748,15 +748,15 @@ bool SolidSquadBuilder::HasAnythingToArrange(const USolidSquad* Squad, const int
 }
 
 bool SolidSquadBuilder::OpenAfterStrongholdLeave(
-	FSolidSquadBuilder* Page,
+	FSolidSquadBuilder* SquadBuilderPanel,
 	const USolidSquad* Squad,
 	const int32 MaxSquadSize)
 {
-	if (!Page || !HasAnythingToArrange(Squad, MaxSquadSize))
+	if (!SquadBuilderPanel || !HasAnythingToArrange(Squad, MaxSquadSize))
 	{
 		return false;
 	}
-	Page->Open();
+	SquadBuilderPanel->Open();
 	return true;
 }
 
@@ -773,6 +773,11 @@ const SolidSquadBuilder::FDrag& FSolidSquadBuilder::GetDrag() const
 void FSolidSquadBuilder::Open()
 {
 	FSolidUiPanel::Open();
+}
+
+void FSolidSquadBuilder::AfterShow(UWorld* LiveWorld)
+{
+	Refresh(LiveWorld);
 }
 
 void FSolidSquadBuilder::Close()

@@ -464,11 +464,11 @@ bool FSolidSquadBuilderConfirmTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the keys are unchanged"), Squad->GetAssignedCompanyPlanIndices() == PlansBefore);
 	TestEqual(TEXT("the active plan is unchanged"), Squad->GetActiveAssignedSlot(), ActiveBefore);
 
-	FSolidSquadBuilder PageBuilder;
-	TestFalse(TEXT("confirm on a closed page does not ask to hide"), PageBuilder.Confirm(nullptr).bHideSelf);
-	PageBuilder.Open();
-	TestTrue(TEXT("the page opens"), PageBuilder.IsOpen());
-	TestTrue(TEXT("confirm asks the host to take the page down"), PageBuilder.Confirm(nullptr).bHideSelf);
+	FSolidSquadBuilder SquadBuilderPanel;
+	TestFalse(TEXT("confirm on a closed page does not ask to hide"), SquadBuilderPanel.Confirm(nullptr).bHideSelf);
+	SquadBuilderPanel.Open();
+	TestTrue(TEXT("the page opens"), SquadBuilderPanel.IsOpen());
+	TestTrue(TEXT("confirm asks the host to take the page down"), SquadBuilderPanel.Confirm(nullptr).bHideSelf);
 	return true;
 }
 
@@ -492,12 +492,12 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 		TEXT("no companion and the starter plans have nothing to arrange"),
 		SolidSquadBuilder::HasAnythingToArrange(Squad, 0));
 
-	FSolidSquadBuilder PageBuilder;
+	FSolidSquadBuilder SquadBuilderPanel;
 	const TArray<int32> Selected = Squad->GetSelectedCompanionIndices();
 	TestFalse(
 		TEXT("that leave leaves the page closed"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 0));
-	TestFalse(TEXT("the page stayed closed"), PageBuilder.IsOpen());
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&SquadBuilderPanel, Squad, 0));
+	TestFalse(TEXT("the page stayed closed"), SquadBuilderPanel.IsOpen());
 	TestTrue(TEXT("the squad was not changed"), Squad->GetSelectedCompanionIndices() == Selected);
 
 	TestTrue(
@@ -505,20 +505,20 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 		SolidSquadBuilder::HasAnythingToArrange(Squad, 1));
 	TestTrue(
 		TEXT("one companion opens the page"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 1));
-	TestTrue(TEXT("Build squad is open"), PageBuilder.IsOpen());
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&SquadBuilderPanel, Squad, 1));
+	TestTrue(TEXT("Build squad is open"), SquadBuilderPanel.IsOpen());
 	TestTrue(TEXT("the leave did not fill the squad"), Squad->GetSelectedCompanionIndices() == Selected);
-	PageBuilder.Close();
-	TestFalse(TEXT("closing the page leaves it closed"), PageBuilder.IsOpen());
+	SquadBuilderPanel.Close();
+	TestFalse(TEXT("closing the page leaves it closed"), SquadBuilderPanel.IsOpen());
 
 	TestTrue(
 		TEXT("the next leave opens it again"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 2));
-	PageBuilder.Close();
-	TestFalse(TEXT("closing the page leaves it closed"), PageBuilder.IsOpen());
-	PageBuilder.Open();
-	TestTrue(TEXT("the menu can still open Build squad"), PageBuilder.IsOpen());
-	PageBuilder.Close();
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&SquadBuilderPanel, Squad, 2));
+	SquadBuilderPanel.Close();
+	TestFalse(TEXT("closing the page leaves it closed"), SquadBuilderPanel.IsOpen());
+	SquadBuilderPanel.Open();
+	TestTrue(TEXT("the menu can still open Build squad"), SquadBuilderPanel.IsOpen());
+	SquadBuilderPanel.Close();
 
 	FSolidBattlePlan Extra;
 	Extra.Name = TEXT("Hold");
@@ -531,8 +531,8 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 		SolidSquadBuilder::HasAnythingToArrange(Squad, 0));
 	TestTrue(
 		TEXT("that plan opens the page"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(&PageBuilder, Squad, 0));
-	TestTrue(TEXT("Build squad opened for the plan"), PageBuilder.IsOpen());
+		SolidSquadBuilder::OpenAfterStrongholdLeave(&SquadBuilderPanel, Squad, 0));
+	TestTrue(TEXT("Build squad opened for the plan"), SquadBuilderPanel.IsOpen());
 	TestTrue(TEXT("the squad is still unchanged"), Squad->GetSelectedCompanionIndices() == Selected);
 	return true;
 }

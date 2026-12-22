@@ -451,70 +451,22 @@ void USolidUiManager::MoveGroupFromInput(const int32 Delta)
 
 void USolidUiManager::PreviousFromInput()
 {
-	if (HandleKey(EKeys::PageUp))
-	{
-		return;
-	}
-	StepFromInput(-1);
+	HandleKey(EKeys::PageUp);
 }
 
 void USolidUiManager::NextFromInput()
 {
-	if (HandleKey(EKeys::PageDown))
-	{
-		return;
-	}
-	StepFromInput(1);
-}
-
-void USolidUiManager::StepFromInput(const int32 Delta)
-{
-	if (GetInventory().IsOpen())
-	{
-		CycleInventoryContainer(Delta);
-	}
+	HandleKey(EKeys::PageDown);
 }
 
 void USolidUiManager::PreviousContainerFromInput()
 {
-	CycleContainerFromInput(-1);
+	HandleKey(EKeys::Gamepad_LeftShoulder);
 }
 
 void USolidUiManager::NextContainerFromInput()
 {
-	CycleContainerFromInput(1);
-}
-
-void USolidUiManager::CycleContainerFromInput(const int32 Delta)
-{
-	CycleInventoryContainer(Delta);
-}
-
-void USolidUiManager::CycleInventoryContainer(const int32 Delta)
-{
-	UWorld* LiveWorld = World.Get();
-	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return;
-	}
-	FSolidInventory& Page = GetInventory();
-	if (!Page.IsOpen() || Delta == 0)
-	{
-		return;
-	}
-	const USolidGameState* State = GameMode->GetConfiguration();
-	const USolidCompany* Company = GameMode->GetCompany();
-	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-	const bool bShowChest = State
-		&& SolidStrongholdTransition::CompanyChestOpen(
-			*State,
-			Stronghold,
-			GameMode->IsInStronghold());
-	const int32 Count = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
-	Page.CycleContainer(Delta, Count);
-	Page.Refresh(LiveWorld);
-	RefreshShownWidget();
+	HandleKey(EKeys::Gamepad_RightShoulder);
 }
 
 bool USolidUiManager::IsOverlaid() const
@@ -877,7 +829,7 @@ void USolidUiManager::PollPointer()
 	PollInventoryPointer();
 	PollSquadBuilderPointer();
 	PollMenuPointerHover();
-	if (Panel && Panel->Poll(World.Get(), bOverlayPointerWasDown))
+	if (Panel && !GetInventory().IsOpen() && Panel->Poll(World.Get(), bOverlayPointerWasDown))
 	{
 		RefreshShownWidget();
 	}
@@ -1119,15 +1071,14 @@ void USolidUiManager::HandleWorldUiClick()
 		{
 			return;
 		}
-		FSolidInventory& Page = GetInventory();
-		if (!Page.IsOpen())
+		FSolidInventory& InventoryPanel = GetInventory();
+		if (!InventoryPanel.IsOpen())
 		{
 			PerformUiAction(ESolidUiAction::ShowInventory);
 		}
-		if (Page.IsOpen())
+		if (InventoryPanel.IsOpen())
 		{
-			Page.SetContainer(BestIndex);
-			Page.Refresh(LiveWorld);
+			InventoryPanel.ShowContainer(BestIndex, LiveWorld);
 			RefreshShownWidget();
 		}
 		return;
@@ -1162,50 +1113,11 @@ void USolidUiManager::PollInventoryPointer()
 		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
 	}
 
-	FSolidInventory& Page = GetInventory();
-	if (!Page.IsOpen())
-	{
-		Page.CancelDrag();
-		bInventoryPointerWasDown = bDown;
-		return;
-	}
-
-	float X = 0.f;
-	float Y = 0.f;
-	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
-	if (!bHasPoint && LiveWorld)
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			FVector2D Position = FVector2D::ZeroVector;
-			if (Viewport->GetMousePosition(Position))
-			{
-				X = Position.X;
-				Y = Position.Y;
-				bHasPoint = true;
-			}
-		}
-	}
-	if (bDown && !bInventoryPointerWasDown && bHasPoint)
-	{
-		Page.Press(X, Y, LiveWorld);
-	}
-	else if (!bDown && bInventoryPointerWasDown)
-	{
-		if (bHasPoint)
-		{
-			Page.Release(X, Y, LiveWorld);
-		}
-		else
-		{
-			Page.CancelDrag();
-		}
-	}
-	if (Page.IsOpen())
+	FSolidInventory& InventoryPanel = GetInventory();
+	if (InventoryPanel.Poll(LiveWorld, bDown))
 	{
 		RefreshShownWidget();
 	}
-	bInventoryPointerWasDown = bDown;
 }
 
 void USolidUiManager::PollSquadBuilderPointer()
@@ -1222,10 +1134,10 @@ void USolidUiManager::PollSquadBuilderPointer()
 		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
 	}
 
-	FSolidSquadBuilder& Page = GetSquadBuilder();
-	if (!Page.IsOpen())
+	FSolidSquadBuilder& SquadBuilderPanel = GetSquadBuilder();
+	if (!SquadBuilderPanel.IsOpen())
 	{
-		Page.CancelDrag();
+		SquadBuilderPanel.CancelDrag();
 		bSquadPointerWasDown = bDown;
 		return;
 	}
@@ -1257,21 +1169,21 @@ void USolidUiManager::PollSquadBuilderPointer()
 		}
 		else
 		{
-			Page.Press(X, Y, LiveWorld);
+			SquadBuilderPanel.Press(X, Y, LiveWorld);
 		}
 	}
 	else if (!bDown && bSquadPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			Page.Release(X, Y, LiveWorld);
+			SquadBuilderPanel.Release(X, Y, LiveWorld);
 		}
 		else
 		{
-			Page.CancelDrag();
+			SquadBuilderPanel.CancelDrag();
 		}
 	}
-	if (Page.IsOpen())
+	if (SquadBuilderPanel.IsOpen())
 	{
 		RefreshShownWidget();
 	}
@@ -1508,8 +1420,6 @@ void USolidUiManager::ToggleInventory()
 	else
 	{
 		PerformUiAction(ESolidUiAction::ShowInventory);
-		GetInventory().Refresh(LiveWorld);
-		RefreshShownWidget();
 	}
 }
 
@@ -1567,7 +1477,6 @@ void USolidUiManager::PerformUiAction(const ESolidUiAction Action)
 		if (GameMode)
 		{
 			GameMode->EnsureCompanyAndSquad();
-			GetSquadBuilder().Refresh(LiveWorld);
 			Show(LiveWorld, GetSquadBuilder());
 			if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
 			{

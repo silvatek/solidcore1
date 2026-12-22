@@ -192,9 +192,6 @@ private:
 	void MoveGroupFromInput(int32 Delta);
 	/** True when the open panel handled the key. */
 	bool HandleKey(FKey Key);
-	void StepFromInput(int32 Delta);
-	void CycleContainerFromInput(int32 Delta);
-	void CycleInventoryContainer(int32 Delta);
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
 
 	TUniquePtr<FSolidCredits> Credits;
@@ -215,7 +212,6 @@ private:
 	TWeakObjectPtr<APlayerController> InputOwner;
 	FTimerHandle PointerTimer;
 	bool bOverlayPointerWasDown = false;
-	bool bInventoryPointerWasDown = false;
 	bool bSquadPointerWasDown = false;
 	/** Last pointer sample while a choice list was open. A still pointer does not fight the keys. */
 	bool bMenuPointerSampled = false;

@@ -1359,9 +1359,9 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 	{
 		return;
 	}
-	FSolidStrongholdSite& Page = GameMode->GetUiManager().GetStrongholdSite();
-	Page.Open(Site->GetTerrainPoint(), Choices);
-	if (Page.IsOpen())
+	FSolidStrongholdSite& StrongholdSite = GameMode->GetUiManager().GetStrongholdSite();
+	StrongholdSite.Open(Site->GetTerrainPoint(), Choices);
+	if (StrongholdSite.IsOpen())
 	{
 		GameMode->GetUiManager().PerformUiAction(ESolidUiAction::ShowStrongholdSite);
 	}

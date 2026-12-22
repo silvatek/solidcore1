@@ -360,36 +360,36 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidNameSignPageTest::RunTest(const FString& Parameters)
 {
-	FSolidStrongholdName Page;
-	Page.Open(TEXT("The Cave"));
-	TestTrue(TEXT("the page is open"), Page.IsOpen());
-	TestEqual(TEXT("the title is the current name"), Page.GetTitle(), FString(TEXT("The Cave")));
-	TestEqual(TEXT("the draft starts as that name"), Page.GetDraft(), FString(TEXT("The Cave")));
-	Page.Type(EKeys::SpaceBar, false);
-	Page.Type(EKeys::K, true);
-	TestEqual(TEXT("the title stays the name at open"), Page.GetTitle(), FString(TEXT("The Cave")));
-	TestEqual(TEXT("the draft takes the letters"), Page.GetDraft(), FString(TEXT("The Cave K")));
+	FSolidStrongholdName StrongholdName;
+	StrongholdName.Open(TEXT("The Cave"));
+	TestTrue(TEXT("the page is open"), StrongholdName.IsOpen());
+	TestEqual(TEXT("the title is the current name"), StrongholdName.GetTitle(), FString(TEXT("The Cave")));
+	TestEqual(TEXT("the draft starts as that name"), StrongholdName.GetDraft(), FString(TEXT("The Cave")));
+	StrongholdName.Type(EKeys::SpaceBar, false);
+	StrongholdName.Type(EKeys::K, true);
+	TestEqual(TEXT("the title stays the name at open"), StrongholdName.GetTitle(), FString(TEXT("The Cave")));
+	TestEqual(TEXT("the draft takes the letters"), StrongholdName.GetDraft(), FString(TEXT("The Cave K")));
 
 	FString Kept;
-	TestTrue(TEXT("Enter keeps the trimmed name"), Page.Accept(Kept));
+	TestTrue(TEXT("Enter keeps the trimmed name"), StrongholdName.Accept(Kept));
 	TestEqual(TEXT("the kept name is The Cave K"), Kept, FString(TEXT("The Cave K")));
-	TestFalse(TEXT("Enter closes the page"), Page.IsOpen());
+	TestFalse(TEXT("Enter closes the page"), StrongholdName.IsOpen());
 
-	Page.Open(TEXT("The Cave"));
-	Page.Type(EKeys::X, false);
-	Page.Close();
-	TestFalse(TEXT("Esc closes the page"), Page.IsOpen());
+	StrongholdName.Open(TEXT("The Cave"));
+	StrongholdName.Type(EKeys::X, false);
+	StrongholdName.Close();
+	TestFalse(TEXT("Esc closes the page"), StrongholdName.IsOpen());
 	TestEqual(TEXT("Esc does not replace the caller's name"), Kept, FString(TEXT("The Cave K")));
 
-	Page.Open(TEXT("   "));
+	StrongholdName.Open(TEXT("   "));
 	FString Previous = TEXT("The Cave");
-	TestFalse(TEXT("an empty trim is not kept"), Page.Accept(Previous));
+	TestFalse(TEXT("an empty trim is not kept"), StrongholdName.Accept(Previous));
 	TestEqual(TEXT("the previous name stays"), Previous, FString(TEXT("The Cave")));
-	TestFalse(TEXT("the empty trim still closes the page"), Page.IsOpen());
+	TestFalse(TEXT("the empty trim still closes the page"), StrongholdName.IsOpen());
 
-	Page.Open(TEXT("The Cave"));
-	TestTrue(TEXT("confirm asks the host to take the page down"), Page.Confirm(nullptr).bHideSelf);
-	TestFalse(TEXT("confirm closes the page"), Page.IsOpen());
+	StrongholdName.Open(TEXT("The Cave"));
+	TestTrue(TEXT("confirm asks the host to take the page down"), StrongholdName.Confirm(nullptr).bHideSelf);
+	TestFalse(TEXT("confirm closes the page"), StrongholdName.IsOpen());
 
 	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
 	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);

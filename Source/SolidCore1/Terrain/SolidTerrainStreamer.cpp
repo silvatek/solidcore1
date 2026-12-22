@@ -1017,10 +1017,10 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 			{
 				if (ASolidGameMode* LeaveMode = LeaveWorld->GetAuthGameMode<ASolidGameMode>())
 				{
-					FSolidSquadBuilder& Page = LeaveMode->GetUiManager().GetSquadBuilder();
-					if (SolidSquadBuilder::OpenAfterStrongholdLeave(&Page, Squad, MaxSquad))
+					FSolidSquadBuilder& SquadBuilderPanel = LeaveMode->GetUiManager().GetSquadBuilder();
+					if (SolidSquadBuilder::OpenAfterStrongholdLeave(&SquadBuilderPanel, Squad, MaxSquad))
 					{
-						Page.Refresh(LeaveWorld);
+						SquadBuilderPanel.Refresh(LeaveWorld);
 						LeaveMode->GetUiManager().PerformUiAction(ESolidUiAction::ShowSquad);
 					}
 				}

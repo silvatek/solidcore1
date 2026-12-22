@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1184")
+#define SOLID_BUILD_ID TEXT("SC1-1185")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("SetHandlers sets a panel close and number handler.")
+#define SOLID_BUILD_NOTE TEXT("Inventory pointer, container, and show refresh live on the inventory.")
 #endif

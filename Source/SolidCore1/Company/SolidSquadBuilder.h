@@ -35,7 +35,7 @@ namespace SolidSquadBuilder
 	 * Opens Build squad when there is something to arrange. A miss leaves the page as it was.
 	 * The caller offers this once, after a stronghold leave, when the captain is standing outside.
 	 */
-	bool OpenAfterStrongholdLeave(FSolidSquadBuilder* Page, const USolidSquad* Squad, int32 MaxSquadSize);
+	bool OpenAfterStrongholdLeave(FSolidSquadBuilder* SquadBuilderPanel, const USolidSquad* Squad, int32 MaxSquadSize);
 
 	/** Rows that fit in Company, Plans, and the squad column before a thumb appears. */
 	inline constexpr int32 WindowRows = 5;
@@ -277,6 +277,7 @@ public:
 
 	virtual void Open() override;
 	virtual void Close() override;
+	virtual void AfterShow(UWorld* LiveWorld) override;
 	virtual bool HidesPointer() const override;
 	void BeginDrag(const SolidSquadBuilder::FDrag& Drag);
 	void CancelDrag();

@@ -6,7 +6,9 @@
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
 #include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
@@ -203,6 +205,12 @@ void FSolidInventory::SetContainer(const int32 Index)
 	Widget.Reset();
 }
 
+void FSolidInventory::ShowContainer(const int32 Index, UWorld* LiveWorld)
+{
+	SetContainer(Index);
+	Refresh(LiveWorld);
+}
+
 void FSolidInventory::CycleContainer(const int32 Delta, const int32 Count)
 {
 	if (!IsOpen() || Delta == 0 || Count <= 1)
@@ -249,6 +257,11 @@ void FSolidInventory::Open()
 	CancelDrag();
 	FSolidUiPanel::Open();
 	Widget.Reset();
+}
+
+void FSolidInventory::AfterShow(UWorld* LiveWorld)
+{
+	Refresh(LiveWorld);
 }
 
 void FSolidInventory::Close()
@@ -486,6 +499,91 @@ void FSolidInventory::Release(float X, float Y, UWorld* LiveWorld)
 		GameMode->MoveCarriedItem(From, Hit, bOpenChest, Container);
 	}
 	Refresh(LiveWorld);
+}
+
+bool FSolidInventory::Poll(UWorld* LiveWorld, const bool bDown)
+{
+	if (!IsOpen())
+	{
+		CancelDrag();
+		bPointerWasDown = bDown;
+		return false;
+	}
+
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	float X = 0.f;
+	float Y = 0.f;
+	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
+	if (!bHasPoint && LiveWorld)
+	{
+		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+		{
+			FVector2D Position = FVector2D::ZeroVector;
+			if (Viewport->GetMousePosition(Position))
+			{
+				X = Position.X;
+				Y = Position.Y;
+				bHasPoint = true;
+			}
+		}
+	}
+	if (bDown && !bPointerWasDown && bHasPoint)
+	{
+		Press(X, Y, LiveWorld);
+	}
+	else if (!bDown && bPointerWasDown)
+	{
+		if (bHasPoint)
+		{
+			Release(X, Y, LiveWorld);
+		}
+		else
+		{
+			CancelDrag();
+		}
+	}
+	bPointerWasDown = bDown;
+	return true;
+}
+
+bool FSolidInventory::HandleKey(const FKey Key, UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+
+	int32 Delta = 0;
+	if (Key == EKeys::PageUp || Key == EKeys::Gamepad_LeftShoulder)
+	{
+		Delta = -1;
+	}
+	else if (Key == EKeys::PageDown || Key == EKeys::Gamepad_RightShoulder)
+	{
+		Delta = 1;
+	}
+	else
+	{
+		return false;
+	}
+
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return false;
+	}
+	const USolidGameState* Configuration = GameMode->GetConfiguration();
+	const USolidCompany* Company = GameMode->GetCompany();
+	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+	const bool bShowChest = Configuration
+		&& SolidStrongholdTransition::CompanyChestOpen(
+			*Configuration,
+			Stronghold,
+			GameMode->IsInStronghold());
+	const int32 ContainerCount = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
+	CycleContainer(Delta, ContainerCount);
+	Refresh(LiveWorld);
+	return true;
 }
 
 void FSolidInventory::BuildWidget()

@@ -123,6 +123,8 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~The inventory leaves a storage click alone while furniture is being arranged.~~
   - ~~`LaunchPanelFromClick` opens the first panel that says the world click launches it.~~
   - The name-sign click moves onto the stronghold name panel through `IsLaunchClick`. That click still opens the name panel while furniture is being arranged.
+  - `HandleWorldUiClick` leaves the overlay check to the caller.
+  - `HandleWorldUiClick` leaves a passage, a forage pile, and a stronghold site to the Captain.
   - `PollInventoryPointer` leaves the left-button sample to the shared pointer poll. `PollPointer` polls the open panel while the inventory is open.
   - `ToggleInventory` still opens and closes the inventory, and still hides the journal first.
   - ~~`SetHandlers` sets a panel close handler and number handler.~~

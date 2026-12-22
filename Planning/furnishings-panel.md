@@ -1,6 +1,6 @@
 # Furnishings panel
 
-Status: New
+Status: Ready
 
 ## Story
 

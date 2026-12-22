@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1220")
+#define SOLID_BUILD_ID TEXT("SC1-1221")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("A list row drag places a small table, and Furniture management pictures that.")
+#define SOLID_BUILD_NOTE TEXT("A release on the lift hex keeps the piece held, and a drag places the table.")
 #endif

@@ -624,6 +624,11 @@ bool FSolidFurnishings::DropHeldFurnishing(const FSolidMouseInfo& Mouse, UWorld*
 		return false;
 	}
 	UpdateArrangePointer(Mouse.Origin, Mouse.Direction, true);
+	if (bHover && HoverX == Home.X && HoverY == Home.Y)
+	{
+		Refresh(LiveWorld);
+		return false;
+	}
 	ConfirmArrangeFurniture();
 	Refresh(LiveWorld);
 	return !IsHolding();

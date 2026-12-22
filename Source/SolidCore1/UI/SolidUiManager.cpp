@@ -1304,13 +1304,13 @@ void USolidUiManager::PollInventoryPointer()
 	}
 	if (bDown && !bInventoryPointerWasDown && bHasPoint)
 	{
-		Page.Press(X, Y);
+		Page.Press(X, Y, LiveWorld);
 	}
 	else if (!bDown && bInventoryPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			Page.Release(X, Y);
+			Page.Release(X, Y, LiveWorld);
 		}
 		else
 		{
@@ -1364,13 +1364,13 @@ void USolidUiManager::PollSquadBuilderPointer()
 	}
 	if (bDown && !bSquadPointerWasDown && bHasPoint)
 	{
-		Page.Press(X, Y);
+		Page.Press(X, Y, LiveWorld);
 	}
 	else if (!bDown && bSquadPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			Page.Release(X, Y);
+			Page.Release(X, Y, LiveWorld);
 		}
 		else
 		{
@@ -1816,7 +1816,7 @@ void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 		Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 40);
 		if (Panel->IsOverlay())
 		{
-			Pointer = SNew(SUiPointer);
+			Pointer = SNew(SUiPointer, LiveWorld);
 			Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
 		}
 	}

@@ -109,14 +109,20 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~The character editor ensures the company and squad, refreshes the page, and syncs the stage when it is shown.~~
     - ~~`Show` takes the panel widget after `AfterShow`.~~
     - ~~The manager shows the character editor through `ShowCharacterEditor`.~~
-  - Inventory pointer handling moves onto the inventory.
-  - The inventory container cycle moves onto the inventory.
+  - ~~Inventory pointer handling moves onto the inventory.~~
+  - ~~The inventory container cycle moves onto the inventory.~~
   - Squad-builder pointer handling moves onto the squad builder. Squad-builder drag stays in its own story.
   - Menu hover moves onto the open panel. The manager still names the main menu, the confirmation, the portal, and the stronghold site.
   - Name-page keys move onto the stronghold name page.
   - Open-panel refresh moves onto the panel. `RefreshOpenPanels` still names the journal, company choice, squad builder, inventory, and furnishing column.
-  - `ToggleInventory` and `OpenSquad` leave the page refresh to the panel.
-  - The storage click leaves opening, the container, and the page refresh to the inventory.
+  - ~~`ToggleInventory` and `OpenSquad` leave the page refresh to the panel.~~
+  - ~~The storage click leaves opening, the container, and the page refresh to the inventory.~~
+  - ~~A panel answers `IsLaunchClick`. The manager asks every panel and opens the first that says yes.~~
+  - ~~`AllUiPanels` lists every panel the manager owns.~~
+  - ~~`HandleWorldUiClick` returns at the top when an overlay is up or a squad formation drill is active.~~
+  - ~~The inventory leaves a storage click alone while furniture is being arranged.~~
+  - ~~`LaunchPanelFromClick` opens the first panel that says the world click launches it.~~
+  - The name-sign click moves onto the stronghold name panel through `IsLaunchClick`. That click still opens the name panel while furniture is being arranged.
   - `PollInventoryPointer` leaves the left-button sample to the shared pointer poll. `PollPointer` polls the open panel while the inventory is open.
   - `ToggleInventory` still opens and closes the inventory, and still hides the journal first.
   - ~~`SetHandlers` sets a panel close handler and number handler.~~

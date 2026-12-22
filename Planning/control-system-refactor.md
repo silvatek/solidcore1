@@ -109,6 +109,13 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~The character editor ensures the company and squad, refreshes the page, and syncs the stage when it is shown.~~
     - ~~`Show` takes the panel widget after `AfterShow`.~~
     - ~~The manager shows the character editor through `ShowCharacterEditor`.~~
+  - Inventory pointer handling moves onto the inventory.
+  - The inventory container cycle moves onto the inventory.
+  - Squad-builder pointer handling moves onto the squad builder. Squad-builder drag stays in its own story.
+  - Menu hover moves onto the open panel. The manager still names the main menu, the confirmation, the portal, and the stronghold site.
+  - Name-page keys move onto the stronghold name page.
+  - Open-panel refresh moves onto the panel. `RefreshOpenPanels` still names the journal, company choice, squad builder, inventory, and furnishing column.
+  - `ToggleInventory` and `OpenSquad` leave the page refresh to the panel.
   - ~~`SetHandlers` sets a panel close handler and number handler.~~
   - ~~`PerformUiAction` takes the action first, then the world.~~
   - ~~Callers of `Show` use `PerformUiAction` where that show is an action.~~

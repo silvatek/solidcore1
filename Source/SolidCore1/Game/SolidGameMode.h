@@ -267,8 +267,13 @@ public:
 	 */
 	void ExitStronghold();
 
-	/** Arrange mode is on inside the company stronghold. */
-	bool IsArrangingFurniture() const { return ArrangeMode.IsOn(); }
+	/** Arrange mode is on while the furnishings panel is open. */
+	bool IsArrangingFurniture() const
+	{
+		return UiManager && UiManager->GetFurnishings().IsOpen();
+	}
+	/** Starts the arrange floor when it is off. True when that floor is on. */
+	bool StartArrangeFurniture(bool bOverlay);
 
 	/** A piece is held on the arrange floor. */
 	bool IsHoldingFurnishing() const { return ArrangeMode.IsHolding(); }

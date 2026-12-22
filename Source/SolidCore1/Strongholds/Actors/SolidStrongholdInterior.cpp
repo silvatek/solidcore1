@@ -143,6 +143,14 @@ void ASolidStrongholdInterior::HideArrangeHighlight()
 	ArrangeHighlight->SetVisibility(false);
 }
 
+void ASolidStrongholdInterior::SetFloorGridVisible(const bool bVisible)
+{
+	if (UInstancedStaticMeshComponent* Grid = GetFloorGrid())
+	{
+		Grid->SetVisibility(bVisible);
+	}
+}
+
 void ASolidStrongholdInterior::MoveFurnishingTo(
 	ASolidFurnishing* Piece,
 	const FVector& HexPoint,

@@ -67,6 +67,10 @@ public:
 	/** Bright edges on the hexes under the pointer. An empty list clears them. */
 	void ShowArrangeHighlight(const TArray<SolidStrongholdGrid::FHex>& Hexes, float FloorZ);
 	void HideArrangeHighlight();
+	/** The floor hex grid. Null until a kind builds one. */
+	virtual UInstancedStaticMeshComponent* GetFloorGrid() const { return nullptr; }
+	/** The hex grid is on the floor only while the furniture panel is open. */
+	void SetFloorGridVisible(bool bVisible);
 
 	/** Move an owned piece. The point and facing are on the hex grid. */
 	void MoveFurnishingTo(ASolidFurnishing* Piece, const FVector& HexPoint, float HexFacingDeg) const;

@@ -2116,14 +2116,13 @@ bool FSolidAutoPlay::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Cap
 bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	const bool bWasOn = Mode.IsArrangingFurniture();
-	Mode.ToggleArrangeFurniture(false);
-	if (Mode.IsArrangingFurniture())
-	{
-		Mode.GetUiManager().PerformUiAction(ESolidUiAction::ShowFurnishing);
-	}
-	else if (Mode.GetUiManager().GetFurnishings().IsOpen())
+	if (Mode.GetUiManager().GetFurnishings().IsOpen())
 	{
 		Mode.GetUiManager().Hide();
+	}
+	else
+	{
+		Mode.GetUiManager().PerformUiAction(ESolidUiAction::ShowFurnishing);
 	}
 	UE_LOG(LogSolid, Warning,
 		TEXT("Auto play arrange: was %s, now %s, browser %s."),

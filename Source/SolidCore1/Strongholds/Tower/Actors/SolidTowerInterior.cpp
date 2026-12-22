@@ -888,6 +888,7 @@ void ASolidTowerInterior::BuildVisuals()
 			Arrange.AppendLetters(ArrangeLetters, SolidTowerInteriorPrivate::CubeSizeCm);
 		}
 	}
+	SetFloorGridVisible(false);
 }
 
 void ASolidTowerInterior::SetArrangeSignDone(const bool bDone)

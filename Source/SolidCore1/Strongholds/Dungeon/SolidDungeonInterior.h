@@ -47,7 +47,7 @@ public:
 	UStaticMeshComponent* GetMouthMesh() const { return MouthMesh; }
 	virtual UStaticMeshComponent* GetPassageMesh() const override { return MouthMesh; }
 	UPointLightComponent* GetRoomLight() const { return RoomLight; }
-	UInstancedStaticMeshComponent* GetFloorGrid() const { return FloorGrid; }
+	virtual UInstancedStaticMeshComponent* GetFloorGrid() const override { return FloorGrid; }
 
 	/** The Arrange furniture plate on the east wall. Not a furnishing. */
 	UStaticMeshComponent* GetArrangePlate() const { return ArrangePlate; }

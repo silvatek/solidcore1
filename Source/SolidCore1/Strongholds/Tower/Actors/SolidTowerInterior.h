@@ -42,7 +42,7 @@ public:
 	UStaticMeshComponent* GetCapMesh() const { return CapMesh; }
 	UStaticMeshComponent* GetDoorMesh() const { return DoorMesh; }
 	virtual UStaticMeshComponent* GetPassageMesh() const override { return DoorMesh; }
-	UInstancedStaticMeshComponent* GetFloorGrid() const { return FloorGrid; }
+	virtual UInstancedStaticMeshComponent* GetFloorGrid() const override { return FloorGrid; }
 	UInstancedStaticMeshComponent* GetArrangeLetters() const { return ArrangeLetters; }
 	virtual int32 ArrangeFloorCount() const override;
 	virtual bool CollectArrangeFloor(int32 Floor, TArray<SolidStrongholdGrid::FHex>& OutCells) const override;

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1199")
+#define SOLID_BUILD_ID TEXT("SC1-1200")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Furnishings stay up while arranging, and the arrange sign opens that panel.")
+#define SOLID_BUILD_NOTE TEXT("Arrange mode is the furnishings panel, and the floor hex grid shows only while that panel is open.")
 #endif

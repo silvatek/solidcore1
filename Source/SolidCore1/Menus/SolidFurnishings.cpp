@@ -6,6 +6,7 @@
 #include "HUD/SolidPointer.h"
 #include "Player/SolidClickMove.h"
 #include "SolidGameMode.h"
+#include "UI/SolidUiManager.h"
 #include "Strongholds/Actors/SolidStrongholdInterior.h"
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
 #include "Styling/CoreStyle.h"
@@ -16,6 +17,32 @@
 bool FSolidFurnishings::IsOverlay() const
 {
 	return false;
+}
+
+void FSolidFurnishings::AfterShow(UWorld* LiveWorld)
+{
+	ShownWorld = LiveWorld;
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return;
+	}
+	if (!GameMode->StartArrangeFurniture(GameMode->GetUiManager().IsOverlaid()))
+	{
+		Close();
+	}
+}
+
+void FSolidFurnishings::Close()
+{
+	FSolidUiPanel::Close();
+	UWorld* LiveWorld = ShownWorld.Get();
+	ShownWorld.Reset();
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (GameMode)
+	{
+		GameMode->LeaveArrangeFurniture();
+	}
 }
 
 bool FSolidFurnishings::Refresh(UWorld* LiveWorld)
@@ -49,7 +76,11 @@ bool FSolidFurnishings::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* Live
 			const FBox Box = Plate->CalcBounds(Plate->GetComponentTransform()).GetBox();
 			if (SolidPointer::RayHitsBox(Mouse.Origin, Mouse.Direction, Box, SolidClickMove::MaxRayCm))
 			{
-				GameMode->ToggleArrangeFurniture(false);
+				if (IsOpen())
+				{
+					GameMode->GetUiManager().Hide();
+					return false;
+				}
 				return true;
 			}
 		}

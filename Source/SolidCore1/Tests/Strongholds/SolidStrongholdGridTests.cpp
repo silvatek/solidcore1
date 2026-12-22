@@ -98,6 +98,7 @@ bool FSolidStrongholdGridVisualTest::RunTest(const FString& Parameters)
 	}
 
 	TestEqual(TEXT("one line per edge"), Grid->GetInstanceCount(), Segments.Num());
+	TestFalse(TEXT("the hex grid stays hidden until the furniture panel opens"), Grid->IsVisible());
 	TestNotNull(TEXT("grid material"), Grid->GetMaterial(0));
 
 	FTransform Line;

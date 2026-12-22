@@ -1026,6 +1026,10 @@ void ASolidGameMode::BindArrangeFloor()
 	bArrangeOffFloor = false;
 	ArrangeRoom = StrongholdInterior;
 	ASolidStrongholdInterior* Interior = StrongholdInterior;
+	if (Interior)
+	{
+		Interior->SetFloorGridVisible(true);
+	}
 	ASolidCharacter* Captain = FindCaptain(GetWorld());
 	UWorld* World = GetWorld();
 	if (!Interior || !Captain || !World)
@@ -1148,6 +1152,15 @@ void ASolidGameMode::ApplyArrangeActors()
 	}
 }
 
+bool ASolidGameMode::StartArrangeFurniture(const bool bOverlay)
+{
+	if (!ArrangeMode.IsOn())
+	{
+		ToggleArrangeFurniture(bOverlay);
+	}
+	return ArrangeMode.IsOn();
+}
+
 void ASolidGameMode::ToggleArrangeFurniture(const bool bOverlay)
 {
 	FSolidArrange::FContext Context;
@@ -1169,6 +1182,7 @@ void ASolidGameMode::ToggleArrangeFurniture(const bool bOverlay)
 		if (ASolidStrongholdInterior* Interior = ArrangeRoom.Get())
 		{
 			Interior->HideArrangeHighlight();
+			Interior->SetFloorGridVisible(false);
 		}
 		RefreshArrangeSign();
 		DiscardSpareArrangeActors();
@@ -1180,6 +1194,11 @@ void ASolidGameMode::ToggleArrangeFurniture(const bool bOverlay)
 
 void ASolidGameMode::LeaveArrangeFurniture()
 {
+	if (UiManager && UiManager->GetFurnishings().IsOpen())
+	{
+		UiManager->Hide();
+		return;
+	}
 	if (!ArrangeMode.IsOn())
 	{
 		return;
@@ -1190,6 +1209,7 @@ void ASolidGameMode::LeaveArrangeFurniture()
 	if (ASolidStrongholdInterior* Interior = ArrangeRoom.Get())
 	{
 		Interior->HideArrangeHighlight();
+		Interior->SetFloorGridVisible(false);
 	}
 	RefreshArrangeSign();
 	DiscardSpareArrangeActors();

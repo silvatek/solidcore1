@@ -630,6 +630,7 @@ void ASolidFortressInterior::BuildVisuals()
 	{
 		Sign.ApplyPlate(ArrangePlate, Cube, SolidFortressInteriorPrivate::CubeSizeCm);
 	}
+	SetFloorGridVisible(false);
 }
 
 void ASolidFortressInterior::SetArrangeSignDone(const bool bDone)

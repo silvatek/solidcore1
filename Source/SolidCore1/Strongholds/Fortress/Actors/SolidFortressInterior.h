@@ -41,7 +41,7 @@ public:
 	virtual UStaticMeshComponent* GetPassageMesh() const override { return GateMesh; }
 	const TArray<TObjectPtr<UStaticMeshComponent>>& GetCurtainMeshes() const { return Curtain; }
 	const TArray<TObjectPtr<UStaticMeshComponent>>& GetBuildingMeshes() const { return Buildings; }
-	UInstancedStaticMeshComponent* GetFloorGrid() const { return FloorGrid; }
+	virtual UInstancedStaticMeshComponent* GetFloorGrid() const override { return FloorGrid; }
 	const TArray<TObjectPtr<UPointLightComponent>>& GetRoomLights() const { return RoomLights; }
 
 	/** Feet in the yard, one hex inside the gate. */

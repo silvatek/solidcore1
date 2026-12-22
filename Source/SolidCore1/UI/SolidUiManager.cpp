@@ -360,14 +360,13 @@ void USolidUiManager::ToggleArrange()
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (GameMode)
 	{
-		GameMode->ToggleArrangeFurniture(IsOverlaid());
-		if (GameMode->IsArrangingFurniture())
-		{
-			PerformUiAction(ESolidUiAction::ShowFurnishing);
-		}
-		else if (GetFurnishings().IsOpen())
+		if (GetFurnishings().IsOpen())
 		{
 			Hide();
+		}
+		else
+		{
+			PerformUiAction(ESolidUiAction::ShowFurnishing);
 		}
 	}
 }
@@ -833,13 +832,9 @@ void USolidUiManager::RefreshOpenPanels()
 	}
 	if (!IsOverlaid())
 	{
-		if (GetFurnishings().IsOpen() && GameMode->IsArrangingFurniture())
+		if (GetFurnishings().IsOpen())
 		{
 			GetFurnishings().Refresh(LiveWorld);
-		}
-		else if (GetFurnishings().IsOpen())
-		{
-			Hide();
 		}
 	}
 }
@@ -1158,11 +1153,7 @@ void USolidUiManager::CloseFromInput()
 	{
 		if (!GameMode->IsHoldingFurnishing() || !GameMode->PutBackArrangeFurniture())
 		{
-			GameMode->LeaveArrangeFurniture();
-			if (GetFurnishings().IsOpen())
-			{
-				Hide();
-			}
+			Hide();
 		}
 		return;
 	}
@@ -1347,6 +1338,11 @@ void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 	}
 	World = LiveWorld;
 	Panel->AfterShow(LiveWorld);
+	if (!Panel->IsOpen())
+	{
+		Hide();
+		return;
+	}
 	Widget = Panel->GetWidget();
 	if (!LiveWorld || !Widget.IsValid())
 	{

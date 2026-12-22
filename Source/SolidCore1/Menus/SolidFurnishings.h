@@ -12,6 +12,8 @@ class FSolidFurnishings : public FSolidUiPanel
 public:
 	/** The panel sits beside arrange. Play continues while it is up. */
 	virtual bool IsOverlay() const override;
+	virtual void AfterShow(UWorld* LiveWorld) override;
+	virtual void Close() override;
 	virtual bool Refresh(UWorld* LiveWorld) override;
 	/** True when the pointer ray hits an arrange sign. That click toggles arrange. */
 	virtual bool IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld) override;
@@ -25,4 +27,6 @@ protected:
 	virtual void BuildWidget() override;
 	virtual int32 GetRowCount() const override;
 	virtual FString GetRowLabel(int32 Row) const override;
+
+	TWeakObjectPtr<UWorld> ShownWorld;
 };

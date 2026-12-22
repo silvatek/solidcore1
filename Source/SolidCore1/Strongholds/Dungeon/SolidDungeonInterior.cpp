@@ -765,6 +765,7 @@ void ASolidDungeonInterior::BuildVisuals()
 	{
 		Sign.ApplyPlate(ArrangePlate, Cube, 100.f);
 	}
+	SetFloorGridVisible(false);
 }
 
 void ASolidDungeonInterior::SetArrangeSignDone(const bool bDone)

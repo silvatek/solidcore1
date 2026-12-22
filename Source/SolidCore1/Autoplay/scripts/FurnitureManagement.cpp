@@ -12,6 +12,8 @@ const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureC
 	FStep::WalkToMarker(TEXT("Walk to the Imperious site"), ESolidWorldChartMarkKind::StrongholdSite, TEXT("Imperious")),
 	FStep::ChooseStronghold(TEXT("Choose Imperious Tower"), ESolidStrongholdSize::Imperious, ESolidStrongholdType::Tower),
 	FStep::WakeInStronghold(TEXT("Wake in the tower")),
+	FStep::Pause(1.f, TEXT("Pause in the tower")),
+	FStep::TakePlayshot(TEXT("Take playshot of the hidden grid")),
 	FStep::ToggleArrange(TEXT("Start arrange furniture")),
 	FStep::Pause(1.f, TEXT("Pause after arrange")),
 	FStep::TakePlayshot(TEXT("Take playshot of arrange")),

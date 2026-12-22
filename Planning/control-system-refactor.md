@@ -132,3 +132,13 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Callers of `Show` use `PerformUiAction` where that show is an action.~~
   - ~~`Show` is private.~~
   - ~~Public manager methods read the stored world. `BindInput` still receives it.~~
+
+## Line counts
+
+The chart counts lines in `Source/SolidCore1/Player/SolidCharacter.cpp` and `Source/SolidCore1/UI/SolidUiManager.cpp` after each commit. It starts at `e8436c4f` (SC1-1091), when SolidUiManager was introduced, and runs through `1d9a7505`, after SC1-1193. The two solid lines are those files. The dotted line is their sum. The count includes blank lines.
+
+At SC1-1091, `SolidCharacter.cpp` had 3,324 lines and `SolidUiManager.cpp` had 351. After SC1-1193 those files have 1,756 and 1,466 lines. The sum fell from 3,675 to 3,222.
+
+`SolidCharacter.cpp` rose to 3,575 lines around SC1-1135, then fell as Captain input and Character Editor work left that file. `SolidUiManager.cpp` rose as panels and their handling moved onto the manager, peaked at 2,200 lines after SC1-1170, then fell as handling that belongs to one panel moved onto that panel.
+
+![Lines in SolidCharacter.cpp and SolidUiManager.cpp](control-system-line-counts.png)

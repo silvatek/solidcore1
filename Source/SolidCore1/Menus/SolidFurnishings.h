@@ -94,8 +94,6 @@ public:
 	bool IsHoldingFurnishing() const { return IsHolding(); }
 	/** Catalog name of the held piece. Empty when nothing is held. */
 	const TCHAR* HeldFurnishingName() const;
-	/** An empty hex opened the furnishing column. */
-	bool IsFurnishingBrowserOpen() const { return IsBrowserOpen(); }
 	/** Catalogue row lit in the column. */
 	int32 FurnishingBrowserHighlight() const { return CatalogHighlight(); }
 	/** Catalog name beside the pointer. Empty when the hex is bare. */

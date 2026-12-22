@@ -860,7 +860,12 @@ bool FSolidAutoPlay::TickCurrent(
 	case EStepType::ToggleArrange:
 		return TickToggleArrange(Mode, Captain);
 	case EStepType::OpenFurnishings:
-		return TickOpenFurnishings(Mode, Captain);
+		if (Mode.GetUiManager().GetFurnishings().IsOpen())
+		{
+			Advance();
+			return false;
+		}
+		return TickToggleArrange(Mode, Captain);
 	case EStepType::ClickFurnishingRow:
 		return TickClickFurnishingRow(Mode, Captain, Step);
 	case EStepType::PlaceFurnishing:
@@ -2125,10 +2130,9 @@ bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Ca
 		Mode.GetUiManager().PerformUiAction(ESolidUiAction::ShowFurnishing);
 	}
 	UE_LOG(LogSolid, Warning,
-		TEXT("Auto play arrange: was %s, now %s, browser %s."),
+		TEXT("Auto play arrange: was %s, now %s."),
 		bWasOn ? TEXT("on") : TEXT("off"),
-		Mode.GetUiManager().GetFurnishings().IsOpen() ? TEXT("on") : TEXT("off"),
-		Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
+		Mode.GetUiManager().GetFurnishings().IsOpen() ? TEXT("on") : TEXT("off"));
 	if (Mode.GetUiManager().GetFurnishings().IsOpen() != bWasOn)
 	{
 		Advance();
@@ -2192,34 +2196,6 @@ namespace
 			HexIndex, Screen.X, Screen.Y, World.X, World.Y, World.Z);
 		return ClickScreen(Captain, Screen);
 	}
-}
-
-bool FSolidAutoPlay::TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& Captain)
-{
-	if (Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen())
-	{
-		UE_LOG(LogSolid, Warning, TEXT("Auto play furnishings: browser already open."));
-		Advance();
-		return false;
-	}
-	const bool bClicked = ClickFloorHex(Mode, Captain, FurnishingHex);
-	UE_LOG(LogSolid, Warning,
-		TEXT("Auto play furnishings: hex %d click %s, arrange %s, holding %s, browser %s."),
-		FurnishingHex,
-		bClicked ? TEXT("sent") : TEXT("missed"),
-		Mode.GetUiManager().GetFurnishings().IsOpen() ? TEXT("on") : TEXT("off"),
-		Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing() ? TEXT("yes") : TEXT("no"),
-		Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
-	++FurnishingHex;
-	if (Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing())
-	{
-		Mode.GetUiManager().GetFurnishings().PutBackArrangeFurniture();
-	}
-	if (Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen())
-	{
-		Advance();
-	}
-	return false;
 }
 
 bool FSolidAutoPlay::TickClickFurnishingRow(

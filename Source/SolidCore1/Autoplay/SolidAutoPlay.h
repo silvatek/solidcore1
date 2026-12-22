@@ -395,7 +395,7 @@ public:
 			return Step;
 		}
 
-		/** Clicks floor hexes until furnishings opens. */
+		/** Opens the furnishings panel. */
 		static constexpr FStep OpenFurnishings(const TCHAR* Summary)
 		{
 			FStep Step;
@@ -556,10 +556,10 @@ public:
 
 	/**
 	 * Furniture management's steps, in order.
-	 * A new company portals to Dragongate, builds an Imperious Tower, wakes on the first floor, opens furnishings, lifts Small Table, and puts it down.
+	 * A new company portals to Dragongate, builds an Imperious Tower, wakes on the first floor, opens furnishings, pictures the panel, and closes it.
 	 */
 	static const FStep Furniture[];
-	static constexpr int32 FurnitureCount = 19;
+	static constexpr int32 FurnitureCount = 8;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -752,7 +752,6 @@ private:
 	bool TickTakePlayshot(ASolidCharacter& Captain);
 	bool TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain);
-	bool TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickClickFurnishingRow(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);

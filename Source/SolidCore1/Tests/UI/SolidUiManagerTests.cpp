@@ -37,7 +37,6 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 		Manager.GetCredits().HandleWorldClick(ClosedClick, nullptr));
 	TestFalse(TEXT("furnishings starts with nothing held"), Manager.GetFurnishings().IsHoldingFurnishing());
 	TestTrue(TEXT("furnishings starts with no held name"), FString(Manager.GetFurnishings().HeldFurnishingName()).IsEmpty());
-	TestFalse(TEXT("furnishings starts with the browser closed"), Manager.GetFurnishings().IsFurnishingBrowserOpen());
 	TestEqual(TEXT("furnishings starts on the first catalogue row"), Manager.GetFurnishings().FurnishingBrowserHighlight(), 0);
 	TestTrue(TEXT("furnishings starts with no hover name"), FString(Manager.GetFurnishings().ArrangeHoverName()).IsEmpty());
 	TestNull(TEXT("furnishings starts with no arrange interior"), Manager.GetFurnishings().ArrangeInterior());

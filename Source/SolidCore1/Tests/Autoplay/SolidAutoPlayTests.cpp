@@ -1201,57 +1201,20 @@ bool FSolidAutoPlayScriptsTest::RunTest(const FString& Parameters)
 		static_cast<uint8>(FSolidAutoPlay::Furniture[3].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::WakeInStronghold));
 	TestEqual(
-		TEXT("Furniture management switches to True Sight for the hidden grid"),
+		TEXT("Furniture management opens furnishings"),
+		static_cast<uint8>(FSolidAutoPlay::Furniture[4].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::OpenFurnishings));
+	TestEqual(
+		TEXT("Furniture management pauses with furnishings open"),
 		static_cast<uint8>(FSolidAutoPlay::Furniture[5].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::EnableSight));
+		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
 	TestEqual(
-		TEXT("that sight is True Sight"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[5].Sight),
-		static_cast<uint8>(ESolidSight::True));
-	TestEqual(
-		TEXT("Furniture management pictures the hidden grid"),
+		TEXT("Furniture management pictures the furnishings panel"),
 		static_cast<uint8>(FSolidAutoPlay::Furniture[6].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	TestEqual(
-		TEXT("Furniture management switches to Raven Sight for arrange"),
+		TEXT("Furniture management closes furnishings"),
 		static_cast<uint8>(FSolidAutoPlay::Furniture[7].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::EnableSight));
-	TestEqual(
-		TEXT("that sight is Raven Sight"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[7].Sight),
-		static_cast<uint8>(ESolidSight::Raven));
-	TestEqual(
-		TEXT("Furniture management starts arrange"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[8].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::ToggleArrange));
-	TestEqual(
-		TEXT("Furniture management pauses after arrange"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[9].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::Pause));
-	TestEqual(
-		TEXT("Furniture management pictures nothing selected"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[10].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
-	TestEqual(
-		TEXT("Furniture management opens furnishings"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[11].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::OpenFurnishings));
-	TestEqual(TEXT("Furniture management chooses Small Table"), FSolidAutoPlay::Furniture[12].MenuNumber, 4);
-	TestEqual(
-		TEXT("Furniture management pictures the selected table"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[14].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
-	TestEqual(
-		TEXT("Furniture management puts the table down"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[15].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::PlaceFurnishing));
-	TestEqual(
-		TEXT("Furniture management pictures the placed table"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[17].Type),
-		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
-	TestEqual(
-		TEXT("Furniture management leaves arrange"),
-		static_cast<uint8>(FSolidAutoPlay::Furniture[18].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::ToggleArrange));
 
 	const FSolidAutoPlay::FScript& Squad = FSolidAutoPlay::Scripts[9];

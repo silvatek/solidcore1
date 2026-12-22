@@ -273,6 +273,9 @@ namespace SolidHUDPrivate
 
 			const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+			// Viewport mouse is already in the window. Slate paint is in local units.
+			const float Scale = AllottedGeometry.Scale > 0.f ? AllottedGeometry.Scale : 1.f;
+			const FVector2D LocalHotspot(Hotspot.X / Scale, Hotspot.Y / Scale);
 			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
 			{
 				for (int32 Index = 0; Index < SolidPointer::TriangleCount; ++Index)
@@ -308,15 +311,15 @@ namespace SolidHUDPrivate
 			SolidPointer::OutlineOffsets(SolidPointer::OutlinePad, Rim);
 			for (const FVector2D& Offset : Rim)
 			{
-				PaintLayer(Hotspot + Offset, Palette.Recess);
+				PaintLayer(LocalHotspot + Offset, Palette.Recess);
 			}
 			FVector2D Edge[SolidPointer::OutlineOffsetCount];
 			SolidPointer::OutlineOffsets(SolidPointer::EdgePad, Edge);
 			for (const FVector2D& Offset : Edge)
 			{
-				PaintLayer(Hotspot + Offset, Palette.Bronze);
+				PaintLayer(LocalHotspot + Offset, Palette.Bronze);
 			}
-			PaintLayer(Hotspot, Palette.BronzeBright);
+			PaintLayer(LocalHotspot, Palette.BronzeBright);
 			return LayerId;
 		}
 

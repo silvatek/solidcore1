@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1206")
+#define SOLID_BUILD_ID TEXT("SC1-1207")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The bronze pointer stays visible over the furnishings panel.")
+#define SOLID_BUILD_NOTE TEXT("The bronze pointer stays on the highlighted hex while the furnishings panel is open.")
 #endif

@@ -2379,7 +2379,7 @@ bool FSolidAutoPlay::TickMoveFurniture(
 		int32 Col = Home.X;
 		int32 Row = Home.Y;
 		bool bOnFloor = true;
-		for (int32 StepIndex = 0; StepIndex < Hexes; ++StepIndex)
+		for (int32 HexStep = 0; HexStep < Hexes; ++HexStep)
 		{
 			const bool bOdd = (Row & 1) != 0;
 			Col += bOdd ? OddStepCol[Dir] : EvenStepCol[Dir];

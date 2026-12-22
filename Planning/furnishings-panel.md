@@ -4,12 +4,13 @@ Status: In Progress
 
 ## Story
 
-A developer migrates `FSolidFurnishingColumn` to `FSolidFurnishings`. That panel stays visible while furniture arrange mode is on. It lists the current candidate furniture. A player who is thinking "what can I put here?" clicks an empty hex. A player who is thinking "where can I put this?" drags a piece from the list onto a hex tile. Both stay available. Play continues underneath the panel, as it does now. The panel answers `LaunchPanelFromClick` for the arrange sign. `HandleWorldUiClick` then drops the code that change makes unnecessary.
+A developer migrates `FSolidFurnishingColumn` to `FSolidFurnishings`. That panel stays visible while furniture arrange mode is on. The hex grid is displayed on the floor only when the furniture panel is open. It lists the current candidate furniture. A player who is thinking "what can I put here?" clicks an empty hex. A player who is thinking "where can I put this?" drags a piece from the list onto a hex tile. Both stay available. Play continues underneath the panel, as it does now. The panel answers `LaunchPanelFromClick` for the arrange sign. `HandleWorldUiClick` then drops the code that change makes unnecessary.
 
 ## Acceptance
 
 - `FSolidFurnishingColumn` is replaced by `FSolidFurnishings`.
 - `FSolidFurnishings` stays visible while furniture arrange mode is on.
+- The hex grid is displayed on the floor only when the furniture panel is open.
 - The panel lists the current candidate furniture.
 - Clicking an empty hex still asks what can go there.
 - A piece can be dragged from the list and dropped onto a hex tile.

@@ -1,7 +1,11 @@
 #include "SolidUiPanel.h"
 
+#include "HUD/SolidPointer.h"
+#include "SolidGameMode.h"
+#include "UI/SolidUiManager.h"
 #include "UI/SolidUiTheme.h"
 #include "SolidUiLook.h"
+#include "Engine/World.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
@@ -73,6 +77,7 @@ void FSolidUiPanel::Open()
 void FSolidUiPanel::Close()
 {
 	bOpen = false;
+	bHoverSampled = false;
 }
 
 void FSolidUiPanel::AfterShow(UWorld* LiveWorld)
@@ -318,11 +323,44 @@ bool FSolidUiPanel::HandleKey(FKey Key, UWorld* LiveWorld)
 	return false;
 }
 
+bool FSolidUiPanel::Refresh(UWorld* LiveWorld)
+{
+	(void)LiveWorld;
+	return false;
+}
+
 bool FSolidUiPanel::Poll(UWorld* LiveWorld, const bool bDown)
 {
 	(void)LiveWorld;
 	(void)bDown;
 	return false;
+}
+
+bool FSolidMouseInfo::IsCameraPanning() const
+{
+	return SolidPointer::AllowsMouseLook(bRightDown);
+}
+
+bool FSolidUiPanel::Hover(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return false;
+	}
+	FSolidMouseInfo Mouse;
+	if (!GameMode->GetUiManager().QueryMouse(Mouse, false))
+	{
+		return false;
+	}
+	const FVector2D Position(Mouse.X, Mouse.Y);
+	if (bHoverSampled && Position.Equals(HoverSample, 0.5f))
+	{
+		return false;
+	}
+	bHoverSampled = true;
+	HoverSample = Position;
+	return GameMode->GetUiManager().SelectAt(Mouse.X, Mouse.Y);
 }
 
 bool FSolidUiPanel::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)

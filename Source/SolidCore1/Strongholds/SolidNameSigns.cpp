@@ -4,6 +4,7 @@
 #include "EngineUtils.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Framework/Application/SlateApplication.h"
 #include "HUD/SolidPointer.h"
 #include "Player/SolidClickMove.h"
 #include "SolidCharacter.h"
@@ -208,6 +209,42 @@ void FSolidStrongholdName::Close()
 	CancelButton.Reset();
 	Widget.Reset();
 	FSolidUiPanel::Close();
+}
+
+bool FSolidStrongholdName::HandleKey(const FKey Key, UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+	if (Key == KeySeen && GFrameCounter == KeyFrame)
+	{
+		return true;
+	}
+	KeySeen = Key;
+	KeyFrame = GFrameCounter;
+
+	bool bShift = false;
+	bool bCaps = false;
+	bool bAlt = false;
+	if (const APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr)
+	{
+		bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
+		bAlt = PC->IsInputKeyDown(EKeys::LeftAlt) || PC->IsInputKeyDown(EKeys::RightAlt);
+	}
+	if (FSlateApplication::IsInitialized())
+	{
+		const FModifierKeysState Mods = FSlateApplication::Get().GetModifierKeys();
+		bShift = bShift || Mods.IsShiftDown();
+		bAlt = bAlt || Mods.IsAltDown();
+		bCaps = Mods.AreCapsLocked();
+	}
+	if (bAlt)
+	{
+		return false;
+	}
+	Type(Key, bShift != bCaps);
+	return true;
 }
 
 void FSolidStrongholdName::Type(const FKey& Key, const bool bUpper)

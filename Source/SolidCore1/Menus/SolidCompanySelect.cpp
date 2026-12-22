@@ -101,6 +101,11 @@ void FSolidCompanySelect::LoadRows(UWorld* LiveWorld)
 	SetRows(Collected);
 }
 
+bool FSolidCompanySelect::Refresh(UWorld* LiveWorld)
+{
+	return RefreshRows(LiveWorld);
+}
+
 bool FSolidCompanySelect::RefreshRows(UWorld* LiveWorld)
 {
 	if (!IsOpen())

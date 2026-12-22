@@ -282,9 +282,11 @@ public:
 	void BeginDrag(const SolidSquadBuilder::FDrag& Drag);
 	void CancelDrag();
 	/** Lays the page out from the live squad. True when the shown page changed. */
-	bool Refresh(UWorld* LiveWorld);
+	virtual bool Refresh(UWorld* LiveWorld) override;
 	void Press(float X, float Y, UWorld* LiveWorld);
 	void Release(float X, float Y, UWorld* LiveWorld);
+	/** Press, drag, and release while the squad builder is open. True when the squad builder is open. */
+	virtual bool Poll(UWorld* LiveWorld, bool bDown) override;
 	/** True when the point hits Confirm. */
 	virtual bool SelectAt(float X, float Y) override;
 	void Scroll(float X, float Y, float Wheel);
@@ -302,6 +304,7 @@ private:
 	FMargin DragGhostPadding() const;
 
 	bool bDragging = false;
+	bool bPointerWasDown = false;
 	SolidSquadBuilder::FDrag Drag;
 	bool bShownDragging = false;
 	FString ShownDragLabel;

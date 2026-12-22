@@ -95,6 +95,8 @@ public:
 	virtual bool ConfirmAfterSelect() override;
 
 	virtual bool SelectAt(float X, float Y) override;
+	/** A letter, digit, space, or Backspace while this page is open. */
+	virtual bool HandleKey(FKey Key, UWorld* LiveWorld) override;
 	/** True when the pointer ray hits the stronghold name sign. The panel then opens on that name. */
 	virtual bool IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld) override;
 
@@ -105,6 +107,9 @@ private:
 	FString Title;
 	FString Draft;
 	bool bConfirmChosen = false;
+	/** This page hears a key once per frame. Shift and the plain chord can both match. */
+	FKey KeySeen;
+	uint64 KeyFrame = 0;
 	TSharedPtr<SWidget> ConfirmButton;
 	TSharedPtr<SWidget> CancelButton;
 };

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1191")
+#define SOLID_BUILD_ID TEXT("SC1-1192")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("World clicks leave the overlay and the Captain's world hits alone.")
+#define SOLID_BUILD_NOTE TEXT("Panels own camera pan, squad pointer, menu hover, name keys, and refresh.")
 #endif

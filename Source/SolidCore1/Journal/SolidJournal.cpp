@@ -370,6 +370,11 @@ void FSolidJournal::LoadRows(UWorld* LiveWorld)
 	SetRows(Collected);
 }
 
+bool FSolidJournal::Refresh(UWorld* LiveWorld)
+{
+	return RefreshRows(LiveWorld);
+}
+
 bool FSolidJournal::RefreshRows(UWorld* LiveWorld)
 {
 	if (!IsOpen())

@@ -13,9 +13,12 @@ struct FSolidMouseInfo
 	float X = 0.f;
 	float Y = 0.f;
 	bool bHasMouse = false;
+	bool bRightDown = false;
 	FVector2D Absolute = FVector2D::ZeroVector;
 	FVector Origin = FVector::ZeroVector;
 	FVector Direction = FVector::ZeroVector;
+	/** True when right-mouse look is panning the camera. */
+	bool IsCameraPanning() const;
 };
 
 /** A follow-up the UI Manager can perform after a panel confirms. */
@@ -96,8 +99,12 @@ public:
 	virtual bool ConfirmAfterSelect();
 	/** True when this panel handled the key. The default handles none. */
 	virtual bool HandleKey(FKey Key, UWorld* LiveWorld);
+	/** Reloads the open page. True when the page changed. The default leaves the page unchanged. */
+	virtual bool Refresh(UWorld* LiveWorld);
 	/** Keeps the open panel current. True when the page changed. The default leaves the page unchanged. */
 	virtual bool Poll(UWorld* LiveWorld, bool bDown);
+	/** Follows the pointer when this panel selects on hover. True when the selection changed. */
+	bool Hover(UWorld* LiveWorld);
 	/**
 	 * True when this world click launches this panel.
 	 * Mouse holds the pointer and the pointer ray.
@@ -140,6 +147,9 @@ private:
 	bool bOpen = false;
 	int32 RowIndex = 0;
 	bool bRowChosen = false;
+	/** Last hover sample. A still pointer does not fight the keys. */
+	bool bHoverSampled = false;
+	FVector2D HoverSample = FVector2D::ZeroVector;
 	TFunction<void()> CloseHandler;
 	TFunction<void()> NumberHandler;
 };

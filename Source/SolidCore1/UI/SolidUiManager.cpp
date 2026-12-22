@@ -101,8 +101,7 @@ namespace
 
 			FSolidMouseInfo Mouse;
 			const bool bHasMouse = GameMode && GameMode->GetUiManager().QueryMouse(Mouse, false);
-			const bool bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
-			if (!SolidPointer::ShouldDraw(bHasMouse, bRightDown))
+			if (!SolidPointer::ShouldDraw(bHasMouse, Mouse.bRightDown))
 			{
 				return LayerId;
 			}
@@ -795,7 +794,7 @@ void USolidUiManager::RefreshOpenPanels()
 		return;
 	}
 
-	if (GetJournal().IsOpen() && GetJournal().RefreshRows(LiveWorld))
+	if (GetJournal().IsOpen() && GetJournal().Refresh(LiveWorld))
 	{
 		RefreshShownWidget();
 	}
@@ -807,7 +806,7 @@ void USolidUiManager::RefreshOpenPanels()
 			GetCompanySelect().LoadRows(LiveWorld);
 			PerformUiAction(ESolidUiAction::ShowCompanySelect);
 		}
-		else if (GetCompanySelect().RefreshRows(LiveWorld))
+		else if (GetCompanySelect().Refresh(LiveWorld))
 		{
 			RefreshShownWidget();
 		}
@@ -832,7 +831,7 @@ void USolidUiManager::RefreshOpenPanels()
 			{
 				PerformUiAction(ESolidUiAction::ShowFurnishing);
 			}
-			GetFurnishingColumn().SetIndex(GameMode->FurnishingBrowserHighlight());
+			GetFurnishingColumn().Refresh(LiveWorld);
 		}
 		else if (GetFurnishingColumn().IsOpen())
 		{
@@ -848,7 +847,7 @@ void USolidUiManager::PollPointer()
 	PollInventoryPointer();
 	PollSquadBuilderPointer();
 	PollMenuPointerHover();
-	if (Panel && !GetInventory().IsOpen() && Panel->Poll(World.Get(), bOverlayPointerWasDown))
+	if (Panel && !GetInventory().IsOpen() && !GetSquadBuilder().IsOpen() && Panel->Poll(World.Get(), bOverlayPointerWasDown))
 	{
 		RefreshShownWidget();
 	}
@@ -944,17 +943,8 @@ void USolidUiManager::HandleWorldUiClick()
 	{
 		return;
 	}
-	// A world click needs the bronze pointer. Right-mouse look hides it.
-	bool bRightDown = false;
-	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
-	{
-		bRightDown = SolidPC->IsRightMouseHeld();
-	}
-	else
-	{
-		bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
-	}
-	if (!SolidPointer::ShouldDraw(true, bRightDown) || Mouse.Direction.IsNearlyZero())
+	// A world click needs the bronze pointer. Camera panning hides it.
+	if (Mouse.IsCameraPanning() || Mouse.Direction.IsNearlyZero())
 	{
 		return;
 	}
@@ -1000,6 +990,14 @@ bool USolidUiManager::QueryMouse(FSolidMouseInfo& Mouse, const bool bRay) const
 		}
 	}
 	Mouse.Absolute = ViewportAbsoluteFromMouse(LiveWorld, Mouse.X, Mouse.Y);
+	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
+	{
+		Mouse.bRightDown = SolidPC->IsRightMouseHeld();
+	}
+	else
+	{
+		Mouse.bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	}
 	if (!Mouse.bHasMouse)
 	{
 		return false;
@@ -1053,45 +1051,10 @@ void USolidUiManager::PollSquadBuilderPointer()
 	}
 
 	FSolidSquadBuilder& SquadBuilderPanel = GetSquadBuilder();
-	if (!SquadBuilderPanel.IsOpen())
-	{
-		SquadBuilderPanel.CancelDrag();
-		bSquadPointerWasDown = bDown;
-		return;
-	}
-
-	FSolidMouseInfo Mouse;
-	const bool bHasPoint = QueryMouse(Mouse, false);
-	if (bDown && !bSquadPointerWasDown && bHasPoint)
-	{
-		if (SelectAt(Mouse.X, Mouse.Y))
-		{
-			if (LiveWorld && LiveWorld->GetAuthGameMode<ASolidGameMode>())
-			{
-				Confirm();
-			}
-		}
-		else
-		{
-			SquadBuilderPanel.Press(Mouse.X, Mouse.Y, LiveWorld);
-		}
-	}
-	else if (!bDown && bSquadPointerWasDown)
-	{
-		if (bHasPoint)
-		{
-			SquadBuilderPanel.Release(Mouse.X, Mouse.Y, LiveWorld);
-		}
-		else
-		{
-			SquadBuilderPanel.CancelDrag();
-		}
-	}
-	if (SquadBuilderPanel.IsOpen())
+	if (SquadBuilderPanel.Poll(LiveWorld, bDown))
 	{
 		RefreshShownWidget();
 	}
-	bSquadPointerWasDown = bDown;
 }
 
 bool USolidUiManager::MenuSelectsOnHover(
@@ -1119,34 +1082,11 @@ void USolidUiManager::PollMenuPointerHover()
 		bStrongholdSiteOpen);
 	if (!bChoiceList)
 	{
-		bMenuPointerSampled = false;
-		MenuPointerPage = 0;
 		return;
 	}
-
-	const int32 Page = bConfirmationOpen ? 5 : (bPortalOpen ? 2 : 1);
-	if (Page != MenuPointerPage)
+	if (Panel && Panel->Hover(LiveWorld))
 	{
-		MenuPointerPage = Page;
-		bMenuPointerSampled = false;
-	}
-
-	FSolidMouseInfo Mouse;
-	if (!QueryMouse(Mouse, false))
-	{
-		return;
-	}
-
-	const FVector2D Position(Mouse.X, Mouse.Y);
-	if (bMenuPointerSampled && Position.Equals(MenuPointerSample, 0.5f))
-	{
-		return;
-	}
-	bMenuPointerSampled = true;
-	MenuPointerSample = Position;
-	if (bMainMenuOpen || bConfirmationOpen || bPortalOpen)
-	{
-		SelectAt(Mouse.X, Mouse.Y);
+		RefreshShownWidget();
 	}
 }
 
@@ -1164,10 +1104,8 @@ void USolidUiManager::ChooseNumberFromKey(const FKey Key)
 	{
 		if (Key == NumberKeys[Index] || Key == PadKeys[Index])
 		{
-			if (GetStrongholdName().IsOpen())
+			if (GetStrongholdName().IsOpen() && HandleKey(Key))
 			{
-				GetStrongholdName().Type(Key, false);
-				RefreshShownWidget();
 				return;
 			}
 			ChooseNumber(Index);
@@ -1178,38 +1116,7 @@ void USolidUiManager::ChooseNumberFromKey(const FKey Key)
 
 void USolidUiManager::NameSignKey(FKey Key)
 {
-	if (!GetStrongholdName().IsOpen())
-	{
-		return;
-	}
-	if (Key == NameSignKeySeen && GFrameCounter == NameSignKeyFrame)
-	{
-		return;
-	}
-	NameSignKeySeen = Key;
-	NameSignKeyFrame = GFrameCounter;
-
-	bool bShift = false;
-	bool bCaps = false;
-	bool bAlt = false;
-	if (const APlayerController* PC = World.IsValid() ? World->GetFirstPlayerController() : nullptr)
-	{
-		bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
-		bAlt = PC->IsInputKeyDown(EKeys::LeftAlt) || PC->IsInputKeyDown(EKeys::RightAlt);
-	}
-	if (FSlateApplication::IsInitialized())
-	{
-		const FModifierKeysState Mods = FSlateApplication::Get().GetModifierKeys();
-		bShift = bShift || Mods.IsShiftDown();
-		bAlt = bAlt || Mods.IsAltDown();
-		bCaps = Mods.AreCapsLocked();
-	}
-	if (bAlt)
-	{
-		return;
-	}
-	GetStrongholdName().Type(Key, bShift != bCaps);
-	RefreshShownWidget();
+	HandleKey(Key);
 }
 
 void USolidUiManager::ChooseNumber(const int32 Index)

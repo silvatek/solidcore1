@@ -181,7 +181,7 @@ public:
 	/** A letter, digit, space, or Backspace while the name page is open. */
 	void NameSignKey(FKey Key);
 	void UnbindInput();
-	/** Reads the mouse point and the absolute point. When bRay is true, also fills the world ray. False when there is no mouse point. */
+	/** Reads the mouse point, the right button, and the absolute point. When bRay is true, also fills the world ray. False when there is no mouse point. */
 	bool QueryMouse(FSolidMouseInfo& Mouse, bool bRay) const;
 
 private:
@@ -218,14 +218,6 @@ private:
 	TWeakObjectPtr<APlayerController> InputOwner;
 	FTimerHandle PointerTimer;
 	bool bOverlayPointerWasDown = false;
-	bool bSquadPointerWasDown = false;
-	/** Last pointer sample while a choice list was open. A still pointer does not fight the keys. */
-	bool bMenuPointerSampled = false;
-	FVector2D MenuPointerSample = FVector2D::ZeroVector;
-	int32 MenuPointerPage = 0;
-	/** The name page hears a key once per frame. Shift and the plain chord can both match. */
-	FKey NameSignKeySeen;
-	uint64 NameSignKeyFrame = 0;
 	FSolidUiPanel* Panel = nullptr;
 	TSharedPtr<SWidget> Widget;
 	TSharedPtr<SWidget> Pointer;

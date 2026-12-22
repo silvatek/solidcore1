@@ -18,6 +18,17 @@ bool FSolidFurnishingColumn::IsOverlay() const
 	return false;
 }
 
+bool FSolidFurnishingColumn::Refresh(UWorld* LiveWorld)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !IsOpen())
+	{
+		return false;
+	}
+	SetIndex(GameMode->FurnishingBrowserHighlight());
+	return false;
+}
+
 bool FSolidFurnishingColumn::HandleArrangeSignClick(
 	const FSolidMouseInfo& Mouse,
 	UWorld* LiveWorld,

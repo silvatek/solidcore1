@@ -1259,6 +1259,44 @@ void FSolidSquadBuilder::Release(float X, float Y, UWorld* LiveWorld)
 	Refresh(LiveWorld);
 }
 
+bool FSolidSquadBuilder::Poll(UWorld* LiveWorld, const bool bDown)
+{
+	if (!IsOpen())
+	{
+		CancelDrag();
+		bPointerWasDown = bDown;
+		return false;
+	}
+
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	FSolidMouseInfo Mouse;
+	const bool bHasPoint = GameMode && GameMode->GetUiManager().QueryMouse(Mouse, false);
+	if (bDown && !bPointerWasDown && bHasPoint)
+	{
+		if (GameMode->GetUiManager().SelectAt(Mouse.X, Mouse.Y))
+		{
+			GameMode->GetUiManager().Confirm();
+		}
+		else
+		{
+			Press(Mouse.X, Mouse.Y, LiveWorld);
+		}
+	}
+	else if (!bDown && bPointerWasDown)
+	{
+		if (bHasPoint)
+		{
+			Release(Mouse.X, Mouse.Y, LiveWorld);
+		}
+		else
+		{
+			CancelDrag();
+		}
+	}
+	bPointerWasDown = bDown;
+	return true;
+}
+
 void FSolidSquadBuilder::Scroll(float X, float Y, const float Wheel)
 {
 	PointerAbsolute(X, Y);

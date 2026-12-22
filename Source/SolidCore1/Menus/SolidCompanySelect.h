@@ -46,6 +46,7 @@ public:
 	void LoadRows(UWorld* LiveWorld);
 	/** Reloads the open page when the list has changed. True when the rows changed. */
 	bool RefreshRows(UWorld* LiveWorld);
+	virtual bool Refresh(UWorld* LiveWorld) override;
 	void SetCount(int32 Count);
 	virtual void Move(int32 Delta) override;
 	virtual void MoveGroup(int32 Delta) override;

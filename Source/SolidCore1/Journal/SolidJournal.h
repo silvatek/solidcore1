@@ -219,6 +219,7 @@ public:
 	void LoadRows(UWorld* LiveWorld);
 	/** Reloads the open page when the lines have changed. True when the widget was rebuilt. */
 	bool RefreshRows(UWorld* LiveWorld);
+	virtual bool Refresh(UWorld* LiveWorld) override;
 
 protected:
 	virtual void BuildWidget() override;

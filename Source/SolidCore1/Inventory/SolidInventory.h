@@ -833,7 +833,7 @@ public:
 	void BeginDrag(const SolidInventory::FSlotHit& From, const FString& Name);
 	void CancelDrag();
 	/** Reads the loadout and the open chest, then rebuilds the page. */
-	bool Refresh(UWorld* LiveWorld);
+	virtual bool Refresh(UWorld* LiveWorld) override;
 	void Press(float X, float Y, UWorld* LiveWorld);
 	void Release(float X, float Y, UWorld* LiveWorld);
 	/** Press, drag, and release while the inventory is open. True when the inventory is open. */

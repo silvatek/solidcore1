@@ -12,6 +12,7 @@ class FSolidFurnishingColumn : public FSolidUiPanel
 public:
 	/** The column sits beside arrange. Play continues while it is up. */
 	virtual bool IsOverlay() const override;
+	virtual bool Refresh(UWorld* LiveWorld) override;
 	/** True when the pointer ray hits an arrange sign. That click toggles arrange. */
 	bool HandleArrangeSignClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld, bool bOverlay);
 	/**

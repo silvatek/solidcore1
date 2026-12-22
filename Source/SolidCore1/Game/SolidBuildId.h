@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1200")
+#define SOLID_BUILD_ID TEXT("SC1-1201")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Arrange mode is the furnishings panel, and the floor hex grid shows only while that panel is open.")
+#define SOLID_BUILD_NOTE TEXT("Furniture management uses True Sight for the hidden-grid shot, then Raven Sight for arrange.")
 #endif

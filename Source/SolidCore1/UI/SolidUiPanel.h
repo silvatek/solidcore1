@@ -130,7 +130,7 @@ protected:
 
 	/** Title, then the numbered lines, on the oak menu frame. */
 	void BuildTitledList(const FString& Title);
-	/** Numbered lines with no title. The furnishing column uses this list. */
+	/** Numbered lines with no title. The furnishings panel uses this list. */
 	void BuildList();
 	void RefreshRows();
 

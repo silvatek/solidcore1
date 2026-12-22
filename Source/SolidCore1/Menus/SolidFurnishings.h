@@ -4,13 +4,13 @@
 #include "UI/SolidUiPanel.h"
 
 /**
- * The furnishing column. It lists the furniture catalogue while arrange is open.
+ * The furnishings panel. It lists the furniture catalogue while arrange is open.
  * The highlight and the choice come from the UI panel.
  */
-class FSolidFurnishingColumn : public FSolidUiPanel
+class FSolidFurnishings : public FSolidUiPanel
 {
 public:
-	/** The column sits beside arrange. Play continues while it is up. */
+	/** The panel sits beside arrange. Play continues while it is up. */
 	virtual bool IsOverlay() const override;
 	virtual bool Refresh(UWorld* LiveWorld) override;
 	/** True when the pointer ray hits an arrange sign. That click toggles arrange. */

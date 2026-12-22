@@ -1,7 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "SolidCredits.h"
-#include "SolidFurnishingColumn.h"
+#include "SolidFurnishings.h"
 #include "SolidUiManager.h"
 #include "SolidUiPanel.h"
 
@@ -22,18 +22,18 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestNull(TEXT("an empty manager has no panel"), Manager.GetPanel());
 	TestFalse(TEXT("the manager owns closed credits"), Manager.GetCredits().IsOpen());
 	TestTrue(TEXT("credits is an overlay"), Manager.GetCredits().IsOverlay());
-	TestFalse(TEXT("the manager owns a closed furnishing column"), Manager.GetFurnishingColumn().IsOpen());
-	TestFalse(TEXT("the furnishing column is not an overlay"), Manager.GetFurnishingColumn().IsOverlay());
-	TestTrue(TEXT("the furnishing column builds its widget"), Manager.GetFurnishingColumn().GetWidget().IsValid());
+	TestFalse(TEXT("the manager owns closed furnishings"), Manager.GetFurnishings().IsOpen());
+	TestFalse(TEXT("furnishings is not an overlay"), Manager.GetFurnishings().IsOverlay());
+	TestTrue(TEXT("furnishings builds its widget"), Manager.GetFurnishings().GetWidget().IsValid());
 	Manager.PerformUiAction(ESolidUiAction::ShowFurnishing);
-	Manager.GetFurnishingColumn().SetIndex(1);
-	TestTrue(TEXT("the manager shows the furnishing column"), Manager.GetFurnishingColumn().IsOpen());
-	TestTrue(TEXT("the shown panel is the furnishing column"), Manager.GetPanel() == &Manager.GetFurnishingColumn());
-	TestEqual(TEXT("the shown column keeps the highlight"), Manager.GetFurnishingColumn().GetIndex(), 1);
-	TestFalse(TEXT("a shown furnishing column is not an overlay"), Manager.IsOverlaid());
+	Manager.GetFurnishings().SetIndex(1);
+	TestTrue(TEXT("the manager shows furnishings"), Manager.GetFurnishings().IsOpen());
+	TestTrue(TEXT("the shown panel is furnishings"), Manager.GetPanel() == &Manager.GetFurnishings());
+	TestEqual(TEXT("the shown furnishings keep the highlight"), Manager.GetFurnishings().GetIndex(), 1);
+	TestFalse(TEXT("shown furnishings are not an overlay"), Manager.IsOverlaid());
 	TestFalse(TEXT("a miss leaves the furnishing highlight"), Manager.SelectAt(-1.f, -1.f));
 	Manager.Hide();
-	TestFalse(TEXT("hiding the column closes it"), Manager.GetFurnishingColumn().IsOpen());
+	TestFalse(TEXT("hiding furnishings closes it"), Manager.GetFurnishings().IsOpen());
 	Manager.Hide();
 	TestFalse(TEXT("hiding an empty manager leaves it empty"), Manager.IsOverlaid());
 

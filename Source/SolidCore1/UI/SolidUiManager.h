@@ -5,7 +5,7 @@
 #include "Menus/SolidCompanySelect.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
-#include "Menus/SolidFurnishingColumn.h"
+#include "Menus/SolidFurnishings.h"
 #include "Menus/SolidMainMenu.h"
 #include "Company/SolidSquadBuilder.h"
 #include "Inventory/SolidInventory.h"
@@ -82,8 +82,8 @@ public:
 	const FSolidConfirmation& GetConfirmation() const;
 	FSolidPortal& GetPortal();
 	const FSolidPortal& GetPortal() const;
-	FSolidFurnishingColumn& GetFurnishingColumn();
-	const FSolidFurnishingColumn& GetFurnishingColumn() const;
+	FSolidFurnishings& GetFurnishings();
+	const FSolidFurnishings& GetFurnishings() const;
 	FSolidMessagePopup& GetMessagePopup();
 	const FSolidMessagePopup& GetMessagePopup() const;
 	FSolidJournal& GetJournal();
@@ -191,7 +191,7 @@ private:
 	TArray<FSolidUiPanel*> AllUiPanels();
 	/** Opens the first panel that says this world click launches it. */
 	bool LaunchPanelFromClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
-	/** Keeps the open journal, company choice, squad builder, inventory, and furnishing column current. */
+	/** Keeps the open journal, company choice, squad builder, inventory, and furnishings current. */
 	void RefreshOpenPanels();
 	void MoveFromInput(int32 Delta);
 	void MoveGroupFromInput(int32 Delta);
@@ -203,7 +203,7 @@ private:
 	TUniquePtr<FSolidMainMenu> MainMenu;
 	TUniquePtr<FSolidConfirmation> Confirmation;
 	TUniquePtr<FSolidPortal> Portal;
-	TUniquePtr<FSolidFurnishingColumn> FurnishingColumn;
+	TUniquePtr<FSolidFurnishings> Furnishings;
 	TUniquePtr<FSolidMessagePopup> MessagePopup;
 	TUniquePtr<FSolidJournal> Journal;
 	TUniquePtr<FSolidCompanySelect> CompanySelect;

@@ -1,4 +1,4 @@
-#include "SolidFurnishingColumn.h"
+#include "SolidFurnishings.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
@@ -13,12 +13,12 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SOverlay.h"
 
-bool FSolidFurnishingColumn::IsOverlay() const
+bool FSolidFurnishings::IsOverlay() const
 {
 	return false;
 }
 
-bool FSolidFurnishingColumn::Refresh(UWorld* LiveWorld)
+bool FSolidFurnishings::Refresh(UWorld* LiveWorld)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode || !IsOpen())
@@ -29,7 +29,7 @@ bool FSolidFurnishingColumn::Refresh(UWorld* LiveWorld)
 	return false;
 }
 
-bool FSolidFurnishingColumn::HandleArrangeSignClick(
+bool FSolidFurnishings::HandleArrangeSignClick(
 	const FSolidMouseInfo& Mouse,
 	UWorld* LiveWorld,
 	const bool bOverlay)
@@ -60,7 +60,7 @@ bool FSolidFurnishingColumn::HandleArrangeSignClick(
 	return false;
 }
 
-bool FSolidFurnishingColumn::HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
+bool FSolidFurnishings::HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode || !GameMode->IsArrangingFurniture())
@@ -84,7 +84,7 @@ bool FSolidFurnishingColumn::HandleArrangeClick(const FSolidMouseInfo& Mouse, UW
 	return true;
 }
 
-void FSolidFurnishingColumn::BuildWidget()
+void FSolidFurnishings::BuildWidget()
 {
 	BuildList();
 	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
@@ -114,12 +114,12 @@ void FSolidFurnishingColumn::BuildWidget()
 		];
 }
 
-int32 FSolidFurnishingColumn::GetRowCount() const
+int32 FSolidFurnishings::GetRowCount() const
 {
 	return SolidStrongholdFurniture::FurnitureCatalogue().Num();
 }
 
-FString FSolidFurnishingColumn::GetRowLabel(const int32 Row) const
+FString FSolidFurnishings::GetRowLabel(const int32 Row) const
 {
 	const TArray<SolidStrongholdFurniture::FItem>& Catalog = SolidStrongholdFurniture::FurnitureCatalogue();
 	if (!Catalog.IsValidIndex(Row))

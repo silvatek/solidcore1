@@ -169,7 +169,7 @@ USolidUiManager::USolidUiManager()
 	, MainMenu(MakeUnique<FSolidMainMenu>())
 	, Confirmation(MakeUnique<FSolidConfirmation>())
 	, Portal(MakeUnique<FSolidPortal>())
-	, FurnishingColumn(MakeUnique<FSolidFurnishingColumn>())
+	, Furnishings(MakeUnique<FSolidFurnishings>())
 	, MessagePopup(MakeUnique<FSolidMessagePopup>())
 	, Journal(MakeUnique<FSolidJournal>())
 	, CompanySelect(MakeUnique<FSolidCompanySelect>())
@@ -207,7 +207,7 @@ TArray<FSolidUiPanel*> USolidUiManager::AllUiPanels()
 		MainMenu.Get(),
 		Confirmation.Get(),
 		Portal.Get(),
-		FurnishingColumn.Get(),
+		Furnishings.Get(),
 		MessagePopup.Get(),
 		Journal.Get(),
 		CompanySelect.Get(),
@@ -547,14 +547,14 @@ const FSolidPortal& USolidUiManager::GetPortal() const
 	return *Portal;
 }
 
-FSolidFurnishingColumn& USolidUiManager::GetFurnishingColumn()
+FSolidFurnishings& USolidUiManager::GetFurnishings()
 {
-	return *FurnishingColumn;
+	return *Furnishings;
 }
 
-const FSolidFurnishingColumn& USolidUiManager::GetFurnishingColumn() const
+const FSolidFurnishings& USolidUiManager::GetFurnishings() const
 {
-	return *FurnishingColumn;
+	return *Furnishings;
 }
 
 FSolidMessagePopup& USolidUiManager::GetMessagePopup()
@@ -827,13 +827,13 @@ void USolidUiManager::RefreshOpenPanels()
 	{
 		if (GameMode->IsFurnishingBrowserOpen())
 		{
-			if (GetPanel() != &GetFurnishingColumn())
+			if (GetPanel() != &GetFurnishings())
 			{
 				PerformUiAction(ESolidUiAction::ShowFurnishing);
 			}
-			GetFurnishingColumn().Refresh(LiveWorld);
+			GetFurnishings().Refresh(LiveWorld);
 		}
-		else if (GetFurnishingColumn().IsOpen())
+		else if (GetFurnishings().IsOpen())
 		{
 			Hide();
 		}
@@ -948,7 +948,7 @@ void USolidUiManager::HandleWorldUiClick()
 		return;
 	}
 
-	if (GetFurnishingColumn().HandleArrangeSignClick(Mouse, LiveWorld, IsOverlaid()))
+	if (GetFurnishings().HandleArrangeSignClick(Mouse, LiveWorld, IsOverlaid()))
 	{
 		return;
 	}
@@ -958,7 +958,7 @@ void USolidUiManager::HandleWorldUiClick()
 		return;
 	}
 	// While arranging, the column takes the click and the page is refreshed.
-	if (GetFurnishingColumn().HandleArrangeClick(Mouse, LiveWorld))
+	if (GetFurnishings().HandleArrangeClick(Mouse, LiveWorld))
 	{
 		RefreshShownWidget();
 	}
@@ -1296,7 +1296,7 @@ void USolidUiManager::PerformUiAction(const ESolidUiAction Action)
 		Show(LiveWorld, GetCompanySelect());
 		break;
 	case ESolidUiAction::ShowFurnishing:
-		Show(LiveWorld, GetFurnishingColumn());
+		Show(LiveWorld, GetFurnishings());
 		break;
 	case ESolidUiAction::ShowStrongholdName:
 		Show(LiveWorld, GetStrongholdName());

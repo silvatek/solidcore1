@@ -59,7 +59,7 @@ public:
 		ClickButton,
 		CancelPanel,
 		ToggleArrange,
-		OpenFurnishingColumn,
+		OpenFurnishings,
 		ClickFurnishingRow,
 		PlaceFurnishing,
 		AddJournalRecord,
@@ -86,7 +86,7 @@ public:
 	 * EnterLair, ExitLair, WakeInStronghold, SelectBattlePlan, AimRaven,
 	 * ChooseStronghold, BuildSquad, PortalToMarker, Pause, EnableSight,
 	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, CancelPanel,
-	 * ToggleArrange, OpenFurnishingColumn, ClickFurnishingRow, PlaceFurnishing,
+	 * ToggleArrange, OpenFurnishings, ClickFurnishingRow, PlaceFurnishing,
 	 * AddJournalRecord, and Custom build one.
 	 * A later helper fills the one field that row also reads.
 	 */
@@ -395,11 +395,11 @@ public:
 			return Step;
 		}
 
-		/** Clicks floor hexes until the furnishing column opens. */
-		static constexpr FStep OpenFurnishingColumn(const TCHAR* Summary)
+		/** Clicks floor hexes until furnishings opens. */
+		static constexpr FStep OpenFurnishings(const TCHAR* Summary)
 		{
 			FStep Step;
-			Step.Type = EStepType::OpenFurnishingColumn;
+			Step.Type = EStepType::OpenFurnishings;
 			Step.Name = Summary;
 			return Step;
 		}
@@ -556,10 +556,10 @@ public:
 
 	/**
 	 * Furniture management's steps, in order.
-	 * A new company wakes in the cave, opens the furnishing column, lifts Small Table, and puts it down.
+	 * A new company builds an Imperious Tower, wakes on the first floor, opens furnishings, lifts Small Table, and puts it down.
 	 */
 	static const FStep Furniture[];
-	static constexpr int32 FurnitureCount = 12;
+	static constexpr int32 FurnitureCount = 36;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -752,7 +752,7 @@ private:
 	bool TickTakePlayshot(ASolidCharacter& Captain);
 	bool TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain);
-	bool TickOpenFurnishingColumn(ASolidGameMode& Mode, ASolidCharacter& Captain);
+	bool TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickClickFurnishingRow(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);

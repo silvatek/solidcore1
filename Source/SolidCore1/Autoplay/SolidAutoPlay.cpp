@@ -206,10 +206,34 @@ const FSolidAutoPlay::FScript FSolidAutoPlay::Scripts[FSolidAutoPlay::ScriptsCou
 const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureCount] = {
 	FStep::WalkToMarker(TEXT("Walk to Iglin Bridge encounter"), ESolidWorldChartMarkKind::Encounter, TEXT("Iglin Bridge")),
 	FStep::WakeInStronghold(TEXT("Wake in the cave")),
+	FStep::DisableEncounter(TEXT("Disable the Iglin Bridge encounter"), TEXT("Iglin Bridge")),
+	FStep::MoveTo(TEXT("Move to the stand"), StandCells, UE_ARRAY_COUNT(StandCells)),
+	FStep::CraftItem(TEXT("Craft the torch"), SolidItemType::IdTorch),
+	FStep::EquipItem(TEXT("Equip the torch"), SolidItemType::IdTorch, SolidInventory::ESlot::OffHand),
+	FStep::EquipItem(TEXT("Equip the sword"), SolidItemType::IdRustySword, SolidInventory::ESlot::MainHand).ClosePage(),
+	FStep::MoveTo(TEXT("Move to the entrance"), EntranceCells, UE_ARRAY_COUNT(EntranceCells)),
+	FStep::ExitStronghold(TEXT("Leave the cave")),
+	FStep::WalkToMarker(TEXT("Walk to Iglin"), ESolidWorldChartMarkKind::Town, TEXT("Iglin")),
+	FStep::CloseMessage(TEXT("Close the driven-out message"), SolidMessages::IdDrivenFromVillage),
+	FStep::WalkToMarker(TEXT("Walk to the Iglin tunnels"), ESolidWorldChartMarkKind::LairEntrance, TEXT("Iglin tunnels")),
+	FStep::EnterLair(TEXT("Enter the Iglin tunnels"), SolidLair::IdIglinTunnels, SolidLair::Entrance),
+	FStep::MoveTo(TEXT("Move to the Iglin tunnels exit"), EWalk::Lair, SolidLair::IdIglinTunnels, SolidLair::Exit),
+	FStep::ExitLair(TEXT("Leave the Iglin tunnels"), SolidLair::IdIglinTunnels, SolidLair::Exit),
+	FStep::WalkToMarker(TEXT("Walk to Relion"), ESolidWorldChartMarkKind::Town, TEXT("Relion")),
+	FStep::WalkToMarker(TEXT("Walk to Kanfold"), ESolidWorldChartMarkKind::Town, TEXT("Kanfold")),
+	FStep::AimRaven(TEXT("Aim raven high behind the squad"), HighTrailPitchDeg, HighTrailArmCm),
+	FStep::SelectBattlePlan(TEXT("Form Line"), TEXT("Line")),
+	FStep::SelectBattlePlan(TEXT("Form Column"), TEXT("Column")),
+	FStep::SelectBattlePlan(TEXT("Form Loose mob"), TEXT("Loose mob")),
+	FStep::SelectBattlePlan(TEXT("Form Tight mob"), TEXT("Tight mob")),
+	FStep::WalkToMarker(TEXT("Walk to Dragongate"), ESolidWorldChartMarkKind::Town, TEXT("Dragongate")),
+	FStep::WalkToMarker(TEXT("Walk to the Imperious site"), ESolidWorldChartMarkKind::StrongholdSite, TEXT("Imperious")),
+	FStep::ChooseStronghold(TEXT("Choose Imperious Tower"), ESolidStrongholdSize::Imperious, ESolidStrongholdType::Tower),
+	FStep::WakeInStronghold(TEXT("Wake in the tower")),
 	FStep::ToggleArrange(TEXT("Start arrange furniture")),
-	FStep::OpenFurnishingColumn(TEXT("Open the furnishing column")),
-	FStep::Pause(3.f, TEXT("Pause on the furnishing column")),
-	FStep::TakePlayshot(TEXT("Take playshot of the furnishing column")),
+	FStep::OpenFurnishings(TEXT("Open furnishings")),
+	FStep::Pause(3.f, TEXT("Pause on furnishings")),
+	FStep::TakePlayshot(TEXT("Take playshot of furnishings")),
 	FStep::ClickFurnishingRow(TEXT("Choose Small Table"), 4),
 	FStep::Pause(1.f, TEXT("Pause on the held table")),
 	FStep::PlaceFurnishing(TEXT("Put the small table down")),
@@ -997,8 +1021,8 @@ bool FSolidAutoPlay::TickCurrent(
 		return TickOpenMainMenu(Mode, Captain);
 	case EStepType::ToggleArrange:
 		return TickToggleArrange(Mode, Captain);
-	case EStepType::OpenFurnishingColumn:
-		return TickOpenFurnishingColumn(Mode, Captain);
+	case EStepType::OpenFurnishings:
+		return TickOpenFurnishings(Mode, Captain);
 	case EStepType::ClickFurnishingRow:
 		return TickClickFurnishingRow(Mode, Captain, Step);
 	case EStepType::PlaceFurnishing:
@@ -2294,7 +2318,7 @@ namespace
 	}
 }
 
-bool FSolidAutoPlay::TickOpenFurnishingColumn(ASolidGameMode& Mode, ASolidCharacter& Captain)
+bool FSolidAutoPlay::TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
 	if (Mode.IsFurnishingBrowserOpen())
 	{
@@ -2325,7 +2349,7 @@ bool FSolidAutoPlay::TickClickFurnishingRow(
 		return false;
 	}
 	FVector2D Absolute = FVector2D::ZeroVector;
-	if (!Mode.GetUiManager().GetFurnishingColumn().RowAbsoluteCenter(Step.MenuNumber - 1, Absolute))
+	if (!Mode.GetUiManager().GetFurnishings().RowAbsoluteCenter(Step.MenuNumber - 1, Absolute))
 	{
 		return false;
 	}

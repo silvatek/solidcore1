@@ -277,6 +277,8 @@ public:
 
 	/** A piece is held on the arrange floor. */
 	bool IsHoldingFurnishing() const { return ArrangeMode.IsHolding(); }
+	/** Catalog name of the held piece. Empty when nothing is held. */
+	const TCHAR* HeldFurnishingName() const;
 
 	/** An empty hex opened the furnishing column. */
 	bool IsFurnishingBrowserOpen() const { return ArrangeMode.IsBrowserOpen(); }

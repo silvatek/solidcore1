@@ -1477,6 +1477,17 @@ const TCHAR* ASolidGameMode::ArrangeHoverName() const
 	return ArrangeMode.HoverName();
 }
 
+const TCHAR* ASolidGameMode::HeldFurnishingName() const
+{
+	if (!ArrangeMode.IsHolding())
+	{
+		return TEXT("");
+	}
+	const SolidStrongholdFurniture::FItem* Item =
+		SolidStrongholdFurniture::ItemAt(ArrangeMode.PieceAt(ArrangeMode.HeldIndex()).ItemIndex);
+	return Item ? Item->Name : TEXT("");
+}
+
 void ASolidGameMode::ExitStronghold()
 {
 	LeaveArrangeFurniture();

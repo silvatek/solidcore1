@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "UI/SolidUiPanel.h"
+#include "Widgets/Text/STextBlock.h"
 
 /**
  * The furnishings panel. It lists the furniture catalogue while arrange is open.
@@ -24,11 +25,17 @@ public:
 	 * or confirms the placement. False when arrange is off.
 	 */
 	bool HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
+	/** Nothing selected, or the name of the held piece. */
+	const FString& SelectedItemLabel() const { return SelectedItemText; }
 
 protected:
 	virtual void BuildWidget() override;
 	virtual int32 GetRowCount() const override;
 	virtual FString GetRowLabel(int32 Row) const override;
 
+	void ShowSelectedItem(const FString& Label);
+
 	TWeakObjectPtr<UWorld> ShownWorld;
+	TSharedPtr<STextBlock> SelectedItemLine;
+	FString SelectedItemText = TEXT("Nothing selected");
 };

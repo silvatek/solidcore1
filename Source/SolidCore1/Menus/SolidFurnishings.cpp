@@ -57,7 +57,18 @@ bool FSolidFurnishings::Refresh(UWorld* LiveWorld)
 		return false;
 	}
 	SetIndex(GameMode->FurnishingBrowserHighlight());
+	const TCHAR* HeldName = GameMode->HeldFurnishingName();
+	ShowSelectedItem(HeldName && HeldName[0] != 0 ? FString(HeldName) : FString(TEXT("Nothing selected")));
 	return false;
+}
+
+void FSolidFurnishings::ShowSelectedItem(const FString& Label)
+{
+	SelectedItemText = Label;
+	if (SelectedItemLine.IsValid())
+	{
+		SelectedItemLine->SetText(FText::FromString(SelectedItemText));
+	}
 }
 
 bool FSolidFurnishings::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
@@ -118,6 +129,7 @@ bool FSolidFurnishings::HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld*
 	{
 		GameMode->ConfirmArrangeFurniture();
 	}
+	Refresh(LiveWorld);
 	return true;
 }
 
@@ -134,7 +146,40 @@ void FSolidFurnishings::BuildWidget()
 			return FReply::Handled();
 		}));
 	CloseButton = Close;
+	SelectedItemLine = SolidUiLook::Line(SelectedItemText, Palette.Ink, SolidUiLook::Font());
+	TSharedRef<SVerticalBox> SelectedItem = SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 4.f))
+		[
+			SolidUiLook::Line(TEXT("Selected item"), Palette.Title, SolidUiLook::TitleFont())
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			SelectedItemLine.ToSharedRef()
+		];
 	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.Padding(FMargin(0.f, 0.f, 0.f, 8.f))
+		[
+			SNew(SBorder)
+			.Visibility(EVisibility::HitTestInvisible)
+			.BorderImage(White)
+			.BorderBackgroundColor(Palette.Bronze)
+			.Padding(FMargin(4.f))
+			[
+				SNew(SBorder)
+				.Visibility(EVisibility::HitTestInvisible)
+				.BorderImage(White)
+				.BorderBackgroundColor(Palette.Fill)
+				.Padding(FMargin(8.f))
+				[
+					SelectedItem
+				]
+			]
+		]
 		+ SVerticalBox::Slot()
 		.AutoHeight()
 		[

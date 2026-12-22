@@ -26,6 +26,10 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("furnishings is not an overlay"), Manager.GetFurnishings().IsOverlay());
 	TestTrue(TEXT("furnishings builds its widget"), Manager.GetFurnishings().GetWidget().IsValid());
 	TestTrue(TEXT("furnishings has a Close button"), Manager.GetFurnishings().ClickButton(TEXT("Close")));
+	TestEqual(
+		TEXT("furnishings starts with nothing selected"),
+		Manager.GetFurnishings().SelectedItemLabel(),
+		FString(TEXT("Nothing selected")));
 	Manager.PerformUiAction(ESolidUiAction::ShowFurnishing);
 	Manager.GetFurnishings().SetIndex(1);
 	TestTrue(TEXT("the manager shows furnishings"), Manager.GetFurnishings().IsOpen());

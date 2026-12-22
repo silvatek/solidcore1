@@ -25,7 +25,7 @@ The same function also binds zoom. Zoom is Sight Manager input. The wheel curren
 
 The same function also binds F9 and the sight controller toggle. Those keys go to the Sight Manager. F12 toggles the debug panel and goes to the HUD Manager. Playshot and quad-split keys are bound there as well, and they go to the UI Manager for now.
 
-A left click is sampled independently by several pollers. The UI Manager timer polls overlay clicks, world UI clicks, inventory, the squad builder, menu hover, and the Character Editor pointer. `ASolidCharacter::PollClickMovePress` samples the same button for world interactions and click-move. Each poller keeps its own press-edge flag. Nothing marks a click as taken. A handler stays quiet by checking what else is open or under the pointer. Picking up a stick is a world interaction. Overlay, inventory, squad-builder, Character Editor, name-sign, arrange, and storage presses are UI interactions.
+A left click is sampled independently by several pollers. The UI Manager timer polls overlay clicks, world UI clicks, inventory, the squad builder, menu hover, and the open panel. `ASolidCharacter::PollClickMovePress` samples the same button for world interactions and click-move. Each poller keeps its own press-edge flag. Nothing marks a click as taken. A handler stays quiet by checking what else is open or under the pointer. Picking up a stick is a world interaction. Overlay, inventory, squad-builder, Character Editor, name-sign, arrange, and storage presses are UI interactions.
 
 `ASolidPlayerController` already owns pointer mode and mouse-button queries. The game mode owns the UI Manager in `Source/SolidCore1/UI/SolidUiManager.h`. That manager owns each panel's screen life, including `CloseAt` for a panel's own Close button. The manager does not yet take keys or mouse input for those panels.
 
@@ -103,7 +103,13 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
   - ~~Stronghold site confirm goes through `Confirm`.~~
   - ~~Overlay click uses `SelectAt` on the open panel, then `Confirm` when that panel took the click.~~
   - ~~Squad-builder Confirm click uses `SelectAt` and `Confirm`.~~
-  - Remaining character-editor work on the manager moves onto the character editor.
+  - ~~Remaining character-editor work on the manager moves onto the character editor.~~
+    - ~~The character editor handles its own keys.~~
+    - ~~The character editor polls its page, camera, and pointer.~~
+    - ~~The character editor ensures the company and squad, refreshes the page, and syncs the stage when it is shown.~~
+    - ~~`Show` takes the panel widget after `AfterShow`.~~
+    - ~~The manager shows the character editor through `ShowCharacterEditor`.~~
+  - ~~`SetHandlers` sets a panel close handler and number handler.~~
   - ~~`PerformUiAction` takes the action first, then the world.~~
   - ~~Callers of `Show` use `PerformUiAction` where that show is an action.~~
   - ~~`Show` is private.~~

@@ -4,17 +4,19 @@ Status: New
 
 ## Story
 
-A developer migrates `FSolidFurnishingColumn` to `FSolidFurnishings`. That panel stays visible while furniture arrange mode is on. It lists the current candidate furniture, and a piece can be dragged from that list onto a hex tile. The panel answers `LaunchPanelFromClick` for the arrange sign. `HandleWorldUiClick` then drops the code that change makes unnecessary.
+A developer migrates `FSolidFurnishingColumn` to `FSolidFurnishings`. That panel stays visible while furniture arrange mode is on. It lists the current candidate furniture. A player who is thinking "what can I put here?" clicks an empty hex. A player who is thinking "where can I put this?" drags a piece from the list onto a hex tile. Both stay available. Play continues underneath the panel, as it does now. The panel answers `LaunchPanelFromClick` for the arrange sign. `HandleWorldUiClick` then drops the code that change makes unnecessary.
 
 ## Acceptance
 
 - `FSolidFurnishingColumn` is replaced by `FSolidFurnishings`.
 - `FSolidFurnishings` stays visible while furniture arrange mode is on.
 - The panel lists the current candidate furniture.
-- A piece can be dragged from that list and dropped onto a hex tile.
+- Clicking an empty hex still asks what can go there.
+- A piece can be dragged from the list and dropped onto a hex tile.
+- Play continues underneath the panel.
 - The panel answers `LaunchPanelFromClick` for the arrange sign.
 - `HandleWorldUiClick` no longer keeps code that this change makes unnecessary.
 
 ## Implementation notes
 
-`FSolidFurnishingColumn` lives in `Source/SolidCore1/Menus/SolidFurnishingColumn.h`. It is not an overlay. It opens when the furnishing browser opens, and its widget is hit-test invisible. `HandleWorldUiClick` still hits the arrange plate, and while arranging it lifts a catalog row or confirms the placement.
+`FSolidFurnishingColumn` lives in `Source/SolidCore1/Menus/SolidFurnishingColumn.h`. It is not an overlay. It opens when the furnishing browser opens, and its widget is hit-test invisible. Play continuing underneath may need more support for a panel that is not an overlay. `HandleWorldUiClick` still hits the arrange plate, and while arranging it lifts a catalog row or confirms the placement. Key handling and autoplay stay as they are until this story is implemented, and those specifics are chosen then.

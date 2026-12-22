@@ -1,6 +1,6 @@
 # Nested autoplay scripts
 
-Status: New
+Status: Ready
 
 ## Story
 

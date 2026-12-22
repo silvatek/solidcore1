@@ -876,6 +876,8 @@ bool FSolidAutoPlay::TickCurrent(
 		return TickSelectFurniturePiece(Mode, Captain, Step);
 	case EStepType::TurnFurniture:
 		return TickTurnFurniture(Mode, Captain);
+	case EStepType::MoveFurniture:
+		return TickMoveFurniture(Mode, Captain, Step);
 	case EStepType::SelectMenuItem:
 		return TickSelectMenuItem(Mode, Captain, Step);
 	case EStepType::ClickButton:
@@ -2331,6 +2333,128 @@ bool FSolidAutoPlay::TickTurnFurniture(ASolidGameMode& Mode, ASolidCharacter& Ca
 	const float AfterDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
 	const float TurnedDeg = FMath::Abs(FMath::FindDeltaAngleDegrees(TurnBeforeDeg, AfterDeg));
 	if (FMath::IsNearlyEqual(TurnedDeg, FSolidFurnishings::FacingDeg, 0.1f))
+	{
+		Advance();
+	}
+	return false;
+}
+
+bool FSolidAutoPlay::TickMoveFurniture(
+	ASolidGameMode& Mode,
+	ASolidCharacter& Captain,
+	const FStep& Step)
+{
+	FSolidFurnishings& FurnishingsPanel = Mode.GetUiManager().GetFurnishings();
+	if (!FurnishingsPanel.IsHoldingFurnishing())
+	{
+		Advance();
+		return false;
+	}
+
+	const int32 Hexes = Step.MenuNumber;
+	if (Hexes <= 0)
+	{
+		UE_LOG(LogSolid, Warning, TEXT("Auto play move furniture: hex count %d."), Hexes);
+		return false;
+	}
+
+	const SolidStrongholdFurniture::FPlacedFurnishing& Home =
+		FurnishingsPanel.PieceAt(FurnishingsPanel.HeldIndex());
+	ASolidStrongholdInterior* Interior = FindInterior(Mode.GetWorld());
+	TArray<SolidStrongholdGrid::FHex> Cells;
+	if (!Interior || !Interior->CollectArrangeFloor(0, Cells))
+	{
+		return false;
+	}
+
+	int32 DestX = 0;
+	int32 DestY = 0;
+	int32 HexIndex = INDEX_NONE;
+	const int32 EvenStepCol[] = { 1, -1, 0, -1, 0, -1 };
+	const int32 EvenStepRow[] = { 0, 0, 1, 1, -1, -1 };
+	const int32 OddStepCol[] = { 1, -1, 1, 0, 1, 0 };
+	const int32 OddStepRow[] = { 0, 0, 1, 1, -1, -1 };
+	for (int32 Dir = 0; Dir < 6 && HexIndex == INDEX_NONE; ++Dir)
+	{
+		int32 Col = Home.X;
+		int32 Row = Home.Y;
+		bool bOnFloor = true;
+		for (int32 StepIndex = 0; StepIndex < Hexes; ++StepIndex)
+		{
+			const bool bOdd = (Row & 1) != 0;
+			Col += bOdd ? OddStepCol[Dir] : EvenStepCol[Dir];
+			Row += bOdd ? OddStepRow[Dir] : EvenStepRow[Dir];
+			if (!SolidStrongholdFurniture::FindCell(Cells, Col, Row))
+			{
+				bOnFloor = false;
+				break;
+			}
+		}
+		if (!bOnFloor)
+		{
+			continue;
+		}
+		SolidStrongholdFurniture::FPlacedFurnishing Candidate = Home;
+		Candidate.X = Col;
+		Candidate.Y = Row;
+		Candidate.RotationDeg = FurnishingsPanel.HeldFurnishingRotationDeg();
+		if (!FurnishingsPanel.CanPlace(Candidate))
+		{
+			continue;
+		}
+		for (int32 Index = 0; Index < Cells.Num(); ++Index)
+		{
+			if (Cells[Index].Col == Col && Cells[Index].Row == Row)
+			{
+				DestX = Col;
+				DestY = Row;
+				HexIndex = Index;
+				break;
+			}
+		}
+	}
+	if (HexIndex == INDEX_NONE)
+	{
+		UE_LOG(LogSolid, Warning,
+			TEXT("Auto play move furniture: no free cell %d hexes from (%d, %d)."),
+			Hexes, Home.X, Home.Y);
+		return false;
+	}
+
+	APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController());
+	float FloorZ = 0.f;
+	if (!PlayerController || !Interior->ArrangeFloorZ(0, FloorZ))
+	{
+		return false;
+	}
+	const FVector Local = Interior->HexPointInRoom(
+		FVector(Cells[HexIndex].Center.X, Cells[HexIndex].Center.Y, FloorZ));
+	const FVector World = Interior->GetActorTransform().TransformPosition(Local);
+	FVector2D Screen = FVector2D::ZeroVector;
+	int32 SizeX = 0;
+	int32 SizeY = 0;
+	PlayerController->GetViewportSize(SizeX, SizeY);
+	const bool bProjected = PlayerController->ProjectWorldLocationToScreen(World, Screen);
+	const bool bOnScreen = bProjected
+		&& Screen.X >= 0.f
+		&& Screen.Y >= 0.f
+		&& Screen.X < static_cast<float>(SizeX)
+		&& Screen.Y < static_cast<float>(SizeY);
+	if (!bOnScreen)
+	{
+		const float YawDeg = (World - Captain.GetActorLocation()).Rotation().Yaw;
+		Captain.AimRaven(
+			Captain.GetControlRotation().Pitch,
+			YawDeg,
+			Mode.GetSightManager().GetUserZoomArmLength());
+		UE_LOG(LogSolid, Warning,
+			TEXT("Auto play move furniture: cell (%d, %d) is off screen, aiming yaw %.0f."),
+			DestX, DestY, YawDeg);
+		return false;
+	}
+
+	ClickFloorHex(Mode, Captain, HexIndex);
+	if (!FurnishingsPanel.IsHoldingFurnishing())
 	{
 		Advance();
 	}

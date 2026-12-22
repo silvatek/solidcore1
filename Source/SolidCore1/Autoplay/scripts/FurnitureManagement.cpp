@@ -19,5 +19,7 @@ const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureC
 	FStep::TakePlayshot(TEXT("Take playshot of the selected chest")),
 	FStep::TurnFurniture(TEXT("Turn the chest 60 degrees")),
 	FStep::TakePlayshot(TEXT("Take playshot of the turned chest")),
+	FStep::MoveFurniture(TEXT("Move the chest 2 hexes"), 2),
+	FStep::TakePlayshot(TEXT("Take playshot of the moved chest")),
 	FStep::ToggleArrange(TEXT("Close furnishings")),
 };

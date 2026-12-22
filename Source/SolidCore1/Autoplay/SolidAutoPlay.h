@@ -64,6 +64,7 @@ public:
 		PlaceFurnishing,
 		SelectFurniturePiece,
 		TurnFurniture,
+		MoveFurniture,
 		AddJournalRecord,
 		Custom,
 	};
@@ -89,7 +90,7 @@ public:
 	 * ChooseStronghold, BuildSquad, PortalToMarker, Pause, EnableSight,
 	 * FaceDirection, TakePlayshot, OpenMainMenu, SelectMenuItem, ClickButton, CancelPanel,
 	 * ToggleArrange, OpenFurnishings, ClickFurnishingRow, PlaceFurnishing,
-	 * SelectFurniturePiece, TurnFurniture, AddJournalRecord, and Custom build one.
+	 * SelectFurniturePiece, TurnFurniture, MoveFurniture, AddJournalRecord, and Custom build one.
 	 * A later helper fills the one field that row also reads.
 	 */
 	struct FStep
@@ -435,6 +436,16 @@ public:
 			return Step;
 		}
 
+		/** Clicks a free cell that many hexes from the held piece, then puts it down. */
+		static constexpr FStep MoveFurniture(const TCHAR* Summary, const int32 Hexes)
+		{
+			FStep Step;
+			Step.Type = EStepType::MoveFurniture;
+			Step.Name = Summary;
+			Step.MenuNumber = Hexes;
+			return Step;
+		}
+
 		/** Presses Q. The held piece turns 60 degrees. */
 		static constexpr FStep TurnFurniture(const TCHAR* Summary)
 		{
@@ -580,7 +591,7 @@ public:
 	 * A new company portals to Dragongate, builds an Imperious Tower, wakes on the first floor, opens furnishings, pictures the panel, selects the chest, pictures that, and closes it.
 	 */
 	static const FStep Furniture[];
-	static constexpr int32 FurnitureCount = 12;
+	static constexpr int32 FurnitureCount = 14;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;
@@ -777,6 +788,7 @@ private:
 	bool TickPlaceFurnishing(ASolidGameMode& Mode, ASolidCharacter& Captain);
 	bool TickSelectFurniturePiece(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickTurnFurniture(ASolidGameMode& Mode, ASolidCharacter& Captain);
+	bool TickMoveFurniture(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickSelectMenuItem(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickClickButton(ASolidGameMode& Mode, ASolidCharacter& Captain, const FStep& Step);
 	bool TickCancelPanel(ASolidGameMode& Mode, ASolidCharacter& Captain);

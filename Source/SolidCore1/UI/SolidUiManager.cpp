@@ -237,6 +237,34 @@ TArray<FSolidUiPanel*> USolidUiManager::AllUiPanels()
 	};
 }
 
+bool USolidUiManager::LaunchPanelFromClick(
+	const float X,
+	const float Y,
+	const FVector& Origin,
+	const FVector& Direction,
+	UWorld* LiveWorld)
+{
+	for (FSolidUiPanel* UiPanel : AllUiPanels())
+	{
+		if (!UiPanel
+			|| !UiPanel->IsLaunchClick(X, Y, Origin, Direction, LiveWorld))
+		{
+			continue;
+		}
+		if (!UiPanel->IsOpen())
+		{
+			Show(LiveWorld, *UiPanel);
+		}
+		else
+		{
+			UiPanel->AfterShow(LiveWorld);
+		}
+		RefreshShownWidget();
+		return true;
+	}
+	return false;
+}
+
 USolidUiManager::~USolidUiManager()
 {
 	UnbindInput();
@@ -941,8 +969,11 @@ void USolidUiManager::HandleWorldUiClick()
 	{
 		return;
 	}
+	if (IsOverlaid() || Captain->IsSquadFormationDrillActive())
+	{
+		return;
+	}
 
-	const bool bOverlay = IsOverlaid() || Captain->IsSquadFormationDrillActive();
 	float MouseX = 0.f;
 	float MouseY = 0.f;
 	bool bHasMouse = PC->GetMousePosition(MouseX, MouseY);
@@ -969,7 +1000,7 @@ void USolidUiManager::HandleWorldUiClick()
 		bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
 	}
 	const bool bPointer = bHasMouse && SolidPointer::ShouldDraw(true, bRightDown);
-	if (!SolidPointer::AcceptsPointer(bPointer, bOverlay))
+	if (!bPointer)
 	{
 		return;
 	}
@@ -1008,57 +1039,36 @@ void USolidUiManager::HandleWorldUiClick()
 		}
 	}
 
-	if (!bOverlay)
+	for (TActorIterator<ASolidStrongholdInterior> Interior(LiveWorld); Interior; ++Interior)
 	{
-		for (TActorIterator<ASolidStrongholdInterior> Interior(LiveWorld); Interior; ++Interior)
+		const int32 Count = Interior->ArrangeSignCount();
+		for (int32 Index = 0; Index < Count; ++Index)
 		{
-			const int32 Count = Interior->ArrangeSignCount();
-			for (int32 Index = 0; Index < Count; ++Index)
+			const UStaticMeshComponent* Plate = Interior->GetArrangeSignPlate(Index);
+			if (!Plate)
 			{
-				const UStaticMeshComponent* Plate = Interior->GetArrangeSignPlate(Index);
-				if (!Plate)
-				{
-					continue;
-				}
-				const FBox Box = Plate->CalcBounds(Plate->GetComponentTransform()).GetBox();
-				if (SolidPointer::RayHitsBox(Origin, Direction, Box, SolidClickMove::MaxRayCm))
-				{
-					GameMode->ToggleArrangeFurniture(IsOverlaid());
-					return;
-				}
+				continue;
+			}
+			const FBox Box = Plate->CalcBounds(Plate->GetComponentTransform()).GetBox();
+			if (SolidPointer::RayHitsBox(Origin, Direction, Box, SolidClickMove::MaxRayCm))
+			{
+				GameMode->ToggleArrangeFurniture(IsOverlaid());
+				return;
 			}
 		}
 	}
 
+	if (!GameMode->IsArrangingFurniture() && Captain->WorldClickUnderPointer())
+	{
+		return;
+	}
+
+	if (LaunchPanelFromClick(MouseX, MouseY, Origin, Direction, LiveWorld))
+	{
+		return;
+	}
 	if (!GameMode->IsArrangingFurniture())
 	{
-		if (Captain->WorldClickUnderPointer())
-		{
-			return;
-		}
-		if (GetMessagePopup().IsOpen())
-		{
-			return;
-		}
-
-		for (FSolidUiPanel* UiPanel : AllUiPanels())
-		{
-			if (!UiPanel
-				|| !UiPanel->IsLaunchClick(MouseX, MouseY, Origin, Direction, LiveWorld))
-			{
-				continue;
-			}
-			if (!UiPanel->IsOpen())
-			{
-				Show(LiveWorld, *UiPanel);
-			}
-			else
-			{
-				UiPanel->AfterShow(LiveWorld);
-			}
-			RefreshShownWidget();
-			return;
-		}
 		return;
 	}
 	GameMode->UpdateArrangePointer(Origin, Direction, true);

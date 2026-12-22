@@ -188,6 +188,13 @@ private:
 	void SetHandlers(FSolidUiPanel& UiPanel);
 	/** Every panel this manager owns. */
 	TArray<FSolidUiPanel*> AllUiPanels();
+	/** Opens the first panel that says this world click launches it. */
+	bool LaunchPanelFromClick(
+		float X,
+		float Y,
+		const FVector& Origin,
+		const FVector& Direction,
+		UWorld* LiveWorld);
 	/** Keeps the open journal, company choice, squad builder, inventory, and furnishing column current. */
 	void RefreshOpenPanels();
 	void MoveFromInput(int32 Delta);

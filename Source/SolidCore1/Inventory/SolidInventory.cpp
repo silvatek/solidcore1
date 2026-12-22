@@ -601,7 +601,7 @@ bool FSolidInventory::IsLaunchClick(
 	(void)X;
 	(void)Y;
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
+	if (!GameMode || GameMode->IsArrangingFurniture())
 	{
 		return false;
 	}

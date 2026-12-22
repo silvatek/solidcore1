@@ -1854,6 +1854,7 @@ bool ASolidGameMode::TeleportSquadToTown(const int32 TownId)
 
 	Captain->ArriveByPortal(NewLoc, Captain->GetActorRotation().Yaw);
 	Streamer->RelocateCompanionsByDelta(Delta);
+	NoteTownEntry(TownId);
 	RefreshEvents();
 
 	UE_LOG(LogSolid, Warning,

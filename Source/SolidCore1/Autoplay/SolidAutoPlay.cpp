@@ -2174,6 +2174,13 @@ bool FSolidAutoPlay::TickPortal(
 	const FVector NewLoc(WorldXY.X, WorldXY.Y, LandZ + CapsuleHalf + Streamer->SnapHeightPadding);
 	Captain.ArriveByPortal(NewLoc, Captain.GetActorRotation().Yaw);
 	Streamer->RelocateCompanionsByDelta(Delta);
+	if (Step.MarkKind == ESolidWorldChartMarkKind::Town && Step.MarkName)
+	{
+		if (const SolidTowns::FTownInfo* Town = SolidTowns::FindByName(FString(Step.MarkName)))
+		{
+			Mode.NoteTownEntry(Town->Id);
+		}
+	}
 	Advance();
 	return false;
 }

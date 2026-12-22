@@ -4,6 +4,11 @@
 #include "SolidContentPaths.h"
 #include "SolidGameInstance.h"
 #include "SolidGameMode.h"
+#include "SolidGameState.h"
+#include "Company/SolidCaptain.h"
+#include "Company/SolidCompany.h"
+#include "Events/SolidEvents.h"
+#include "Towns/SolidTowns.h"
 #include "GameFramework/Pawn.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -94,6 +99,45 @@ bool FSolidGameModePawnResolutionTest::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("pawn is SolidCharacter or subclass"),
 		GameMode->DefaultPawnClass->IsChildOf(ASolidCharacter::StaticClass()));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidGameModePortalTownTest,
+	"SolidCore1.GameMode.PortalTown",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidGameModePortalTownTest::RunTest(const FString& Parameters)
+{
+	USolidGameInstance* Instance = NewObject<USolidGameInstance>();
+	UTEST_NOT_NULL(TEXT("game instance"), Instance);
+	ASolidGameMode* GameMode = NewObject<ASolidGameMode>(Instance);
+	UTEST_NOT_NULL(TEXT("gamemode"), GameMode);
+	USolidGameState* State = Instance->GetConfiguration();
+	UTEST_NOT_NULL(TEXT("play state"), State);
+	USolidCompany* Company = GameMode->GetCompany();
+	UTEST_NOT_NULL(TEXT("company"), Company);
+	USolidCaptain* Captain = Company->GetCaptain();
+	UTEST_NOT_NULL(TEXT("captain"), Captain);
+
+	TestEqual(
+		TEXT("a new game starts at Meagre"),
+		static_cast<uint8>(State->MaxStrongholdSize),
+		static_cast<uint8>(ESolidStrongholdSize::Meagre));
+
+	GameMode->NoteTownEntry(SolidTowns::Dragongate);
+
+	const int32 DragongateIndex = SolidEvents::FindIndexById(SolidEvents::IdEnterDragongate);
+	TestTrue(TEXT("Enter Dragongate has an index"), DragongateIndex != INDEX_NONE);
+	if (DragongateIndex != INDEX_NONE)
+	{
+		TestTrue(TEXT("the destination town fires Enter Dragongate"), State->bFired[DragongateIndex]);
+	}
+	TestEqual(TEXT("the captain occupies Dragongate"), Captain->OccupiedTown, SolidTowns::Dragongate);
+	TestEqual(
+		TEXT("Enter Dragongate unlocks every stronghold size"),
+		static_cast<uint8>(State->MaxStrongholdSize),
+		static_cast<uint8>(ESolidStrongholdSize::Imperious));
 	return true;
 }
 

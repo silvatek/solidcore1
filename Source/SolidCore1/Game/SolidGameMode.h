@@ -194,6 +194,9 @@ public:
 	 */
 	bool TeleportSquadToTown(int32 TownId);
 
+	/** Record one enter-town event and apply its sight, title, and bridge repair. */
+	void NoteTownEntry(int32 TownId);
+
 	/**
 	 * Place the company for the current debug shot, then capture a playshot.
 	 * The place, the squad, the sight, and the facing live in SolidDebugShot.
@@ -333,8 +336,6 @@ protected:
 	void RefreshEvents();
 	/** Start -Autoplay= once. The open world does this from RefreshEvents. A resume that opens the stronghold first does it there. */
 	void TryLaunchAutoplay();
-	/** Record one enter-town event and apply its sight, title, and bridge repair. */
-	void NoteTownEntry(int32 TownId);
 	/** Show a message, send the captain into the cave, or place encounters waiting on a fired event. */
 	void PresentEventResult(const SolidEvents::FResult& Result);
 	/**

@@ -10,6 +10,8 @@
 class FSolidFurnishings : public FSolidUiPanel
 {
 public:
+	inline static constexpr const TCHAR* CloseLabel = TEXT("Close");
+
 	/** The panel sits beside arrange. Play continues while it is up. */
 	virtual bool IsOverlay() const override;
 	virtual void AfterShow(UWorld* LiveWorld) override;

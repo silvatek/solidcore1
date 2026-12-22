@@ -12,6 +12,7 @@ A developer migrates `FSolidFurnishingColumn` to `FSolidFurnishings`. That panel
 - `FSolidFurnishings` stays visible while furniture arrange mode is on.
 - The hex grid is displayed on the floor only when the furniture panel is open.
 - The panel lists the current candidate furniture.
+- A Close button sits below the furniture list.
 - Clicking an empty hex still asks what can go there.
 - A piece can be dragged from the list and dropped onto a hex tile.
 - Play continues underneath the panel.

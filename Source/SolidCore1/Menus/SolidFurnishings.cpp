@@ -6,12 +6,16 @@
 #include "HUD/SolidPointer.h"
 #include "Player/SolidClickMove.h"
 #include "SolidGameMode.h"
+#include "UI/SolidUiLook.h"
 #include "UI/SolidUiManager.h"
 #include "Strongholds/Actors/SolidStrongholdInterior.h"
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
 #include "Styling/CoreStyle.h"
 #include "UI/SolidUiTheme.h"
+#include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
+#include "Widgets/Layout/SBox.h"
+#include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
 
 bool FSolidFurnishings::IsOverlay() const
@@ -96,6 +100,11 @@ bool FSolidFurnishings::HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld*
 		return false;
 	}
 	GameMode->UpdateArrangePointer(Mouse.Origin, Mouse.Direction, true);
+	if (Mouse.bHasMouse && IsOpen() && CloseContains(Mouse.Absolute.X, Mouse.Absolute.Y))
+	{
+		RequestClose();
+		return true;
+	}
 	int32 Row = INDEX_NONE;
 	if (Mouse.bHasMouse && IsOpen() && SelectAt(Mouse.Absolute.X, Mouse.Absolute.Y))
 	{
@@ -117,6 +126,32 @@ void FSolidFurnishings::BuildWidget()
 	BuildList();
 	const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 	const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
+	TSharedRef<SButton> Close = SolidUiLook::SelectedButton(
+		CloseLabel,
+		FOnClicked::CreateLambda([this]()
+		{
+			RequestClose();
+			return FReply::Handled();
+		}));
+	CloseButton = Close;
+	TSharedRef<SVerticalBox> Body = SNew(SVerticalBox)
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		[
+			Rows.ToSharedRef()
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.HAlign(HAlign_Center)
+		.Padding(FMargin(0.f, 12.f, 0.f, 0.f))
+		[
+			SNew(SBox)
+			.MinDesiredWidth(96.f)
+			.HeightOverride(36.f)
+			[
+				Close
+			]
+		];
 	Widget = SNew(SOverlay)
 		.Visibility(EVisibility::HitTestInvisible)
 		+ SOverlay::Slot()
@@ -136,7 +171,7 @@ void FSolidFurnishings::BuildWidget()
 				.BorderBackgroundColor(Palette.Fill)
 				.Padding(FMargin(8.f))
 				[
-					Rows.ToSharedRef()
+					Body
 				]
 			]
 		];

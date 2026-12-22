@@ -778,6 +778,9 @@ public:
 	bool TakeConfirm();
 	/** Cancel asks the manager to take the page down. Confirm enters the chosen stronghold. */
 	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
+	virtual bool HandlesOverlayClick() const override;
+	virtual bool TakePendingConfirmClick() override;
+	virtual bool ConfirmAfterSelect() override;
 
 	virtual bool SelectAt(float X, float Y) override;
 

@@ -1011,66 +1011,14 @@ void USolidUiManager::PollOverlayClick()
 		}
 	}
 
-	if (GetMainMenu().IsOpen())
+	if (Panel && Panel->HandlesOverlayClick())
 	{
-		if (bHasPoint
-			&& SelectAt(X, Y)
-			&& GetMainMenu().ChooseCurrent()
-			&& GetMainMenu().TakeChosenRow())
+		bool bConfirmClick = Panel->TakePendingConfirmClick();
+		if (bHasPoint && SelectAt(X, Y))
 		{
-			Confirm();
+			bConfirmClick = Panel->ConfirmAfterSelect() || bConfirmClick;
 		}
-		return;
-	}
-	if (GetConfirmation().IsOpen())
-	{
-		const bool bChosen = GetConfirmation().TakeChosen();
-		const bool bSelected = bHasPoint && SelectAt(X, Y);
-		if (bChosen || bSelected)
-		{
-			Confirm();
-		}
-		return;
-	}
-	if (GetPortal().IsOpen())
-	{
-		if (bHasPoint
-			&& SelectAt(X, Y)
-			&& GetPortal().ChooseCurrent()
-			&& GetPortal().TakeChosenRow())
-		{
-			Confirm();
-		}
-		return;
-	}
-	if (GetCompanySelect().IsOpen())
-	{
-		FSolidCompanySelect& Choice = GetCompanySelect();
-		const bool bChosen = Choice.TakeChosen();
-		const bool bButton = bHasPoint && SelectAt(X, Y);
-		if (bChosen || bButton)
-		{
-			Confirm();
-		}
-		return;
-	}
-	if (GetStrongholdName().IsOpen())
-	{
-		FSolidStrongholdName& NamePage = GetStrongholdName();
-		const bool bChosen = NamePage.TakeConfirm();
-		const bool bSelected = bHasPoint && SelectAt(X, Y);
-		if (bChosen || (bSelected && NamePage.TakeConfirm()))
-		{
-			Confirm();
-		}
-		return;
-	}
-	if (GetStrongholdSite().IsOpen())
-	{
-		FSolidStrongholdSite& SitePage = GetStrongholdSite();
-		const bool bChosen = SitePage.TakeConfirm();
-		const bool bSelected = bHasPoint && SelectAt(X, Y);
-		if (bChosen || (bSelected && SitePage.TakeConfirm()))
+		if (bConfirmClick)
 		{
 			Confirm();
 		}
@@ -1364,7 +1312,17 @@ void USolidUiManager::PollSquadBuilderPointer()
 	}
 	if (bDown && !bSquadPointerWasDown && bHasPoint)
 	{
-		Page.Press(X, Y, LiveWorld);
+		if (SelectAt(X, Y))
+		{
+			if (LiveWorld && LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			{
+				Confirm();
+			}
+		}
+		else
+		{
+			Page.Press(X, Y, LiveWorld);
+		}
 	}
 	else if (!bDown && bSquadPointerWasDown)
 	{

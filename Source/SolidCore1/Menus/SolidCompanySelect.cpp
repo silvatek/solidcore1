@@ -319,6 +319,21 @@ bool FSolidCompanySelect::ConfirmButton(UWorld* LiveWorld)
 	return false;
 }
 
+bool FSolidCompanySelect::HandlesOverlayClick() const
+{
+	return true;
+}
+
+bool FSolidCompanySelect::TakePendingConfirmClick()
+{
+	return TakeChosen();
+}
+
+bool FSolidCompanySelect::ConfirmAfterSelect()
+{
+	return true;
+}
+
 FSolidPanelResult FSolidCompanySelect::Confirm(UWorld* LiveWorld)
 {
 	FSolidPanelResult Result;

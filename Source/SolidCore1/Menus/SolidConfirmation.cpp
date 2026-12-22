@@ -174,6 +174,21 @@ bool FSolidConfirmation::TakeChosen()
 	return bWasChosen;
 }
 
+bool FSolidConfirmation::HandlesOverlayClick() const
+{
+	return true;
+}
+
+bool FSolidConfirmation::TakePendingConfirmClick()
+{
+	return TakeChosen();
+}
+
+bool FSolidConfirmation::ConfirmAfterSelect()
+{
+	return true;
+}
+
 FSolidPanelResult FSolidConfirmation::Confirm(UWorld* LiveWorld)
 {
 	(void)LiveWorld;

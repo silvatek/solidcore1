@@ -37,6 +37,9 @@ public:
 	bool TakeChosen();
 	/** OK asks the manager to quit. Cancel asks the manager to hide the page. */
 	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
+	virtual bool HandlesOverlayClick() const override;
+	virtual bool TakePendingConfirmClick() override;
+	virtual bool ConfirmAfterSelect() override;
 
 protected:
 	virtual void BuildWidget() override;

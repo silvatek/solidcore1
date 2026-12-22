@@ -284,6 +284,8 @@ public:
 	bool Refresh(UWorld* LiveWorld);
 	void Press(float X, float Y, UWorld* LiveWorld);
 	void Release(float X, float Y, UWorld* LiveWorld);
+	/** True when the point hits Confirm. */
+	virtual bool SelectAt(float X, float Y) override;
 	void Scroll(float X, float Y, float Wheel);
 	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 

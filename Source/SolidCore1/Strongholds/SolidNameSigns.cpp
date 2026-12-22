@@ -232,6 +232,21 @@ bool FSolidStrongholdName::Accept(FString& OutKept)
 	return true;
 }
 
+bool FSolidStrongholdName::HandlesOverlayClick() const
+{
+	return true;
+}
+
+bool FSolidStrongholdName::TakePendingConfirmClick()
+{
+	return TakeConfirm();
+}
+
+bool FSolidStrongholdName::ConfirmAfterSelect()
+{
+	return TakeConfirm();
+}
+
 FSolidPanelResult FSolidStrongholdName::Confirm(UWorld* LiveWorld)
 {
 	FSolidPanelResult Result;

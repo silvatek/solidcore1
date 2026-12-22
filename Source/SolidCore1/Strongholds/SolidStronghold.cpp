@@ -761,6 +761,21 @@ bool FSolidStrongholdSite::TakeConfirm()
 	return bChosen;
 }
 
+bool FSolidStrongholdSite::HandlesOverlayClick() const
+{
+	return true;
+}
+
+bool FSolidStrongholdSite::TakePendingConfirmClick()
+{
+	return TakeConfirm();
+}
+
+bool FSolidStrongholdSite::ConfirmAfterSelect()
+{
+	return TakeConfirm();
+}
+
 FSolidPanelResult FSolidStrongholdSite::Confirm(UWorld* LiveWorld)
 {
 	FSolidPanelResult Result;

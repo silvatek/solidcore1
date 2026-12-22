@@ -291,6 +291,21 @@ FSolidPanelResult FSolidUiPanel::Confirm(UWorld* LiveWorld)
 	return FSolidPanelResult();
 }
 
+bool FSolidUiPanel::HandlesOverlayClick() const
+{
+	return false;
+}
+
+bool FSolidUiPanel::TakePendingConfirmClick()
+{
+	return false;
+}
+
+bool FSolidUiPanel::ConfirmAfterSelect()
+{
+	return false;
+}
+
 bool FSolidUiPanel::SelectOptionWithText(const FString& Text)
 {
 	const int32 Count = GetRowCount();

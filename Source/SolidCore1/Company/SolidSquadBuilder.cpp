@@ -1214,10 +1214,6 @@ void FSolidSquadBuilder::Press(float X, float Y, UWorld* LiveWorld)
 	}
 	if (Hit.Kind == SolidSquadBuilder::EHit::Confirm)
 	{
-		if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
-		{
-			GameMode->GetUiManager().Confirm();
-		}
 		return;
 	}
 	SolidSquadBuilder::FDrag Next;
@@ -1227,6 +1223,12 @@ void FSolidSquadBuilder::Press(float X, float Y, UWorld* LiveWorld)
 	}
 	BeginDrag(Next);
 	Refresh(LiveWorld);
+}
+
+bool FSolidSquadBuilder::SelectAt(float X, float Y)
+{
+	PointerAbsolute(X, Y);
+	return HitAt(X, Y).Kind == SolidSquadBuilder::EHit::Confirm;
 }
 
 void FSolidSquadBuilder::Release(float X, float Y, UWorld* LiveWorld)

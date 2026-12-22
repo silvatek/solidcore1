@@ -74,6 +74,12 @@ public:
 	virtual void SelectNumberedOption(int32 Index);
 	/** Confirms this panel. The default does nothing and leaves the panel up. */
 	virtual FSolidPanelResult Confirm(UWorld* LiveWorld);
+	/** True when this panel handles its own overlay click. */
+	virtual bool HandlesOverlayClick() const;
+	/** True once after a click chose Confirm. The next ask clears it. */
+	virtual bool TakePendingConfirmClick();
+	/** True when the click that just selected should Confirm. */
+	virtual bool ConfirmAfterSelect();
 
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);

@@ -90,6 +90,9 @@ public:
 	bool TakeConfirm();
 	/** Keeps the draft name on the stronghold. The manager takes the page down. */
 	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
+	virtual bool HandlesOverlayClick() const override;
+	virtual bool TakePendingConfirmClick() override;
+	virtual bool ConfirmAfterSelect() override;
 
 	virtual bool SelectAt(float X, float Y) override;
 

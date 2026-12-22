@@ -142,6 +142,8 @@ public:
 	virtual void SelectNumberedOption(int32 Index) override;
 	/** Travels to the selected place. The manager takes the panel down after a successful arrival. */
 	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
+	virtual bool HandlesOverlayClick() const override;
+	virtual bool ConfirmAfterSelect() override;
 
 protected:
 	virtual void BuildWidget() override;

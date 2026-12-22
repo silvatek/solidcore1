@@ -174,6 +174,16 @@ void FSolidMainMenu::SetAvailability(const int32 NewMaxSquadSize, const USolidGa
 	RefreshRows();
 }
 
+bool FSolidMainMenu::HandlesOverlayClick() const
+{
+	return true;
+}
+
+bool FSolidMainMenu::ConfirmAfterSelect()
+{
+	return ChooseCurrent() && TakeChosenRow();
+}
+
 FSolidPanelResult FSolidMainMenu::Confirm(UWorld* LiveWorld)
 {
 	FSolidPanelResult Result;

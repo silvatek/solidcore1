@@ -9,6 +9,16 @@ void FSolidPortal::Open()
 	SetIndex(0);
 }
 
+bool FSolidPortal::HandlesOverlayClick() const
+{
+	return true;
+}
+
+bool FSolidPortal::ConfirmAfterSelect()
+{
+	return ChooseCurrent() && TakeChosenRow();
+}
+
 FSolidPanelResult FSolidPortal::Confirm(UWorld* LiveWorld)
 {
 	FSolidPanelResult Result;

@@ -89,7 +89,8 @@ namespace
 			{
 				return LayerId;
 			}
-			if (const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>())
+			const ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
+			if (GameMode)
 			{
 				const FSolidUiPanel* Shown = GameMode->GetUiManager().GetPanel();
 				if (Shown && Shown->HidesPointer())
@@ -98,19 +99,8 @@ namespace
 				}
 			}
 
-			float MouseX = 0.f;
-			float MouseY = 0.f;
-			bool bHasMouse = PC->GetMousePosition(MouseX, MouseY);
-			if (!bHasMouse)
-			{
-				if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-				{
-					FVector2D Position = FVector2D::ZeroVector;
-					bHasMouse = Viewport->GetMousePosition(Position);
-					MouseX = Position.X;
-					MouseY = Position.Y;
-				}
-			}
+			FSolidMouseInfo Mouse;
+			const bool bHasMouse = GameMode && GameMode->GetUiManager().QueryMouse(Mouse, false);
 			const bool bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
 			if (!SolidPointer::ShouldDraw(bHasMouse, bRightDown))
 			{
@@ -120,7 +110,7 @@ namespace
 			// Viewport mouse is already in the window. Desktop cursor pixels sit
 			// off by the window position, so a windowed menu misses the rows.
 			const float Scale = AllottedGeometry.Scale > 0.f ? AllottedGeometry.Scale : 1.f;
-			const FVector2D Hotspot(MouseX / Scale, MouseY / Scale);
+			const FVector2D Hotspot(Mouse.X / Scale, Mouse.Y / Scale);
 			const SolidUiTheme::FPalette Palette = SolidUiTheme::OakAndBronze();
 			const FSlateBrush* White = FCoreStyle::Get().GetBrush("WhiteBrush");
 			auto PaintLayer = [&](const FVector2D& At, const FLinearColor& Color)
@@ -911,27 +901,13 @@ void USolidUiManager::PollOverlayClick()
 		return;
 	}
 
-	float X = 0.f;
-	float Y = 0.f;
-	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
-	if (!bHasPoint && LiveWorld)
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			FVector2D Position = FVector2D::ZeroVector;
-			if (Viewport->GetMousePosition(Position))
-			{
-				X = Position.X;
-				Y = Position.Y;
-				bHasPoint = true;
-			}
-		}
-	}
+	FSolidMouseInfo Mouse;
+	const bool bHasPoint = QueryMouse(Mouse, false);
 
 	if (Panel && Panel->HandlesOverlayClick())
 	{
 		bool bConfirmClick = Panel->TakePendingConfirmClick();
-		if (bHasPoint && SelectAt(X, Y))
+		if (bHasPoint && SelectAt(Mouse.X, Mouse.Y))
 		{
 			bConfirmClick = Panel->ConfirmAfterSelect() || bConfirmClick;
 		}
@@ -943,7 +919,7 @@ void USolidUiManager::PollOverlayClick()
 	}
 	if (bHasPoint)
 	{
-		CloseAt(X, Y);
+		CloseAt(Mouse.X, Mouse.Y);
 	}
 }
 
@@ -965,7 +941,21 @@ void USolidUiManager::HandleWorldUiClick()
 	}
 
 	FSolidMouseInfo Mouse;
-	if (!QueryMouse(Mouse))
+	if (!QueryMouse(Mouse, true))
+	{
+		return;
+	}
+	// A world click needs the bronze pointer. Right-mouse look hides it.
+	bool bRightDown = false;
+	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
+	{
+		bRightDown = SolidPC->IsRightMouseHeld();
+	}
+	else
+	{
+		bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
+	}
+	if (!SolidPointer::ShouldDraw(true, bRightDown) || Mouse.Direction.IsNearlyZero())
 	{
 		return;
 	}
@@ -992,7 +982,7 @@ void USolidUiManager::HandleWorldUiClick()
 	}
 }
 
-bool USolidUiManager::QueryMouse(FSolidMouseInfo& Mouse)
+bool USolidUiManager::QueryMouse(FSolidMouseInfo& Mouse, const bool bRay) const
 {
 	UWorld* LiveWorld = World.Get();
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
@@ -1017,28 +1007,19 @@ bool USolidUiManager::QueryMouse(FSolidMouseInfo& Mouse)
 		}
 	}
 	Mouse.Absolute = ViewportAbsoluteFromMouse(LiveWorld, Mouse.X, Mouse.Y);
-	// A world click needs the bronze pointer. Right-mouse look hides it.
-	bool bRightDown = false;
-	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
-	{
-		bRightDown = SolidPC->IsRightMouseHeld();
-	}
-	else
-	{
-		bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
-	}
-	if (!Mouse.bHasMouse || !SolidPointer::ShouldDraw(true, bRightDown))
+	if (!Mouse.bHasMouse)
 	{
 		return false;
+	}
+	if (!bRay)
+	{
+		return true;
 	}
 
 	// Turn the pointer into a world ray. The screen point is the fallback.
-	if (!(PC->DeprojectMousePositionToWorld(Mouse.Origin, Mouse.Direction) && !Mouse.Direction.IsNearlyZero())
-		&& !(Mouse.bHasMouse
-			&& PC->DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, Mouse.Origin, Mouse.Direction)
-			&& !Mouse.Direction.IsNearlyZero()))
+	if (!(PC->DeprojectMousePositionToWorld(Mouse.Origin, Mouse.Direction) && !Mouse.Direction.IsNearlyZero()))
 	{
-		return false;
+		PC->DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, Mouse.Origin, Mouse.Direction);
 	}
 	return true;
 }
@@ -1086,25 +1067,11 @@ void USolidUiManager::PollSquadBuilderPointer()
 		return;
 	}
 
-	float X = 0.f;
-	float Y = 0.f;
-	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
-	if (!bHasPoint && LiveWorld)
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			FVector2D Position = FVector2D::ZeroVector;
-			if (Viewport->GetMousePosition(Position))
-			{
-				X = Position.X;
-				Y = Position.Y;
-				bHasPoint = true;
-			}
-		}
-	}
+	FSolidMouseInfo Mouse;
+	const bool bHasPoint = QueryMouse(Mouse, false);
 	if (bDown && !bSquadPointerWasDown && bHasPoint)
 	{
-		if (SelectAt(X, Y))
+		if (SelectAt(Mouse.X, Mouse.Y))
 		{
 			if (LiveWorld && LiveWorld->GetAuthGameMode<ASolidGameMode>())
 			{
@@ -1113,14 +1080,14 @@ void USolidUiManager::PollSquadBuilderPointer()
 		}
 		else
 		{
-			SquadBuilderPanel.Press(X, Y, LiveWorld);
+			SquadBuilderPanel.Press(Mouse.X, Mouse.Y, LiveWorld);
 		}
 	}
 	else if (!bDown && bSquadPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			SquadBuilderPanel.Release(X, Y, LiveWorld);
+			SquadBuilderPanel.Release(Mouse.X, Mouse.Y, LiveWorld);
 		}
 		else
 		{
@@ -1171,28 +1138,13 @@ void USolidUiManager::PollMenuPointerHover()
 		bMenuPointerSampled = false;
 	}
 
-	float X = 0.f;
-	float Y = 0.f;
-	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
-	if (!bHasPoint && LiveWorld)
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			FVector2D Position = FVector2D::ZeroVector;
-			if (Viewport->GetMousePosition(Position))
-			{
-				X = Position.X;
-				Y = Position.Y;
-				bHasPoint = true;
-			}
-		}
-	}
-	if (!bHasPoint)
+	FSolidMouseInfo Mouse;
+	if (!QueryMouse(Mouse, false))
 	{
 		return;
 	}
 
-	const FVector2D Position(X, Y);
+	const FVector2D Position(Mouse.X, Mouse.Y);
 	if (bMenuPointerSampled && Position.Equals(MenuPointerSample, 0.5f))
 	{
 		return;
@@ -1201,7 +1153,7 @@ void USolidUiManager::PollMenuPointerHover()
 	MenuPointerSample = Position;
 	if (bMainMenuOpen || bConfirmationOpen || bPortalOpen)
 	{
-		SelectAt(X, Y);
+		SelectAt(Mouse.X, Mouse.Y);
 	}
 }
 

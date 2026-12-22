@@ -1,5 +1,6 @@
 #include "SolidInventory.h"
 #include "SolidGameMode.h"
+#include "UI/SolidUiManager.h"
 #include "SolidGameState.h"
 #include "Company/SolidCompany.h"
 #include "SolidStronghold.h"
@@ -515,32 +516,18 @@ bool FSolidInventory::Poll(UWorld* LiveWorld, const bool bDown)
 		return false;
 	}
 
-	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-	float X = 0.f;
-	float Y = 0.f;
-	bool bHasPoint = PC && PC->GetMousePosition(X, Y);
-	if (!bHasPoint && LiveWorld)
-	{
-		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-		{
-			FVector2D Position = FVector2D::ZeroVector;
-			if (Viewport->GetMousePosition(Position))
-			{
-				X = Position.X;
-				Y = Position.Y;
-				bHasPoint = true;
-			}
-		}
-	}
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	FSolidMouseInfo Mouse;
+	const bool bHasPoint = GameMode && GameMode->GetUiManager().QueryMouse(Mouse, false);
 	if (bDown && !bPointerWasDown && bHasPoint)
 	{
-		Press(X, Y, LiveWorld);
+		Press(Mouse.X, Mouse.Y, LiveWorld);
 	}
 	else if (!bDown && bPointerWasDown)
 	{
 		if (bHasPoint)
 		{
-			Release(X, Y, LiveWorld);
+			Release(Mouse.X, Mouse.Y, LiveWorld);
 		}
 		else
 		{

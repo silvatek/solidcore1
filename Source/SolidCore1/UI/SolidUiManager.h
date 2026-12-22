@@ -181,6 +181,8 @@ public:
 	/** A letter, digit, space, or Backspace while the name page is open. */
 	void NameSignKey(FKey Key);
 	void UnbindInput();
+	/** Reads the mouse point and the absolute point. When bRay is true, also fills the world ray. False when there is no mouse point. */
+	bool QueryMouse(FSolidMouseInfo& Mouse, bool bRay) const;
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
@@ -188,8 +190,6 @@ private:
 	void SetHandlers(FSolidUiPanel& UiPanel);
 	/** Every panel this manager owns. */
 	TArray<FSolidUiPanel*> AllUiPanels();
-	/** Reads the mouse, the bronze pointer, and the world ray. False when that click cannot be used. */
-	bool QueryMouse(FSolidMouseInfo& Mouse);
 	/** Opens the first panel that says this world click launches it. */
 	bool LaunchPanelFromClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
 	/** Keeps the open journal, company choice, squad builder, inventory, and furnishing column current. */

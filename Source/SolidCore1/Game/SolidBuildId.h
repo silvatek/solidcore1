@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1189")
+#define SOLID_BUILD_ID TEXT("SC1-1190")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Name-sign and arrange clicks live on their panels, and world clicks share one mouse query.")
+#define SOLID_BUILD_NOTE TEXT("Pointer polls share QueryMouse, and only a world click asks for the ray.")
 #endif

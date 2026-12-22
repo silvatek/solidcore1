@@ -1,9 +1,14 @@
 #include "SolidNameSigns.h"
 #include "Company/SolidCompany.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "HUD/SolidPointer.h"
+#include "Player/SolidClickMove.h"
 #include "SolidCharacter.h"
 #include "SolidGameMode.h"
+#include "Strongholds/SolidNameSign.h"
 #include "Strongholds/SolidStronghold.h"
 #include "Towns/SolidTownSigns.h"
 #include "UI/SolidUiTheme.h"
@@ -230,6 +235,40 @@ bool FSolidStrongholdName::Accept(FString& OutKept)
 	}
 	OutKept = Kept;
 	return true;
+}
+
+bool FSolidStrongholdName::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
+{
+	if (!LiveWorld)
+	{
+		return false;
+	}
+	for (TActorIterator<ASolidNameSign> Sign(LiveWorld); Sign; ++Sign)
+	{
+		const UStaticMeshComponent* Parts[] = { Sign->GetPoleMesh(), Sign->GetBoardMesh() };
+		for (const UStaticMeshComponent* Part : Parts)
+		{
+			if (!Part)
+			{
+				continue;
+			}
+			const FBox Box = Part->CalcBounds(Part->GetComponentTransform()).GetBox();
+			if (!SolidPointer::RayHitsBox(Mouse.Origin, Mouse.Direction, Box, SolidClickMove::MaxRayCm))
+			{
+				continue;
+			}
+			ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
+			const USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
+			const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+			if (!Stronghold)
+			{
+				return false;
+			}
+			Open(Stronghold->Name);
+			return true;
+		}
+	}
+	return false;
 }
 
 bool FSolidStrongholdName::HandlesOverlayClick() const

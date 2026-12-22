@@ -33,13 +33,6 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Framework/Application/SlateApplication.h"
-#include "EngineUtils.h"
-#include "Components/StaticMeshComponent.h"
-#include "Player/SolidClickMove.h"
-#include "Strongholds/SolidNameSign.h"
-#include "Strongholds/Actors/SolidStrongholdInterior.h"
-#include "Strongholds/Furnishings/Actors/SolidFurnishing.h"
-#include "Vegetation/SolidForage.h"
 #include "Rendering/DrawElements.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
@@ -237,17 +230,12 @@ TArray<FSolidUiPanel*> USolidUiManager::AllUiPanels()
 	};
 }
 
-bool USolidUiManager::LaunchPanelFromClick(
-	const float X,
-	const float Y,
-	const FVector& Origin,
-	const FVector& Direction,
-	UWorld* LiveWorld)
+bool USolidUiManager::LaunchPanelFromClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
 	for (FSolidUiPanel* UiPanel : AllUiPanels())
 	{
 		if (!UiPanel
-			|| !UiPanel->IsLaunchClick(X, Y, Origin, Direction, LiveWorld))
+			|| !UiPanel->IsLaunchClick(Mouse, LiveWorld))
 		{
 			continue;
 		}
@@ -961,6 +949,7 @@ void USolidUiManager::PollOverlayClick()
 
 void USolidUiManager::HandleWorldUiClick()
 {
+	// The click needs the world, the player, the captain, and the game mode.
 	UWorld* LiveWorld = World.Get();
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
@@ -969,27 +958,66 @@ void USolidUiManager::HandleWorldUiClick()
 	{
 		return;
 	}
+	// An overlay or the squad formation drill takes the click instead.
 	if (IsOverlaid() || Captain->IsSquadFormationDrillActive())
 	{
 		return;
 	}
 
-	float MouseX = 0.f;
-	float MouseY = 0.f;
-	bool bHasMouse = PC->GetMousePosition(MouseX, MouseY);
-	if (!bHasMouse)
+	FSolidMouseInfo Mouse;
+	if (!QueryMouse(Mouse))
+	{
+		return;
+	}
+
+	if (GetFurnishingColumn().HandleArrangeSignClick(Mouse, LiveWorld, IsOverlaid()))
+	{
+		return;
+	}
+
+	// A passage, a forage pile, or a stronghold site belongs to the captain.
+	if (!GameMode->IsArrangingFurniture() && Captain->WorldClickUnderPointer())
+	{
+		return;
+	}
+
+	if (LaunchPanelFromClick(Mouse, LiveWorld))
+	{
+		return;
+	}
+	// While arranging, the column takes the click and the page is refreshed.
+	if (GetFurnishingColumn().HandleArrangeClick(Mouse, LiveWorld))
+	{
+		RefreshShownWidget();
+	}
+}
+
+bool USolidUiManager::QueryMouse(FSolidMouseInfo& Mouse)
+{
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	if (!LiveWorld || !PC)
+	{
+		return false;
+	}
+
+	// Read the mouse. The viewport is the fallback when the controller has no point.
+	Mouse.bHasMouse = PC->GetMousePosition(Mouse.X, Mouse.Y);
+	if (!Mouse.bHasMouse)
 	{
 		if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
 		{
 			FVector2D Position = FVector2D::ZeroVector;
 			if (Viewport->GetMousePosition(Position))
 			{
-				MouseX = Position.X;
-				MouseY = Position.Y;
-				bHasMouse = true;
+				Mouse.X = Position.X;
+				Mouse.Y = Position.Y;
+				Mouse.bHasMouse = true;
 			}
 		}
 	}
+	Mouse.Absolute = ViewportAbsoluteFromMouse(LiveWorld, Mouse.X, Mouse.Y);
+	// A world click needs the bronze pointer. Right-mouse look hides it.
 	bool bRightDown = false;
 	if (const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC))
 	{
@@ -999,92 +1027,20 @@ void USolidUiManager::HandleWorldUiClick()
 	{
 		bRightDown = PC->IsInputKeyDown(EKeys::RightMouseButton);
 	}
-	const bool bPointer = bHasMouse && SolidPointer::ShouldDraw(true, bRightDown);
-	if (!bPointer)
+	if (!Mouse.bHasMouse || !SolidPointer::ShouldDraw(true, bRightDown))
 	{
-		return;
+		return false;
 	}
 
-	FVector Origin = FVector::ZeroVector;
-	FVector Direction = FVector::ZeroVector;
-	if (!(PC->DeprojectMousePositionToWorld(Origin, Direction) && !Direction.IsNearlyZero())
-		&& !(bHasMouse
-			&& PC->DeprojectScreenPositionToWorld(MouseX, MouseY, Origin, Direction)
-			&& !Direction.IsNearlyZero()))
+	// Turn the pointer into a world ray. The screen point is the fallback.
+	if (!(PC->DeprojectMousePositionToWorld(Mouse.Origin, Mouse.Direction) && !Mouse.Direction.IsNearlyZero())
+		&& !(Mouse.bHasMouse
+			&& PC->DeprojectScreenPositionToWorld(Mouse.X, Mouse.Y, Mouse.Origin, Mouse.Direction)
+			&& !Mouse.Direction.IsNearlyZero()))
 	{
-		return;
+		return false;
 	}
-
-	for (TActorIterator<ASolidNameSign> Sign(LiveWorld); Sign; ++Sign)
-	{
-		const UStaticMeshComponent* Parts[] = { Sign->GetPoleMesh(), Sign->GetBoardMesh() };
-		for (const UStaticMeshComponent* Part : Parts)
-		{
-			if (!Part)
-			{
-				continue;
-			}
-			const FBox Box = Part->CalcBounds(Part->GetComponentTransform()).GetBox();
-			if (SolidPointer::RayHitsBox(Origin, Direction, Box, SolidClickMove::MaxRayCm))
-			{
-				const USolidCompany* Company = GameMode->GetCompany();
-				const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-				if (Stronghold)
-				{
-					GetStrongholdName().Open(Stronghold->Name);
-					PerformUiAction(ESolidUiAction::ShowStrongholdName);
-				}
-				return;
-			}
-		}
-	}
-
-	for (TActorIterator<ASolidStrongholdInterior> Interior(LiveWorld); Interior; ++Interior)
-	{
-		const int32 Count = Interior->ArrangeSignCount();
-		for (int32 Index = 0; Index < Count; ++Index)
-		{
-			const UStaticMeshComponent* Plate = Interior->GetArrangeSignPlate(Index);
-			if (!Plate)
-			{
-				continue;
-			}
-			const FBox Box = Plate->CalcBounds(Plate->GetComponentTransform()).GetBox();
-			if (SolidPointer::RayHitsBox(Origin, Direction, Box, SolidClickMove::MaxRayCm))
-			{
-				GameMode->ToggleArrangeFurniture(IsOverlaid());
-				return;
-			}
-		}
-	}
-
-	if (!GameMode->IsArrangingFurniture() && Captain->WorldClickUnderPointer())
-	{
-		return;
-	}
-
-	if (LaunchPanelFromClick(MouseX, MouseY, Origin, Direction, LiveWorld))
-	{
-		return;
-	}
-	if (!GameMode->IsArrangingFurniture())
-	{
-		return;
-	}
-	GameMode->UpdateArrangePointer(Origin, Direction, true);
-	int32 Row = INDEX_NONE;
-	if (bHasMouse && SelectAt(MouseX, MouseY))
-	{
-		Row = GetFurnishingColumn().GetIndex();
-	}
-	if (Row != INDEX_NONE)
-	{
-		GameMode->LiftFurnishingCatalog(Row);
-	}
-	else
-	{
-		GameMode->ConfirmArrangeFurniture();
-	}
+	return true;
 }
 
 void USolidUiManager::PollInventoryPointer()

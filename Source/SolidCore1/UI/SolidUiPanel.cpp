@@ -325,17 +325,9 @@ bool FSolidUiPanel::Poll(UWorld* LiveWorld, const bool bDown)
 	return false;
 }
 
-bool FSolidUiPanel::IsLaunchClick(
-	const float X,
-	const float Y,
-	const FVector& Origin,
-	const FVector& Direction,
-	UWorld* LiveWorld)
+bool FSolidUiPanel::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
-	(void)X;
-	(void)Y;
-	(void)Origin;
-	(void)Direction;
+	(void)Mouse;
 	(void)LiveWorld;
 	return false;
 }

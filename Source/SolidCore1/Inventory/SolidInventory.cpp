@@ -591,15 +591,8 @@ bool FSolidInventory::HandleKey(const FKey Key, UWorld* LiveWorld)
 	return true;
 }
 
-bool FSolidInventory::IsLaunchClick(
-	const float X,
-	const float Y,
-	const FVector& Origin,
-	const FVector& Direction,
-	UWorld* LiveWorld)
+bool FSolidInventory::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
-	(void)X;
-	(void)Y;
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode || GameMode->IsArrangingFurniture())
 	{
@@ -640,7 +633,7 @@ bool FSolidInventory::IsLaunchClick(
 			}
 			const FBox Box = Part->CalcBounds(Part->GetComponentTransform()).GetBox();
 			float DistanceCm = 0.f;
-			if (!SolidForage::RayBoxDistance(Origin, Direction, Box, SolidClickMove::MaxRayCm, DistanceCm))
+			if (!SolidForage::RayBoxDistance(Mouse.Origin, Mouse.Direction, Box, SolidClickMove::MaxRayCm, DistanceCm))
 			{
 				continue;
 			}

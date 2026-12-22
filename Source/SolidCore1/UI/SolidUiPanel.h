@@ -7,6 +7,17 @@
 class SVerticalBox;
 class UWorld;
 
+/** The mouse point and the world ray a world click uses. */
+struct FSolidMouseInfo
+{
+	float X = 0.f;
+	float Y = 0.f;
+	bool bHasMouse = false;
+	FVector2D Absolute = FVector2D::ZeroVector;
+	FVector Origin = FVector::ZeroVector;
+	FVector Direction = FVector::ZeroVector;
+};
+
 /** A follow-up the UI Manager can perform after a panel confirms. */
 enum class ESolidUiAction : uint8;
 
@@ -89,15 +100,10 @@ public:
 	virtual bool Poll(UWorld* LiveWorld, bool bDown);
 	/**
 	 * True when this world click launches this panel.
-	 * X and Y are the pointer. Origin and Direction are the pointer ray.
+	 * Mouse holds the pointer and the pointer ray.
 	 * The default is no.
 	 */
-	virtual bool IsLaunchClick(
-		float X,
-		float Y,
-		const FVector& Origin,
-		const FVector& Direction,
-		UWorld* LiveWorld);
+	virtual bool IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
 
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);

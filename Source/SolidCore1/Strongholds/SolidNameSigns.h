@@ -95,6 +95,8 @@ public:
 	virtual bool ConfirmAfterSelect() override;
 
 	virtual bool SelectAt(float X, float Y) override;
+	/** True when the pointer ray hits the stronghold name sign. The panel then opens on that name. */
+	virtual bool IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld) override;
 
 protected:
 	virtual void BuildWidget() override;

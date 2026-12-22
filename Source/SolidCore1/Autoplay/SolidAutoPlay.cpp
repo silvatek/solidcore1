@@ -2115,7 +2115,7 @@ bool FSolidAutoPlay::TickOpenMainMenu(ASolidGameMode& Mode, ASolidCharacter& Cap
 
 bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Captain)
 {
-	const bool bWasOn = Mode.IsArrangingFurniture();
+	const bool bWasOn = Mode.GetUiManager().GetFurnishings().IsOpen();
 	if (Mode.GetUiManager().GetFurnishings().IsOpen())
 	{
 		Mode.GetUiManager().Hide();
@@ -2127,9 +2127,9 @@ bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Ca
 	UE_LOG(LogSolid, Warning,
 		TEXT("Auto play arrange: was %s, now %s, browser %s."),
 		bWasOn ? TEXT("on") : TEXT("off"),
-		Mode.IsArrangingFurniture() ? TEXT("on") : TEXT("off"),
+		Mode.GetUiManager().GetFurnishings().IsOpen() ? TEXT("on") : TEXT("off"),
 		Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
-	if (Mode.IsArrangingFurniture() != bWasOn)
+	if (Mode.GetUiManager().GetFurnishings().IsOpen() != bWasOn)
 	{
 		Advance();
 	}
@@ -2207,13 +2207,13 @@ bool FSolidAutoPlay::TickOpenFurnishings(ASolidGameMode& Mode, ASolidCharacter& 
 		TEXT("Auto play furnishings: hex %d click %s, arrange %s, holding %s, browser %s."),
 		FurnishingHex,
 		bClicked ? TEXT("sent") : TEXT("missed"),
-		Mode.IsArrangingFurniture() ? TEXT("on") : TEXT("off"),
+		Mode.GetUiManager().GetFurnishings().IsOpen() ? TEXT("on") : TEXT("off"),
 		Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing() ? TEXT("yes") : TEXT("no"),
 		Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen() ? TEXT("open") : TEXT("closed"));
 	++FurnishingHex;
 	if (Mode.GetUiManager().GetFurnishings().IsHoldingFurnishing())
 	{
-		Mode.PutBackArrangeFurniture();
+		Mode.GetUiManager().GetFurnishings().PutBackArrangeFurniture();
 	}
 	if (Mode.GetUiManager().GetFurnishings().IsFurnishingBrowserOpen())
 	{

@@ -153,14 +153,14 @@ void USolidSightManager::Zoom(const float Axis)
 		}
 		return;
 	}
-	if (GameMode->IsArrangingFurniture())
+	if (GameMode->GetUiManager().GetFurnishings().IsOpen())
 	{
 		if (!GameMode->GetUiManager().IsOverlaid())
 		{
 			const int32 Steps = FSolidArrange::WheelSteps(Axis);
 			if (Steps != 0)
 			{
-				GameMode->TurnArrangeFurniture(Steps);
+				GameMode->GetUiManager().GetFurnishings().TurnArrangeFurniture(Steps);
 			}
 		}
 		return;

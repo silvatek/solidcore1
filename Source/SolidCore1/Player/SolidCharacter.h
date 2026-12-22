@@ -184,7 +184,6 @@ protected:
 	/** In a lair the body does not cast a shadow, so a torch inside him can light the stone. */
 	void UpdateBodyShadow();
 	bool IsAutoPlayRunning() const;
-	bool IsArrangingFurniture() const;
 	/** The Arrange furniture plate under the pointer, including while the right button looks. */
 	bool ArrangeSignUnderPointer() const;
 	int32 CurrentMaxSquadSize() const;

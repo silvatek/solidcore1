@@ -614,13 +614,6 @@ bool ASolidCharacter::StopAutoPlay(const TCHAR* Reason)
 }
 
 
-bool ASolidCharacter::IsArrangingFurniture() const
-{
-	const UWorld* World = GetWorld();
-	const ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	return GameMode && GameMode->IsArrangingFurniture();
-}
-
 void ASolidCharacter::SetArrangeHidden(const bool bHide)
 {
 	if (bHide == bArrangeHidden)
@@ -856,7 +849,8 @@ void ASolidCharacter::SelectBattlePlanFaceTop()
 
 void ASolidCharacter::Move(const FInputActionValue& Value)
 {
-	if (IsArrangingFurniture())
+	const ASolidGameMode* MoveMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (MoveMode && MoveMode->GetUiManager().GetFurnishings().IsOpen())
 	{
 		return;
 	}
@@ -1002,7 +996,8 @@ bool ASolidCharacter::ResolveClickMoveDestination(
 
 void ASolidCharacter::ClickMoveFromInput()
 {
-	if (IsArrangingFurniture())
+	const ASolidGameMode* ClickMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (ClickMode && ClickMode->GetUiManager().GetFurnishings().IsOpen())
 	{
 		return;
 	}
@@ -1191,7 +1186,8 @@ int32 ASolidCharacter::StorageContainerUnderPointer() const
 	{
 		return INDEX_NONE;
 	}
-	if (IsArrangingFurniture())
+	const ASolidGameMode* StorageMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (StorageMode && StorageMode->GetUiManager().GetFurnishings().IsOpen())
 	{
 		return INDEX_NONE;
 	}
@@ -1439,10 +1435,10 @@ void ASolidCharacter::UpdateCavePassageHover()
 	{
 		return;
 	}
-	if (IsArrangingFurniture())
+	ASolidGameMode* GameMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (GameMode && GameMode->GetUiManager().GetFurnishings().IsOpen())
 	{
 		HUD->SetCavePassageTip(FString());
-		ASolidGameMode* GameMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
 		const bool bPointer = SolidPointer::AcceptsPointer(
 			IsPointerShown(), IsMenuOverlayOpen() || IsSquadFormationDrillActive());
 		if (GameMode)
@@ -1451,11 +1447,11 @@ void ASolidCharacter::UpdateCavePassageHover()
 			FVector Direction = FVector::ZeroVector;
 			if (bPointer && ReadPointerRay(Origin, Direction))
 			{
-				GameMode->UpdateArrangePointer(Origin, Direction, true);
+				GameMode->GetUiManager().GetFurnishings().UpdateArrangePointer(Origin, Direction, true);
 			}
 			else
 			{
-				GameMode->UpdateArrangePointer(Origin, Direction, false);
+				GameMode->GetUiManager().GetFurnishings().UpdateArrangePointer(Origin, Direction, false);
 			}
 			HUD->SetForageTip(bPointer ? FString(GameMode->GetUiManager().GetFurnishings().ArrangeHoverName()) : FString());
 		}
@@ -1466,8 +1462,6 @@ void ASolidCharacter::UpdateCavePassageHover()
 		return;
 	}
 	const SolidLair::FPassageHit Hit = PassageUnderPointer();
-	const UWorld* World = GetWorld();
-	const ASolidGameMode* GameMode = World ? World->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	const USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
 	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
 	FString Tip;
@@ -1584,7 +1578,9 @@ void ASolidCharacter::PollClickMovePress()
 		}
 	}
 
-	if (NameSignUnderPointer() || ArrangeSignUnderPointer() || IsArrangingFurniture())
+	ASolidGameMode* ArrangeMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (NameSignUnderPointer() || ArrangeSignUnderPointer()
+		|| (ArrangeMode && ArrangeMode->GetUiManager().GetFurnishings().IsOpen()))
 	{
 		return;
 	}
@@ -1628,7 +1624,8 @@ void ASolidCharacter::TickClickMove()
 	// sees that press. A second click is what used to get through as a double-click.
 	PollClickMovePress();
 
-	if (IsArrangingFurniture())
+	const ASolidGameMode* TickMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (TickMode && TickMode->GetUiManager().GetFurnishings().IsOpen())
 	{
 		ClearClickMove();
 		return;
@@ -1699,7 +1696,8 @@ void ASolidCharacter::UpdatePointerMouseLook()
 
 void ASolidCharacter::StartJump()
 {
-	if (IsArrangingFurniture() || IsMenuOverlayOpen() || IsAutoPlayRunning())
+	const ASolidGameMode* JumpMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if ((JumpMode && JumpMode->GetUiManager().GetFurnishings().IsOpen()) || IsMenuOverlayOpen() || IsAutoPlayRunning())
 	{
 		return;
 	}
@@ -1733,7 +1731,9 @@ void ASolidCharacter::ApplyWheelZoom(const float Axis)
 
 void ASolidCharacter::StartSprint()
 {
-	if (IsArrangingFurniture() || IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning())
+	const ASolidGameMode* SprintMode = GetWorld() ? GetWorld()->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if ((SprintMode && SprintMode->GetUiManager().GetFurnishings().IsOpen())
+		|| IsSquadFormationDrillActive() || IsMenuOverlayOpen() || IsAutoPlayRunning())
 	{
 		return;
 	}

@@ -581,7 +581,7 @@ bool FSolidInventory::HandleKey(const FKey Key, UWorld* LiveWorld)
 bool FSolidInventory::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || GameMode->IsArrangingFurniture())
+	if (!GameMode || GameMode->GetUiManager().GetFurnishings().IsOpen())
 	{
 		return false;
 	}

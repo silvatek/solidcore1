@@ -30,6 +30,21 @@ public:
 	 * or confirms the placement. False when arrange is off.
 	 */
 	bool HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
+	/** A click on a column row. False when that kind is at its limit, or the column is closed. */
+	bool LiftFurnishingCatalog(int32 Row);
+	/** Left click on the captain's floor. */
+	void ConfirmArrangeFurniture();
+	/** Up and Down. False when the column is closed. */
+	bool MoveFurnishingBrowser(int32 Steps);
+	/** Q and wheel up are positive. E and wheel down are negative. */
+	void TurnArrangeFurniture(int32 Steps);
+	/** Esc while a piece is held. The mode stays on. False when nothing is held. */
+	bool PutBackArrangeFurniture();
+	/**
+	 * The hex under the pointer, when the pointer is showing.
+	 * bPointer is false while the right button looks, so nothing is highlighted.
+	 */
+	void UpdateArrangePointer(const FVector& Origin, const FVector& Direction, bool bPointer);
 	/** Nothing selected, or the name of the held piece. */
 	const FString& SelectedItemLabel() const { return SelectedItemText; }
 
@@ -50,8 +65,6 @@ public:
 	void ClearArrangeFloor();
 	/** Marks the arrange sign done while arrange is on. */
 	void RefreshArrangeSign();
-	/** The held piece is on the floor plane, off every furniture cell. */
-	void SetHeldOffFloor(bool bOffFloor, const FVector& Local = FVector::ZeroVector);
 	/**
 	 * Matches the floor actors to the arrange pieces, then poses them and marks the hover hexes.
 	 * A newly held catalogue piece is spawned. A put-back piece is destroyed.
@@ -65,13 +78,6 @@ public:
 		bool bHasFloor,
 		int32& OutX,
 		int32& OutY) const;
-
-	/**
-	 * The arrange floor this panel owns.
-	 * Deprecated. Callers should ask the furnishings panel, and this method leaves during this story.
-	 */
-	FSolidArrange& DeprecatedArrange() { return Arrange; }
-	const FSolidArrange& DeprecatedArrange() const { return Arrange; }
 
 protected:
 	virtual void BuildWidget() override;
@@ -103,4 +109,6 @@ protected:
 	void BindArrangeFloor(ASolidGameMode* GameMode);
 	/** Hides the captain while arrange is on, and shows the captain when arrange is off. */
 	void ApplyArrangeBody(UWorld* LiveWorld);
+	/** The held piece is on the floor plane, off every furniture cell. */
+	void SetHeldOffFloor(bool bOffFloor, const FVector& Local = FVector::ZeroVector);
 };

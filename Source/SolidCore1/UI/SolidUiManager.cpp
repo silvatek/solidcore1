@@ -375,11 +375,11 @@ void USolidUiManager::TurnArrange(const int32 Steps)
 {
 	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode || !GameMode->IsArrangingFurniture() || IsOverlaid())
+	if (!GameMode || !GetFurnishings().IsOpen() || IsOverlaid())
 	{
 		return;
 	}
-	GameMode->TurnArrangeFurniture(Steps);
+	GetFurnishings().TurnArrangeFurniture(Steps);
 }
 
 void USolidUiManager::ToggleMainMenuFromInput()
@@ -431,9 +431,9 @@ void USolidUiManager::MoveFromInput(const int32 Delta)
 {
 	UWorld* LiveWorld = World.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (GameMode && GameMode->IsArrangingFurniture() && !IsOverlaid())
+	if (GameMode && GetFurnishings().IsOpen() && !IsOverlaid())
 	{
-		if (GameMode->MoveFurnishingBrowser(Delta))
+		if (GetFurnishings().MoveFurnishingBrowser(Delta))
 		{
 			return;
 		}
@@ -1121,7 +1121,7 @@ void USolidUiManager::ToggleMainMenu()
 	{
 		return;
 	}
-	if (GameMode && GameMode->IsArrangingFurniture())
+	if (GameMode && GetFurnishings().IsOpen())
 	{
 		return;
 	}
@@ -1149,9 +1149,9 @@ void USolidUiManager::CloseFromInput()
 	{
 		return;
 	}
-	if (GameMode && !IsOverlaid() && GameMode->IsArrangingFurniture())
+	if (GameMode && !IsOverlaid() && GetFurnishings().IsOpen())
 	{
-		if (!GetFurnishings().IsHoldingFurnishing() || !GameMode->PutBackArrangeFurniture())
+		if (!GetFurnishings().IsHoldingFurnishing() || !GetFurnishings().PutBackArrangeFurniture())
 		{
 			Hide();
 		}
@@ -1169,7 +1169,7 @@ void USolidUiManager::ToggleInventory()
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
-	if (GameMode && GameMode->IsArrangingFurniture())
+	if (GameMode && GetFurnishings().IsOpen())
 	{
 		return;
 	}

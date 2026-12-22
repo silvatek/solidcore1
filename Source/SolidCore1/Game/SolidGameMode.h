@@ -266,34 +266,8 @@ public:
 	 */
 	void ExitStronghold();
 
-	/** Arrange mode is on while the furnishings panel is open. */
-	bool IsArrangingFurniture() const
-	{
-		return UiManager && UiManager->GetFurnishings().IsOpen();
-	}
-	/** Up and Down. False when the column is closed. */
-	bool MoveFurnishingBrowser(int32 Steps);
-
-	/** A click on a column row. False when that kind is at its limit, or the column is closed. */
-	bool LiftFurnishingCatalog(int32 Row);
-
 	/** The interior for this stronghold visit. The world owns it. */
 	ASolidStrongholdInterior* GetStrongholdInterior() const { return StrongholdInterior; }
-
-	/** Left click on the captain's floor. */
-	void ConfirmArrangeFurniture();
-
-	/** Q and wheel up are positive. E and wheel down are negative. */
-	void TurnArrangeFurniture(int32 Steps);
-
-	/** Esc while a piece is held. The mode stays on. False when nothing is held. */
-	bool PutBackArrangeFurniture();
-
-	/**
-	 * The hex under the pointer, when the pointer is showing.
-	 * bPointer is false while the right button looks, so nothing is highlighted.
-	 */
-	void UpdateArrangePointer(const FVector& Origin, const FVector& Direction, bool bPointer);
 
 	/**
 	 * Bind the game instance's company and create the squad on the first call.

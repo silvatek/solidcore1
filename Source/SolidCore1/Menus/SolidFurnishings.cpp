@@ -129,15 +129,15 @@ void FSolidFurnishings::BindArrangeFloor(ASolidGameMode* GameMode)
 		Interior->SetFloorGridVisible(true);
 	}
 	UWorld* World = ShownWorld.Get();
-	ASolidCharacter* Captain = nullptr;
+	ASolidCharacter* CaptainPawn = nullptr;
 	if (World)
 	{
 		if (APlayerController* PC = World->GetFirstPlayerController())
 		{
-			Captain = Cast<ASolidCharacter>(PC->GetPawn());
+			CaptainPawn = Cast<ASolidCharacter>(PC->GetPawn());
 		}
 	}
-	if (!Interior || !Captain || !World)
+	if (!Interior || !CaptainPawn || !World)
 	{
 		Open(
 			TArray<SolidStrongholdFurniture::FPlacedFurnishing>(),
@@ -150,13 +150,13 @@ void FSolidFurnishings::BindArrangeFloor(ASolidGameMode* GameMode)
 		return;
 	}
 
-	const UCapsuleComponent* Capsule = Captain->GetCapsuleComponent();
+	const UCapsuleComponent* Capsule = CaptainPawn->GetCapsuleComponent();
 	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 0.f;
-	const FVector Feet = Captain->GetActorLocation() - FVector(0.f, 0.f, HalfHeight);
+	const FVector Feet = CaptainPawn->GetActorLocation() - FVector(0.f, 0.f, HalfHeight);
 	const int32 Floor = Interior->ArrangeFloorUnderFeet(Feet);
-	TArray<SolidStrongholdGrid::FHex> Cells;
+	TArray<SolidStrongholdGrid::FHex> FloorCells;
 	float FloorZ = 0.f;
-	if (Floor == INDEX_NONE || !Interior->CollectArrangeFloor(Floor, Cells) || !Interior->ArrangeFloorZ(Floor, FloorZ))
+	if (Floor == INDEX_NONE || !Interior->CollectArrangeFloor(Floor, FloorCells) || !Interior->ArrangeFloorZ(Floor, FloorZ))
 	{
 		Open(
 			TArray<SolidStrongholdFurniture::FPlacedFurnishing>(),
@@ -172,14 +172,14 @@ void FSolidFurnishings::BindArrangeFloor(ASolidGameMode* GameMode)
 	int32 EntranceX = 0;
 	int32 EntranceY = 0;
 	const bool bEntrance = Interior->ArrangeEntrance(Floor, EntranceX, EntranceY);
-	const SolidStrongholdGrid::FCell Entrance{ EntranceX, EntranceY };
+	const SolidStrongholdGrid::FCell EntranceCell{ EntranceX, EntranceY };
 
 	bool bCaptainCell = false;
 	SolidStrongholdGrid::FCell CaptainCell;
 	const FVector LocalFeet = Interior->GetActorTransform().InverseTransformPosition(Feet);
 	const FVector HexFeet = Interior->RoomPointOnHexGrid(LocalFeet);
 	const FVector2D Plan(HexFeet.X, HexFeet.Y);
-	for (const SolidStrongholdGrid::FHex& Hex : Cells)
+	for (const SolidStrongholdGrid::FHex& Hex : FloorCells)
 	{
 		if (SolidStrongholdGrid::PointInHex(Plan, Hex.Center, Hex.YawDeg, Hex.bReflect))
 		{
@@ -190,7 +190,7 @@ void FSolidFurnishings::BindArrangeFloor(ASolidGameMode* GameMode)
 		}
 	}
 
-	TArray<SolidStrongholdFurniture::FPlacedFurnishing> Pieces;
+	TArray<SolidStrongholdFurniture::FPlacedFurnishing> FloorPieces;
 	for (TActorIterator<ASolidFurnishing> It(World); It; ++It)
 	{
 		ASolidFurnishing* Piece = *It;
@@ -202,10 +202,10 @@ void FSolidFurnishings::BindArrangeFloor(ASolidGameMode* GameMode)
 		{
 			continue;
 		}
-		Pieces.Add(Piece->GetPlacement());
+		FloorPieces.Add(Piece->GetPlacement());
 		AddArrangeActor(Piece);
 	}
-	Open(Pieces, Cells, Entrance, bEntrance, CaptainCell, bCaptainCell, FloorZ, Floor);
+	Open(FloorPieces, FloorCells, EntranceCell, bEntrance, CaptainCell, bCaptainCell, FloorZ, Floor);
 	ApplyArrangeActors();
 }
 
@@ -361,17 +361,17 @@ void FSolidFurnishings::ConfirmArrangeFurniture()
 
 void FSolidFurnishings::ApplyArrangeBody(UWorld* LiveWorld)
 {
-	ASolidCharacter* Captain = nullptr;
+	ASolidCharacter* CaptainPawn = nullptr;
 	if (LiveWorld)
 	{
 		if (APlayerController* PC = LiveWorld->GetFirstPlayerController())
 		{
-			Captain = Cast<ASolidCharacter>(PC->GetPawn());
+			CaptainPawn = Cast<ASolidCharacter>(PC->GetPawn());
 		}
 	}
-	if (Captain)
+	if (CaptainPawn)
 	{
-		Captain->SetArrangeHidden(IsOn());
+		CaptainPawn->SetArrangeHidden(IsOn());
 	}
 }
 
@@ -394,7 +394,7 @@ void FSolidFurnishings::ApplyArrangeActors()
 	{
 		return;
 	}
-	const int32 Held = HeldIndex();
+	const int32 HeldAt = HeldIndex();
 	for (int32 Index = 0; Index < ArrangeActors.Num(); ++Index)
 	{
 		ASolidFurnishing* Piece = ArrangeActors[Index].Get();
@@ -407,7 +407,7 @@ void FSolidFurnishings::ApplyArrangeActors()
 		{
 			continue;
 		}
-		const bool bHeld = Index == Held;
+		const bool bHeld = Index == HeldAt;
 		Piece->SetGhost(bHeld);
 		if (bHeld && bArrangeOffFloor)
 		{
@@ -423,15 +423,15 @@ void FSolidFurnishings::ApplyArrangeActors()
 		}
 	}
 
-	TArray<SolidStrongholdGrid::FHex> Highlight;
-	HighlightHexes(Highlight);
-	if (Highlight.Num() == 0)
+	TArray<SolidStrongholdGrid::FHex> HoverHexes;
+	HighlightHexes(HoverHexes);
+	if (HoverHexes.Num() == 0)
 	{
 		Interior->HideArrangeHighlight();
 	}
 	else
 	{
-		Interior->ShowArrangeHighlight(Highlight, FloorZ());
+		Interior->ShowArrangeHighlight(HoverHexes, FloorZ());
 	}
 }
 
@@ -439,23 +439,23 @@ void FSolidFurnishings::SpawnHeldFurnishing()
 {
 	ASolidStrongholdInterior* Interior = ArrangeRoom.Get();
 	UWorld* World = Interior ? Interior->GetWorld() : nullptr;
-	const int32 Held = HeldIndex();
-	if (!Interior || !World || Held == INDEX_NONE || ArrangeActors.Num() > Held)
+	const int32 HeldAt = HeldIndex();
+	if (!Interior || !World || HeldAt == INDEX_NONE || ArrangeActors.Num() > HeldAt)
 	{
 		return;
 	}
-	if (ArrangeActors.Num() != Held)
+	if (ArrangeActors.Num() != HeldAt)
 	{
 		return;
 	}
-	const SolidStrongholdFurniture::FPlacedFurnishing& Used = PieceAt(Held);
+	const SolidStrongholdFurniture::FPlacedFurnishing& Used = PieceAt(HeldAt);
 	const SolidStrongholdFurniture::FItem* Item = SolidStrongholdFurniture::ItemAt(Used.ItemIndex);
 	if (!Item || !Item->ActorClass)
 	{
 		return;
 	}
 	FSolidFurnishings::FDraw Draw;
-	const bool bDrawn = DrawOf(Held, Draw);
+	const bool bDrawn = DrawOf(HeldAt, Draw);
 	const FVector Local = bDrawn ? Draw.Local : FVector::ZeroVector;
 	const float Yaw = bDrawn ? Draw.Yaw : Used.RotationDeg;
 	const FTransform ActorXf = Interior->GetActorTransform();
@@ -507,10 +507,10 @@ bool FSolidFurnishings::FurnishingInFront(
 
 	const FVector Dir = Direction.GetSafeNormal();
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(ArrangePointer), false);
-	const int32 Held = HeldIndex();
-	if (ArrangeActors.IsValidIndex(Held))
+	const int32 HeldAt = HeldIndex();
+	if (ArrangeActors.IsValidIndex(HeldAt))
 	{
-		if (AActor* Ghost = ArrangeActors[Held].Get())
+		if (AActor* Ghost = ArrangeActors[HeldAt].Get())
 		{
 			Params.AddIgnoredActor(Ghost);
 		}

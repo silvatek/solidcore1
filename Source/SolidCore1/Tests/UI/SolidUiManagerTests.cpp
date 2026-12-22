@@ -1,4 +1,5 @@
 #include "CoreMinimal.h"
+#include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "SolidCredits.h"
 #include "SolidFurnishings.h"
@@ -62,6 +63,17 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	Manager.WheelFromInput(0.f);
 	TestTrue(TEXT("a quiet wheel leaves furnishings open"), Manager.GetFurnishings().IsOpen());
 	TestFalse(TEXT("a miss leaves the furnishing highlight"), Manager.SelectAt(-1.f, -1.f));
+	UWorld* FurnishingsWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("SolidFurnishingsRefreshWorld"));
+	UTEST_NOT_NULL(TEXT("furnishings refresh world"), FurnishingsWorld);
+	Manager.GetFurnishings().SetIndex(0);
+	TestFalse(
+		TEXT("a quiet furnishings refresh leaves the rows"),
+		Manager.GetFurnishings().Refresh(FurnishingsWorld));
+	TestEqual(
+		TEXT("a quiet furnishings refresh keeps the catalogue highlight"),
+		Manager.GetFurnishings().GetIndex(),
+		0);
+	FurnishingsWorld->DestroyWorld(false);
 	Manager.Hide();
 	TestFalse(TEXT("hiding furnishings closes it"), Manager.GetFurnishings().IsOpen());
 	Manager.Hide();

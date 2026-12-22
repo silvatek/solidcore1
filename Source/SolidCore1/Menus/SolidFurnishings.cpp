@@ -88,7 +88,10 @@ bool FSolidFurnishings::Refresh(UWorld* LiveWorld)
 	{
 		return false;
 	}
-	SetIndex(FurnishingBrowserHighlight());
+	if (GetIndex() != FurnishingBrowserHighlight())
+	{
+		SetIndex(FurnishingBrowserHighlight());
+	}
 	const TCHAR* HeldName = HeldFurnishingName();
 	ShowSelectedItem(HeldName && HeldName[0] != 0 ? FString(HeldName) : FString(TEXT("Nothing selected")));
 	return false;

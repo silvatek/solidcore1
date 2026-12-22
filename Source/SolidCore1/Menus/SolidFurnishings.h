@@ -29,7 +29,7 @@ public:
 	 * While arranging, a world click updates the pointer, lifts the chosen catalog row,
 	 * or confirms the placement. False when arrange is off.
 	 */
-	bool HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
+	virtual bool HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld) override;
 	/** A click on a column row. False when that kind is at its limit, or the column is closed. */
 	bool LiftFurnishingCatalog(int32 Row);
 	/** Left click on the captain's floor. */

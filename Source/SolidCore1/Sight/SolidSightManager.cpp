@@ -8,10 +8,8 @@
 #include "SolidSight.h"
 #include "Camera/CameraComponent.h"
 #include "Company/SolidCompanionCharacter.h"
-#include "Company/SolidSquadBuilder.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
-#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -19,7 +17,6 @@
 #include "HUD/SolidPointer.h"
 #include "InputCoreTypes.h"
 #include "Math/RotationMatrix.h"
-#include "Strongholds/Furnishings/SolidArrange.h"
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 #include "TimerManager.h"
@@ -126,45 +123,6 @@ void USolidSightManager::Zoom(const float Axis)
 		return;
 	}
 
-	if (GameMode->GetUiManager().GetSquadBuilder().IsOpen())
-	{
-		float X = 0.f;
-		float Y = 0.f;
-		bool bHasPoint = PC->GetMousePosition(X, Y);
-		if (!bHasPoint)
-		{
-			if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
-			{
-				FVector2D Position = FVector2D::ZeroVector;
-				if (Viewport->GetMousePosition(Position))
-				{
-					X = Position.X;
-					Y = Position.Y;
-					bHasPoint = true;
-				}
-			}
-		}
-		if (bHasPoint)
-		{
-			FSolidSquadBuilder& SquadBuilderPanel = GameMode->GetUiManager().GetSquadBuilder();
-			SquadBuilderPanel.Scroll(X, Y, Axis);
-			SquadBuilderPanel.Refresh(LiveWorld);
-			GameMode->GetUiManager().RefreshShownWidget();
-		}
-		return;
-	}
-	if (GameMode->GetUiManager().GetFurnishings().IsOpen())
-	{
-		if (!GameMode->GetUiManager().IsOverlaid())
-		{
-			const int32 Steps = FSolidArrange::WheelSteps(Axis);
-			if (Steps != 0)
-			{
-				GameMode->GetUiManager().GetFurnishings().TurnArrangeFurniture(Steps);
-			}
-		}
-		return;
-	}
 	if (GameMode->GetUiManager().IsOverlaid() || IsTrueSight())
 	{
 		return;

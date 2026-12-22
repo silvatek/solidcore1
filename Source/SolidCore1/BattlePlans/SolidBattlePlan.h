@@ -270,10 +270,10 @@ namespace SolidBattleFormationSlots
 /** The battle-plan list under the tech readout. */
 namespace SolidBattlePlanList
 {
-	/** Hidden while the squad has fewer than two plans on keys. */
-	inline bool IsShown(const int32 AssignedCount)
+	/** Hidden while the squad has fewer than two plans on keys, and hidden in the stronghold. */
+	inline bool IsShown(const int32 AssignedCount, const bool bInStronghold = false)
 	{
-		return AssignedCount >= 2;
+		return !bInStronghold && AssignedCount >= 2;
 	}
 }
 

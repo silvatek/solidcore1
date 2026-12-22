@@ -854,16 +854,22 @@ void ASolidHUD::DrawHUD()
 		}
 	}
 	const USolidSquad* Squad = nullptr;
+	bool bInStronghold = false;
 	if (UWorld* World = GetWorld())
 	{
 		if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
 		{
 			Squad = GameMode->GetSquad();
+			bInStronghold = GameMode->IsInStronghold();
 		}
 	}
 	if (HudHost)
 	{
-		HudHost->SetBattlePlanChip(Squad, BelowTech, SolidHUDPrivate::ShownPanelHidesHud(this));
+		HudHost->SetBattlePlanChip(
+			Squad,
+			BelowTech,
+			SolidHUDPrivate::ShownPanelHidesHud(this),
+			bInStronghold);
 	}
 
 	if (!SolidHUDPrivate::ShownPanelHidesHud(this))

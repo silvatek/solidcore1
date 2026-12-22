@@ -370,6 +370,13 @@ bool FSolidUiPanel::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorl
 	return false;
 }
 
+bool FSolidUiPanel::HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
+{
+	(void)Mouse;
+	(void)LiveWorld;
+	return false;
+}
+
 bool FSolidUiPanel::SelectOptionWithText(const FString& Text)
 {
 	const int32 Count = GetRowCount();

@@ -39,7 +39,7 @@ public:
 	void ApplyWheelZoom(float Axis);
 	/** F9. Cycles the sights the game mode allows. */
 	void ToggleSightFromInput();
-	/** Mouse wheel. Zooms, or scrolls the squad builder, or turns arranged furniture. */
+	/** Mouse wheel. Zooms when no overlay is up and the sight is not True Sight. */
 	void Zoom(float Axis);
 	/** Right stick. Looks while the sight is not True Sight. */
 	void LookFromStick(float Axis);

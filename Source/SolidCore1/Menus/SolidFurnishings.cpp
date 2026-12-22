@@ -578,7 +578,7 @@ bool FSolidFurnishings::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* Live
 	return false;
 }
 
-bool FSolidFurnishings::HandleArrangeClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
+bool FSolidFurnishings::HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode || !IsOpen())

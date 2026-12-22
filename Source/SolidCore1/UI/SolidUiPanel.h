@@ -111,6 +111,11 @@ public:
 	 * The default is no.
 	 */
 	virtual bool IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
+	/**
+	 * True when this panel handled a world click that did not launch a panel.
+	 * The default is no.
+	 */
+	virtual bool HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
 
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);

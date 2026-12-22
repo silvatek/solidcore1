@@ -14,6 +14,7 @@
 #include "Menus/SolidPortal.h"
 #include "Menus/SolidConfirmation.h"
 #include "Company/SolidSquadBuilder.h"
+#include "Strongholds/Furnishings/SolidArrange.h"
 #include "Autoplay/SolidAutoPlay.h"
 #include "SolidGameState.h"
 #include "TimerManager.h"
@@ -382,6 +383,61 @@ void USolidUiManager::TurnArrange(const int32 Steps)
 	GetFurnishings().TurnArrangeFurniture(Steps);
 }
 
+void USolidUiManager::WheelFromInput(const float Axis)
+{
+	if (FMath::IsNearlyZero(Axis))
+	{
+		return;
+	}
+	UWorld* LiveWorld = World.Get();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
+	if (!LiveWorld || !PC)
+	{
+		return;
+	}
+	if (GetSquadBuilder().IsOpen())
+	{
+		float X = 0.f;
+		float Y = 0.f;
+		bool bHasPoint = PC->GetMousePosition(X, Y);
+		if (!bHasPoint)
+		{
+			if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
+			{
+				FVector2D Position = FVector2D::ZeroVector;
+				if (Viewport->GetMousePosition(Position))
+				{
+					X = Position.X;
+					Y = Position.Y;
+					bHasPoint = true;
+				}
+			}
+		}
+		if (bHasPoint)
+		{
+			GetSquadBuilder().Scroll(X, Y, Axis);
+			GetSquadBuilder().Refresh(LiveWorld);
+			RefreshShownWidget();
+		}
+		return;
+	}
+	if (GetFurnishings().IsOpen() && !IsOverlaid())
+	{
+		TurnArrange(FSolidArrange::WheelSteps(Axis));
+	}
+}
+
+void USolidUiManager::UpdateWheelConsume()
+{
+	UInputComponent* Bound = Input.Get();
+	if (!Bound || Bound->AxisKeyBindings.Num() == 0)
+	{
+		return;
+	}
+	Bound->AxisKeyBindings.Last().bConsumeInput =
+		GetSquadBuilder().IsOpen() || GetFurnishings().IsOpen();
+}
+
 void USolidUiManager::ToggleMainMenuFromInput()
 {
 	ToggleMainMenu();
@@ -682,6 +738,7 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	UInputComponent* Bound = NewObject<UInputComponent>(this);
 	Bound->RegisterComponent();
 	Bound->bBlockInput = false;
+	Bound->Priority = 1;
 	Bound->BindKey(EKeys::Enter, IE_Pressed, this, &USolidUiManager::ConfirmFromInput);
 	const FKey NumberKeys[] = {
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four,
@@ -776,9 +833,14 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 		CycleSplit.KeyDelegate.BindDelegate(this, &USolidUiManager::CycleQuadSplit);
 		Bound->KeyBindings.Add(MoveTemp(CycleSplit));
 	}
+	{
+		FInputAxisKeyBinding& Wheel = Bound->BindAxisKey(EKeys::MouseWheelAxis, this, &USolidUiManager::WheelFromInput);
+		Wheel.bConsumeInput = false;
+	}
 	PC->PushInputComponent(Bound);
 	Input = Bound;
 	InputOwner = PC;
+	UpdateWheelConsume();
 	LiveWorld->GetTimerManager().SetTimer(
 		PointerTimer,
 		this,
@@ -841,6 +903,7 @@ void USolidUiManager::RefreshOpenPanels()
 
 void USolidUiManager::PollPointer()
 {
+	UpdateWheelConsume();
 	RefreshOpenPanels();
 	PollOverlayClick();
 	PollSquadBuilderPointer();
@@ -951,8 +1014,7 @@ void USolidUiManager::HandleWorldUiClick()
 	{
 		return;
 	}
-	// While arranging, the column takes the click and the page is refreshed.
-	if (GetFurnishings().HandleArrangeClick(Mouse, LiveWorld))
+	if (Panel && Panel->HandleWorldClick(Mouse, LiveWorld))
 	{
 		RefreshShownWidget();
 	}
@@ -1346,6 +1408,7 @@ void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 	Widget = Panel->GetWidget();
 	if (!LiveWorld || !Widget.IsValid())
 	{
+		UpdateWheelConsume();
 		return;
 	}
 	if (UGameViewportClient* Viewport = LiveWorld->GetGameViewport())
@@ -1357,6 +1420,7 @@ void USolidUiManager::Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel)
 			Viewport->AddViewportWidgetContent(Pointer.ToSharedRef(), 100);
 		}
 	}
+	UpdateWheelConsume();
 }
 
 bool USolidUiManager::CloseAt(const float X, const float Y)
@@ -1462,4 +1526,5 @@ void USolidUiManager::Hide()
 	Pointer.Reset();
 	Widget.Reset();
 	Panel = nullptr;
+	UpdateWheelConsume();
 }

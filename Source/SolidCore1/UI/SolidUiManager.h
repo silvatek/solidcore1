@@ -123,6 +123,8 @@ public:
 	void ToggleArrange();
 	/** Q or E. Turns a held arrange piece. */
 	void TurnArrange(int32 Steps);
+	/** Mouse wheel. Scrolls the squad builder, or turns a held arrange piece. */
+	void WheelFromInput(float Axis);
 	/** Confirms the open overlay, or the main menu when no overlay is up. */
 	void Confirm();
 	/** Chooses the numbered row or button on the open panel. */
@@ -163,7 +165,7 @@ public:
 	void HandleKeyFromInput(FKey Key);
 	void PollPointer();
 	void PollOverlayClick();
-	/** A click on the name sign, the arrange plate, or the arrange floor. */
+	/** A click on a name sign or an arrange sign, then the open panel. */
 	void HandleWorldUiClick();
 	void PollSquadBuilderPointer();
 	/**
@@ -180,6 +182,8 @@ public:
 	/** A letter, digit, space, or Backspace while the name page is open. */
 	void NameSignKey(FKey Key);
 	void UnbindInput();
+	/** The UI wheel bind consumes the wheel while a panel is using it. */
+	void UpdateWheelConsume();
 	/** Reads the mouse point, the right button, and the absolute point. When bRay is true, also fills the world ray. False when there is no mouse point. */
 	bool QueryMouse(FSolidMouseInfo& Mouse, bool bRay) const;
 

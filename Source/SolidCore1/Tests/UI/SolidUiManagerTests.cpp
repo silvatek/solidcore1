@@ -24,6 +24,13 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("credits is an overlay"), Manager.GetCredits().IsOverlay());
 	TestFalse(TEXT("the manager owns closed furnishings"), Manager.GetFurnishings().IsOpen());
 	TestFalse(TEXT("furnishings is not an overlay"), Manager.GetFurnishings().IsOverlay());
+	FSolidMouseInfo ClosedClick;
+	TestFalse(
+		TEXT("closed furnishings leave a world click"),
+		Manager.GetFurnishings().HandleWorldClick(ClosedClick, nullptr));
+	TestFalse(
+		TEXT("credits leave a world click"),
+		Manager.GetCredits().HandleWorldClick(ClosedClick, nullptr));
 	TestFalse(TEXT("furnishings starts with nothing held"), Manager.GetFurnishings().IsHoldingFurnishing());
 	TestTrue(TEXT("furnishings starts with no held name"), FString(Manager.GetFurnishings().HeldFurnishingName()).IsEmpty());
 	TestFalse(TEXT("furnishings starts with the browser closed"), Manager.GetFurnishings().IsFurnishingBrowserOpen());
@@ -49,6 +56,8 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the shown panel is furnishings"), Manager.GetPanel() == &Manager.GetFurnishings());
 	TestEqual(TEXT("the shown furnishings keep the highlight"), Manager.GetFurnishings().GetIndex(), 1);
 	TestFalse(TEXT("shown furnishings are not an overlay"), Manager.IsOverlaid());
+	Manager.WheelFromInput(0.f);
+	TestTrue(TEXT("a quiet wheel leaves furnishings open"), Manager.GetFurnishings().IsOpen());
 	TestFalse(TEXT("a miss leaves the furnishing highlight"), Manager.SelectAt(-1.f, -1.f));
 	Manager.Hide();
 	TestFalse(TEXT("hiding furnishings closes it"), Manager.GetFurnishings().IsOpen());

@@ -766,6 +766,9 @@ bool FSolidBattlePlanMonsterCloseTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Attack is active"), Play.Squad->GetActiveBattlePlan()->Name, FString(TEXT("Attack")));
 	TestEqual(TEXT("Attack is on F1"), Play.Squad->GetActiveAssignedSlot(), 0);
 	TestTrue(TEXT("two plans show the list"), SolidBattlePlanList::IsShown(Play.Squad->GetAssignedCount()));
+	TestFalse(
+		TEXT("the stronghold hides the list"),
+		SolidBattlePlanList::IsShown(Play.Squad->GetAssignedCount(), true));
 	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Starter")));
 	TestTrue(TEXT("Defend is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Defend")));
 

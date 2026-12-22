@@ -33,8 +33,9 @@ public:
 	/**
 	 * Shows the battle-plan list under the debug readout when the squad has two or more plans.
 	 * BelowTech is the Y just under that readout. A panel that hides the HUD hides the list.
+	 * The stronghold hides the list.
 	 */
-	void SetBattlePlanChip(const USolidSquad* Squad, float BelowTech, bool bHudHidden);
+	void SetBattlePlanChip(const USolidSquad* Squad, float BelowTech, bool bHudHidden, bool bInStronghold);
 
 	/** The battle-plan chip on this host. Null until the chip has been shown. */
 	USolidBattlePlanChip* GetBattlePlanChip() const { return BattlePlanChip; }

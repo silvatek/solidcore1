@@ -24,6 +24,9 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("credits is an overlay"), Manager.GetCredits().IsOverlay());
 	TestFalse(TEXT("the manager owns closed furnishings"), Manager.GetFurnishings().IsOpen());
 	TestFalse(TEXT("furnishings is not an overlay"), Manager.GetFurnishings().IsOverlay());
+	TestFalse(
+		TEXT("furnishings owns an arrange floor that starts off"),
+		Manager.GetFurnishings().DeprecatedArrange().IsOn());
 	TestTrue(TEXT("furnishings builds its widget"), Manager.GetFurnishings().GetWidget().IsValid());
 	TestTrue(TEXT("furnishings has a Close button"), Manager.GetFurnishings().ClickButton(TEXT("Close")));
 	TestEqual(

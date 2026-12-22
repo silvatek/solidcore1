@@ -236,6 +236,26 @@ FSolidArrange::EConfirm FSolidArrange::LiftCatalog(
 	{
 		return EConfirm::None;
 	}
+	return TakeCatalogRow(Row, Counted, BrowserX, BrowserY);
+}
+
+FSolidArrange::EConfirm FSolidArrange::LiftCatalogOnHover(
+	const int32 Row,
+	const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted)
+{
+	if (!bOn || !bHover || Held != INDEX_NONE)
+	{
+		return EConfirm::None;
+	}
+	return TakeCatalogRow(Row, Counted, HoverX, HoverY);
+}
+
+FSolidArrange::EConfirm FSolidArrange::TakeCatalogRow(
+	const int32 Row,
+	const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted,
+	const int32 X,
+	const int32 Y)
+{
 	const SolidStrongholdFurniture::FItem* Item = SolidStrongholdFurniture::ItemAt(Row);
 	if (!Item)
 	{
@@ -257,8 +277,8 @@ FSolidArrange::EConfirm FSolidArrange::LiftCatalog(
 	SolidStrongholdFurniture::FPlacedFurnishing Added;
 	Added.ItemIndex = Row;
 	Added.Level = FloorLevel;
-	Added.X = BrowserX;
-	Added.Y = BrowserY;
+	Added.X = X;
+	Added.Y = Y;
 	Added.RotationDeg = 0.f;
 	Added.GiveSlots();
 	Pieces.Add(Added);

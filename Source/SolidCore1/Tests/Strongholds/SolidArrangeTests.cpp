@@ -809,6 +809,30 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the second bed is held"), Column.IsHolding());
 	Column.PutBack();
 
+	Column.ClearHover();
+	TestEqual(
+		TEXT("no hover does not lift onto the pointer"),
+		static_cast<int32>(Column.LiftCatalogOnHover(Table, Starters)),
+		static_cast<int32>(FSolidArrange::EConfirm::None));
+	TestFalse(TEXT("no hover leaves the column closed"), Column.IsBrowserOpen());
+	Column.SetHover(1, 0);
+	TestFalse(TEXT("the hover lift does not need an open column"), Column.IsBrowserOpen());
+	TestEqual(
+		TEXT("the fireplace is still at its limit on the hover hex"),
+		static_cast<int32>(Column.LiftCatalogOnHover(0, Starters)),
+		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+	TestEqual(TEXT("a refused hover row adds nothing"), Column.PieceCount(), 3);
+	TestEqual(
+		TEXT("a small table lifts onto the hover hex"),
+		static_cast<int32>(Column.LiftCatalogOnHover(Table, Starters)),
+		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+	TestTrue(TEXT("the hover table is held"), Column.IsHolding());
+	TestEqual(TEXT("the hover table is the fourth piece"), Column.PieceCount(), 4);
+	TestEqual(TEXT("the hover table uses the pointer column"), Column.PieceAt(3).X, 1);
+	TestEqual(TEXT("the hover table uses the pointer row"), Column.PieceAt(3).Y, 0);
+	TestTrue(TEXT("esc discards the hover table"), Column.PutBack());
+	TestEqual(TEXT("the discarded hover table is gone"), Column.PieceCount(), 3);
+
 	return true;
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Strongholds/Furnishings/SolidArrange.h"
 #include "UI/SolidUiPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
@@ -28,6 +29,13 @@ public:
 	/** Nothing selected, or the name of the held piece. */
 	const FString& SelectedItemLabel() const { return SelectedItemText; }
 
+	/**
+	 * The arrange floor this panel owns.
+	 * Deprecated. Callers should ask the furnishings panel, and this method leaves during this story.
+	 */
+	FSolidArrange& DeprecatedArrange() { return Arrange; }
+	const FSolidArrange& DeprecatedArrange() const { return Arrange; }
+
 protected:
 	virtual void BuildWidget() override;
 	virtual int32 GetRowCount() const override;
@@ -38,4 +46,6 @@ protected:
 	TWeakObjectPtr<UWorld> ShownWorld;
 	TSharedPtr<STextBlock> SelectedItemLine;
 	FString SelectedItemText = TEXT("Nothing selected");
+	/** The floor, the held piece, and the put-down rules for this panel. */
+	FSolidArrange Arrange;
 };

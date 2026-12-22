@@ -10,7 +10,6 @@
 #include "Combat/SolidBattle.h"
 #include "Company/SolidCompany.h"
 #include "SolidSight.h"
-#include "Strongholds/Furnishings/SolidArrange.h"
 #include "UI/SolidUiManager.h"
 #include "HUD/SolidHudManager.h"
 #include "Sight/SolidSightManager.h"
@@ -276,15 +275,24 @@ public:
 	bool StartArrangeFurniture(bool bOverlay);
 
 	/** A piece is held on the arrange floor. */
-	bool IsHoldingFurnishing() const { return ArrangeMode.IsHolding(); }
+	bool IsHoldingFurnishing() const
+	{
+		return UiManager && UiManager->GetFurnishings().DeprecatedArrange().IsHolding();
+	}
 	/** Catalog name of the held piece. Empty when nothing is held. */
 	const TCHAR* HeldFurnishingName() const;
 
 	/** An empty hex opened the furnishing column. */
-	bool IsFurnishingBrowserOpen() const { return ArrangeMode.IsBrowserOpen(); }
+	bool IsFurnishingBrowserOpen() const
+	{
+		return UiManager && UiManager->GetFurnishings().DeprecatedArrange().IsBrowserOpen();
+	}
 
 	/** Catalogue row lit in the column. */
-	int32 FurnishingBrowserHighlight() const { return ArrangeMode.CatalogHighlight(); }
+	int32 FurnishingBrowserHighlight() const
+	{
+		return UiManager ? UiManager->GetFurnishings().DeprecatedArrange().CatalogHighlight() : 0;
+	}
 
 	/** Up and Down. False when the column is closed. */
 	bool MoveFurnishingBrowser(int32 Steps);
@@ -460,9 +468,6 @@ protected:
 
 	/** Interior spawned for this stronghold visit. The world keeps the actor alive. */
 	ASolidStrongholdInterior* StrongholdInterior = nullptr;
-
-	/** The mode, the held piece, and the captain's floor. */
-	FSolidArrange ArrangeMode;
 
 	/** Pieces on the floor that was open when the mode turned on. The interior owns them. */
 	TArray<TWeakObjectPtr<ASolidFurnishing>> ArrangeActors;

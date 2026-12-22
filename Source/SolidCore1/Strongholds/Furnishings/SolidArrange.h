@@ -128,6 +128,14 @@ public:
 	EConfirm LiftCatalog(int32 Row, const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted);
 
 	/**
+	 * A catalogue row, lifted onto the hex under the pointer.
+	 * The column does not have to be open, and no earlier hex click is required.
+	 * Counted is every piece the stronghold holds, on every floor.
+	 * A row at its limit lifts nothing. No hover lifts nothing.
+	 */
+	EConfirm LiftCatalogOnHover(int32 Row, const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted);
+
+	/**
 	 * After a legal put-down, write that piece's cell and facing onto the stronghold list.
 	 * A piece lifted from the column is added. A piece that was already down is the entry that changes.
 	 * A put-back is not written.
@@ -161,6 +169,12 @@ private:
 	bool Blocked(int32 X, int32 Y) const;
 	int32 PieceOnCell(int32 X, int32 Y) const;
 	void CloseBrowser();
+	/** Adds the catalogue row as a held piece on that hex, or refuses a row at its limit. */
+	EConfirm TakeCatalogRow(
+		int32 Row,
+		const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted,
+		int32 X,
+		int32 Y);
 
 	bool bOn = false;
 	TArray<SolidStrongholdFurniture::FPlacedFurnishing> Pieces;

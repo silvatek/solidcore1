@@ -1016,7 +1016,7 @@ void ASolidGameMode::ApplyArrangeBody()
 {
 	if (ASolidCharacter* Captain = FindCaptain(GetWorld()))
 	{
-		Captain->SetArrangeHidden(ArrangeMode.IsOn());
+		Captain->SetArrangeHidden(GetUiManager().GetFurnishings().DeprecatedArrange().IsOn());
 	}
 }
 
@@ -1034,7 +1034,7 @@ void ASolidGameMode::BindArrangeFloor()
 	UWorld* World = GetWorld();
 	if (!Interior || !Captain || !World)
 	{
-		ArrangeMode.Open(
+		GetUiManager().GetFurnishings().DeprecatedArrange().Open(
 			TArray<SolidStrongholdFurniture::FPlacedFurnishing>(),
 			TArray<SolidStrongholdGrid::FHex>(),
 			SolidStrongholdGrid::FCell(),
@@ -1053,7 +1053,7 @@ void ASolidGameMode::BindArrangeFloor()
 	float FloorZ = 0.f;
 	if (Floor == INDEX_NONE || !Interior->CollectArrangeFloor(Floor, Cells) || !Interior->ArrangeFloorZ(Floor, FloorZ))
 	{
-		ArrangeMode.Open(
+		GetUiManager().GetFurnishings().DeprecatedArrange().Open(
 			TArray<SolidStrongholdFurniture::FPlacedFurnishing>(),
 			TArray<SolidStrongholdGrid::FHex>(),
 			SolidStrongholdGrid::FCell(),
@@ -1100,7 +1100,7 @@ void ASolidGameMode::BindArrangeFloor()
 		Pieces.Add(Piece->GetPlacement());
 		ArrangeActors.Add(Piece);
 	}
-	ArrangeMode.Open(Pieces, Cells, Entrance, bEntrance, CaptainCell, bCaptainCell, FloorZ, Floor);
+	GetUiManager().GetFurnishings().DeprecatedArrange().Open(Pieces, Cells, Entrance, bEntrance, CaptainCell, bCaptainCell, FloorZ, Floor);
 	ApplyArrangeActors();
 }
 
@@ -1111,7 +1111,7 @@ void ASolidGameMode::ApplyArrangeActors()
 	{
 		return;
 	}
-	const int32 Held = ArrangeMode.HeldIndex();
+	const int32 Held = GetUiManager().GetFurnishings().DeprecatedArrange().HeldIndex();
 	for (int32 Index = 0; Index < ArrangeActors.Num(); ++Index)
 	{
 		ASolidFurnishing* Piece = ArrangeActors[Index].Get();
@@ -1120,7 +1120,7 @@ void ASolidGameMode::ApplyArrangeActors()
 			continue;
 		}
 		FSolidArrange::FDraw Draw;
-		if (!ArrangeMode.DrawOf(Index, Draw))
+		if (!GetUiManager().GetFurnishings().DeprecatedArrange().DrawOf(Index, Draw))
 		{
 			continue;
 		}
@@ -1136,29 +1136,29 @@ void ASolidGameMode::ApplyArrangeActors()
 		}
 		if (!bHeld)
 		{
-			Piece->SetPlacement(ArrangeMode.PieceAt(Index));
+			Piece->SetPlacement(GetUiManager().GetFurnishings().DeprecatedArrange().PieceAt(Index));
 		}
 	}
 
 	TArray<SolidStrongholdGrid::FHex> Highlight;
-	ArrangeMode.HighlightHexes(Highlight);
+	GetUiManager().GetFurnishings().DeprecatedArrange().HighlightHexes(Highlight);
 	if (Highlight.Num() == 0)
 	{
 		Interior->HideArrangeHighlight();
 	}
 	else
 	{
-		Interior->ShowArrangeHighlight(Highlight, ArrangeMode.FloorZ());
+		Interior->ShowArrangeHighlight(Highlight, GetUiManager().GetFurnishings().DeprecatedArrange().FloorZ());
 	}
 }
 
 bool ASolidGameMode::StartArrangeFurniture(const bool bOverlay)
 {
-	if (!ArrangeMode.IsOn())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsOn())
 	{
 		ToggleArrangeFurniture(bOverlay);
 	}
-	return ArrangeMode.IsOn();
+	return GetUiManager().GetFurnishings().DeprecatedArrange().IsOn();
 }
 
 void ASolidGameMode::ToggleArrangeFurniture(const bool bOverlay)
@@ -1166,11 +1166,11 @@ void ASolidGameMode::ToggleArrangeFurniture(const bool bOverlay)
 	FSolidArrange::FContext Context;
 	Context.bInStronghold = IsInStronghold();
 	Context.bOverlay = bOverlay;
-	if (!ArrangeMode.Toggle(Context))
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().Toggle(Context))
 	{
 		return;
 	}
-	if (ArrangeMode.IsOn())
+	if (GetUiManager().GetFurnishings().DeprecatedArrange().IsOn())
 	{
 		BindArrangeFloor();
 		RefreshArrangeSign();
@@ -1199,11 +1199,11 @@ void ASolidGameMode::LeaveArrangeFurniture()
 		UiManager->Hide();
 		return;
 	}
-	if (!ArrangeMode.IsOn())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsOn())
 	{
 		return;
 	}
-	ArrangeMode.Leave();
+	GetUiManager().GetFurnishings().DeprecatedArrange().Leave();
 	bArrangeOffFloor = false;
 	ApplyArrangeActors();
 	if (ASolidStrongholdInterior* Interior = ArrangeRoom.Get())
@@ -1222,22 +1222,22 @@ void ASolidGameMode::RefreshArrangeSign()
 {
 	if (ASolidStrongholdInterior* Interior = ArrangeRoom.Get())
 	{
-		Interior->SetArrangeSignDone(ArrangeMode.IsOn());
+		Interior->SetArrangeSignDone(GetUiManager().GetFurnishings().DeprecatedArrange().IsOn());
 	}
 }
 
 void ASolidGameMode::ConfirmArrangeFurniture()
 {
-	if (!ArrangeMode.IsOn())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsOn())
 	{
 		return;
 	}
-	const FSolidArrange::EConfirm Result = ArrangeMode.Confirm();
+	const FSolidArrange::EConfirm Result = GetUiManager().GetFurnishings().DeprecatedArrange().Confirm();
 	if (Result == FSolidArrange::EConfirm::Placed)
 	{
 		USolidCompany* Company = GetCompany();
 		FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-		if (!Stronghold || !ArrangeMode.WritePlaced(Stronghold->Furnishings))
+		if (!Stronghold || !GetUiManager().GetFurnishings().DeprecatedArrange().WritePlaced(Stronghold->Furnishings))
 		{
 			UE_LOG(LogSolid, Warning, TEXT("Arrange put a piece down that is not on the stronghold list."));
 		}
@@ -1247,9 +1247,9 @@ void ASolidGameMode::ConfirmArrangeFurniture()
 
 void ASolidGameMode::ConfirmArrangeBrowser()
 {
-	if (ArrangeMode.IsBrowserOpen() && !ArrangeMode.HoverIsPlaced())
+	if (GetUiManager().GetFurnishings().DeprecatedArrange().IsBrowserOpen() && !GetUiManager().GetFurnishings().DeprecatedArrange().HoverIsPlaced())
 	{
-		LiftFurnishingCatalog(ArrangeMode.CatalogHighlight());
+		LiftFurnishingCatalog(GetUiManager().GetFurnishings().DeprecatedArrange().CatalogHighlight());
 		return;
 	}
 	ConfirmArrangeFurniture();
@@ -1257,7 +1257,7 @@ void ASolidGameMode::ConfirmArrangeBrowser()
 
 bool ASolidGameMode::MoveFurnishingBrowser(const int32 Steps)
 {
-	if (!ArrangeMode.IsOn())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsOn())
 	{
 		return false;
 	}
@@ -1265,12 +1265,12 @@ bool ASolidGameMode::MoveFurnishingBrowser(const int32 Steps)
 	const int32 Rows = (State && State->FurnishingCatalog.Num() > 0)
 		? State->FurnishingCatalog.Num()
 		: SolidStrongholdFurniture::FurnitureCatalogue().Num();
-	return ArrangeMode.MoveCatalog(Steps, Rows);
+	return GetUiManager().GetFurnishings().DeprecatedArrange().MoveCatalog(Steps, Rows);
 }
 
 bool ASolidGameMode::LiftFurnishingCatalog(const int32 Row)
 {
-	if (!ArrangeMode.IsOn())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsOn())
 	{
 		return false;
 	}
@@ -1278,7 +1278,7 @@ bool ASolidGameMode::LiftFurnishingCatalog(const int32 Row)
 	FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
 	const TArray<SolidStrongholdFurniture::FPlacedFurnishing> None;
 	const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted = Stronghold ? Stronghold->Furnishings : None;
-	if (ArrangeMode.LiftCatalog(Row, Counted) != FSolidArrange::EConfirm::Lifted)
+	if (GetUiManager().GetFurnishings().DeprecatedArrange().LiftCatalog(Row, Counted) != FSolidArrange::EConfirm::Lifted)
 	{
 		return false;
 	}
@@ -1291,19 +1291,19 @@ void ASolidGameMode::SpawnHeldFurnishing()
 {
 	ASolidStrongholdInterior* Interior = ArrangeRoom.Get();
 	UWorld* World = GetWorld();
-	const int32 Held = ArrangeMode.HeldIndex();
+	const int32 Held = GetUiManager().GetFurnishings().DeprecatedArrange().HeldIndex();
 	if (!Interior || !World || Held == INDEX_NONE)
 	{
 		return;
 	}
-	const SolidStrongholdFurniture::FPlacedFurnishing& Used = ArrangeMode.PieceAt(Held);
+	const SolidStrongholdFurniture::FPlacedFurnishing& Used = GetUiManager().GetFurnishings().DeprecatedArrange().PieceAt(Held);
 	const SolidStrongholdFurniture::FItem* Item = SolidStrongholdFurniture::ItemAt(Used.ItemIndex);
 	if (!Item || !Item->ActorClass)
 	{
 		return;
 	}
 	FSolidArrange::FDraw Draw;
-	const bool bDrawn = ArrangeMode.DrawOf(Held, Draw);
+	const bool bDrawn = GetUiManager().GetFurnishings().DeprecatedArrange().DrawOf(Held, Draw);
 	const FVector Local = bDrawn ? Draw.Local : FVector::ZeroVector;
 	const float Yaw = bDrawn ? Draw.Yaw : Used.RotationDeg;
 	const FTransform ActorXf = Interior->GetActorTransform();
@@ -1328,7 +1328,7 @@ void ASolidGameMode::SpawnHeldFurnishing()
 
 void ASolidGameMode::DiscardSpareArrangeActors()
 {
-	while (ArrangeActors.Num() > ArrangeMode.PieceCount())
+	while (ArrangeActors.Num() > GetUiManager().GetFurnishings().DeprecatedArrange().PieceCount())
 	{
 		if (ASolidFurnishing* Piece = ArrangeActors.Last().Get())
 		{
@@ -1340,17 +1340,17 @@ void ASolidGameMode::DiscardSpareArrangeActors()
 
 void ASolidGameMode::TurnArrangeFurniture(const int32 Steps)
 {
-	if (!ArrangeMode.IsOn() || !ArrangeMode.IsHolding() || Steps == 0)
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsOn() || !GetUiManager().GetFurnishings().DeprecatedArrange().IsHolding() || Steps == 0)
 	{
 		return;
 	}
-	ArrangeMode.Turn(Steps);
+	GetUiManager().GetFurnishings().DeprecatedArrange().Turn(Steps);
 	ApplyArrangeActors();
 }
 
 bool ASolidGameMode::PutBackArrangeFurniture()
 {
-	if (!ArrangeMode.PutBack())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().PutBack())
 	{
 		return false;
 	}
@@ -1365,7 +1365,7 @@ void ASolidGameMode::UpdateArrangePointer(
 	const FVector& Direction,
 	const bool bPointer)
 {
-	if (!ArrangeMode.IsOn())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsOn())
 	{
 		return;
 	}
@@ -1373,7 +1373,7 @@ void ASolidGameMode::UpdateArrangePointer(
 	if (!bPointer || !Interior)
 	{
 		bArrangeOffFloor = false;
-		ArrangeMode.ClearHover();
+		GetUiManager().GetFurnishings().DeprecatedArrange().ClearHover();
 		ApplyArrangeActors();
 		return;
 	}
@@ -1382,7 +1382,7 @@ void ASolidGameMode::UpdateArrangePointer(
 	const FVector LocalDirection = Interior->GetActorTransform().InverseTransformVector(Direction);
 	FSolidArrange::FTrace Hit;
 	constexpr float MaxRayCm = 80000.f;
-	const bool bFloor = ArrangeMode.Trace(
+	const bool bFloor = GetUiManager().GetFurnishings().DeprecatedArrange().Trace(
 		Interior->RoomPointOnHexGrid(LocalOrigin),
 		Interior->RoomDirectionOnHexGrid(LocalDirection),
 		MaxRayCm,
@@ -1398,22 +1398,22 @@ void ASolidGameMode::UpdateArrangePointer(
 	if (FurnishingInFront(Origin, Direction, FloorDistance, bFloor, PieceX, PieceY))
 	{
 		bArrangeOffFloor = false;
-		ArrangeMode.SetHover(PieceX, PieceY);
+		GetUiManager().GetFurnishings().DeprecatedArrange().SetHover(PieceX, PieceY);
 	}
 	else if (!bFloor)
 	{
 		bArrangeOffFloor = false;
-		ArrangeMode.ClearHover();
+		GetUiManager().GetFurnishings().DeprecatedArrange().ClearHover();
 	}
 	else if (Hit.bCell)
 	{
 		bArrangeOffFloor = false;
-		ArrangeMode.SetHover(Hit.X, Hit.Y);
+		GetUiManager().GetFurnishings().DeprecatedArrange().SetHover(Hit.X, Hit.Y);
 	}
 	else
 	{
-		ArrangeMode.ClearHover();
-		bArrangeOffFloor = ArrangeMode.IsHolding();
+		GetUiManager().GetFurnishings().DeprecatedArrange().ClearHover();
+		bArrangeOffFloor = GetUiManager().GetFurnishings().DeprecatedArrange().IsHolding();
 		ArrangeOffFloorLocal = Hit.Point;
 	}
 	ApplyArrangeActors();
@@ -1436,7 +1436,7 @@ bool ASolidGameMode::FurnishingInFront(
 
 	const FVector Dir = Direction.GetSafeNormal();
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(ArrangePointer), false);
-	const int32 Held = ArrangeMode.HeldIndex();
+	const int32 Held = GetUiManager().GetFurnishings().DeprecatedArrange().HeldIndex();
 	if (ArrangeActors.IsValidIndex(Held))
 	{
 		if (AActor* Ghost = ArrangeActors[Held].Get())
@@ -1474,17 +1474,17 @@ bool ASolidGameMode::FurnishingInFront(
 
 const TCHAR* ASolidGameMode::ArrangeHoverName() const
 {
-	return ArrangeMode.HoverName();
+	return GetUiManager().GetFurnishings().DeprecatedArrange().HoverName();
 }
 
 const TCHAR* ASolidGameMode::HeldFurnishingName() const
 {
-	if (!ArrangeMode.IsHolding())
+	if (!GetUiManager().GetFurnishings().DeprecatedArrange().IsHolding())
 	{
 		return TEXT("");
 	}
 	const SolidStrongholdFurniture::FItem* Item =
-		SolidStrongholdFurniture::ItemAt(ArrangeMode.PieceAt(ArrangeMode.HeldIndex()).ItemIndex);
+		SolidStrongholdFurniture::ItemAt(GetUiManager().GetFurnishings().DeprecatedArrange().PieceAt(GetUiManager().GetFurnishings().DeprecatedArrange().HeldIndex()).ItemIndex);
 	return Item ? Item->Name : TEXT("");
 }
 

@@ -1359,7 +1359,6 @@ void ASolidCharacter::OfferStrongholdSite(const ASolidStrongholdSite* Site)
 	{
 		return;
 	}
-	GameMode->GetUiManager().HideCharacterEditorIfOpen();
 	FSolidStrongholdSite& Page = GameMode->GetUiManager().GetStrongholdSite();
 	Page.Open(Site->GetTerrainPoint(), Choices);
 	if (Page.IsOpen())

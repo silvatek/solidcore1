@@ -480,6 +480,25 @@ bool FSolidCharacterEditorSliderTest::RunTest(const FString& Parameters)
 	Editor.MoveSlider(-1);
 	Editor.MoveSlider(-1);
 	TestEqual(TEXT("up wraps to gender"), Editor.GetSlider(), SolidBodyControls::Gender);
+
+	FSolidUiPanel Panel;
+	TestFalse(TEXT("a panel leaves a key unhandled"), Panel.HandleKey(EKeys::Left, nullptr));
+	TestFalse(TEXT("a closed editor leaves Left unhandled"), FSolidCharacterEditor().HandleKey(EKeys::Left, nullptr));
+	TestTrue(TEXT("Down selects the next slider"), Editor.HandleKey(EKeys::Down, nullptr));
+	TestEqual(TEXT("Down moved from gender to height"), Editor.GetSlider(), SolidBodyControls::Height);
+	TestTrue(TEXT("Up selects the previous slider"), Editor.HandleKey(EKeys::Up, nullptr));
+	TestEqual(TEXT("Up moved from height to gender"), Editor.GetSlider(), SolidBodyControls::Gender);
+	TestTrue(TEXT("Left is handled by the open editor"), Editor.HandleKey(EKeys::Left, nullptr));
+	TestTrue(TEXT("Right is handled by the open editor"), Editor.HandleKey(EKeys::Right, nullptr));
+	TestTrue(TEXT("Page Down is handled by the open editor"), Editor.HandleKey(EKeys::PageDown, nullptr));
+	TestEqual(TEXT("Page Down without a game leaves the companion"), Editor.GetCompanionIndex(), 0);
+	TestTrue(TEXT("Page Up is handled by the open editor"), Editor.HandleKey(EKeys::PageUp, nullptr));
+	TestTrue(TEXT("Space is handled by the open editor"), Editor.HandleKey(EKeys::SpaceBar, nullptr));
+	TestTrue(TEXT("Space shows the skeleton"), Editor.IsSkeleton());
+	TestTrue(TEXT("Home is handled by the open editor"), Editor.HandleKey(EKeys::Home, nullptr));
+	TestTrue(TEXT("End is handled by the open editor"), Editor.HandleKey(EKeys::End, nullptr));
+	TestFalse(TEXT("a closed editor leaves Space unhandled"), FSolidCharacterEditor().HandleKey(EKeys::SpaceBar, nullptr));
+	TestFalse(TEXT("a closed editor poll leaves the page unchanged"), FSolidCharacterEditor().Poll(nullptr, false));
 	return true;
 }
 

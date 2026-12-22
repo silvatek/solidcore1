@@ -31,7 +31,6 @@ enum class ESolidUiAction : uint8
 	ShowJournal,
 	ShowCredits,
 	OpenSquad,
-	OpenCharacterEditor,
 	StartAutoPlay,
 	TakeDebugShot,
 	ShowConfirmation,
@@ -124,12 +123,6 @@ public:
 	void ToggleArrange();
 	/** Q or E. Turns a held arrange piece. */
 	void TurnArrange(int32 Steps);
-	/** Opens the character editor from the main menu. */
-	void OpenCharacterEditor();
-	/** Closes the character editor and drops its stage. */
-	void CloseCharacterEditor();
-	/** Takes the character editor down when it is the open panel. */
-	void HideCharacterEditorIfOpen();
 	/** Confirms the open overlay, or the main menu when no overlay is up. */
 	void Confirm();
 	/** Chooses the numbered row or button on the open panel. */
@@ -166,10 +159,9 @@ public:
 	void PreviousContainerFromInput();
 	void NextContainerFromInput();
 	void ConfirmFromInput();
-	void ToggleCharacterEditorSkeletonFromInput();
-	void TurnCharacterEditorClockwiseFromInput();
-	void TurnCharacterEditorAnticlockwiseFromInput();
-	void PollCharacterEditorPointer();
+	/** Offers the key to the open panel. */
+	void HandleKeyFromInput(FKey Key);
+	void PollPointer();
 	void PollOverlayClick();
 	/** A click on the name sign, the arrange plate, or the arrange floor. */
 	void HandleWorldUiClick();
@@ -189,8 +181,6 @@ public:
 	/** A letter, digit, space, or Backspace while the name page is open. */
 	void NameSignKey(FKey Key);
 	void UnbindInput();
-	/** Applies the editor body to the matching squad companion. */
-	void PushEditorBodyToSquad(const FString& Name, float Height, float Build, float Gender);
 
 private:
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
@@ -198,11 +188,11 @@ private:
 	void RefreshOpenPanels();
 	void MoveFromInput(int32 Delta);
 	void MoveGroupFromInput(int32 Delta);
+	/** True when the open panel handled the key. */
+	bool HandleKey(FKey Key);
 	void StepFromInput(int32 Delta);
 	void CycleContainerFromInput(int32 Delta);
 	void CycleInventoryContainer(int32 Delta);
-	void MoveCharacterEditor(int32 Delta);
-	void NudgeCharacterEditorSlider(int32 Direction);
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
 
 	TUniquePtr<FSolidCredits> Credits;
@@ -221,7 +211,7 @@ private:
 	TWeakObjectPtr<UWorld> World;
 	TWeakObjectPtr<UInputComponent> Input;
 	TWeakObjectPtr<APlayerController> InputOwner;
-	FTimerHandle CharacterEditorPointerTimer;
+	FTimerHandle PointerTimer;
 	bool bOverlayPointerWasDown = false;
 	bool bInventoryPointerWasDown = false;
 	bool bSquadPointerWasDown = false;

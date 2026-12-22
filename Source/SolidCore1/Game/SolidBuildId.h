@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1181")
+#define SOLID_BUILD_ID TEXT("SC1-1182")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Overlay clicks confirm through the open panel, and a squad Confirm click uses SelectAt.")
+#define SOLID_BUILD_NOTE TEXT("Character editor keys, poll, and open work live on the editor.")
 #endif

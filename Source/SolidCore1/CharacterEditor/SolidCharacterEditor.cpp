@@ -5,6 +5,7 @@
 #include "SolidCharacter.h"
 #include "SolidGameMode.h"
 #include "Company/SolidCompany.h"
+#include "Company/SolidCompanionCharacter.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/GameViewportClient.h"
 #include "InputCoreTypes.h"
@@ -343,6 +344,21 @@ void FSolidCharacterEditor::Close()
 	Stage.Reset();
 	bPointerWasDown = false;
 	FSolidUiPanel::Close();
+	SyncStage(HostWorld.Get());
+}
+
+void FSolidCharacterEditor::AfterShow(UWorld* LiveWorld)
+{
+	if (LiveWorld)
+	{
+		HostWorld = LiveWorld;
+	}
+	if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
+	{
+		GameMode->EnsureCompanyAndSquad();
+	}
+	Refresh(LiveWorld);
+	SyncStage(LiveWorld);
 }
 
 ASolidCharacterStage* FSolidCharacterEditor::GetStage() const
@@ -468,11 +484,11 @@ void FSolidCharacterEditor::ApplySliderFraction(UWorld* LiveWorld, const int32 S
 	{
 		return;
 	}
-	GameMode->GetUiManager().PushEditorBodyToSquad(Name, Controls.Height, Controls.Build, Controls.Gender);
+	PushBodyToSquad(LiveWorld, Name, Controls.Height, Controls.Build, Controls.Gender);
 	SyncStage(LiveWorld);
 }
 
-void FSolidCharacterEditor::UpdatePointer(UWorld* LiveWorld)
+void FSolidCharacterEditor::UpdatePointer(UWorld* LiveWorld, const bool bDown)
 {
 	if (!IsOpen())
 	{
@@ -487,12 +503,6 @@ void FSolidCharacterEditor::UpdatePointer(UWorld* LiveWorld)
 	float HoverY = 0.f;
 	PointerAbsolute(HoverX, HoverY);
 	SetSkeletonBoneTip(LiveStage ? LiveStage->BoneUnderPointer(HoverX, HoverY) : FString());
-
-	bool bDown = false;
-	if (APlayerController* Player = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr)
-	{
-		bDown = Player->IsInputKeyDown(EKeys::LeftMouseButton);
-	}
 
 	if (bDown && !bPointerWasDown)
 	{
@@ -536,6 +546,129 @@ void FSolidCharacterEditor::Move(const int32 Delta)
 	MoveSlider(Delta);
 }
 
+void FSolidCharacterEditor::NudgeSlider(UWorld* LiveWorld, const int32 Direction)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !IsOpen())
+	{
+		return;
+	}
+	USolidCompany* Company = GameMode->GetCompany();
+	const FSolidCompanion* Record = Company ? Company->GetCompanion(CompanionIndex) : nullptr;
+	if (!Record)
+	{
+		return;
+	}
+
+	const FString Name = Record->Name;
+	FSolidBodyControls Controls;
+	Controls.Height = Record->BodyHeight;
+	Controls.Build = Record->BodyBuild;
+	Controls.Gender = Record->BodyGender;
+	SolidBodyControls::Nudge(Controls, Slider, Direction);
+	if (!Company->SetCompanionBodyControls(CompanionIndex, Controls.Height, Controls.Build, Controls.Gender))
+	{
+		return;
+	}
+	PushBodyToSquad(LiveWorld, Name, Controls.Height, Controls.Build, Controls.Gender);
+	SyncStage(LiveWorld);
+}
+
+void FSolidCharacterEditor::PushBodyToSquad(
+	UWorld* LiveWorld,
+	const FString& Name,
+	const float Height,
+	const float Build,
+	const float Gender)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return;
+	}
+	for (const TObjectPtr<ASolidCompanionCharacter>& Companion : GameMode->GetCompanions())
+	{
+		ASolidCompanionCharacter* Actor = Companion.Get();
+		if (!Actor || Actor->IsStagePreview())
+		{
+			continue;
+		}
+		if (Actor->GetCharacterDisplayName() != Name)
+		{
+			continue;
+		}
+		Actor->SetBodyControls(Height, Build, Gender);
+	}
+}
+
+bool FSolidCharacterEditor::HandleKey(const FKey Key, UWorld* LiveWorld)
+{
+	if (!IsOpen())
+	{
+		return false;
+	}
+	if (Key == EKeys::Up)
+	{
+		MoveSlider(-1);
+		return true;
+	}
+	if (Key == EKeys::Down)
+	{
+		MoveSlider(1);
+		return true;
+	}
+	if (Key == EKeys::Left)
+	{
+		NudgeSlider(LiveWorld, -1);
+		return true;
+	}
+	if (Key == EKeys::Right)
+	{
+		NudgeSlider(LiveWorld, 1);
+		return true;
+	}
+	if (Key == EKeys::PageUp)
+	{
+		StepCompanion(LiveWorld, -1);
+		return true;
+	}
+	if (Key == EKeys::PageDown)
+	{
+		StepCompanion(LiveWorld, 1);
+		return true;
+	}
+	if (Key == EKeys::SpaceBar)
+	{
+		ToggleSkeleton(LiveWorld);
+		return true;
+	}
+	if (Key == EKeys::Home)
+	{
+		TurnClockwise();
+		return true;
+	}
+	if (Key == EKeys::End)
+	{
+		TurnAnticlockwise();
+		return true;
+	}
+	return false;
+}
+
+void FSolidCharacterEditor::StepCompanion(UWorld* LiveWorld, const int32 Delta)
+{
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode || !IsOpen())
+	{
+		return;
+	}
+	const USolidCompany* Company = GameMode->GetCompany();
+	const int32 Count = Company ? Company->GetCompanionCount() : 0;
+	MoveCompanion(Delta, Count);
+	Refresh(LiveWorld);
+	SyncStage(LiveWorld);
+}
+
 void FSolidCharacterEditor::PointerAbsolute(float& X, float& Y) const
 {
 	if (FSlateApplication::IsInitialized())
@@ -560,6 +693,14 @@ float FSolidCharacterEditor::BarFractionAt(const int32 SliderIndex, const float 
 		return 0.f;
 	}
 	return FMath::Clamp(Local.X / Width, 0.f, 1.f);
+}
+
+bool FSolidCharacterEditor::Poll(UWorld* LiveWorld, const bool bDown)
+{
+	const bool bRefreshed = IsOpen() && Refresh(LiveWorld);
+	LevelCamera(LiveWorld);
+	UpdatePointer(LiveWorld, bDown);
+	return bRefreshed;
 }
 
 void FSolidCharacterEditor::LevelCamera(UWorld* LiveWorld)

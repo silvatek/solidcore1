@@ -103,6 +103,8 @@ public:
 	const FString& GetSkeletonBoneTip() const { return SkeletonBoneTip; }
 	/** Reads the shown companion, then rebuilds the page. */
 	bool Refresh(UWorld* LiveWorld);
+	/** Refreshes the page, levels the camera, and updates the pointer. True when the page changed. */
+	virtual bool Poll(UWorld* LiveWorld, bool bDown) override;
 	/** Keeps the view level while this editor is open. */
 	void LevelCamera(UWorld* LiveWorld);
 	/** Spawns the stage while this editor is open, and destroys it when the editor closes. */
@@ -113,7 +115,7 @@ public:
 	void TurnClockwise();
 	void TurnAnticlockwise();
 	/** Hover names a bone. A press selects or sets a slider. A drag changes that slider. */
-	void UpdatePointer(UWorld* LiveWorld);
+	void UpdatePointer(UWorld* LiveWorld, bool bDown);
 	void ApplySliderFraction(UWorld* LiveWorld, int32 Slider, float Fraction);
 	bool Press(float X, float Y, int32& OutSlider, bool& bBar, float& OutFraction);
 	bool Drag(float X, int32& OutSlider, float& OutFraction);
@@ -122,7 +124,9 @@ public:
 
 	virtual void Open() override;
 	virtual void Close() override;
+	virtual void AfterShow(UWorld* LiveWorld) override;
 	virtual void Move(int32 Delta) override;
+	virtual bool HandleKey(FKey Key, UWorld* LiveWorld) override;
 	virtual bool HidesHud() const override;
 	virtual bool FreezesCamera() const override;
 
@@ -132,6 +136,9 @@ protected:
 private:
 	void PointerAbsolute(float& X, float& Y) const;
 	float BarFractionAt(int32 Slider, float X) const;
+	void NudgeSlider(UWorld* LiveWorld, int32 Direction);
+	void StepCompanion(UWorld* LiveWorld, int32 Delta);
+	void PushBodyToSquad(UWorld* LiveWorld, const FString& Name, float Height, float Build, float Gender);
 
 	int32 CompanionIndex = 0;
 	int32 Slider = 0;
@@ -145,4 +152,5 @@ private:
 	TArray<TSharedPtr<SWidget>> LabelWidgets;
 	TArray<TSharedPtr<SWidget>> BarWidgets;
 	TWeakObjectPtr<ASolidCharacterStage> Stage;
+	TWeakObjectPtr<UWorld> HostWorld;
 };

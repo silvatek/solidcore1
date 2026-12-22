@@ -386,7 +386,6 @@ void ASolidGameMode::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (UiManager)
 	{
-		UiManager->CloseCharacterEditor();
 		UiManager->UnbindInput();
 		UiManager->Hide();
 	}

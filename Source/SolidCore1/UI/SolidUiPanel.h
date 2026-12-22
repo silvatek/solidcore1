@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InputCoreTypes.h"
 #include "Widgets/SWidget.h"
 
 class SVerticalBox;
@@ -35,6 +36,8 @@ public:
 	bool IsOpen() const;
 	virtual void Open();
 	virtual void Close();
+	/** The host put this panel on screen. The default does nothing. */
+	virtual void AfterShow(UWorld* LiveWorld);
 
 	/** True when this panel covers play. A panel is an overlay unless it says otherwise. */
 	virtual bool IsOverlay() const;
@@ -80,6 +83,10 @@ public:
 	virtual bool TakePendingConfirmClick();
 	/** True when the click that just selected should Confirm. */
 	virtual bool ConfirmAfterSelect();
+	/** True when this panel handled the key. The default handles none. */
+	virtual bool HandleKey(FKey Key, UWorld* LiveWorld);
+	/** Keeps the open panel current. True when the page changed. The default leaves the page unchanged. */
+	virtual bool Poll(UWorld* LiveWorld, bool bDown);
 
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);

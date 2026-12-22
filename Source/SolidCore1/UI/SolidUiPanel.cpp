@@ -75,6 +75,11 @@ void FSolidUiPanel::Close()
 	bOpen = false;
 }
 
+void FSolidUiPanel::AfterShow(UWorld* LiveWorld)
+{
+	(void)LiveWorld;
+}
+
 bool FSolidUiPanel::IsOverlay() const
 {
 	return true;
@@ -303,6 +308,20 @@ bool FSolidUiPanel::TakePendingConfirmClick()
 
 bool FSolidUiPanel::ConfirmAfterSelect()
 {
+	return false;
+}
+
+bool FSolidUiPanel::HandleKey(FKey Key, UWorld* LiveWorld)
+{
+	(void)Key;
+	(void)LiveWorld;
+	return false;
+}
+
+bool FSolidUiPanel::Poll(UWorld* LiveWorld, const bool bDown)
+{
+	(void)LiveWorld;
+	(void)bDown;
 	return false;
 }
 

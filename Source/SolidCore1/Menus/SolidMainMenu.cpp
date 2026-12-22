@@ -236,7 +236,7 @@ FSolidPanelResult FSolidMainMenu::Confirm(UWorld* LiveWorld)
 		Result.Action = ESolidUiAction::OpenSquad;
 		break;
 	case ESolidMainMenuAction::OpenCharacterEditor:
-		Result.Action = ESolidUiAction::OpenCharacterEditor;
+		Result.Action = ESolidUiAction::ShowCharacterEditor;
 		break;
 	case ESolidMainMenuAction::StartAutoPlay:
 		Result.Action = ESolidUiAction::StartAutoPlay;

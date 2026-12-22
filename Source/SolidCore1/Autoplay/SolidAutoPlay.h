@@ -556,10 +556,10 @@ public:
 
 	/**
 	 * Furniture management's steps, in order.
-	 * A new company builds an Imperious Tower, wakes on the first floor, opens furnishings, lifts Small Table, and puts it down.
+	 * A new company portals to Dragongate, builds an Imperious Tower, wakes on the first floor, opens furnishings, lifts Small Table, and puts it down.
 	 */
 	static const FStep Furniture[];
-	static constexpr int32 FurnitureCount = 36;
+	static constexpr int32 FurnitureCount = 14;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;

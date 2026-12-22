@@ -14,6 +14,7 @@ A developer migrates `FSolidFurnishingColumn` to `FSolidFurnishings`. That panel
 - The panel lists the current candidate furniture.
 - A Close button sits below the furniture list.
 - A Selected item panel sits above the furniture list. It starts with Nothing selected, and it shows the name of the piece the player clicks.
+- The Battle Plan HUD panel is hidden while in the stronghold.
 - Clicking an empty hex still asks what can go there.
 - A piece can be dragged from the list and dropped onto a hex tile.
 - Play continues underneath the panel.

@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1197")
+#define SOLID_BUILD_ID TEXT("SC1-1198")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Furniture management pictures arrange, and each autoplay script has its own file.")
+#define SOLID_BUILD_NOTE TEXT("A script click polls the UI Manager, so an arrange hex click can open furnishings.")
 #endif

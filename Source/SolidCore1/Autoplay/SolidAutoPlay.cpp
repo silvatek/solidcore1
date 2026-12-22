@@ -4,6 +4,7 @@
 #include "SolidCore1.h"
 #include "SolidClickMove.h"
 #include "SolidGameMode.h"
+#include "UI/SolidUiManager.h"
 #include "UI/SolidUiPanel.h"
 #include "Menus/SolidConfirmation.h"
 #include "Engine/GameViewportClient.h"
@@ -575,7 +576,18 @@ void FSolidAutoPlay::SimulateLeftClick(ASolidCharacter& Captain, const float Scr
 			EKeys::LeftMouseButton, IE_Pressed, 1.f);
 		PlayerController->InputKey(Press);
 	}
-	Captain.PollClickMovePress();
+	auto PollScriptClick = [&Captain]()
+	{
+		Captain.PollClickMovePress();
+		if (UWorld* World = Captain.GetWorld())
+		{
+			if (ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
+			{
+				GameMode->GetUiManager().PollOverlayClick();
+			}
+		}
+	};
+	PollScriptClick();
 	SetScriptClickDown(false);
 	if (APlayerController* PlayerController = Cast<APlayerController>(Captain.GetController()))
 	{
@@ -583,7 +595,7 @@ void FSolidAutoPlay::SimulateLeftClick(ASolidCharacter& Captain, const float Scr
 			EKeys::LeftMouseButton, IE_Released, 0.f);
 		PlayerController->InputKey(Release);
 	}
-	Captain.PollClickMovePress();
+	PollScriptClick();
 	EndScriptInput();
 }
 

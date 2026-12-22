@@ -99,7 +99,6 @@ Moving input handling off `ASolidCharacter` means the handling itself moves to t
     - ~~Move script key simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
     - ~~Move script left-click simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
     - ~~Move script right-mouse simulation from `ASolidCharacter` to `FSolidAutoPlay`.~~
-- Refactor the mouse click handling.
 - Refactor `USolidUiManager` so handling that belongs to one panel lives on that panel. The manager keeps the work shared by the panels.
   - ~~Stronghold site confirm goes through `Confirm`.~~
   - ~~Overlay click uses `SelectAt` on the open panel, then `Confirm` when that panel took the click.~~

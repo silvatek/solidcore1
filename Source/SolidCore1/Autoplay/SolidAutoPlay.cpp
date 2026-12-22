@@ -2117,6 +2117,14 @@ bool FSolidAutoPlay::TickToggleArrange(ASolidGameMode& Mode, ASolidCharacter& Ca
 {
 	const bool bWasOn = Mode.IsArrangingFurniture();
 	Mode.ToggleArrangeFurniture(false);
+	if (Mode.IsArrangingFurniture())
+	{
+		Mode.GetUiManager().PerformUiAction(ESolidUiAction::ShowFurnishing);
+	}
+	else if (Mode.GetUiManager().GetFurnishings().IsOpen())
+	{
+		Mode.GetUiManager().Hide();
+	}
 	UE_LOG(LogSolid, Warning,
 		TEXT("Auto play arrange: was %s, now %s, browser %s."),
 		bWasOn ? TEXT("on") : TEXT("off"),

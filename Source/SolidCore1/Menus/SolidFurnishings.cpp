@@ -29,10 +29,7 @@ bool FSolidFurnishings::Refresh(UWorld* LiveWorld)
 	return false;
 }
 
-bool FSolidFurnishings::HandleArrangeSignClick(
-	const FSolidMouseInfo& Mouse,
-	UWorld* LiveWorld,
-	const bool bOverlay)
+bool FSolidFurnishings::IsLaunchClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	if (!GameMode)
@@ -52,7 +49,7 @@ bool FSolidFurnishings::HandleArrangeSignClick(
 			const FBox Box = Plate->CalcBounds(Plate->GetComponentTransform()).GetBox();
 			if (SolidPointer::RayHitsBox(Mouse.Origin, Mouse.Direction, Box, SolidClickMove::MaxRayCm))
 			{
-				GameMode->ToggleArrangeFurniture(bOverlay);
+				GameMode->ToggleArrangeFurniture(false);
 				return true;
 			}
 		}

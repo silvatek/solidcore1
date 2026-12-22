@@ -361,6 +361,14 @@ void USolidUiManager::ToggleArrange()
 	if (GameMode)
 	{
 		GameMode->ToggleArrangeFurniture(IsOverlaid());
+		if (GameMode->IsArrangingFurniture())
+		{
+			PerformUiAction(ESolidUiAction::ShowFurnishing);
+		}
+		else if (GetFurnishings().IsOpen())
+		{
+			Hide();
+		}
 	}
 }
 
@@ -825,12 +833,8 @@ void USolidUiManager::RefreshOpenPanels()
 	}
 	if (!IsOverlaid())
 	{
-		if (GameMode->IsFurnishingBrowserOpen())
+		if (GetFurnishings().IsOpen() && GameMode->IsArrangingFurniture())
 		{
-			if (GetPanel() != &GetFurnishings())
-			{
-				PerformUiAction(ESolidUiAction::ShowFurnishing);
-			}
 			GetFurnishings().Refresh(LiveWorld);
 		}
 		else if (GetFurnishings().IsOpen())
@@ -944,11 +948,6 @@ void USolidUiManager::HandleWorldUiClick()
 	}
 	// A world click needs the bronze pointer. Camera panning hides it.
 	if (Mouse.IsCameraPanning() || Mouse.Direction.IsNearlyZero())
-	{
-		return;
-	}
-
-	if (GetFurnishings().HandleArrangeSignClick(Mouse, LiveWorld, IsOverlaid()))
 	{
 		return;
 	}
@@ -1157,9 +1156,13 @@ void USolidUiManager::CloseFromInput()
 	}
 	if (GameMode && !IsOverlaid() && GameMode->IsArrangingFurniture())
 	{
-		if (!GameMode->PutBackArrangeFurniture())
+		if (!GameMode->IsHoldingFurnishing() || !GameMode->PutBackArrangeFurniture())
 		{
 			GameMode->LeaveArrangeFurniture();
+			if (GetFurnishings().IsOpen())
+			{
+				Hide();
+			}
 		}
 		return;
 	}

@@ -821,17 +821,17 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 		TEXT("the fireplace is still at its limit on the hover hex"),
 		static_cast<int32>(Column.LiftCatalogOnHover(0, Starters)),
 		static_cast<int32>(FSolidArrange::EConfirm::Refused));
-	TestEqual(TEXT("a refused hover row adds nothing"), Column.PieceCount(), 3);
+	TestEqual(TEXT("a refused hover row adds nothing"), Column.PieceCount(), 4);
 	TestEqual(
 		TEXT("a small table lifts onto the hover hex"),
 		static_cast<int32>(Column.LiftCatalogOnHover(Table, Starters)),
 		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
 	TestTrue(TEXT("the hover table is held"), Column.IsHolding());
-	TestEqual(TEXT("the hover table is the fourth piece"), Column.PieceCount(), 4);
-	TestEqual(TEXT("the hover table uses the pointer column"), Column.PieceAt(3).X, 1);
-	TestEqual(TEXT("the hover table uses the pointer row"), Column.PieceAt(3).Y, 0);
+	TestEqual(TEXT("the hover table is the fifth piece"), Column.PieceCount(), 5);
+	TestEqual(TEXT("the hover table uses the pointer column"), Column.PieceAt(4).X, 1);
+	TestEqual(TEXT("the hover table uses the pointer row"), Column.PieceAt(4).Y, 0);
 	TestTrue(TEXT("esc discards the hover table"), Column.PutBack());
-	TestEqual(TEXT("the discarded hover table is gone"), Column.PieceCount(), 3);
+	TestEqual(TEXT("the discarded hover table is gone"), Column.PieceCount(), 4);
 
 	return true;
 }

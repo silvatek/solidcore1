@@ -38,6 +38,8 @@
 #include "Strongholds/Actors/SolidStrongholdInterior.h"
 #include "Strongholds/Dungeon/SolidDungeonLevel.h"
 #include "Strongholds/Furnishings/SolidStrongholdGrid.h"
+#include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
+#include "Menus/SolidFurnishings.h"
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 #include "Terrain/SolidWorldChart.h"
@@ -870,6 +872,8 @@ bool FSolidAutoPlay::TickCurrent(
 		return TickClickFurnishingRow(Mode, Captain, Step);
 	case EStepType::PlaceFurnishing:
 		return TickPlaceFurnishing(Mode, Captain);
+	case EStepType::SelectFurniturePiece:
+		return TickSelectFurniturePiece(Mode, Captain, Step);
 	case EStepType::SelectMenuItem:
 		return TickSelectMenuItem(Mode, Captain, Step);
 	case EStepType::ClickButton:
@@ -2196,6 +2200,79 @@ namespace
 			HexIndex, Screen.X, Screen.Y, World.X, World.Y, World.Z);
 		return ClickScreen(Captain, Screen);
 	}
+}
+
+bool FSolidAutoPlay::TickSelectFurniturePiece(
+	ASolidGameMode& Mode,
+	ASolidCharacter& Captain,
+	const FStep& Step)
+{
+	FSolidFurnishings& FurnishingsPanel = Mode.GetUiManager().GetFurnishings();
+	if (FurnishingsPanel.IsHoldingFurnishing()
+		&& Step.ItemId
+		&& FString(FurnishingsPanel.HeldFurnishingName()).Equals(Step.ItemId))
+	{
+		Advance();
+		return false;
+	}
+
+	int32 PieceX = 0;
+	int32 PieceY = 0;
+	bool bFound = false;
+	for (int32 Index = 0; Index < FurnishingsPanel.PieceCount(); ++Index)
+	{
+		if (Index == FurnishingsPanel.HeldIndex())
+		{
+			continue;
+		}
+		const SolidStrongholdFurniture::FPlacedFurnishing& Piece = FurnishingsPanel.PieceAt(Index);
+		const SolidStrongholdFurniture::FItem* Item = SolidStrongholdFurniture::ItemAt(Piece.ItemIndex);
+		if (Item && Step.ItemId && FString(Item->Name).Equals(Step.ItemId))
+		{
+			PieceX = Piece.X;
+			PieceY = Piece.Y;
+			bFound = true;
+			break;
+		}
+	}
+	if (!bFound)
+	{
+		UE_LOG(LogSolid, Warning,
+			TEXT("Auto play select furniture: no %s on the floor."),
+			Step.ItemId ? Step.ItemId : TEXT(""));
+		return false;
+	}
+
+	ASolidStrongholdInterior* Interior = FindInterior(Mode.GetWorld());
+	TArray<SolidStrongholdGrid::FHex> Cells;
+	if (!Interior || !Interior->CollectArrangeFloor(0, Cells))
+	{
+		return false;
+	}
+	int32 HexIndex = INDEX_NONE;
+	for (int32 Index = 0; Index < Cells.Num(); ++Index)
+	{
+		if (Cells[Index].Col == PieceX && Cells[Index].Row == PieceY)
+		{
+			HexIndex = Index;
+			break;
+		}
+	}
+	if (HexIndex == INDEX_NONE)
+	{
+		UE_LOG(LogSolid, Warning,
+			TEXT("Auto play select furniture: %s cell (%d, %d) is not on the floor."),
+			Step.ItemId, PieceX, PieceY);
+		return false;
+	}
+
+	ClickFloorHex(Mode, Captain, HexIndex);
+	if (FurnishingsPanel.IsHoldingFurnishing()
+		&& FString(FurnishingsPanel.HeldFurnishingName()).Equals(Step.ItemId))
+	{
+		Advance();
+	}
+	return false;
 }
 
 bool FSolidAutoPlay::TickClickFurnishingRow(

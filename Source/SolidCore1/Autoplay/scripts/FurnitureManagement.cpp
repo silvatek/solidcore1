@@ -15,5 +15,7 @@ const FSolidAutoPlay::FStep FSolidAutoPlay::Furniture[FSolidAutoPlay::FurnitureC
 	FStep::OpenFurnishings(TEXT("Open furnishings")),
 	FStep::Pause(1.f, TEXT("Pause with furnishings open")),
 	FStep::TakePlayshot(TEXT("Take playshot of the furnishings panel")),
+	FStep::SelectFurniturePiece(TEXT("Select the chest"), TEXT("Chest")),
+	FStep::TakePlayshot(TEXT("Take playshot of the selected chest")),
 	FStep::ToggleArrange(TEXT("Close furnishings")),
 };

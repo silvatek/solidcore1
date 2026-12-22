@@ -1213,9 +1213,26 @@ bool FSolidAutoPlayScriptsTest::RunTest(const FString& Parameters)
 		static_cast<uint8>(FSolidAutoPlay::Furniture[6].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
 	TestEqual(
-		TEXT("Furniture management closes furnishings"),
+		TEXT("Furniture management selects the chest"),
 		static_cast<uint8>(FSolidAutoPlay::Furniture[7].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::SelectFurniturePiece));
+	TestEqual(TEXT("that piece is the chest"), FString(FSolidAutoPlay::Furniture[7].ItemId), FString(TEXT("Chest")));
+	TestEqual(
+		TEXT("Furniture management pictures the selected chest"),
+		static_cast<uint8>(FSolidAutoPlay::Furniture[8].Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::TakePlayshot));
+	TestEqual(
+		TEXT("Furniture management closes furnishings"),
+		static_cast<uint8>(FSolidAutoPlay::Furniture[9].Type),
 		static_cast<uint8>(FSolidAutoPlay::EStepType::ToggleArrange));
+	const FSolidAutoPlay::FStep SelectChest = FSolidAutoPlay::FStep::SelectFurniturePiece(
+		TEXT("Select the chest"),
+		TEXT("Chest"));
+	TestEqual(
+		TEXT("SelectFurniturePiece is that step"),
+		static_cast<uint8>(SelectChest.Type),
+		static_cast<uint8>(FSolidAutoPlay::EStepType::SelectFurniturePiece));
+	TestEqual(TEXT("SelectFurniturePiece names the chest"), FString(SelectChest.ItemId), FString(TEXT("Chest")));
 
 	const FSolidAutoPlay::FScript& Squad = FSolidAutoPlay::Scripts[9];
 	TestEqual(TEXT("the tenth script is Squad builder"), FString(Squad.Name), FString(TEXT("Squad builder")));

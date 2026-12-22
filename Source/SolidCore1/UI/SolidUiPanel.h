@@ -87,6 +87,17 @@ public:
 	virtual bool HandleKey(FKey Key, UWorld* LiveWorld);
 	/** Keeps the open panel current. True when the page changed. The default leaves the page unchanged. */
 	virtual bool Poll(UWorld* LiveWorld, bool bDown);
+	/**
+	 * True when this world click launches this panel.
+	 * X and Y are the pointer. Origin and Direction are the pointer ray.
+	 * The default is no.
+	 */
+	virtual bool IsLaunchClick(
+		float X,
+		float Y,
+		const FVector& Origin,
+		const FVector& Direction,
+		UWorld* LiveWorld);
 
 	/** The Close button asks the host to take this panel down. */
 	void SetCloseHandler(TFunction<void()> Handler);

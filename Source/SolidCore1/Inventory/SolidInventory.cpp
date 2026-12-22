@@ -8,7 +8,12 @@
 #include "UI/SolidUiLook.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Player/SolidClickMove.h"
+#include "Strongholds/Furnishings/Actors/SolidFurnishing.h"
+#include "Vegetation/SolidForage.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBorder.h"
@@ -583,6 +588,74 @@ bool FSolidInventory::HandleKey(const FKey Key, UWorld* LiveWorld)
 	const int32 ContainerCount = bShowChest && Stronghold ? Stronghold->StorageCount() : 0;
 	CycleContainer(Delta, ContainerCount);
 	Refresh(LiveWorld);
+	return true;
+}
+
+bool FSolidInventory::IsLaunchClick(
+	const float X,
+	const float Y,
+	const FVector& Origin,
+	const FVector& Direction,
+	UWorld* LiveWorld)
+{
+	(void)X;
+	(void)Y;
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return false;
+	}
+	const USolidGameState* Configuration = GameMode->GetConfiguration();
+	const USolidCompany* Company = GameMode->GetCompany();
+	const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+	if (!Configuration || !Stronghold
+		|| !SolidStrongholdTransition::CompanyChestOpen(
+			*Configuration,
+			Stronghold,
+			GameMode->IsInStronghold()))
+	{
+		return false;
+	}
+
+	float BestCm = TNumericLimits<float>::Max();
+	int32 BestIndex = INDEX_NONE;
+	for (TActorIterator<ASolidFurnishing> Piece(LiveWorld); Piece; ++Piece)
+	{
+		if (!Piece->HasPlacement() || Piece->IsGhost())
+		{
+			continue;
+		}
+		const int32 Index = Stronghold->StorageIndex(Piece->GetPlacement());
+		if (Index == INDEX_NONE)
+		{
+			continue;
+		}
+		TArray<UStaticMeshComponent*> Parts;
+		Piece->GetComponents(Parts);
+		for (const UStaticMeshComponent* Part : Parts)
+		{
+			if (!Part)
+			{
+				continue;
+			}
+			const FBox Box = Part->CalcBounds(Part->GetComponentTransform()).GetBox();
+			float DistanceCm = 0.f;
+			if (!SolidForage::RayBoxDistance(Origin, Direction, Box, SolidClickMove::MaxRayCm, DistanceCm))
+			{
+				continue;
+			}
+			if (DistanceCm < BestCm)
+			{
+				BestCm = DistanceCm;
+				BestIndex = Index;
+			}
+		}
+	}
+	if (BestIndex == INDEX_NONE)
+	{
+		return false;
+	}
+	ShowContainer(BestIndex, LiveWorld);
 	return true;
 }
 

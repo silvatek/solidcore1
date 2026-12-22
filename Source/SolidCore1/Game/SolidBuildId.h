@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1185")
+#define SOLID_BUILD_ID TEXT("SC1-1186")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Inventory pointer, container, and show refresh live on the inventory.")
+#define SOLID_BUILD_NOTE TEXT("A panel answers whether a world click launches it.")
 #endif

@@ -1023,63 +1023,43 @@ void USolidUiManager::HandleWorldUiClick()
 		{
 			return;
 		}
-
-		const USolidGameState* State = GameMode->GetConfiguration();
-		const USolidCompany* Company = GameMode->GetCompany();
-		const FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-		if (!State || !Stronghold
-			|| !SolidStrongholdTransition::CompanyChestOpen(*State, Stronghold, GameMode->IsInStronghold()))
+		if (GetMessagePopup().IsOpen())
 		{
 			return;
 		}
 
-		float BestCm = TNumericLimits<float>::Max();
-		int32 BestIndex = INDEX_NONE;
-		for (TActorIterator<ASolidFurnishing> Piece(LiveWorld); Piece; ++Piece)
+		FSolidUiPanel* LaunchPanels[] = {
+			StrongholdName.Get(),
+			Inventory.Get(),
+			Credits.Get(),
+			MainMenu.Get(),
+			Confirmation.Get(),
+			Portal.Get(),
+			FurnishingColumn.Get(),
+			MessagePopup.Get(),
+			Journal.Get(),
+			CompanySelect.Get(),
+			SquadBuilder.Get(),
+			StrongholdSite.Get(),
+			CharacterEditor.Get()
+		};
+		for (FSolidUiPanel* LaunchPanel : LaunchPanels)
 		{
-			if (!Piece->HasPlacement() || Piece->IsGhost())
+			if (!LaunchPanel
+				|| !LaunchPanel->IsLaunchClick(MouseX, MouseY, Origin, Direction, LiveWorld))
 			{
 				continue;
 			}
-			const int32 Index = Stronghold->StorageIndex(Piece->GetPlacement());
-			if (Index == INDEX_NONE)
+			if (!LaunchPanel->IsOpen())
 			{
-				continue;
+				Show(LiveWorld, *LaunchPanel);
 			}
-			TArray<UStaticMeshComponent*> Parts;
-			Piece->GetComponents(Parts);
-			for (const UStaticMeshComponent* Part : Parts)
+			else
 			{
-				if (!Part)
-				{
-					continue;
-				}
-				const FBox Box = Part->CalcBounds(Part->GetComponentTransform()).GetBox();
-				float DistanceCm = 0.f;
-				if (!SolidForage::RayBoxDistance(Origin, Direction, Box, SolidClickMove::MaxRayCm, DistanceCm))
-				{
-					continue;
-				}
-				if (DistanceCm < BestCm)
-				{
-					BestCm = DistanceCm;
-					BestIndex = Index;
-				}
+				LaunchPanel->AfterShow(LiveWorld);
 			}
-		}
-		if (BestIndex == INDEX_NONE || GetMessagePopup().IsOpen())
-		{
-			return;
-		}
-		FSolidInventory& InventoryPanel = GetInventory();
-		if (!InventoryPanel.IsOpen())
-		{
-			PerformUiAction(ESolidUiAction::ShowInventory);
-		}
-		if (InventoryPanel.IsOpen())
-		{
-			InventoryPanel.ShowContainer(BestIndex, LiveWorld);
 			RefreshShownWidget();
+			return;
 		}
 		return;
 	}

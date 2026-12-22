@@ -840,6 +840,13 @@ public:
 	virtual bool Poll(UWorld* LiveWorld, bool bDown) override;
 	/** Page Up, Page Down, and the shoulders step the open container. */
 	virtual bool HandleKey(FKey Key, UWorld* LiveWorld) override;
+	/** True when the pointer ray hits a storage container. That container becomes the open one. */
+	virtual bool IsLaunchClick(
+		float X,
+		float Y,
+		const FVector& Origin,
+		const FVector& Direction,
+		UWorld* LiveWorld) override;
 
 	virtual bool HidesPointer() const override;
 

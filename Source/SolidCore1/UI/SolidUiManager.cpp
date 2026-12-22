@@ -14,7 +14,6 @@
 #include "Menus/SolidPortal.h"
 #include "Menus/SolidConfirmation.h"
 #include "Company/SolidSquadBuilder.h"
-#include "Strongholds/Furnishings/SolidArrange.h"
 #include "Autoplay/SolidAutoPlay.h"
 #include "SolidGameState.h"
 #include "TimerManager.h"
@@ -423,7 +422,7 @@ void USolidUiManager::WheelFromInput(const float Axis)
 	}
 	if (GetFurnishings().IsOpen() && !IsOverlaid())
 	{
-		TurnArrange(FSolidArrange::WheelSteps(Axis));
+		TurnArrange(FSolidFurnishings::WheelSteps(Axis));
 	}
 }
 

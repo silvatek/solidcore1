@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1211")
+#define SOLID_BUILD_ID TEXT("SC1-1212")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("The open panel takes world clicks, the UI Manager takes the wheel, and Battle Plans hide in the stronghold.")
+#define SOLID_BUILD_NOTE TEXT("The furnishings panel owns the arrange floor.")
 #endif

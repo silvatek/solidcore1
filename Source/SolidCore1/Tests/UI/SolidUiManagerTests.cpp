@@ -24,6 +24,10 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("credits is an overlay"), Manager.GetCredits().IsOverlay());
 	TestFalse(TEXT("the manager owns closed furnishings"), Manager.GetFurnishings().IsOpen());
 	TestFalse(TEXT("furnishings is not an overlay"), Manager.GetFurnishings().IsOverlay());
+	TestEqual(TEXT("wheel up is one facing, the same way as Q"), FSolidFurnishings::WheelSteps(1.f), 1);
+	TestEqual(TEXT("wheel down is the other way, the same as E"), FSolidFurnishings::WheelSteps(-1.f), -1);
+	TestEqual(TEXT("a quiet wheel does not turn"), FSolidFurnishings::WheelSteps(0.f), 0);
+	TestEqual(TEXT("a wheel spike stays within three facings"), FSolidFurnishings::WheelSteps(4.f), 3);
 	FSolidMouseInfo ClosedClick;
 	TestFalse(
 		TEXT("closed furnishings leave a world click"),

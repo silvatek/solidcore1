@@ -4,7 +4,7 @@
 #include "Strongholds/Dungeon/SolidDungeonLevel.h"
 #include "Strongholds/Fortress/Actors/SolidFortressInterior.h"
 #include "Strongholds/Fortress/SolidFortress.h"
-#include "Strongholds/Furnishings/SolidArrange.h"
+#include "Menus/SolidFurnishings.h"
 #include "Strongholds/Furnishings/SolidArrangeSign.h"
 #include "Strongholds/Furnishings/SolidStrongholdGrid.h"
 #include "Strongholds/SolidStronghold.h"
@@ -23,18 +23,18 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FSolidArrangeModeTest::RunTest(const FString& Parameters)
 {
-	FSolidArrange Arrange;
-	FSolidArrange::FContext OpenWorld;
+	FSolidFurnishings Arrange;
+	FSolidFurnishings::FContext OpenWorld;
 	OpenWorld.bInStronghold = false;
 	TestFalse(TEXT("backslash does nothing in the open world"), Arrange.Toggle(OpenWorld));
 	TestFalse(TEXT("the mode stays off outside"), Arrange.IsOn());
 
-	FSolidArrange::FContext Stronghold;
+	FSolidFurnishings::FContext Stronghold;
 	Stronghold.bInStronghold = true;
 	TestTrue(TEXT("backslash turns the mode on in a stronghold"), Arrange.Toggle(Stronghold));
 	TestTrue(TEXT("the mode is on"), Arrange.IsOn());
 
-	FSolidArrange::FContext Overlay;
+	FSolidFurnishings::FContext Overlay;
 	Overlay.bInStronghold = true;
 	Overlay.bOverlay = true;
 	TestFalse(TEXT("an overlay does not turn the mode off"), Arrange.Toggle(Overlay));
@@ -400,33 +400,33 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	const SolidStrongholdGrid::FCell Entrance = SolidDungeonLevel::MeagreEntranceCell();
 	const SolidStrongholdGrid::FCell Captain = SolidDungeonLevel::MeagreCaptainCell();
 
-	auto OpenCave = [&](FSolidArrange& Arrange)
+	auto OpenCave = [&](FSolidFurnishings& Arrange)
 	{
-		FSolidArrange::FContext Context;
+		FSolidFurnishings::FContext Context;
 		Context.bInStronghold = true;
 		Arrange.Toggle(Context);
 		Arrange.Open(Starters, Hexes, Entrance, true, Captain, true, 0.f);
 	};
 
-	FSolidArrange Arrange;
+	FSolidFurnishings Arrange;
 	OpenCave(Arrange);
 	TestTrue(TEXT("the mode is on for the floor"), Arrange.IsOn());
 	TestTrue(
 		TEXT("a closer furnishing is the one under the pointer"),
-		FSolidArrange::FurnishingIsInFront(80.f, true, 140.f));
+		FSolidFurnishings::FurnishingIsInFront(80.f, true, 140.f));
 	TestFalse(
 		TEXT("the floor hex behind is not named"),
-		FSolidArrange::FurnishingIsInFront(140.f, true, 80.f));
+		FSolidFurnishings::FurnishingIsInFront(140.f, true, 80.f));
 	TestFalse(
 		TEXT("a mesh on the floor point leaves that hex"),
-		FSolidArrange::FurnishingIsInFront(80.f, true, 80.f));
+		FSolidFurnishings::FurnishingIsInFront(80.f, true, 80.f));
 	TestTrue(
 		TEXT("a furnishing with no floor behind it is named"),
-		FSolidArrange::FurnishingIsInFront(40.f, false, 0.f));
-	TestEqual(TEXT("wheel up is one facing, the same way as Q"), FSolidArrange::WheelSteps(1.f), 1);
-	TestEqual(TEXT("wheel down is the other way, the same as E"), FSolidArrange::WheelSteps(-1.f), -1);
-	TestEqual(TEXT("a quiet wheel does not turn"), FSolidArrange::WheelSteps(0.f), 0);
-	TestEqual(TEXT("a wheel spike stays within three facings"), FSolidArrange::WheelSteps(4.f), 3);
+		FSolidFurnishings::FurnishingIsInFront(40.f, false, 0.f));
+	TestEqual(TEXT("wheel up is one facing, the same way as Q"), FSolidFurnishings::WheelSteps(1.f), 1);
+	TestEqual(TEXT("wheel down is the other way, the same as E"), FSolidFurnishings::WheelSteps(-1.f), -1);
+	TestEqual(TEXT("a quiet wheel does not turn"), FSolidFurnishings::WheelSteps(0.f), 0);
+	TestEqual(TEXT("a wheel spike stays within three facings"), FSolidFurnishings::WheelSteps(4.f), 3);
 
 	Arrange.SetHover(2, 0);
 	TestEqual(TEXT("the fireplace hex names the fireplace"), FString(Arrange.HoverName()), FString(TEXT("Fireplace")));
@@ -457,7 +457,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("an empty hex opens the browser"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Opened));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Opened));
 	TestTrue(TEXT("the browser is open"), Arrange.IsBrowserOpen());
 	TestEqual(TEXT("the browser remembers the column"), Arrange.BrowserColumn(), 1);
 	TestEqual(TEXT("the browser remembers the row"), Arrange.BrowserRow(), 0);
@@ -466,20 +466,20 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the entrance does not open the browser"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::None));
+		static_cast<int32>(FSolidFurnishings::EConfirm::None));
 	TestEqual(TEXT("the entrance leaves the remembered column"), Arrange.BrowserColumn(), 1);
 	TestEqual(TEXT("the entrance leaves the remembered row"), Arrange.BrowserRow(), 0);
 	Arrange.SetHover(Captain.Col, Captain.Row);
 	TestEqual(
 		TEXT("the captain's hex does not open the browser"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::None));
+		static_cast<int32>(FSolidFurnishings::EConfirm::None));
 	TestEqual(TEXT("the captain's hex leaves the remembered column"), Arrange.BrowserColumn(), 1);
 	Arrange.SetHover(1, -2);
 	TestEqual(
 		TEXT("another empty hex keeps the browser open"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Opened));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Opened));
 	TestEqual(TEXT("the browser uses the new column"), Arrange.BrowserColumn(), 1);
 	TestEqual(TEXT("the browser uses the new row"), Arrange.BrowserRow(), -2);
 	TestTrue(TEXT("esc closes the browser"), Arrange.PutBack());
@@ -497,23 +497,23 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("confirm lifts the bed"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	TestTrue(TEXT("one piece is held"), Arrange.IsHolding());
 	TestFalse(TEXT("lifting closes the browser"), Arrange.IsBrowserOpen());
 	TestEqual(TEXT("the held bed keeps its name"), FString(Arrange.HoverName()), FString(TEXT("Bed")));
 	TestTrue(TEXT("the bed's old hex is empty while it is held"), Arrange.CanPlace(FireplaceOnBed));
 
-	FSolidArrange::FDraw Drawn;
+	FSolidFurnishings::FDraw Drawn;
 	for (int32 Step = 0; Step < 6; ++Step)
 	{
 		Arrange.Turn(1);
 	}
 	TestTrue(TEXT("six facings restore the bed"), Arrange.DrawOf(1, Drawn));
 	TestTrue(TEXT("six steps land on the starting facing"), FMath::IsNearlyEqual(Drawn.Yaw, 0.f, 0.01f));
-	Arrange.Turn(FSolidArrange::WheelSteps(1.f));
+	Arrange.Turn(FSolidFurnishings::WheelSteps(1.f));
 	TestTrue(TEXT("the ghost turned"), Arrange.DrawOf(1, Drawn));
-	TestTrue(TEXT("wheel up matches Q"), FMath::IsNearlyEqual(Drawn.Yaw, FSolidArrange::FacingDeg, 0.01f));
-	Arrange.Turn(FSolidArrange::WheelSteps(-1.f));
+	TestTrue(TEXT("wheel up matches Q"), FMath::IsNearlyEqual(Drawn.Yaw, FSolidFurnishings::FacingDeg, 0.01f));
+	Arrange.Turn(FSolidFurnishings::WheelSteps(-1.f));
 	TestTrue(TEXT("the ghost turned back"), Arrange.DrawOf(1, Drawn));
 	TestTrue(TEXT("wheel down matches E"), FMath::IsNearlyEqual(Drawn.Yaw, 0.f, 0.01f));
 
@@ -529,25 +529,25 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("confirm does not put the bed on the captain"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 	TestTrue(TEXT("the bed stays held"), Arrange.IsHolding());
 
 	Arrange.SetHover(Entrance.Col, Entrance.Row);
 	TestEqual(
 		TEXT("the entrance does not take the bed"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 	Arrange.SetHover(2, 1);
 	TestEqual(
 		TEXT("the chest's hex does not take the bed"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 
 	Arrange.ClearHover();
 	TestEqual(
 		TEXT("off the floor does not put the bed down"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::None));
+		static_cast<int32>(FSolidFurnishings::EConfirm::None));
 	TestTrue(TEXT("the bed is still held off the floor"), Arrange.IsHolding());
 
 	Arrange.SetHover(0, 0);
@@ -555,7 +555,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("a legal confirm puts the bed down"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Placed));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Placed));
 	TestFalse(TEXT("the bed is down"), Arrange.IsHolding());
 	TestFalse(TEXT("putting the piece down leaves the browser closed"), Arrange.IsBrowserOpen());
 	TestEqual(TEXT("the bed's anchor is (0, 0)"), Arrange.PieceAt(1).X, 0);
@@ -569,7 +569,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 		SolidStrongholdFurniture::FPlacedFurnishing Candidate = Starters[1];
 		Candidate.X = 0;
 		Candidate.Y = -2;
-		Candidate.RotationDeg = static_cast<float>(Step) * FSolidArrange::FacingDeg;
+		Candidate.RotationDeg = static_cast<float>(Step) * FSolidFurnishings::FacingDeg;
 		if (Arrange.CanPlace(Candidate))
 		{
 			++LegalFacings;
@@ -582,7 +582,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("a bed can sit on the south edge"), LegalFacings > 0);
 	TestTrue(TEXT("a bed facing off that edge is refused"), IllegalFacings > 0);
 
-	FSolidArrange Restored;
+	FSolidFurnishings Restored;
 	OpenCave(Restored);
 	Restored.SetHover(2, 0);
 	Restored.Confirm();
@@ -599,7 +599,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	Restored.Confirm();
 	Restored.Turn(2);
 	Restored.SetHover(1, -2);
-	FSolidArrange::FContext Stronghold;
+	FSolidFurnishings::FContext Stronghold;
 	Stronghold.bInStronghold = true;
 	TestTrue(TEXT("the plate turns the mode off"), Restored.Toggle(Stronghold));
 	TestFalse(TEXT("the mode is off"), Restored.IsOn());
@@ -607,7 +607,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the fireplace was put back"), Restored.PieceAt(0).X, 2);
 	TestTrue(TEXT("the facing was put back"), Restored.PieceAt(0).RotationDeg == 0.f);
 
-	FSolidArrange Left;
+	FSolidFurnishings Left;
 	OpenCave(Left);
 	Left.SetHover(2, 1);
 	Left.Confirm();
@@ -619,13 +619,13 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("the chest is on row 1"), Left.PieceAt(2).Y, 1);
 	TestTrue(TEXT("the chest faces the way it started"), Left.PieceAt(2).RotationDeg == 0.f);
 
-	FSolidArrange Floor;
+	FSolidFurnishings Floor;
 	OpenCave(Floor);
 	const SolidStrongholdGrid::FHex* East = SolidStrongholdFurniture::FindCell(Hexes, 2, 0);
 	TestNotNull(TEXT("hex (2, 0)"), East);
 	if (East)
 	{
-		FSolidArrange::FTrace Hit;
+		FSolidFurnishings::FTrace Hit;
 		TestTrue(TEXT("a ray onto the fireplace hex hits the floor"),
 			Floor.Trace(FVector(East->Center.X, East->Center.Y, 400.f), FVector(0.f, 0.f, -1.f), 80000.f, Hit));
 		TestTrue(TEXT("that ray is the fireplace hex"), Hit.bCell && Hit.X == 2 && Hit.Y == 0);
@@ -700,7 +700,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("the fourth row is Small Table"), FString(TableItem->Name), FString(TEXT("Small Table")));
 
-	FSolidArrange Column;
+	FSolidFurnishings Column;
 	OpenCave(Column);
 	TestFalse(TEXT("a closed column ignores Up and Down"), Column.MoveCatalog(1, 4));
 	Column.SetHover(1, 0);
@@ -722,14 +722,14 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the fireplace is already at its limit"),
 		static_cast<int32>(Column.LiftCatalog(0, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 	TestTrue(TEXT("a full row leaves the column open"), Column.IsBrowserOpen());
 	TestEqual(TEXT("a refused row adds nothing"), Column.PieceCount(), 3);
 
 	TestEqual(
 		TEXT("a second chest lifts"),
 		static_cast<int32>(Column.LiftCatalog(2, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	TestEqual(TEXT("the new chest has the grid"), Column.PieceAt(3).Slots.Num(), SolidStorage::Count);
 	bool bEmptyChest = true;
 	for (const FSolidItem& Slot : Column.PieceAt(3).Slots)
@@ -750,7 +750,7 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("three chests stop a fourth"),
 		static_cast<int32>(Column.LiftCatalog(2, ThreeChests)),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 
 	TArray<SolidStrongholdFurniture::FPlacedFurnishing> TenTables = Starters;
 	SolidStrongholdFurniture::FPlacedFurnishing ExtraTable;
@@ -762,12 +762,12 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("ten small tables stop an eleventh"),
 		static_cast<int32>(Column.LiftCatalog(Table, TenTables)),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 
 	TestEqual(
 		TEXT("a small table lifts onto the remembered hex"),
 		static_cast<int32>(Column.LiftCatalog(Table, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	TestTrue(TEXT("the small table is held"), Column.IsHolding());
 	TestFalse(TEXT("lifting closes the column"), Column.IsBrowserOpen());
 	TestEqual(TEXT("the new piece is the fourth"), Column.PieceCount(), 4);
@@ -783,12 +783,12 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("the small table lifts again"),
 		static_cast<int32>(Column.LiftCatalog(Table, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	Column.SetHover(1, 0);
 	TestEqual(
 		TEXT("the small table goes down on the empty hex"),
 		static_cast<int32>(Column.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Placed));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Placed));
 	TArray<SolidStrongholdFurniture::FPlacedFurnishing> Written = Starters;
 	TestTrue(TEXT("putting the new piece down writes it"), Column.WritePlaced(Written));
 	TestEqual(TEXT("the list gains the small table"), Written.Num(), 4);
@@ -799,13 +799,13 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("a closed column does not lift"),
 		static_cast<int32>(Column.LiftCatalog(1, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::None));
+		static_cast<int32>(FSolidFurnishings::EConfirm::None));
 	Column.SetHover(1, -2);
 	Column.Confirm();
 	TestEqual(
 		TEXT("the second bed lifts"),
 		static_cast<int32>(Column.LiftCatalog(1, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	TestTrue(TEXT("the second bed is held"), Column.IsHolding());
 	Column.PutBack();
 
@@ -813,19 +813,19 @@ bool FSolidArrangePlaceTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("no hover does not lift onto the pointer"),
 		static_cast<int32>(Column.LiftCatalogOnHover(Table, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::None));
+		static_cast<int32>(FSolidFurnishings::EConfirm::None));
 	TestFalse(TEXT("no hover leaves the column closed"), Column.IsBrowserOpen());
 	Column.SetHover(1, 0);
 	TestFalse(TEXT("the hover lift does not need an open column"), Column.IsBrowserOpen());
 	TestEqual(
 		TEXT("the fireplace is still at its limit on the hover hex"),
 		static_cast<int32>(Column.LiftCatalogOnHover(0, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 	TestEqual(TEXT("a refused hover row adds nothing"), Column.PieceCount(), 4);
 	TestEqual(
 		TEXT("a small table lifts onto the hover hex"),
 		static_cast<int32>(Column.LiftCatalogOnHover(Table, Starters)),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	TestTrue(TEXT("the hover table is held"), Column.IsHolding());
 	TestEqual(TEXT("the hover table is the fifth piece"), Column.PieceCount(), 5);
 	TestEqual(TEXT("the hover table uses the pointer column"), Column.PieceAt(4).X, 1);
@@ -856,8 +856,8 @@ bool FSolidArrangeRememberTest::RunTest(const FString& Parameters)
 	const SolidStrongholdGrid::FCell Entrance = SolidDungeonLevel::MeagreEntranceCell();
 	const SolidStrongholdGrid::FCell Captain = SolidDungeonLevel::MeagreCaptainCell();
 
-	FSolidArrange Arrange;
-	FSolidArrange::FContext Context;
+	FSolidFurnishings Arrange;
+	FSolidFurnishings::FContext Context;
 	Context.bInStronghold = true;
 	Arrange.Toggle(Context);
 	Arrange.Open(List, Hexes, Entrance, true, Captain, true, 0.f);
@@ -866,7 +866,7 @@ bool FSolidArrangeRememberTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("confirm lifts the fireplace"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	Arrange.Turn(1);
 	Arrange.SetHover(1, -2);
 	TestTrue(TEXT("esc puts the fireplace back"), Arrange.PutBack());
@@ -879,10 +879,10 @@ bool FSolidArrangeRememberTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("confirm lifts the bed"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	Arrange.SetHover(0, 0);
 	Arrange.Turn(1);
-	FSolidArrange::FDraw Drawn;
+	FSolidFurnishings::FDraw Drawn;
 	TestTrue(TEXT("the held bed draws"), Arrange.DrawOf(1, Drawn));
 	SolidStrongholdFurniture::FPlacedFurnishing Candidate = Arrange.PieceAt(1);
 	Candidate.X = 0;
@@ -896,7 +896,7 @@ bool FSolidArrangeRememberTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("a legal confirm puts the bed down"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Placed));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Placed));
 	TestTrue(TEXT("the put-down is written"), Arrange.WritePlaced(List));
 	TestEqual(TEXT("the bed anchor is remembered"), List[1].X, 0);
 	TestEqual(TEXT("the bed row is remembered"), List[1].Y, 0);
@@ -913,12 +913,12 @@ bool FSolidArrangeRememberTest::RunTest(const FString& Parameters)
 	TestEqual(
 		TEXT("confirm lifts the chest"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Lifted));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Lifted));
 	Arrange.SetHover(Entrance.Col, Entrance.Row);
 	TestEqual(
 		TEXT("the entrance does not take the chest"),
 		static_cast<int32>(Arrange.Confirm()),
-		static_cast<int32>(FSolidArrange::EConfirm::Refused));
+		static_cast<int32>(FSolidFurnishings::EConfirm::Refused));
 	TestFalse(TEXT("a refused hex is not written"), Arrange.WritePlaced(List));
 	TestEqual(TEXT("the chest column is unchanged"), List[2].X, Started[2].X);
 	TestEqual(TEXT("the chest row is unchanged"), List[2].Y, Started[2].Y);

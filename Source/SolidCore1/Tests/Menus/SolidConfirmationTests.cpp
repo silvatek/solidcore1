@@ -1,6 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "Menus/SolidConfirmation.h"
+#include "UI/SolidUiManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -64,6 +65,14 @@ bool FSolidConfirmationTest::RunTest(const FString& Parameters)
 		TEXT("that press selects Cancel"),
 		static_cast<uint8>(Dialog.GetButton()),
 		static_cast<uint8>(ESolidConfirmationButton::Cancel));
+
+	const FSolidPanelResult CancelResult = Dialog.Confirm(nullptr);
+	TestTrue(TEXT("Cancel asks the host to take the page down"), CancelResult.bHideSelf);
+	TestEqual(TEXT("Cancel asks for no follow-up"), static_cast<uint8>(CancelResult.Action), static_cast<uint8>(ESolidUiAction::None));
+	Dialog.Select(ESolidConfirmationButton::Ok);
+	const FSolidPanelResult OkResult = Dialog.Confirm(nullptr);
+	TestTrue(TEXT("OK asks the host to take the page down"), OkResult.bHideSelf);
+	TestEqual(TEXT("OK asks the manager to quit"), static_cast<uint8>(OkResult.Action), static_cast<uint8>(ESolidUiAction::Quit));
 	return true;
 }
 

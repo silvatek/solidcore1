@@ -2,6 +2,7 @@
 #include "Misc/AutomationTest.h"
 #include "SolidCredits.h"
 #include "SolidUiPanel.h"
+#include "UI/SolidUiManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -40,6 +41,7 @@ bool FSolidUiPanelTest::RunTest(const FString& Parameters)
 
 	const FSolidPanelResult Result = Panel.Confirm(nullptr);
 	TestFalse(TEXT("confirm leaves the panel up"), Result.bHideSelf);
+	TestEqual(TEXT("confirm asks for no follow-up"), static_cast<uint8>(Result.Action), static_cast<uint8>(ESolidUiAction::None));
 	return true;
 }
 

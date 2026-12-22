@@ -1,6 +1,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "SolidCompanySelect.h"
+#include "UI/SolidUiManager.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -52,6 +53,11 @@ bool FSolidCompanySelectPageTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("New company selects that button"), Page.SelectOptionWithText(TEXT("New company")));
 	TestTrue(TEXT("the buttons are focused"), Page.IsButtonFocused());
 	TestFalse(TEXT("confirm without a game does not ask to hide"), Page.Confirm(nullptr).bHideSelf);
+	Page.Open();
+	Page.SelectButton(ESolidCompanySelectButton::Quit);
+	const FSolidPanelResult QuitResult = Page.Confirm(nullptr);
+	TestFalse(TEXT("Quit leaves the page up"), QuitResult.bHideSelf);
+	TestEqual(TEXT("Quit asks the manager to quit"), static_cast<uint8>(QuitResult.Action), static_cast<uint8>(ESolidUiAction::Quit));
 	return true;
 }
 

@@ -6,11 +6,16 @@
 class SVerticalBox;
 class UWorld;
 
+/** A follow-up the UI Manager can perform after a panel confirms. */
+enum class ESolidUiAction : uint8;
+
 /** What the manager does after a panel confirms. */
 struct FSolidPanelResult
 {
 	/** True when the manager should take this panel down. */
 	bool bHideSelf = false;
+	/** The follow-up the manager performs after this confirm. */
+	ESolidUiAction Action{};
 };
 
 /**

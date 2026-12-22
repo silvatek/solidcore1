@@ -1,5 +1,6 @@
 #include "SolidConfirmation.h"
 
+#include "UI/SolidUiManager.h"
 #include "UI/SolidUiTheme.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/SBoxPanel.h"
@@ -171,4 +172,20 @@ bool FSolidConfirmation::TakeChosen()
 	const bool bWasChosen = bChosen;
 	bChosen = false;
 	return bWasChosen;
+}
+
+FSolidPanelResult FSolidConfirmation::Confirm(UWorld* LiveWorld)
+{
+	(void)LiveWorld;
+	FSolidPanelResult Result;
+	if (!IsOpen())
+	{
+		return Result;
+	}
+	Result.bHideSelf = true;
+	if (Button == ESolidConfirmationButton::Ok)
+	{
+		Result.Action = ESolidUiAction::Quit;
+	}
+	return Result;
 }

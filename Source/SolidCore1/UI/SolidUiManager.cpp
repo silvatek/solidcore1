@@ -261,7 +261,6 @@ void USolidUiManager::UnbindInput()
 	if (UWorld* LiveWorld = World.Get())
 	{
 		LiveWorld->GetTimerManager().ClearTimer(CharacterEditorPointerTimer);
-		bMainMenuPointerWasDown = false;
 	}
 	Input.Reset();
 	InputOwner.Reset();
@@ -768,7 +767,6 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	Bound->RegisterComponent();
 	Bound->bBlockInput = false;
 	Bound->BindKey(EKeys::Enter, IE_Pressed, this, &USolidUiManager::ConfirmFromInput);
-	Bound->BindKey(EKeys::LeftMouseButton, IE_Pressed, this, &USolidUiManager::HandleMainMenuCharacterEditorClickFromInput);
 	const FKey NumberKeys[] = {
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four,
 		EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight
@@ -779,8 +777,8 @@ void USolidUiManager::BindInput(UWorld* LiveWorld)
 	};
 	for (int32 Index = 0; Index < 8; ++Index)
 	{
-		Bound->BindKey(NumberKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey);
-		Bound->BindKey(PadKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey);
+		Bound->BindKey(NumberKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseNumberFromKey);
+		Bound->BindKey(PadKeys[Index], IE_Pressed, this, &USolidUiManager::ChooseNumberFromKey);
 	}
 	Bound->BindKey(EKeys::Backslash, IE_Pressed, this, &USolidUiManager::ToggleArrangeFromInput);
 	{
@@ -933,7 +931,6 @@ void USolidUiManager::RefreshOpenPanels()
 void USolidUiManager::PollCharacterEditorPointer()
 {
 	RefreshOpenPanels();
-	PollMainMenuCharacterEditorClick();
 	PollOverlayClick();
 	PollInventoryPointer();
 	PollSquadBuilderPointer();
@@ -945,11 +942,6 @@ void USolidUiManager::PollCharacterEditorPointer()
 	}
 	GetCharacterEditor().LevelCamera(LiveWorld);
 	GetCharacterEditor().UpdatePointer(LiveWorld);
-}
-
-void USolidUiManager::PollMainMenuCharacterEditorClick()
-{
-	HandleMainMenuCharacterEditorClick(World.Get());
 }
 
 void USolidUiManager::PollOverlayClick()
@@ -1460,17 +1452,7 @@ void USolidUiManager::PollMenuPointerHover()
 	}
 }
 
-void USolidUiManager::HandleMainMenuCharacterEditorClickFromInput()
-{
-	HandleMainMenuCharacterEditorClick(World.Get());
-}
-
-void USolidUiManager::ChooseMainMenuCharacterEditorNumberFromInput(const int32 Index)
-{
-	ChooseMainMenuCharacterEditorNumber(Index);
-}
-
-void USolidUiManager::ChooseMainMenuCharacterEditorNumberFromKey(const FKey Key)
+void USolidUiManager::ChooseNumberFromKey(const FKey Key)
 {
 	const FKey NumberKeys[] = {
 		EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four,
@@ -1650,37 +1632,12 @@ void USolidUiManager::Confirm(UWorld* LiveWorld)
 	{
 		return;
 	}
-	if (GetConfirmation().IsOpen())
-	{
-		ConfirmExit(LiveWorld);
-		return;
-	}
-	if (GetMainMenu().IsOpen())
-	{
-		ConfirmMainMenu(LiveWorld);
-		return;
-	}
 	const FSolidPanelResult Result = Panel->Confirm(LiveWorld);
 	if (Result.bHideSelf)
 	{
 		Hide();
 	}
-}
-
-void USolidUiManager::ConfirmExit(UWorld* LiveWorld)
-{
-	if (!GetConfirmation().IsOpen())
-	{
-		return;
-	}
-	const bool bOk = GetConfirmation().GetButton() == ESolidConfirmationButton::Ok;
-	Hide();
-	if (!bOk)
-	{
-		return;
-	}
-	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-	SolidExit::Perform(PC ? PC->GetPawn() : nullptr, PC);
+	PerformUiAction(LiveWorld, Result.Action);
 }
 
 void USolidUiManager::ConfirmStrongholdChoice(UWorld* LiveWorld)
@@ -1692,76 +1649,52 @@ void USolidUiManager::ConfirmStrongholdChoice(UWorld* LiveWorld)
 	}
 }
 
-void USolidUiManager::ConfirmMainMenu(UWorld* LiveWorld)
+void USolidUiManager::PerformUiAction(UWorld* LiveWorld, const ESolidUiAction Action)
 {
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return;
-	}
-
-	FSolidMainMenuEntry Entry;
-	if (!SolidMainMenu::FindEntry(GetMainMenu().GetIndex(), Entry))
-	{
-		return;
-	}
-
-	if (SolidMainMenu::ActionForItem(Entry.Item) == ESolidMainMenuAction::OpenCharacterEditor)
-	{
-		ConfirmMainMenuCharacterEditor(LiveWorld, false);
-		return;
-	}
-
-	APlayerController* PC = LiveWorld->GetFirstPlayerController();
+	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
 	ASolidCharacter* Captain = PC ? Cast<ASolidCharacter>(PC->GetPawn()) : nullptr;
 
-	if (SolidMainMenu::ActionForItem(Entry.Item) == ESolidMainMenuAction::OpenSquad
-		&& !SolidSquadBuilder::CanOpen(GameMode->GetMaxSquadSize()))
-	{
-		return;
-	}
-	if (Entry.Item == ESolidMainMenuItem::AutoPlay)
-	{
-		const USolidGameState* State = GameMode->GetConfiguration();
-		if (State && !FSolidAutoPlay::CanStart(*State))
-		{
-			return;
-		}
-	}
-
-	Hide();
-	const ESolidMainMenuAction Action = SolidMainMenu::ActionForItem(Entry.Item);
 	switch (Action)
 	{
-	case ESolidMainMenuAction::ShowCredits:
+	case ESolidUiAction::ShowCredits:
 		Show(LiveWorld, GetCredits());
 		break;
-	case ESolidMainMenuAction::Quit:
+	case ESolidUiAction::ShowConfirmation:
 		GetConfirmation().Open(SolidExit::Prompt());
 		Show(LiveWorld, GetConfirmation());
 		break;
-	case ESolidMainMenuAction::OpenPortal:
+	case ESolidUiAction::OpenPortal:
 		GetPortal().SetIndex(0);
 		Show(LiveWorld, GetPortal());
 		break;
-	case ESolidMainMenuAction::ShowJournal:
+	case ESolidUiAction::ShowJournal:
 		GetJournal().LoadRows(LiveWorld);
 		Show(LiveWorld, GetJournal());
 		break;
-	case ESolidMainMenuAction::OpenSquad:
-		GameMode->EnsureCompanyAndSquad();
-		GetSquadBuilder().Refresh(LiveWorld);
-		Show(LiveWorld, GetSquadBuilder());
-		if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+	case ESolidUiAction::OpenSquad:
+		if (GameMode)
 		{
-			Game->RequestCompanyCompanions();
+			GameMode->EnsureCompanyAndSquad();
+			GetSquadBuilder().Refresh(LiveWorld);
+			Show(LiveWorld, GetSquadBuilder());
+			if (USolidGameInstance* Game = LiveWorld->GetGameInstance<USolidGameInstance>())
+			{
+				Game->RequestCompanyCompanions();
+			}
 		}
 		break;
-	case ESolidMainMenuAction::TakeDebugShot:
-		GameMode->RunDebugShot();
+	case ESolidUiAction::OpenCharacterEditor:
+		OpenCharacterEditor(LiveWorld);
 		break;
-	case ESolidMainMenuAction::StartAutoPlay:
-		if (USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>())
+	case ESolidUiAction::TakeDebugShot:
+		if (GameMode)
+		{
+			GameMode->RunDebugShot();
+		}
+		break;
+	case ESolidUiAction::StartAutoPlay:
+		if (USolidGameInstance* Instance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr)
 		{
 			if (USolidGameState* State = Instance->GetConfiguration())
 			{
@@ -1773,108 +1706,12 @@ void USolidUiManager::ConfirmMainMenu(UWorld* LiveWorld)
 			}
 		}
 		break;
+	case ESolidUiAction::Quit:
+		SolidExit::Perform(Captain, PC);
+		break;
 	default:
 		break;
 	}
-}
-
-bool USolidUiManager::ConfirmMainMenuCharacterEditor(UWorld* LiveWorld, const bool bConsumeScriptKey)
-{
-	if (!GetMainMenu().IsOpen())
-	{
-		return false;
-	}
-
-	FSolidMainMenuEntry Entry;
-	if (!SolidMainMenu::FindEntry(GetMainMenu().GetIndex(), Entry)
-		|| SolidMainMenu::ActionForItem(Entry.Item) != ESolidMainMenuAction::OpenCharacterEditor)
-	{
-		return false;
-	}
-
-	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-	if (!GameMode)
-	{
-		return false;
-	}
-
-	if (bConsumeScriptKey)
-	{
-		USolidGameInstance* ScriptInstance = LiveWorld->GetGameInstance<USolidGameInstance>();
-		const bool bFromScript = ScriptInstance && ScriptInstance->GetAutoPlay().ConsumeScriptKey();
-		if (ScriptInstance && ScriptInstance->IsAutoPlayRunning() && !bFromScript)
-		{
-			return true;
-		}
-	}
-
-	Hide();
-	OpenCharacterEditor(LiveWorld);
-	return true;
-}
-
-bool USolidUiManager::ChooseMainMenuCharacterEditorNumber(const int32 Index)
-{
-	if (!GetMainMenu().IsOpen())
-	{
-		return false;
-	}
-
-	FSolidMainMenuEntry Entry;
-	if (!SolidMainMenu::FindEntry(Index, Entry)
-		|| SolidMainMenu::ActionForItem(Entry.Item) != ESolidMainMenuAction::OpenCharacterEditor)
-	{
-		return false;
-	}
-
-	GetMainMenu().SetIndex(Index);
-	return ConfirmMainMenuCharacterEditor(World.Get());
-}
-
-bool USolidUiManager::HandleMainMenuCharacterEditorClick(UWorld* LiveWorld)
-{
-	if (!GetMainMenu().IsOpen())
-	{
-		bMainMenuPointerWasDown = false;
-		return false;
-	}
-
-	APlayerController* PC = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-	const ASolidPlayerController* SolidPC = Cast<ASolidPlayerController>(PC);
-	bool bDown = false;
-	if (SolidPC)
-	{
-		bDown = SolidPC->IsLeftMouseHeld();
-	}
-	else if (PC)
-	{
-		bDown = PC->IsInputKeyDown(EKeys::LeftMouseButton);
-	}
-	if (const USolidGameInstance* ClickInstance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr)
-	{
-		if (ClickInstance->GetAutoPlay().IsScriptClickDown())
-		{
-			bDown = true;
-		}
-	}
-
-	const bool bPressed = bDown && !bMainMenuPointerWasDown;
-	bMainMenuPointerWasDown = bDown;
-	if (!bPressed)
-	{
-		return false;
-	}
-
-	const USolidGameInstance* Instance = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
-	const bool bFromScript = Instance && Instance->GetAutoPlay().IsScriptInput();
-	if (Instance && Instance->IsAutoPlayRunning() && !bFromScript)
-	{
-		return false;
-	}
-
-	// The overlay click selects the row and confirms it, including Character Editor.
-	// Selecting here rebuilds the menu lines, and that click then misses the new lines.
-	return false;
 }
 
 void USolidUiManager::CloseCharacterEditor()

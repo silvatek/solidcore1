@@ -60,19 +60,23 @@ bool FSolidCharacterEditorMenuTest::RunTest(const FString& Parameters)
 	USolidUiManager* ManagerObject = NewObject<USolidUiManager>();
 	UTEST_NOT_NULL(TEXT("ui manager"), ManagerObject);
 	USolidUiManager& Manager = *ManagerObject;
-	TestFalse(TEXT("a closed menu does not open the editor"), Manager.ConfirmMainMenuCharacterEditor(nullptr));
+	Manager.Confirm(nullptr);
+	TestFalse(TEXT("a closed menu does not open the editor"), Manager.GetCharacterEditor().IsOpen());
 	Manager.Show(nullptr, Manager.GetMainMenu());
 	Manager.GetMainMenu().SetIndex(0);
-	TestFalse(TEXT("another menu row does not open the editor"), Manager.ConfirmMainMenuCharacterEditor(nullptr));
+	Manager.Confirm(nullptr);
 	TestTrue(TEXT("the main menu stays up"), Manager.GetMainMenu().IsOpen());
+	TestFalse(TEXT("another menu row does not open the editor"), Manager.GetCharacterEditor().IsOpen());
 	Manager.GetMainMenu().SetIndex(EditorIndex);
-	TestFalse(TEXT("the editor row waits for the game"), Manager.ConfirmMainMenuCharacterEditor(nullptr));
+	Manager.Confirm(nullptr);
 	TestTrue(TEXT("the editor row leaves the menu up without a game"), Manager.GetMainMenu().IsOpen());
 	TestFalse(TEXT("the editor stays closed without a game"), Manager.GetCharacterEditor().IsOpen());
-	TestFalse(TEXT("another number key does not open the editor"), Manager.ChooseMainMenuCharacterEditorNumber(0));
+	Manager.ChooseNumber(nullptr, 0);
 	TestTrue(TEXT("the main menu stays up after another number"), Manager.GetMainMenu().IsOpen());
-	TestFalse(TEXT("the editor number waits for the game"), Manager.ChooseMainMenuCharacterEditorNumber(EditorIndex));
+	TestFalse(TEXT("another number key does not open the editor"), Manager.GetCharacterEditor().IsOpen());
+	Manager.ChooseNumber(nullptr, EditorIndex);
 	TestTrue(TEXT("the editor number leaves the menu up without a game"), Manager.GetMainMenu().IsOpen());
+	TestFalse(TEXT("the editor number stays closed without a game"), Manager.GetCharacterEditor().IsOpen());
 	Manager.Hide();
 	return true;
 }

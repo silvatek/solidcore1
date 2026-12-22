@@ -121,6 +121,7 @@ bool FSolidMainMenuHudTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the host shows the menu"), Host.IsOverlaid());
 	TestTrue(TEXT("the shown panel is the menu the host owns"), Host.GetPanel() == &Host.GetMainMenu());
 	TestTrue(TEXT("showing opens the menu"), Host.GetMainMenu().IsOpen());
+	TestFalse(TEXT("confirm without a game leaves the menu up"), Host.GetMainMenu().Confirm(nullptr).bHideSelf);
 
 	TArray<FSolidMainMenuEntry> Entries;
 	SolidMainMenu::CollectEntries(Entries);

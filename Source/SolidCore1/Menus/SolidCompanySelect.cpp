@@ -1,9 +1,8 @@
 #include "SolidCompanySelect.h"
 
 #include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
+#include "UI/SolidUiManager.h"
 #include "UI/SolidUiTheme.h"
-#include "Menus/SolidExit.h"
 #include "UI/SolidUiLook.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBox.h"
@@ -300,8 +299,6 @@ bool FSolidCompanySelect::ConfirmButton(UWorld* LiveWorld)
 	}
 	if (Button == ESolidCompanySelectButton::Quit)
 	{
-		APlayerController* Player = LiveWorld ? LiveWorld->GetFirstPlayerController() : nullptr;
-		SolidExit::Perform(LiveWorld, Player);
 		return true;
 	}
 	USolidGameInstance* Game = LiveWorld ? LiveWorld->GetGameInstance<USolidGameInstance>() : nullptr;
@@ -325,10 +322,16 @@ bool FSolidCompanySelect::ConfirmButton(UWorld* LiveWorld)
 FSolidPanelResult FSolidCompanySelect::Confirm(UWorld* LiveWorld)
 {
 	FSolidPanelResult Result;
-	if (ConfirmButton(LiveWorld) && GetButton() != ESolidCompanySelectButton::Quit)
+	if (!ConfirmButton(LiveWorld))
 	{
-		Result.bHideSelf = true;
+		return Result;
 	}
+	if (GetButton() == ESolidCompanySelectButton::Quit)
+	{
+		Result.Action = ESolidUiAction::Quit;
+		return Result;
+	}
+	Result.bHideSelf = true;
 	return Result;
 }
 

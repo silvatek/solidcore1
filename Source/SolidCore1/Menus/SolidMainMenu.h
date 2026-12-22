@@ -67,6 +67,8 @@ public:
 	/** Rows that cannot open draw the disabled look. */
 	void SetAvailability(int32 MaxSquadSize, const USolidGameState* State);
 	virtual void SelectNumberedOption(int32 Index) override;
+	/** The chosen row asks the manager to hide the menu and perform that row's follow-up. */
+	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 
 protected:
 	virtual void BuildWidget() override;

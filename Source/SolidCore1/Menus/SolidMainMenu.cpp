@@ -1,5 +1,8 @@
 #include "SolidMainMenu.h"
+#include "UI/SolidUiManager.h"
 #include "Company/SolidSquadBuilder.h"
+#include "Engine/World.h"
+#include "SolidGameMode.h"
 #include "Game/SolidGameState.h"
 #include "Autoplay/SolidAutoPlay.h"
 
@@ -169,4 +172,73 @@ void FSolidMainMenu::SetAvailability(const int32 NewMaxSquadSize, const USolidGa
 	MaxSquadSize = NewMaxSquadSize;
 	State = NewState;
 	RefreshRows();
+}
+
+FSolidPanelResult FSolidMainMenu::Confirm(UWorld* LiveWorld)
+{
+	FSolidPanelResult Result;
+	if (!IsOpen())
+	{
+		return Result;
+	}
+	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
+	if (!GameMode)
+	{
+		return Result;
+	}
+
+	FSolidMainMenuEntry Entry;
+	if (!SolidMainMenu::FindEntry(GetIndex(), Entry))
+	{
+		return Result;
+	}
+	if (!CanOpenRow(GetIndex()))
+	{
+		return Result;
+	}
+	if (SolidMainMenu::ActionForItem(Entry.Item) == ESolidMainMenuAction::OpenSquad
+		&& !SolidSquadBuilder::CanOpen(GameMode->GetMaxSquadSize()))
+	{
+		return Result;
+	}
+	if (Entry.Item == ESolidMainMenuItem::AutoPlay)
+	{
+		const USolidGameState* LiveState = GameMode->GetConfiguration();
+		if (LiveState && !FSolidAutoPlay::CanStart(*LiveState))
+		{
+			return Result;
+		}
+	}
+
+	Result.bHideSelf = true;
+	switch (SolidMainMenu::ActionForItem(Entry.Item))
+	{
+	case ESolidMainMenuAction::OpenPortal:
+		Result.Action = ESolidUiAction::OpenPortal;
+		break;
+	case ESolidMainMenuAction::ShowJournal:
+		Result.Action = ESolidUiAction::ShowJournal;
+		break;
+	case ESolidMainMenuAction::ShowCredits:
+		Result.Action = ESolidUiAction::ShowCredits;
+		break;
+	case ESolidMainMenuAction::OpenSquad:
+		Result.Action = ESolidUiAction::OpenSquad;
+		break;
+	case ESolidMainMenuAction::OpenCharacterEditor:
+		Result.Action = ESolidUiAction::OpenCharacterEditor;
+		break;
+	case ESolidMainMenuAction::StartAutoPlay:
+		Result.Action = ESolidUiAction::StartAutoPlay;
+		break;
+	case ESolidMainMenuAction::TakeDebugShot:
+		Result.Action = ESolidUiAction::TakeDebugShot;
+		break;
+	case ESolidMainMenuAction::Quit:
+		Result.Action = ESolidUiAction::ShowConfirmation;
+		break;
+	default:
+		break;
+	}
+	return Result;
 }

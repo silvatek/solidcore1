@@ -35,6 +35,8 @@ public:
 	bool ButtonAbsoluteCenter(ESolidConfirmationButton Choice, FVector2D& OutCenter) const;
 	/** True once after a button is clicked. The next ask clears it. */
 	bool TakeChosen();
+	/** OK asks the manager to quit. Cancel asks the manager to hide the page. */
+	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 
 protected:
 	virtual void BuildWidget() override;

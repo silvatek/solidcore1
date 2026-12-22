@@ -60,7 +60,7 @@ public:
 	bool TakeChosen();
 	/** Confirms the focused button. True when that confirm ran. Quit leaves the page up. */
 	bool ConfirmButton(UWorld* LiveWorld);
-	/** OK and New company ask the manager to hide the page. Quit leaves the page up. */
+	/** OK and New company ask the manager to hide the page. Quit asks the manager to quit. */
 	virtual FSolidPanelResult Confirm(UWorld* LiveWorld) override;
 
 protected:

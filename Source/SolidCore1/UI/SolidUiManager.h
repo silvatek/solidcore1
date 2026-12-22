@@ -14,6 +14,7 @@
 #include "Journal/SolidJournal.h"
 #include "Menus/SolidMessagePopup.h"
 #include "Menus/SolidPortal.h"
+#include "UI/SolidUiPanel.h"
 #include "Widgets/SWidget.h"
 #include "SolidUiManager.generated.h"
 
@@ -21,6 +22,21 @@ class FSolidUiPanel;
 class UWorld;
 class UInputComponent;
 class APlayerController;
+
+/** A follow-up the UI Manager can perform after a panel confirms. */
+enum class ESolidUiAction : uint8
+{
+	None,
+	OpenPortal,
+	ShowJournal,
+	ShowCredits,
+	OpenSquad,
+	OpenCharacterEditor,
+	StartAutoPlay,
+	TakeDebugShot,
+	ShowConfirmation,
+	Quit,
+};
 
 /**
  * The manager for the game's interactive panels.
@@ -105,20 +121,11 @@ public:
 	void CloseCharacterEditor();
 	/** Takes the character editor down when it is the open panel. */
 	void HideCharacterEditorIfOpen();
-	/** True when the main menu Character Editor row is confirmed and the editor opens. */
-	bool ConfirmMainMenuCharacterEditor(UWorld* LiveWorld, bool bConsumeScriptKey = true);
-	/** Confirms the open main menu row. The Character Editor row opens the editor. */
-	void ConfirmMainMenu(UWorld* LiveWorld);
 	/** Confirms the open overlay, or the main menu when no overlay is up. */
 	void Confirm(UWorld* LiveWorld);
-	void ConfirmExit(UWorld* LiveWorld);
 	void ConfirmStrongholdChoice(UWorld* LiveWorld);
 	/** Chooses the numbered row or button on the open panel. */
 	void ChooseNumber(UWorld* LiveWorld, int32 Index);
-	/** True when that number key is the Character Editor row and the editor opens. */
-	bool ChooseMainMenuCharacterEditorNumber(int32 Index);
-	/** True when a main-menu click on the Character Editor row opens the editor. */
-	bool HandleMainMenuCharacterEditorClick(UWorld* LiveWorld);
 	void Show(UWorld* LiveWorld, FSolidUiPanel& ShownPanel);
 	/** Puts the open panel's current widget on screen. */
 	void RefreshShownWidget(UWorld* LiveWorld);
@@ -154,7 +161,6 @@ public:
 	void TurnCharacterEditorClockwiseFromInput();
 	void TurnCharacterEditorAnticlockwiseFromInput();
 	void PollCharacterEditorPointer();
-	void PollMainMenuCharacterEditorClick();
 	void PollOverlayClick();
 	/** A click on the name sign, the arrange plate, or the arrange floor. */
 	void HandleWorldUiClick();
@@ -170,9 +176,7 @@ public:
 		bool bPortal,
 		bool bStrongholdChoice);
 	void PollMenuPointerHover();
-	void HandleMainMenuCharacterEditorClickFromInput();
-	void ChooseMainMenuCharacterEditorNumberFromInput(int32 Index);
-	void ChooseMainMenuCharacterEditorNumberFromKey(FKey Key);
+	void ChooseNumberFromKey(FKey Key);
 	/** A letter, digit, space, or Backspace while the name page is open. */
 	void NameSignKey(FKey Key);
 	void UnbindInput();
@@ -190,6 +194,8 @@ private:
 	void MoveCharacterEditor(int32 Delta);
 	void NudgeCharacterEditorSlider(int32 Direction);
 	void ReplaceShownWidget(UWorld* LiveWorld, const TSharedPtr<SWidget>& OldWidget);
+	/** Performs a follow-up a panel asked for after confirm. */
+	void PerformUiAction(UWorld* LiveWorld, ESolidUiAction Action);
 
 	TUniquePtr<FSolidCredits> Credits;
 	TUniquePtr<FSolidMainMenu> MainMenu;
@@ -208,7 +214,6 @@ private:
 	TWeakObjectPtr<UInputComponent> Input;
 	TWeakObjectPtr<APlayerController> InputOwner;
 	FTimerHandle CharacterEditorPointerTimer;
-	bool bMainMenuPointerWasDown = false;
 	bool bOverlayPointerWasDown = false;
 	bool bInventoryPointerWasDown = false;
 	bool bSquadPointerWasDown = false;

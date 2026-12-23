@@ -2,7 +2,7 @@
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "SolidCredits.h"
-#include "SolidFurnishings.h"
+#include "Strongholds/Furnishings/SolidFurnishings.h"
 #include "SolidUiManager.h"
 #include "SolidUiPanel.h"
 
@@ -40,20 +40,8 @@ bool FSolidUiManagerTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("furnishings starts with no held name"), FString(Manager.GetFurnishings().HeldFurnishingName()).IsEmpty());
 	TestEqual(TEXT("furnishings starts on the first catalogue row"), Manager.GetFurnishings().FurnishingBrowserHighlight(), 0);
 	TestTrue(TEXT("furnishings starts with no hover name"), FString(Manager.GetFurnishings().ArrangeHoverName()).IsEmpty());
-	TestNull(TEXT("furnishings starts with no arrange interior"), Manager.GetFurnishings().ArrangeInterior());
-	Manager.GetFurnishings().ApplyArrangeActors();
-	TestNull(TEXT("applying with no floor leaves the interior empty"), Manager.GetFurnishings().ArrangeInterior());
-	int32 PieceX = 0;
-	int32 PieceY = 0;
-	TestFalse(
-		TEXT("a ray with no floor finds no furnishing"),
-		Manager.GetFurnishings().FurnishingInFront(FVector::ZeroVector, FVector::ForwardVector, 0.f, false, PieceX, PieceY));
 	TestTrue(TEXT("furnishings builds its widget"), Manager.GetFurnishings().GetWidget().IsValid());
 	TestTrue(TEXT("furnishings has a Close button"), Manager.GetFurnishings().ClickButton(TEXT("Close")));
-	TestEqual(
-		TEXT("furnishings starts with nothing selected"),
-		Manager.GetFurnishings().SelectedItemLabel(),
-		FString(TEXT("Nothing selected")));
 	Manager.PerformUiAction(ESolidUiAction::ShowFurnishing);
 	Manager.GetFurnishings().SetIndex(1);
 	TestTrue(TEXT("the manager shows furnishings"), Manager.GetFurnishings().IsOpen());

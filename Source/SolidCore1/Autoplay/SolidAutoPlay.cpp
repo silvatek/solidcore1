@@ -39,7 +39,7 @@
 #include "Strongholds/Dungeon/SolidDungeonLevel.h"
 #include "Strongholds/Furnishings/SolidStrongholdGrid.h"
 #include "Strongholds/Furnishings/SolidStrongholdFurniture.h"
-#include "Menus/SolidFurnishings.h"
+#include "Strongholds/Furnishings/SolidFurnishings.h"
 #include "Terrain/SolidTerrainMap.h"
 #include "Terrain/SolidTerrainStreamer.h"
 #include "Terrain/SolidWorldChart.h"

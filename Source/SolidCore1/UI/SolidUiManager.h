@@ -5,7 +5,7 @@
 #include "Menus/SolidCompanySelect.h"
 #include "Menus/SolidConfirmation.h"
 #include "Menus/SolidCredits.h"
-#include "Menus/SolidFurnishings.h"
+#include "Strongholds/Furnishings/SolidFurnishings.h"
 #include "Menus/SolidMainMenu.h"
 #include "Company/SolidSquadBuilder.h"
 #include "Inventory/SolidInventory.h"

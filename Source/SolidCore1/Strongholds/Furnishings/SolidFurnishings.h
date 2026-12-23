@@ -49,15 +49,6 @@ public:
 		FVector Point = FVector::ZeroVector;
 	};
 
-	enum class EConfirm : uint8
-	{
-		None,
-		Lifted,
-		Placed,
-		Refused,
-		Opened,
-	};
-
 	/** The panel sits beside arrange. Play continues while it is up. */
 	virtual bool IsOverlay() const override;
 	virtual void AfterShow(UWorld* LiveWorld) override;
@@ -72,10 +63,6 @@ public:
 	virtual bool HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* LiveWorld) override;
 	/** Release while a piece is held. True when that release puts the piece down. */
 	bool DropHeldFurnishing(const FSolidMouseInfo& Mouse, UWorld* LiveWorld);
-	/** A click on a list row lifts a new piece of that kind. False when that kind is at its limit. */
-	bool LiftFurnishingCatalog(int32 Row);
-	/** Left click on the captain's floor. */
-	void ConfirmArrangeFurniture();
 	/** Up and Down. False when the column is closed. */
 	bool MoveFurnishingBrowser(int32 Steps);
 	/** Q and wheel up are positive. E and wheel down are negative. */
@@ -84,62 +71,29 @@ public:
 	static int32 WheelSteps(float Axis);
 	/** Esc while a piece is held. The mode stays on. False when nothing is held. */
 	bool PutBackArrangeFurniture();
+	/** Left click on the captain's floor. */
+	void ConfirmArrangeFurniture();
+	/** A click on a list row lifts a new piece of that kind. False when that kind is at its limit. */
+	bool LiftFurnishingCatalog(int32 Row);
 	/**
 	 * The hex under the pointer, when the pointer is showing.
 	 * bPointer is false while the right button looks, so nothing is highlighted.
 	 */
 	void UpdateArrangePointer(const FVector& Origin, const FVector& Direction, bool bPointer);
-	/** Nothing selected, or the name of the held piece. */
-	const FString& SelectedItemLabel() const { return SelectedItemText; }
 
 	/** A piece is held on the arrange floor. */
-	bool IsHoldingFurnishing() const { return IsHolding(); }
+	bool IsHoldingFurnishing() const { return Held != INDEX_NONE; }
 	/** Catalog name of the held piece. Empty when nothing is held. */
 	const TCHAR* HeldFurnishingName() const;
 	/** Facing of the held piece, in degrees. Zero when nothing is held. */
-	float HeldFurnishingRotationDeg() const { return IsHolding() ? GhostUsed.RotationDeg : 0.f; }
-	/** Catalogue row lit in the column. */
-	int32 FurnishingBrowserHighlight() const { return CatalogHighlight(); }
+	float HeldFurnishingRotationDeg() const { return IsHoldingFurnishing() ? GhostUsed.RotationDeg : 0.f; }
+	/** Catalogue row lit in the column. The first row is 0. */
+	int32 FurnishingBrowserHighlight() const { return Highlight; }
 	/** Catalog name beside the pointer. Empty when the hex is bare. */
-	const TCHAR* ArrangeHoverName() const { return HoverName(); }
-
-	/** The interior whose floor is being arranged. The world owns it. */
-	ASolidStrongholdInterior* ArrangeInterior() const { return ArrangeRoom.Get(); }
-	/** Drops the floor display. The interior keeps the pieces that were put down. */
-	void ClearArrangeFloor();
-	/** Marks the arrange sign done while arrange is on. */
-	void RefreshArrangeSign();
-	/**
-	 * Matches the floor actors to the arrange pieces, then poses them and marks the hover hexes.
-	 * A newly held catalogue piece is spawned. A put-back piece is destroyed.
-	 */
-	void ApplyArrangeActors();
-	/** The furnishing mesh in front of the floor point, if the ray hits one. */
-	bool FurnishingInFront(
-		const FVector& Origin,
-		const FVector& Direction,
-		float FloorDistance,
-		bool bHasFloor,
-		int32& OutX,
-		int32& OutY) const;
+	const TCHAR* ArrangeHoverName() const;
 
 	bool IsOn() const { return bOn; }
-	bool IsHolding() const { return Held != INDEX_NONE; }
-	bool IsBrowserOpen() const { return bBrowser; }
-	int32 BrowserColumn() const { return BrowserX; }
-	int32 BrowserRow() const { return BrowserY; }
-	/** Catalogue row lit in the column. The first row is 0. */
-	int32 CatalogHighlight() const { return Highlight; }
-	/** The pointer is on a piece that is already down. */
-	bool HoverIsPlaced() const;
-
-	/**
-	 * A furnishing mesh closer than the floor point is the piece under the pointer.
-	 * The floor hex behind that mesh is not.
-	 */
-	static bool FurnishingIsInFront(float MeshDistance, bool bHasFloor, float FloorDistance);
 	int32 HeldIndex() const { return Held; }
-	float FloorZ() const { return FloorHeight; }
 	int32 PieceCount() const { return Pieces.Num(); }
 
 	/**
@@ -168,72 +122,13 @@ public:
 		float InFloorZ,
 		int32 InLevel = 0);
 
-	void ClearHover();
-
-	/** A cell on this floor. Any other cell clears the hover. */
-	void SetHover(int32 X, int32 Y);
-
-	/** Catalog name of the piece on the hover cell. Empty when the cell is bare. */
-	const TCHAR* HoverName() const;
-
-	/** Hexes the pointer marks. Empty when the pointer is off the floor. */
-	void HighlightHexes(TArray<SolidStrongholdGrid::FHex>& Out) const;
-
-	/**
-	 * Left click.
-	 * A piece lifts. A legal ghost cell puts it down. An illegal cell keeps it held.
-	 * An empty cell that can hold a piece, while nothing is held, opens the browser there.
-	 * A blocked cell leaves the browser as it is.
-	 */
-	EConfirm Confirm();
-
-	/**
-	 * Up and Down while the column is open. Steps wrap through the catalogue.
-	 * A closed column does nothing.
-	 */
-	bool MoveCatalog(int32 Steps, int32 RowCount);
-
-	/**
-	 * A catalogue row, lifted onto the hex that opened the column.
-	 * Counted is every piece the stronghold holds, on every floor.
-	 * A row at its limit stays in the column and lifts nothing.
-	 */
-	EConfirm LiftCatalog(int32 Row, const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted);
-
-	/**
-	 * A catalogue row, lifted onto the hex under the pointer.
-	 * The column does not have to be open, and no earlier hex click is required.
-	 * Counted is every piece the stronghold holds, on every floor.
-	 * A row at its limit lifts nothing. No hover lifts nothing.
-	 */
-	EConfirm LiftCatalogOnHover(int32 Row, const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted);
-
-	/**
-	 * After a legal put-down, write that piece's cell and facing onto the stronghold list.
-	 * A piece lifted from the column is added. A piece that was already down is the entry that changes.
-	 * A put-back is not written.
-	 */
-	bool WritePlaced(TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Furnishings);
-
-	/** Q and wheel up are positive. E and wheel down are negative. Nothing held does nothing. */
-	void Turn(int32 Steps);
-
-	/** Esc while a piece is held, or while the browser is open. The mode stays on. */
-	bool PutBack();
-
 	const SolidStrongholdFurniture::FPlacedFurnishing& PieceAt(int32 Index) const;
-
-	/** Local pose of one piece. A held piece uses the ghost, so its old cells stay empty. */
-	bool DrawOf(int32 Index, FDraw& Out) const;
 
 	/**
 	 * True when both cells are on this floor, clear of the entrance, the captain, and other pieces.
 	 * A bed fails when either cell fails. The ghost still exists when this is false.
 	 */
 	bool CanPlace(const SolidStrongholdFurniture::FPlacedFurnishing& Candidate) const;
-
-	/** Intersect the floor plane. A miss of every cell is off the floor, a stair, or a landing. */
-	bool Trace(const FVector& LocalOrigin, const FVector& LocalDirection, float MaxDistanceCm, FTrace& Out) const;
 
 protected:
 	virtual void BuildWidget() override;
@@ -267,6 +162,67 @@ protected:
 	void SetHeldOffFloor(bool bOffFloor, const FVector& Local = FVector::ZeroVector);
 
 private:
+	enum class EConfirm : uint8
+	{
+		None,
+		Lifted,
+		Placed,
+		Refused,
+		Opened,
+	};
+
+	/**
+	 * Left click.
+	 * A piece lifts. A legal ghost cell puts it down. An illegal cell keeps it held.
+	 * An empty cell that can hold a piece, while nothing is held, opens the browser there.
+	 * A blocked cell leaves the browser as it is.
+	 */
+	EConfirm Confirm();
+	/**
+	 * A catalogue row, lifted onto the hex under the pointer.
+	 * The column does not have to be open, and no earlier hex click is required.
+	 * Counted is every piece the stronghold holds, on every floor.
+	 * A row at its limit lifts nothing. No hover lifts nothing.
+	 */
+	EConfirm LiftCatalogOnHover(int32 Row, const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted);
+	/**
+	 * After a legal put-down, write that piece's cell and facing onto the stronghold list.
+	 * A piece lifted from the column is added. A piece that was already down is the entry that changes.
+	 * A put-back is not written.
+	 */
+	bool WritePlaced(TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Furnishings);
+	void ClearHover();
+	/** A cell on this floor. Any other cell clears the hover. */
+	void SetHover(int32 X, int32 Y);
+	/** Intersect the floor plane. A miss of every cell is off the floor, a stair, or a landing. */
+	bool Trace(const FVector& LocalOrigin, const FVector& LocalDirection, float MaxDistanceCm, FTrace& Out) const;
+	/** Local pose of one piece. A held piece uses the ghost, so its old cells stay empty. */
+	bool DrawOf(int32 Index, FDraw& Out) const;
+	/** Hexes the pointer marks. Empty when the pointer is off the floor. */
+	void HighlightHexes(TArray<SolidStrongholdGrid::FHex>& Out) const;
+	/** Drops the floor display. The interior keeps the pieces that were put down. */
+	void ClearArrangeFloor();
+	/** Marks the arrange sign done while arrange is on. */
+	void RefreshArrangeSign();
+	/**
+	 * Matches the floor actors to the arrange pieces, then poses them and marks the hover hexes.
+	 * A newly held catalogue piece is spawned. A put-back piece is destroyed.
+	 */
+	void ApplyArrangeActors();
+	/** The furnishing mesh in front of the floor point, if the ray hits one. */
+	bool FurnishingInFront(
+		const FVector& Origin,
+		const FVector& Direction,
+		float FloorDistance,
+		bool bHasFloor,
+		int32& OutX,
+		int32& OutY) const;
+	/**
+	 * A furnishing mesh closer than the floor point is the piece under the pointer.
+	 * The floor hex behind that mesh is not.
+	 */
+	static bool FurnishingIsInFront(float MeshDistance, bool bHasFloor, float FloorDistance);
+	float FloorZ() const { return FloorHeight; }
 	bool Blocked(int32 X, int32 Y) const;
 	int32 PieceOnCell(int32 X, int32 Y) const;
 	void CloseBrowser();
@@ -276,6 +232,15 @@ private:
 		const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted,
 		int32 X,
 		int32 Y);
+	/**
+	 * Up and Down while the column is open. Steps wrap through the catalogue.
+	 * A closed column does nothing.
+	 */
+	bool MoveCatalog(int32 Steps, int32 RowCount);
+	/** Q and wheel up are positive. E and wheel down are negative. Nothing held does nothing. */
+	void Turn(int32 Steps);
+	/** Esc while a piece is held, or while the browser is open. The mode stays on. */
+	bool PutBack();
 
 	bool bOn = false;
 	TArray<SolidStrongholdFurniture::FPlacedFurnishing> Pieces;

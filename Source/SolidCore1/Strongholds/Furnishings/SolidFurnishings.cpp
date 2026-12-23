@@ -11,6 +11,7 @@
 #include "SolidCharacter.h"
 #include "SolidCore1.h"
 #include "SolidGameMode.h"
+#include "Game/SolidGameInstance.h"
 #include "Strongholds/SolidStronghold.h"
 #include "UI/SolidUiLook.h"
 #include "UI/SolidUiManager.h"
@@ -99,7 +100,7 @@ bool FSolidFurnishings::Refresh(UWorld* LiveWorld)
 
 const TCHAR* FSolidFurnishings::HeldFurnishingName() const
 {
-	if (!IsHolding())
+	if (!IsHoldingFurnishing())
 	{
 		return TEXT("");
 	}
@@ -229,16 +230,22 @@ void FSolidFurnishings::RefreshArrangeSign()
 
 bool FSolidFurnishings::LiftFurnishingCatalog(const int32 Row)
 {
-	if (!IsOn() || IsHolding())
+	if (!IsOn() || IsHoldingFurnishing())
 	{
 		return false;
 	}
 	UWorld* LiveWorld = ShownWorld.Get();
 	ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
 	USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
+	if (!Company && LiveWorld)
+	{
+		if (USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>())
+		{
+			Company = Instance->GetCompany();
+		}
+	}
 	FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-	const TArray<SolidStrongholdFurniture::FPlacedFurnishing> None;
-	const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted = Stronghold ? Stronghold->Furnishings : None;
+	const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted = Stronghold ? Stronghold->Furnishings : Pieces;
 	const FSolidFurnishings::EConfirm Lifted = bHover
 		? LiftCatalogOnHover(Row, Counted)
 		: TakeCatalogRow(Row, Counted, HoverX, HoverY);
@@ -261,7 +268,7 @@ bool FSolidFurnishings::MoveFurnishingBrowser(const int32 Steps)
 
 void FSolidFurnishings::TurnArrangeFurniture(const int32 Steps)
 {
-	if (!IsOn() || !IsHolding() || Steps == 0)
+	if (!IsOn() || !IsHoldingFurnishing() || Steps == 0)
 	{
 		return;
 	}
@@ -296,7 +303,7 @@ void FSolidFurnishings::UpdateArrangePointer(
 		return;
 	}
 	ASolidStrongholdInterior* Interior = ArrangeRoom.Get();
-	if (!bPointer || !Interior)
+	if (!bPointer)
 	{
 		SetHeldOffFloor(false);
 		ClearHover();
@@ -304,24 +311,27 @@ void FSolidFurnishings::UpdateArrangePointer(
 		return;
 	}
 
-	const FVector LocalOrigin = Interior->GetActorTransform().InverseTransformPosition(Origin);
-	const FVector LocalDirection = Interior->GetActorTransform().InverseTransformVector(Direction);
+	FVector TraceOrigin = Origin;
+	FVector TraceDirection = Direction;
+	if (Interior)
+	{
+		const FVector LocalOrigin = Interior->GetActorTransform().InverseTransformPosition(Origin);
+		const FVector LocalDirection = Interior->GetActorTransform().InverseTransformVector(Direction);
+		TraceOrigin = Interior->RoomPointOnHexGrid(LocalOrigin);
+		TraceDirection = Interior->RoomDirectionOnHexGrid(LocalDirection);
+	}
 	FSolidFurnishings::FTrace Hit;
 	constexpr float MaxRayCm = 80000.f;
-	const bool bFloor = Trace(
-		Interior->RoomPointOnHexGrid(LocalOrigin),
-		Interior->RoomDirectionOnHexGrid(LocalDirection),
-		MaxRayCm,
-		Hit);
+	const bool bFloor = Trace(TraceOrigin, TraceDirection, MaxRayCm, Hit);
 	float FloorDistance = 0.f;
-	if (bFloor)
+	if (bFloor && Interior)
 	{
 		const FVector WorldFloor = Interior->GetActorTransform().TransformPosition(Interior->HexPointInRoom(Hit.Point));
 		FloorDistance = FVector::Dist(Origin, WorldFloor);
 	}
 	int32 PieceX = 0;
 	int32 PieceY = 0;
-	if (FurnishingInFront(Origin, Direction, FloorDistance, bFloor, PieceX, PieceY))
+	if (Interior && FurnishingInFront(Origin, Direction, FloorDistance, bFloor, PieceX, PieceY))
 	{
 		SetHeldOffFloor(false);
 		SetHover(PieceX, PieceY);
@@ -339,7 +349,7 @@ void FSolidFurnishings::UpdateArrangePointer(
 	else
 	{
 		ClearHover();
-		SetHeldOffFloor(IsHolding(), Hit.Point);
+		SetHeldOffFloor(IsHoldingFurnishing(), Hit.Point);
 	}
 	ApplyArrangeActors();
 }
@@ -353,13 +363,22 @@ void FSolidFurnishings::ConfirmArrangeFurniture()
 	const FSolidFurnishings::EConfirm Result = Confirm();
 	if (Result == FSolidFurnishings::EConfirm::Placed)
 	{
-		UWorld* LiveWorld = ShownWorld.Get();
-		ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr;
-		USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
-		FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
-		if (!Stronghold || !WritePlaced(Stronghold->Furnishings))
+		if (UWorld* LiveWorld = ShownWorld.Get())
 		{
-			UE_LOG(LogSolid, Warning, TEXT("Arrange put a piece down that is not on the stronghold list."));
+			ASolidGameMode* GameMode = LiveWorld->GetAuthGameMode<ASolidGameMode>();
+			USolidCompany* Company = GameMode ? GameMode->GetCompany() : nullptr;
+			if (!Company)
+			{
+				if (USolidGameInstance* Instance = LiveWorld->GetGameInstance<USolidGameInstance>())
+				{
+					Company = Instance->GetCompany();
+				}
+			}
+			FSolidStronghold* Stronghold = Company ? Company->GetStronghold() : nullptr;
+			if (!Stronghold || !WritePlaced(Stronghold->Furnishings))
+			{
+				UE_LOG(LogSolid, Warning, TEXT("Arrange put a piece down that is not on the stronghold list."));
+			}
 		}
 	}
 	ApplyArrangeActors();
@@ -612,7 +631,7 @@ bool FSolidFurnishings::HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* L
 	{
 		LiftFurnishingCatalog(Row);
 	}
-	else if (!IsHolding())
+	else if (!IsHoldingFurnishing())
 	{
 		ConfirmArrangeFurniture();
 	}
@@ -622,7 +641,7 @@ bool FSolidFurnishings::HandleWorldClick(const FSolidMouseInfo& Mouse, UWorld* L
 
 bool FSolidFurnishings::DropHeldFurnishing(const FSolidMouseInfo& Mouse, UWorld* LiveWorld)
 {
-	if (!IsOpen() || !IsHolding())
+	if (!IsOpen() || !IsHoldingFurnishing())
 	{
 		return false;
 	}
@@ -634,7 +653,7 @@ bool FSolidFurnishings::DropHeldFurnishing(const FSolidMouseInfo& Mouse, UWorld*
 	}
 	ConfirmArrangeFurniture();
 	Refresh(LiveWorld);
-	return !IsHolding();
+	return !IsHoldingFurnishing();
 }
 
 void FSolidFurnishings::BuildWidget()
@@ -821,7 +840,7 @@ void FSolidFurnishings::SetHover(const int32 X, const int32 Y)
 	}
 }
 
-const TCHAR* FSolidFurnishings::HoverName() const
+const TCHAR* FSolidFurnishings::ArrangeHoverName() const
 {
 	if (!bOn || !bHover)
 	{
@@ -839,11 +858,6 @@ const TCHAR* FSolidFurnishings::HoverName() const
 		return Item ? Item->Name : TEXT("");
 	}
 	return TEXT("");
-}
-
-bool FSolidFurnishings::HoverIsPlaced() const
-{
-	return bOn && bHover && PieceOnCell(HoverX, HoverY) != INDEX_NONE;
 }
 
 bool FSolidFurnishings::FurnishingIsInFront(
@@ -967,17 +981,6 @@ bool FSolidFurnishings::MoveCatalog(const int32 Steps, const int32 RowCount)
 	}
 	Highlight = Next;
 	return true;
-}
-
-FSolidFurnishings::EConfirm FSolidFurnishings::LiftCatalog(
-	const int32 Row,
-	const TArray<SolidStrongholdFurniture::FPlacedFurnishing>& Counted)
-{
-	if (!bOn || !bBrowser || Held != INDEX_NONE)
-	{
-		return EConfirm::None;
-	}
-	return TakeCatalogRow(Row, Counted, BrowserX, BrowserY);
 }
 
 FSolidFurnishings::EConfirm FSolidFurnishings::LiftCatalogOnHover(

@@ -602,7 +602,7 @@ public:
 	 * A new company portals to Dragongate, builds an Imperious Tower, wakes on the first floor, opens furnishings, pictures the panel, selects the chest, pictures that, and closes it.
 	 */
 	static const FStep Furniture[];
-	static constexpr int32 FurnitureCount = 16;
+	static constexpr int32 FurnitureCount = 13;
 
 	/** High behind the squad. AimRaven at Kanfold uses these. */
 	static constexpr float HighTrailPitchDeg = -48.f;

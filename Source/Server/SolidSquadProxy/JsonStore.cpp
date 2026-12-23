@@ -78,6 +78,32 @@ namespace
 		Object.SetString("modified", Now);
 		return true;
 	}
+
+	bool CheckModified(
+		const char* Folder,
+		const std::string& ParentId,
+		const std::string& Id,
+		JsonApi::JsonObject& Object)
+	{
+		JsonApi::JsonObject Current = ParentId.empty()
+			? JsonStore::LoadObject(Folder, Id)
+			: JsonStore::LoadObject(Folder, ParentId, Id);
+		if (Current.Status != JsonApi::JsonObjectStatus::Ready)
+		{
+			Object.Valid = false;
+			Object.Status = Current.Status == JsonApi::JsonObjectStatus::Missing
+				? JsonApi::JsonObjectStatus::Missing
+				: JsonApi::JsonObjectStatus::Failed;
+			return false;
+		}
+		if (Current.GetString("modified") != Object.GetString("modified"))
+		{
+			Object.Valid = false;
+			Object.Status = JsonApi::JsonObjectStatus::Conflict;
+			return false;
+		}
+		return true;
+	}
 }
 
 namespace JsonStore
@@ -189,7 +215,8 @@ namespace JsonStore
 
 	bool SaveObject(const char* Folder, const std::string& Id, JsonApi::JsonObject& Object)
 	{
-		if (!StampObject(Object))
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		if (!Object.Valid || !CheckModified(Folder, {}, Id, Object) || !StampObject(Object))
 		{
 			return false;
 		}
@@ -198,7 +225,8 @@ namespace JsonStore
 
 	bool SaveObject(const char* Folder, const std::string& ParentId, const std::string& Id, JsonApi::JsonObject& Object)
 	{
-		if (!StampObject(Object))
+		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		if (!Object.Valid || !CheckModified(Folder, ParentId, Id, Object) || !StampObject(Object))
 		{
 			return false;
 		}

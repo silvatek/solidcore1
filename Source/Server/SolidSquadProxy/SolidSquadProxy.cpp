@@ -43,6 +43,12 @@ namespace
 			Response.set_content(ErrorJson(std::string(Folder) + "/" + Id + " not found"), "application/json");
 			return;
 		}
+		if (Object.Status == JsonApi::JsonObjectStatus::Conflict)
+		{
+			Response.status = 409;
+			Response.set_content(ErrorJson(std::string(Folder) + "/" + Id + " changed"), "application/json");
+			return;
+		}
 		Response.status = 500;
 		if (Object.Status == JsonApi::JsonObjectStatus::Failed)
 		{
@@ -62,7 +68,15 @@ namespace
 		{
 			return Stored;
 		}
-		if (!Stored.Patch(Body) || !JsonStore::SaveObject(Folder, Id, Stored))
+		if (!Stored.Patch(Body))
+		{
+			Stored.Valid = false;
+			Stored.Status = JsonApi::JsonObjectStatus::Failed;
+			return Stored;
+		}
+		if (!JsonStore::SaveObject(Folder, Id, Stored)
+			&& Stored.Status != JsonApi::JsonObjectStatus::Conflict
+			&& Stored.Status != JsonApi::JsonObjectStatus::Missing)
 		{
 			Stored.Valid = false;
 			Stored.Status = JsonApi::JsonObjectStatus::Failed;
@@ -89,8 +103,7 @@ namespace
 		Company.Remove("squadId");
 		if (!JsonStore::SaveObject("companies", CompanyId, Company))
 		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the squad"), "application/json");
+			SetErrorResponse(Response, Company, "companies", CompanyId);
 			return false;
 		}
 		return true;
@@ -137,7 +150,7 @@ namespace
 		const char* SecondRequired = nullptr,
 		const char* SecondMissing = nullptr)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
+		std::unique_lock<std::mutex> Lock(JsonStore::RecordsMutex());
 		JsonApi::JsonObject Body;
 		if (!Body.Parse(Request.body))
 		{
@@ -205,13 +218,13 @@ namespace
 		}
 		if (std::string(ChildFolder) == "squads")
 		{
-			std::string Company = JsonStore::LoadRecord("companies", ParentId);
-			Company = JsonApi::SetStringField(Company, "squadId", Id);
-			Company = JsonApi::SetStringField(Company, "modified", Now);
-			if (Company.empty() || !JsonStore::SaveRecord("companies", ParentId, Company))
+			Lock.unlock();
+			JsonApi::JsonObject CompanyPatch;
+			CompanyPatch.SetString("squadId", Id);
+			const JsonApi::JsonObject Company = PatchRecord("companies", ParentId, CompanyPatch);
+			if (Company.Status != JsonApi::JsonObjectStatus::Ready)
 			{
-				Response.status = 500;
-				Response.set_content(ErrorJson(SaveFailed), "application/json");
+				SetErrorResponse(Response, Company, "companies", ParentId);
 				return;
 			}
 		}
@@ -399,7 +412,6 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Patch("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string Id = PathParam(Request, "id");
 		JsonApi::JsonObject Body;
 		if (!Body.Parse(Request.body)
@@ -522,7 +534,6 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Patch("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string Id = PathParam(Request, "id");
 		JsonApi::JsonObject Body;
 		if (!Body.Parse(Request.body)

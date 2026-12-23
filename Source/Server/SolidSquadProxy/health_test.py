@@ -371,17 +371,25 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                     errors.append(error)
 
             def patch_title(title: str) -> None:
-                try:
-                    request = urllib.request.Request(
-                        f"http://127.0.0.1:{port}/companies/{company['id']}",
-                        data=json.dumps({"playerTitle": title}).encode(),
-                        method="PATCH",
-                    )
-                    request.add_header("Content-Type", "application/json")
-                    with urllib.request.urlopen(request, timeout=2) as response:
-                        json.load(response)
-                except BaseException as error:
-                    errors.append(error)
+                request = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/companies/{company['id']}",
+                    data=json.dumps({"playerTitle": title}).encode(),
+                    method="PATCH",
+                )
+                request.add_header("Content-Type", "application/json")
+                for _ in range(8):
+                    try:
+                        with urllib.request.urlopen(request, timeout=2) as response:
+                            json.load(response)
+                        return
+                    except urllib.error.HTTPError as error:
+                        if error.code != 409:
+                            errors.append(error)
+                            return
+                    except BaseException as error:
+                        errors.append(error)
+                        return
+                errors.append(AssertionError(f"company patch for {title} stayed in conflict"))
 
             names = ["Robin", "Ada", "Bea", "Ned"]
             workers = [threading.Thread(target=post_name, args=(name,)) for name in names]

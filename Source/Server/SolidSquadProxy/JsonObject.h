@@ -17,7 +17,8 @@ namespace JsonApi
 		Ready,
 		Missing,
 		Unparseable,
-		Failed
+		Failed,
+		Conflict
 	};
 
 	/**

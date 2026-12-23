@@ -37,6 +37,7 @@ namespace JsonApi
 		void SetString(const char* Key, const std::string& Value);
 		void SetBool(const char* Key, bool Value);
 		void SetNumber(const char* Key, double Value);
+		bool AddStringItem(const char* FieldName, const std::string& Value);
 		void Remove(const char* Key);
 		bool Patch(const JsonObject& Other);
 		bool RequireAll(std::initializer_list<const char*> FieldNames) const;

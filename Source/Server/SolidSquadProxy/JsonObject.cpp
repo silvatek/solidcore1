@@ -194,6 +194,105 @@ namespace JsonApi
 		MarkReady();
 	}
 
+	bool JsonObject::AddStringItem(const char* FieldName, const std::string& Value)
+	{
+		if (!Valid)
+		{
+			return false;
+		}
+		std::vector<std::string> Items;
+		if (Has(FieldName))
+		{
+			if (Strings.find(FieldName) != Strings.end() || Bools.find(FieldName) != Bools.end())
+			{
+				return false;
+			}
+			const auto Found = Values.find(FieldName);
+			if (Found == Values.end())
+			{
+				return false;
+			}
+			const std::string& Raw = Found->second;
+			size_t At = 0;
+			SkipSpace(Raw, At);
+			if (At >= Raw.size() || Raw[At] != '[')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Raw, At);
+			if (At < Raw.size() && Raw[At] != ']')
+			{
+				while (At < Raw.size())
+				{
+					std::string Item;
+					if (!ParseString(Raw, At, Item))
+					{
+						return false;
+					}
+					Items.push_back(Item);
+					SkipSpace(Raw, At);
+					if (At >= Raw.size())
+					{
+						return false;
+					}
+					if (Raw[At] == ']')
+					{
+						break;
+					}
+					if (Raw[At] != ',')
+					{
+						return false;
+					}
+					++At;
+					SkipSpace(Raw, At);
+				}
+			}
+			if (At >= Raw.size() || Raw[At] != ']')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Raw, At);
+			if (At != Raw.size())
+			{
+				return false;
+			}
+			for (const std::string& Item : Items)
+			{
+				if (Item == Value)
+				{
+					return true;
+				}
+			}
+		}
+		Items.push_back(Value);
+		std::string Raw = "[";
+		for (size_t Index = 0; Index < Items.size(); ++Index)
+		{
+			if (Index > 0)
+			{
+				Raw += ",";
+			}
+			Raw += "\"";
+			for (const char Character : Items[Index])
+			{
+				if (Character == '"' || Character == '\\')
+				{
+					Raw += "\\";
+				}
+				Raw += Character;
+			}
+			Raw += "\"";
+		}
+		Raw += "]";
+		ClearValue(FieldName);
+		Keys.insert(FieldName);
+		Values[FieldName] = Raw;
+		MarkReady();
+		return true;
+	}
+
 	bool JsonObject::Patch(const JsonObject& Other)
 	{
 		if (!Valid || !Other.Valid)

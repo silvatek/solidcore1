@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0034"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0035"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Squad create checks the company id and updates the company through PatchRecord."
+#define SQUAD_PROXY_BUILD_NOTE "Company create checks parent ids, and companion save uses AddStringItem."
 #endif

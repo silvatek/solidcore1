@@ -1,4 +1,5 @@
 #include "SolidSquadProxy.h"
+#include "JsonApi.h"
 #include "SolidSquadProxyBuildId.h"
 
 #include <httplib.h>
@@ -79,250 +80,6 @@ namespace
 		return Result;
 	}
 
-	void SkipSpace(const std::string& Text, size_t& At)
-	{
-		while (At < Text.size() && std::isspace(static_cast<unsigned char>(Text[At])))
-		{
-			++At;
-		}
-	}
-
-	bool ParseString(const std::string& Text, size_t& At, std::string& Out)
-	{
-		if (At >= Text.size() || Text[At] != '"')
-		{
-			return false;
-		}
-		++At;
-		Out.clear();
-		while (At < Text.size())
-		{
-			const char Character = Text[At++];
-			if (Character == '"')
-			{
-				return true;
-			}
-			if (Character != '\\')
-			{
-				Out.push_back(Character);
-				continue;
-			}
-			if (At >= Text.size())
-			{
-				return false;
-			}
-			const char Escaped = Text[At++];
-			if (Escaped == '"' || Escaped == '\\' || Escaped == '/')
-			{
-				Out.push_back(Escaped);
-			}
-			else if (Escaped == 'b')
-			{
-				Out.push_back('\b');
-			}
-			else if (Escaped == 'f')
-			{
-				Out.push_back('\f');
-			}
-			else if (Escaped == 'n')
-			{
-				Out.push_back('\n');
-			}
-			else if (Escaped == 'r')
-			{
-				Out.push_back('\r');
-			}
-			else if (Escaped == 't')
-			{
-				Out.push_back('\t');
-			}
-			else
-			{
-				return false;
-			}
-		}
-		return false;
-	}
-
-	bool SkipString(const std::string& Text, size_t& At)
-	{
-		std::string Ignored;
-		return ParseString(Text, At, Ignored);
-	}
-
-	bool SkipLiteral(const std::string& Text, size_t& At, const char* Literal)
-	{
-		const size_t Length = std::char_traits<char>::length(Literal);
-		if (Text.compare(At, Length, Literal) != 0)
-		{
-			return false;
-		}
-		At += Length;
-		return true;
-	}
-
-	bool SkipNumber(const std::string& Text, size_t& At)
-	{
-		if (At < Text.size() && Text[At] == '-')
-		{
-			++At;
-		}
-		if (At >= Text.size() || Text[At] < '0' || Text[At] > '9')
-		{
-			return false;
-		}
-		while (At < Text.size() && Text[At] >= '0' && Text[At] <= '9')
-		{
-			++At;
-		}
-		if (At < Text.size() && Text[At] == '.')
-		{
-			++At;
-			if (At >= Text.size() || Text[At] < '0' || Text[At] > '9')
-			{
-				return false;
-			}
-			while (At < Text.size() && Text[At] >= '0' && Text[At] <= '9')
-			{
-				++At;
-			}
-		}
-		if (At < Text.size() && (Text[At] == 'e' || Text[At] == 'E'))
-		{
-			++At;
-			if (At < Text.size() && (Text[At] == '+' || Text[At] == '-'))
-			{
-				++At;
-			}
-			if (At >= Text.size() || Text[At] < '0' || Text[At] > '9')
-			{
-				return false;
-			}
-			while (At < Text.size() && Text[At] >= '0' && Text[At] <= '9')
-			{
-				++At;
-			}
-		}
-		return true;
-	}
-
-	bool SkipValue(const std::string& Text, size_t& At);
-
-	bool SkipObject(const std::string& Text, size_t& At)
-	{
-		++At;
-		SkipSpace(Text, At);
-		if (At < Text.size() && Text[At] == '}')
-		{
-			++At;
-			return true;
-		}
-		while (At < Text.size())
-		{
-			if (!SkipString(Text, At))
-			{
-				return false;
-			}
-			SkipSpace(Text, At);
-			if (At >= Text.size() || Text[At] != ':')
-			{
-				return false;
-			}
-			++At;
-			if (!SkipValue(Text, At))
-			{
-				return false;
-			}
-			SkipSpace(Text, At);
-			if (At >= Text.size())
-			{
-				return false;
-			}
-			if (Text[At] == '}')
-			{
-				++At;
-				return true;
-			}
-			if (Text[At] != ',')
-			{
-				return false;
-			}
-			++At;
-			SkipSpace(Text, At);
-		}
-		return false;
-	}
-
-	bool SkipArray(const std::string& Text, size_t& At)
-	{
-		++At;
-		SkipSpace(Text, At);
-		if (At < Text.size() && Text[At] == ']')
-		{
-			++At;
-			return true;
-		}
-		while (At < Text.size())
-		{
-			if (!SkipValue(Text, At))
-			{
-				return false;
-			}
-			SkipSpace(Text, At);
-			if (At >= Text.size())
-			{
-				return false;
-			}
-			if (Text[At] == ']')
-			{
-				++At;
-				return true;
-			}
-			if (Text[At] != ',')
-			{
-				return false;
-			}
-			++At;
-			SkipSpace(Text, At);
-		}
-		return false;
-	}
-
-	bool SkipValue(const std::string& Text, size_t& At)
-	{
-		SkipSpace(Text, At);
-		if (At >= Text.size())
-		{
-			return false;
-		}
-		const char Character = Text[At];
-		if (Character == '"')
-		{
-			return SkipString(Text, At);
-		}
-		if (Character == '{')
-		{
-			return SkipObject(Text, At);
-		}
-		if (Character == '[')
-		{
-			return SkipArray(Text, At);
-		}
-		if (Character == 't')
-		{
-			return SkipLiteral(Text, At, "true");
-		}
-		if (Character == 'f')
-		{
-			return SkipLiteral(Text, At, "false");
-		}
-		if (Character == 'n')
-		{
-			return SkipLiteral(Text, At, "null");
-		}
-		return SkipNumber(Text, At);
-	}
-
 	struct ChildBody
 	{
 		bool Valid = false;
@@ -334,54 +91,54 @@ namespace
 	{
 		ChildBody Body;
 		size_t At = 0;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
 		{
 			return Body;
 		}
 		++At;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At < Text.size() && Text[At] == '}')
 		{
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			Body.Valid = At == Text.size();
 			return Body;
 		}
 		while (At < Text.size())
 		{
 			std::string Key;
-			if (!ParseString(Text, At, Key))
+			if (!JsonApi::ParseString(Text, At, Key))
 			{
 				return Body;
 			}
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size() || Text[At] != ':')
 			{
 				return Body;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (Key == "id")
 			{
 				Body.HasId = true;
-				if (!SkipValue(Text, At))
+				if (!JsonApi::SkipValue(Text, At))
 				{
 					return Body;
 				}
 			}
 			else if (Key == ParentKey && At < Text.size() && Text[At] == '"')
 			{
-				if (!ParseString(Text, At, Body.ParentId))
+				if (!JsonApi::ParseString(Text, At, Body.ParentId))
 				{
 					return Body;
 				}
 			}
-			else if (!SkipValue(Text, At))
+			else if (!JsonApi::SkipValue(Text, At))
 			{
 				return Body;
 			}
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size())
 			{
 				return Body;
@@ -389,7 +146,7 @@ namespace
 			if (Text[At] == '}')
 			{
 				++At;
-				SkipSpace(Text, At);
+				JsonApi::SkipSpace(Text, At);
 				Body.Valid = At == Text.size();
 				return Body;
 			}
@@ -398,23 +155,9 @@ namespace
 				return Body;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 		}
 		return Body;
-	}
-
-	std::string JsonWithId(const std::string& Body, const std::string& Id)
-	{
-		size_t At = 0;
-		SkipSpace(Body, At);
-		++At;
-		SkipSpace(Body, At);
-		const std::string Prefix = std::string("{\"id\":\"") + Id + "\"";
-		if (At < Body.size() && Body[At] == '}')
-		{
-			return Prefix + "}";
-		}
-		return Prefix + "," + Body.substr(At);
 	}
 
 	std::string TimestampNow()
@@ -448,8 +191,6 @@ namespace
 		return Buffer;
 	}
 
-	std::string SetStringField(const std::string& Json, const char* Key, const std::string& Value);
-
 	std::mutex& RecordsMutex()
 	{
 		static std::mutex Mutex;
@@ -465,57 +206,6 @@ namespace
 	}
 
 	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json);
-
-	bool FindStringField(const std::string& Text, const char* Wanted, std::string& Out)
-	{
-		size_t At = 0;
-		SkipSpace(Text, At);
-		if (At >= Text.size() || Text[At] != '{')
-		{
-			return false;
-		}
-		++At;
-		SkipSpace(Text, At);
-		if (At < Text.size() && Text[At] == '}')
-		{
-			return false;
-		}
-		while (At < Text.size())
-		{
-			std::string Key;
-			if (!ParseString(Text, At, Key))
-			{
-				return false;
-			}
-			SkipSpace(Text, At);
-			if (At >= Text.size() || Text[At] != ':')
-			{
-				return false;
-			}
-			++At;
-			SkipSpace(Text, At);
-			if (Key == Wanted)
-			{
-				return At < Text.size() && Text[At] == '"' && ParseString(Text, At, Out);
-			}
-			if (!SkipValue(Text, At))
-			{
-				return false;
-			}
-			SkipSpace(Text, At);
-			if (At >= Text.size() || Text[At] == '}')
-			{
-				return false;
-			}
-			if (Text[At] != ',')
-			{
-				return false;
-			}
-			++At;
-			SkipSpace(Text, At);
-		}
-		return false;
-	}
 
 	void PostChild(
 		const httplib::Request& Request,
@@ -562,7 +252,7 @@ namespace
 		if (SecondKey)
 		{
 			std::string SecondId;
-			if (!FindStringField(Request.body, SecondKey, SecondId) || SecondId.empty())
+			if (!JsonApi::FindStringField(Request.body, SecondKey, SecondId) || SecondId.empty())
 			{
 				Response.status = 400;
 				Response.set_content(std::string("{\"error\":\"") + SecondRequired + "\"}", "application/json");
@@ -578,18 +268,18 @@ namespace
 
 		const std::string Id = NewRecordId();
 		const std::string Now = TimestampNow();
-		std::string Json = SetStringField(JsonWithId(Request.body, Id), "created", Now);
-		Json = SetStringField(Json, "modified", Now);
+		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
+		Json = JsonApi::SetStringField(Json, "modified", Now);
 		if (std::string(ChildFolder) == "squads")
 		{
-			Json = SetStringField(Json, "status", "active");
+			Json = JsonApi::SetStringField(Json, "status", "active");
 		}
 		if (std::string(ChildFolder) == "companies")
 		{
 			std::string CompanyName;
-			if (!FindStringField(Json, "companyName", CompanyName))
+			if (!JsonApi::FindStringField(Json, "companyName", CompanyName))
 			{
-				Json = SetStringField(Json, "companyName", "");
+				Json = JsonApi::SetStringField(Json, "companyName", "");
 			}
 		}
 		if (Id.empty() || Json.empty() || !SaveRecord(ChildFolder, Id, Json))
@@ -601,8 +291,8 @@ namespace
 		if (std::string(ChildFolder) == "squads")
 		{
 			std::string Company = LoadRecord("companies", Body.ParentId);
-			Company = SetStringField(Company, "squadId", Id);
-			Company = SetStringField(Company, "modified", Now);
+			Company = JsonApi::SetStringField(Company, "squadId", Id);
+			Company = JsonApi::SetStringField(Company, "modified", Now);
 			if (Company.empty() || !SaveRecord("companies", Body.ParentId, Company))
 			{
 				Response.status = 500;
@@ -725,13 +415,13 @@ namespace
 	{
 		CompanyPatch Patch;
 		size_t At = 0;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
 		{
 			return Patch;
 		}
 		++At;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At < Text.size() && Text[At] == '}')
 		{
 			return Patch;
@@ -739,19 +429,19 @@ namespace
 		while (At < Text.size())
 		{
 			std::string Key;
-			if (!ParseString(Text, At, Key))
+			if (!JsonApi::ParseString(Text, At, Key))
 			{
 				return Patch;
 			}
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size() || Text[At] != ':')
 			{
 				return Patch;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			std::string Value;
-			if (At >= Text.size() || Text[At] != '"' || !ParseString(Text, At, Value))
+			if (At >= Text.size() || Text[At] != '"' || !JsonApi::ParseString(Text, At, Value))
 			{
 				return Patch;
 			}
@@ -769,7 +459,7 @@ namespace
 			{
 				return Patch;
 			}
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size())
 			{
 				return Patch;
@@ -777,7 +467,7 @@ namespace
 			if (Text[At] == '}')
 			{
 				++At;
-				SkipSpace(Text, At);
+				JsonApi::SkipSpace(Text, At);
 				break;
 			}
 			if (Text[At] != ',')
@@ -785,7 +475,7 @@ namespace
 				return Patch;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 		}
 		if (At != Text.size() || (!Patch.HasTitle && !Patch.HasCaptainLocation))
 		{
@@ -803,28 +493,6 @@ namespace
 		}
 		Patch.Valid = true;
 		return Patch;
-	}
-
-	std::string SetStringField(const std::string& Json, const char* Key, const std::string& Value)
-	{
-		const std::string Pattern = std::string("\"") + Key + "\":\"";
-		const size_t Found = Json.find(Pattern);
-		if (Found == std::string::npos)
-		{
-			const size_t End = Json.rfind('}');
-			if (End == std::string::npos)
-			{
-				return {};
-			}
-			return Json.substr(0, End) + ",\"" + Key + "\":\"" + Value + "\"}";
-		}
-		const size_t ValueAt = Found + Pattern.size();
-		const size_t EndQuote = Json.find('"', ValueAt);
-		if (EndQuote == std::string::npos)
-		{
-			return {};
-		}
-		return Json.substr(0, ValueAt) + Value + Json.substr(EndQuote);
 	}
 
 	struct StrongholdFields
@@ -856,38 +524,38 @@ namespace
 	{
 		StrongholdFields Fields;
 		size_t At = 0;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
 		{
 			return Fields;
 		}
 		++At;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At < Text.size() && Text[At] == '}')
 		{
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			Fields.Valid = At == Text.size();
 			return Fields;
 		}
 		while (At < Text.size())
 		{
 			std::string Key;
-			if (!ParseString(Text, At, Key))
+			if (!JsonApi::ParseString(Text, At, Key))
 			{
 				return Fields;
 			}
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size() || Text[At] != ':')
 			{
 				return Fields;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (Key == "id")
 			{
 				Fields.HasId = true;
-				if (!SkipValue(Text, At))
+				if (!JsonApi::SkipValue(Text, At))
 				{
 					return Fields;
 				}
@@ -895,7 +563,7 @@ namespace
 			else
 			{
 				std::string Value;
-				if (At >= Text.size() || Text[At] != '"' || !ParseString(Text, At, Value))
+				if (At >= Text.size() || Text[At] != '"' || !JsonApi::ParseString(Text, At, Value))
 				{
 					return Fields;
 				}
@@ -919,7 +587,7 @@ namespace
 					return Fields;
 				}
 			}
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size())
 			{
 				return Fields;
@@ -927,7 +595,7 @@ namespace
 			if (Text[At] == '}')
 			{
 				++At;
-				SkipSpace(Text, At);
+				JsonApi::SkipSpace(Text, At);
 				break;
 			}
 			if (Text[At] != ',')
@@ -935,7 +603,7 @@ namespace
 				return Fields;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 		}
 		Fields.Valid = At == Text.size();
 		return Fields;
@@ -1039,78 +707,6 @@ namespace
 		return List;
 	}
 
-	std::string OmitListFields(const std::string& Json)
-	{
-		size_t At = 0;
-		SkipSpace(Json, At);
-		if (At >= Json.size() || Json[At] != '{')
-		{
-			return {};
-		}
-		++At;
-		std::string Out = "{";
-		bool Any = false;
-		while (At < Json.size())
-		{
-			SkipSpace(Json, At);
-			if (At < Json.size() && Json[At] == '}')
-			{
-				++At;
-				break;
-			}
-			const size_t KeyStart = At;
-			std::string Key;
-			if (!ParseString(Json, At, Key))
-			{
-				return {};
-			}
-			const size_t KeyEnd = At;
-			SkipSpace(Json, At);
-			if (At >= Json.size() || Json[At] != ':')
-			{
-				return {};
-			}
-			++At;
-			SkipSpace(Json, At);
-			const size_t ValueStart = At;
-			const bool List = At < Json.size() && Json[At] == '[';
-			if (!SkipValue(Json, At))
-			{
-				return {};
-			}
-			if (!List)
-			{
-				if (Any)
-				{
-					Out += ",";
-				}
-				Any = true;
-				Out += Json.substr(KeyStart, KeyEnd - KeyStart);
-				Out += ":";
-				Out += Json.substr(ValueStart, At - ValueStart);
-			}
-			SkipSpace(Json, At);
-			if (At < Json.size() && Json[At] == ',')
-			{
-				++At;
-				continue;
-			}
-			if (At < Json.size() && Json[At] == '}')
-			{
-				++At;
-				break;
-			}
-			return {};
-		}
-		SkipSpace(Json, At);
-		if (At != Json.size())
-		{
-			return {};
-		}
-		Out += "}";
-		return Out;
-	}
-
 	std::string CompanyList()
 	{
 		std::vector<std::pair<std::string, std::string>> Entries;
@@ -1125,7 +721,7 @@ namespace
 				{
 					continue;
 				}
-				const std::string Json = OmitListFields(ReadFile(File.path()));
+				const std::string Json = JsonApi::OmitListFields(ReadFile(File.path()));
 				if (Json.empty())
 				{
 					continue;
@@ -1159,33 +755,6 @@ namespace
 		return List;
 	}
 
-	std::string RemoveStringField(const std::string& Json, const char* Key)
-	{
-		const std::string Pattern = std::string("\"") + Key + "\":\"";
-		const size_t Found = Json.find(Pattern);
-		if (Found == std::string::npos)
-		{
-			return Json;
-		}
-		const size_t ValueAt = Found + Pattern.size();
-		const size_t EndQuote = Json.find('"', ValueAt);
-		if (EndQuote == std::string::npos)
-		{
-			return {};
-		}
-		size_t Start = Found;
-		size_t End = EndQuote + 1;
-		if (Start > 0 && Json[Start - 1] == ',')
-		{
-			--Start;
-		}
-		else if (End < Json.size() && Json[End] == ',')
-		{
-			++End;
-		}
-		return Json.substr(0, Start) + Json.substr(End);
-	}
-
 	struct SquadPatch
 	{
 		bool Valid = false;
@@ -1196,13 +765,13 @@ namespace
 	{
 		SquadPatch Patch;
 		size_t At = 0;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
 		{
 			return Patch;
 		}
 		++At;
-		SkipSpace(Text, At);
+		JsonApi::SkipSpace(Text, At);
 		if (At < Text.size() && Text[At] == '}')
 		{
 			return Patch;
@@ -1211,19 +780,19 @@ namespace
 		while (At < Text.size())
 		{
 			std::string Key;
-			if (!ParseString(Text, At, Key))
+			if (!JsonApi::ParseString(Text, At, Key))
 			{
 				return Patch;
 			}
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size() || Text[At] != ':')
 			{
 				return Patch;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			std::string Value;
-			if (At >= Text.size() || Text[At] != '"' || !ParseString(Text, At, Value))
+			if (At >= Text.size() || Text[At] != '"' || !JsonApi::ParseString(Text, At, Value))
 			{
 				return Patch;
 			}
@@ -1233,7 +802,7 @@ namespace
 			}
 			HasStatus = true;
 			Patch.Status = Value;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 			if (At >= Text.size())
 			{
 				return Patch;
@@ -1241,7 +810,7 @@ namespace
 			if (Text[At] == '}')
 			{
 				++At;
-				SkipSpace(Text, At);
+				JsonApi::SkipSpace(Text, At);
 				break;
 			}
 			if (Text[At] != ',')
@@ -1249,7 +818,7 @@ namespace
 				return Patch;
 			}
 			++At;
-			SkipSpace(Text, At);
+			JsonApi::SkipSpace(Text, At);
 		}
 		static const char* Statuses[] = { "active", "disbanded" };
 		if (At != Text.size() || !HasStatus || !OneOf(Patch.Status, Statuses, 2))
@@ -1306,10 +875,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			return;
 		}
 		std::string CompanyId;
-		FindStringField(Json, "companyId", CompanyId);
+		JsonApi::FindStringField(Json, "companyId", CompanyId);
 		const std::string Now = TimestampNow();
-		std::string Updated = SetStringField(Json, "status", Patch.Status);
-		Updated = SetStringField(Updated, "modified", Now);
+		std::string Updated = JsonApi::SetStringField(Json, "status", Patch.Status);
+		Updated = JsonApi::SetStringField(Updated, "modified", Now);
 		if (Updated.empty() || !SaveRecord("squads", Id, Updated))
 		{
 			Response.status = 500;
@@ -1322,11 +891,11 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			std::string SquadId;
 			if (Patch.Status == "disbanded"
 				&& !Company.empty()
-				&& FindStringField(Company, "squadId", SquadId)
+				&& JsonApi::FindStringField(Company, "squadId", SquadId)
 				&& SquadId == Id)
 			{
-				Company = RemoveStringField(Company, "squadId");
-				Company = SetStringField(Company, "modified", Now);
+				Company = JsonApi::RemoveStringField(Company, "squadId");
+				Company = JsonApi::SetStringField(Company, "modified", Now);
 				if (Company.empty() || !SaveRecord("companies", CompanyId, Company))
 				{
 					Response.status = 500;
@@ -1429,7 +998,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		std::string Json = WithCompanion(Existing, Body.ParentId);
 		if (Json != Existing)
 		{
-			Json = SetStringField(Json, "modified", TimestampNow());
+			Json = JsonApi::SetStringField(Json, "modified", TimestampNow());
 		}
 		if (Json.empty() || !SaveRecord("companies", Id, Json))
 		{
@@ -1462,13 +1031,13 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		if (Patch.HasTitle)
 		{
-			Json = SetStringField(Json, "playerTitle", Patch.Title);
+			Json = JsonApi::SetStringField(Json, "playerTitle", Patch.Title);
 		}
 		if (Patch.HasCaptainLocation)
 		{
-			Json = SetStringField(Json, "captainLocation", Patch.CaptainLocation);
+			Json = JsonApi::SetStringField(Json, "captainLocation", Patch.CaptainLocation);
 		}
-		Json = SetStringField(Json, "modified", TimestampNow());
+		Json = JsonApi::SetStringField(Json, "modified", TimestampNow());
 		if (Json.empty() || !SaveRecord("companies", Id, Json))
 		{
 			Response.status = 500;
@@ -1555,17 +1124,17 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		if (Fields.HasName)
 		{
-			Json = SetStringField(Json, "name", Fields.Name);
+			Json = JsonApi::SetStringField(Json, "name", Fields.Name);
 		}
 		if (Fields.HasType)
 		{
-			Json = SetStringField(Json, "type", Fields.Type);
+			Json = JsonApi::SetStringField(Json, "type", Fields.Type);
 		}
 		if (Fields.HasSize)
 		{
-			Json = SetStringField(Json, "size", Fields.Size);
+			Json = JsonApi::SetStringField(Json, "size", Fields.Size);
 		}
-		Json = SetStringField(Json, "modified", TimestampNow());
+		Json = JsonApi::SetStringField(Json, "modified", TimestampNow());
 		if (Json.empty() || !SaveRecord("strongholds", Id, Json))
 		{
 			Response.status = 500;
@@ -1616,8 +1185,8 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		const std::string Id = NewRecordId();
 		const std::string Now = TimestampNow();
-		std::string Json = SetStringField(JsonWithId(Request.body, Id), "created", Now);
-		Json = SetStringField(Json, "modified", Now);
+		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
+		Json = JsonApi::SetStringField(Json, "modified", Now);
 		if (Id.empty() || Json.empty() || !SaveJournalEntry(CompanyId, Id, Json))
 		{
 			Response.status = 500;

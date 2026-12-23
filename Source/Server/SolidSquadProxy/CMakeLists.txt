@@ -27,6 +27,7 @@ FetchContent_MakeAvailable(httplib)
 
 add_executable(SolidSquadProxy
 	Main.cpp
+	JsonApi.cpp
 	SolidSquadProxy.cpp
 )
 

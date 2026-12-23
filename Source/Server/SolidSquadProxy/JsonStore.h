@@ -15,20 +15,21 @@
  */
 namespace JsonStore
 {
+	struct ObjectPath
+	{
+		std::string Folder;
+		std::string Id;
+		std::string ParentId;
+	};
+
 	bool RecordId(const std::string& Id);
 	std::string NewRecordId();
-	std::filesystem::path RecordDirectory(const char* Folder);
-	std::filesystem::path RecordDirectory(const char* Folder, const std::string& ParentId);
-	std::string LoadRecord(const char* Folder, const std::string& Id);
-	std::string LoadRecord(const char* Folder, const std::string& ParentId, const std::string& Id);
-	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& Id);
-	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& ParentId, const std::string& Id);
-	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json);
-	bool SaveRecord(const char* Folder, const std::string& ParentId, const std::string& Id, const std::string& Json);
-	bool SaveObject(const char* Folder, const std::string& Id, JsonApi::JsonObject& Object);
-	bool SaveObject(const char* Folder, const std::string& ParentId, const std::string& Id, JsonApi::JsonObject& Object);
-	std::vector<std::string> ListRecords(const char* Folder);
-	std::vector<std::string> ListRecords(const char* Folder, const std::string& ParentId);
+	std::filesystem::path RecordDirectory(const ObjectPath& Path);
+	std::string LoadRecord(const ObjectPath& Path);
+	JsonApi::JsonObject LoadObject(const ObjectPath& Path);
+	bool SaveRecord(const ObjectPath& Path, const std::string& Json);
+	bool SaveObject(const ObjectPath& Path, JsonApi::JsonObject& Object);
+	std::vector<std::string> ListRecords(const ObjectPath& Path);
 	std::string ReadFile(const std::filesystem::path& File);
 	std::mutex& RecordsMutex();
 }

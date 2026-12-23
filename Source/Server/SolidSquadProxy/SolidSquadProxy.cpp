@@ -63,7 +63,7 @@ namespace
 		const std::string& Id,
 		const JsonApi::JsonObject& Body)
 	{
-		JsonApi::JsonObject Stored = JsonStore::LoadObject(Folder, Id);
+		JsonApi::JsonObject Stored = JsonStore::LoadObject({ Folder, Id });
 		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
 		{
 			return Stored;
@@ -74,7 +74,7 @@ namespace
 			Stored.Status = JsonApi::JsonObjectStatus::Failed;
 			return Stored;
 		}
-		if (!JsonStore::SaveObject(Folder, Id, Stored)
+		if (!JsonStore::SaveObject({ Folder, Id }, Stored)
 			&& Stored.Status != JsonApi::JsonObjectStatus::Conflict
 			&& Stored.Status != JsonApi::JsonObjectStatus::Missing)
 		{
@@ -94,14 +94,14 @@ namespace
 		{
 			return true;
 		}
-		JsonApi::JsonObject Company = JsonStore::LoadObject("companies", CompanyId);
+		JsonApi::JsonObject Company = JsonStore::LoadObject({ "companies", CompanyId });
 		if (Company.Status != JsonApi::JsonObjectStatus::Ready
 			|| Company.GetString("squadId") != SquadId)
 		{
 			return true;
 		}
 		Company.Remove("squadId");
-		if (!JsonStore::SaveObject("companies", CompanyId, Company))
+		if (!JsonStore::SaveObject({ "companies", CompanyId }, Company))
 		{
 			SetErrorResponse(Response, Company, "companies", CompanyId);
 			return false;
@@ -116,7 +116,7 @@ namespace
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string Id = PathParam(Request, "id");
-		const std::string Json = JsonStore::LoadRecord(Folder, Id);
+		const std::string Json = JsonStore::LoadRecord({ Folder, Id });
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -171,7 +171,7 @@ namespace
 			Response.set_content(ErrorJson(Required), "application/json");
 			return;
 		}
-		if (JsonStore::LoadRecord(ParentFolder, ParentId).empty())
+		if (JsonStore::LoadRecord({ ParentFolder, ParentId }).empty())
 		{
 			Response.status = 404;
 			Response.set_content(ErrorJson(Missing), "application/json");
@@ -186,7 +186,7 @@ namespace
 				Response.set_content(ErrorJson(SecondRequired), "application/json");
 				return;
 			}
-			if (JsonStore::LoadRecord(SecondFolder, SecondId).empty())
+			if (JsonStore::LoadRecord({ SecondFolder, SecondId }).empty())
 			{
 				Response.status = 404;
 				Response.set_content(ErrorJson(SecondMissing), "application/json");
@@ -217,7 +217,7 @@ namespace
 				return;
 			}
 		}
-		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord(ChildFolder, Id, Json))
+		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord({ ChildFolder, Id }, Json))
 		{
 			Response.status = 500;
 			Response.set_content(ErrorJson(SaveFailed), "application/json");
@@ -388,13 +388,13 @@ namespace
 
 	std::string JournalList(const std::string& CompanyId)
 	{
-		return JsonApi::RecordArray(JsonStore::ListRecords("journals", CompanyId));
+		return JsonApi::RecordArray(JsonStore::ListRecords({ "journals", {}, CompanyId }));
 	}
 
 	std::string CompanyList()
 	{
 		std::vector<std::string> Records;
-		for (const std::string& Stored : JsonStore::ListRecords("companies"))
+		for (const std::string& Stored : JsonStore::ListRecords({ "companies" }))
 		{
 			const std::string Json = JsonApi::OmitListFields(Stored);
 			if (!Json.empty())
@@ -509,7 +509,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string Id = PathParam(Request, "id");
-		const std::string Existing = JsonStore::LoadRecord("companies", Id);
+		const std::string Existing = JsonStore::LoadRecord({ "companies", Id });
 		if (Existing.empty())
 		{
 			Response.status = 404;
@@ -535,7 +535,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		{
 			Json = JsonApi::SetStringField(Json, "modified", JsonApi::TimestampNow());
 		}
-		if (Json.empty() || !JsonStore::SaveRecord("companies", Id, Json))
+		if (Json.empty() || !JsonStore::SaveRecord({ "companies", Id }, Json))
 		{
 			Response.status = 500;
 			Response.set_content(ErrorJson("could not save the company"), "application/json");
@@ -604,7 +604,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			+ "\",\"size\":\"" + Fields.Size
 			+ "\",\"created\":\"" + Now
 			+ "\",\"modified\":\"" + Now + "\"}";
-		if (Id.empty() || !JsonStore::SaveRecord("strongholds", Id, Json))
+		if (Id.empty() || !JsonStore::SaveRecord({ "strongholds", Id }, Json))
 		{
 			Response.status = 500;
 			Response.set_content(ErrorJson("could not save the stronghold"), "application/json");
@@ -645,7 +645,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string CompanyId = PathParam(Request, "companyId");
-		if (JsonStore::LoadRecord("companies", CompanyId).empty())
+		if (JsonStore::LoadRecord({ "companies", CompanyId }).empty())
 		{
 			Response.status = 404;
 			Response.set_content(ErrorJson("company not found"), "application/json");
@@ -658,7 +658,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string CompanyId = PathParam(Request, "companyId");
-		if (JsonStore::LoadRecord("companies", CompanyId).empty())
+		if (JsonStore::LoadRecord({ "companies", CompanyId }).empty())
 		{
 			Response.status = 404;
 			Response.set_content(ErrorJson("company not found"), "application/json");
@@ -681,7 +681,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::string Now = JsonApi::TimestampNow();
 		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
 		Json = JsonApi::SetStringField(Json, "modified", Now);
-		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord("journals", CompanyId, Id, Json))
+		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord({ "journals", Id, CompanyId }, Json))
 		{
 			Response.status = 500;
 			Response.set_content(ErrorJson("could not save the journal entry"), "application/json");
@@ -701,7 +701,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string Id = JsonStore::NewRecordId();
 		const std::string Json = NewWorldJson(Id);
-		if (Id.empty() || !JsonStore::SaveRecord("worlds", Id, Json))
+		if (Id.empty() || !JsonStore::SaveRecord({ "worlds", Id }, Json))
 		{
 			Response.status = 500;
 			Response.set_content(ErrorJson("could not save the world"), "application/json");

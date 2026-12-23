@@ -79,15 +79,9 @@ namespace
 		return true;
 	}
 
-	bool CheckModified(
-		const char* Folder,
-		const std::string& ParentId,
-		const std::string& Id,
-		JsonApi::JsonObject& Object)
+	bool CheckModified(const JsonStore::ObjectPath& Path, JsonApi::JsonObject& Object)
 	{
-		JsonApi::JsonObject Current = ParentId.empty()
-			? JsonStore::LoadObject(Folder, Id)
-			: JsonStore::LoadObject(Folder, ParentId, Id);
+		JsonApi::JsonObject Current = JsonStore::LoadObject(Path);
 		if (Current.Status != JsonApi::JsonObjectStatus::Ready)
 		{
 			Object.Valid = false;
@@ -161,90 +155,57 @@ namespace JsonStore
 		return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
 	}
 
-	std::filesystem::path RecordDirectory(const char* Folder)
+	std::filesystem::path RecordDirectory(const ObjectPath& Path)
 	{
-		return std::filesystem::current_path() / "Saved" / "GameData" / Folder;
+		std::filesystem::path Directory =
+			std::filesystem::current_path() / "Saved" / "GameData" / Path.Folder;
+		if (!Path.ParentId.empty())
+		{
+			Directory /= Path.ParentId;
+		}
+		return Directory;
 	}
 
-	std::filesystem::path RecordDirectory(const char* Folder, const std::string& ParentId)
+	std::string LoadRecord(const ObjectPath& Path)
 	{
-		return RecordDirectory(Folder) / ParentId;
-	}
-
-	std::string LoadRecord(const char* Folder, const std::string& Id)
-	{
-		if (!RecordId(Id))
+		if (!RecordId(Path.Id) || (!Path.ParentId.empty() && !RecordId(Path.ParentId)))
 		{
 			return {};
 		}
-		return ReadFile(RecordDirectory(Folder) / (Id + ".json"));
+		return ReadFile(RecordDirectory(Path) / (Path.Id + ".json"));
 	}
 
-	std::string LoadRecord(const char* Folder, const std::string& ParentId, const std::string& Id)
+	JsonApi::JsonObject LoadObject(const ObjectPath& Path)
 	{
-		if (!RecordId(ParentId) || !RecordId(Id))
-		{
-			return {};
-		}
-		return ReadFile(RecordDirectory(Folder, ParentId) / (Id + ".json"));
+		return ObjectFromText(LoadRecord(Path));
 	}
 
-	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& Id)
+	bool SaveRecord(const ObjectPath& Path, const std::string& Json)
 	{
-		return ObjectFromText(LoadRecord(Folder, Id));
-	}
-
-	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& ParentId, const std::string& Id)
-	{
-		return ObjectFromText(LoadRecord(Folder, ParentId, Id));
-	}
-
-	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json)
-	{
-		return WriteJsonFile(RecordDirectory(Folder), Id, Json);
-	}
-
-	bool SaveRecord(const char* Folder, const std::string& ParentId, const std::string& Id, const std::string& Json)
-	{
-		if (!RecordId(ParentId) || !RecordId(Id))
+		if (!Path.ParentId.empty() && (!RecordId(Path.ParentId) || !RecordId(Path.Id)))
 		{
 			return false;
 		}
-		return WriteJsonFile(RecordDirectory(Folder, ParentId), Id, Json);
+		return WriteJsonFile(RecordDirectory(Path), Path.Id, Json);
 	}
 
-	bool SaveObject(const char* Folder, const std::string& Id, JsonApi::JsonObject& Object)
+	bool SaveObject(const ObjectPath& Path, JsonApi::JsonObject& Object)
 	{
 		const std::lock_guard<std::mutex> Lock(RecordsMutex());
-		if (!Object.Valid || !CheckModified(Folder, {}, Id, Object) || !StampObject(Object))
+		if (!Object.Valid || !CheckModified(Path, Object) || !StampObject(Object))
 		{
 			return false;
 		}
-		return SaveRecord(Folder, Id, Object.Text());
+		return SaveRecord(Path, Object.Text());
 	}
 
-	bool SaveObject(const char* Folder, const std::string& ParentId, const std::string& Id, JsonApi::JsonObject& Object)
+	std::vector<std::string> ListRecords(const ObjectPath& Path)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
-		if (!Object.Valid || !CheckModified(Folder, ParentId, Id, Object) || !StampObject(Object))
-		{
-			return false;
-		}
-		return SaveRecord(Folder, ParentId, Id, Object.Text());
-	}
-
-	std::vector<std::string> ListRecords(const char* Folder)
-	{
-		return ListJsonFiles(RecordDirectory(Folder));
-	}
-
-	std::vector<std::string> ListRecords(const char* Folder, const std::string& ParentId)
-	{
-		if (!RecordId(ParentId))
+		if (!Path.ParentId.empty() && !RecordId(Path.ParentId))
 		{
 			return {};
 		}
-		return ListJsonFiles(RecordDirectory(Folder, ParentId));
+		return ListJsonFiles(RecordDirectory(Path));
 	}
 
 	std::mutex& RecordsMutex()

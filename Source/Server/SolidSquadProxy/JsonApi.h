@@ -21,13 +21,14 @@ namespace JsonApi
 		bool Valid = false;
 		bool Parse(const std::string& Text);
 		bool Has(const char* Key) const;
-		bool GetString(const char* Key, std::string& Out) const;
+		std::string GetString(const char* Key) const;
 		bool GetNumber(const char* Key, double& Out) const;
 		bool GetObject(const char* Key, JsonObject& Out) const;
 		std::vector<std::string> Names() const;
 		void SetString(const char* Key, const std::string& Value);
 		void SetBool(const char* Key, bool Value);
 		void SetNumber(const char* Key, double Value);
+		bool Patch(const JsonObject& Other);
 		bool RequireAll(std::initializer_list<const char*> FieldNames) const;
 		bool RejectApartFrom(std::initializer_list<const char*> FieldNames) const;
 		bool RequireOnly(std::initializer_list<const char*> FieldNames) const;

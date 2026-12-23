@@ -76,8 +76,8 @@ namespace
 			Response.set_content(ErrorJson(HasId), "application/json");
 			return;
 		}
-		std::string ParentId;
-		if (!Body.GetString(ParentKey, ParentId) || ParentId.empty())
+		const std::string ParentId = Body.GetString(ParentKey);
+		if (ParentId.empty())
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson(Required), "application/json");
@@ -91,8 +91,8 @@ namespace
 		}
 		if (SecondKey)
 		{
-			std::string SecondId;
-			if (!Body.GetString(SecondKey, SecondId) || SecondId.empty())
+			const std::string SecondId = Body.GetString(SecondKey);
+			if (SecondId.empty())
 			{
 				Response.status = 400;
 				Response.set_content(ErrorJson(SecondRequired), "application/json");
@@ -233,11 +233,11 @@ namespace
 		Patch.HasCaptainLocation = Body.Has("captainLocation");
 		if (Patch.HasTitle)
 		{
-			Body.GetString("playerTitle", Patch.Title);
+			Patch.Title = Body.GetString("playerTitle");
 		}
 		if (Patch.HasCaptainLocation)
 		{
-			Body.GetString("captainLocation", Patch.CaptainLocation);
+			Patch.CaptainLocation = Body.GetString("captainLocation");
 		}
 		if (!Patch.HasTitle && !Patch.HasCaptainLocation)
 		{
@@ -290,17 +290,17 @@ namespace
 		Fields.HasName = Body.Has("name");
 		Fields.HasType = Body.Has("type");
 		Fields.HasSize = Body.Has("size");
-		if (Fields.HasName && !Body.GetString("name", Fields.Name))
+		if (Fields.HasName)
 		{
-			return Fields;
+			Fields.Name = Body.GetString("name");
 		}
 		if (Fields.HasType)
 		{
-			Body.GetString("type", Fields.Type);
+			Fields.Type = Body.GetString("type");
 		}
 		if (Fields.HasSize)
 		{
-			Body.GetString("size", Fields.Size);
+			Fields.Size = Body.GetString("size");
 		}
 		Fields.Valid = true;
 		return Fields;
@@ -342,27 +342,6 @@ namespace
 		return JsonApi::RecordArray(Records);
 	}
 
-	struct SquadPatch
-	{
-		bool Valid = false;
-		std::string Status;
-	};
-
-	SquadPatch ReadSquadPatch(const std::string& Text)
-	{
-		SquadPatch Patch;
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Text)
-			|| !Body.RequireOnly({ "status" })
-			|| !Body.RequireValue("status", { "active", "disbanded" })
-			|| !Body.GetString("status", Patch.Status))
-		{
-			return Patch;
-		}
-		Patch.Valid = true;
-		return Patch;
-	}
-
 }
 
 SolidSquadProxy::SolidSquadProxy(int InPort)
@@ -393,18 +372,33 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content(ErrorJson("squad not found"), "application/json");
 			return;
 		}
-		const SquadPatch Patch = ReadSquadPatch(Request.body);
-		if (!Patch.Valid)
+		JsonApi::JsonObject Stored;
+		JsonApi::JsonObject Body;
+		if (!Stored.Parse(Json))
+		{
+			Response.status = 500;
+			Response.set_content(ErrorJson("could not disband the squad"), "application/json");
+			return;
+		}
+		if (!Body.Parse(Request.body)
+			|| !Body.RequireOnly({ "status" })
+			|| !Body.RequireValue("status", { "active", "disbanded" }))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("squad patch is invalid"), "application/json");
 			return;
 		}
-		std::string CompanyId;
-		JsonApi::FindStringField(Json, "companyId", CompanyId);
+		const std::string Status = Body.GetString("status");
+		const std::string CompanyId = Stored.GetString("companyId");
 		const std::string Now = JsonApi::TimestampNow();
-		std::string Updated = JsonApi::SetStringField(Json, "status", Patch.Status);
-		Updated = JsonApi::SetStringField(Updated, "modified", Now);
+		if (!Stored.Patch(Body))
+		{
+			Response.status = 500;
+			Response.set_content(ErrorJson("could not disband the squad"), "application/json");
+			return;
+		}
+		Stored.SetString("modified", Now);
+		const std::string Updated = Stored.Text();
 		if (Updated.empty() || !JsonStore::SaveRecord("squads", Id, Updated))
 		{
 			Response.status = 500;
@@ -415,7 +409,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		{
 			std::string Company = JsonStore::LoadRecord("companies", CompanyId);
 			std::string SquadId;
-			if (Patch.Status == "disbanded"
+			if (Status == "disbanded"
 				&& !Company.empty()
 				&& JsonApi::FindStringField(Company, "squadId", SquadId)
 				&& SquadId == Id)
@@ -500,14 +494,14 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			return;
 		}
 		JsonApi::JsonObject Body;
-		std::string Name;
 		if (!Body.Parse(Request.body))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("companion json is invalid"), "application/json");
 			return;
 		}
-		if (!Body.GetString("name", Name) || !CompanionName(Name))
+		const std::string Name = Body.GetString("name");
+		if (!CompanionName(Name))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("companion name is required"), "application/json");

@@ -347,15 +347,14 @@ namespace JsonApi
 		return Keys.find(Key) != Keys.end();
 	}
 
-	bool JsonObject::GetString(const char* Key, std::string& Out) const
+	std::string JsonObject::GetString(const char* Key) const
 	{
 		const auto Found = Strings.find(Key);
 		if (Found == Strings.end())
 		{
-			return false;
+			return {};
 		}
-		Out = Found->second;
-		return true;
+		return Found->second;
 	}
 
 	bool JsonObject::GetNumber(const char* Key, double& Out) const
@@ -423,6 +422,37 @@ namespace JsonApi
 		Valid = true;
 	}
 
+	bool JsonObject::Patch(const JsonObject& Other)
+	{
+		if (!Valid || !Other.Valid)
+		{
+			return false;
+		}
+		for (const std::string& Key : Other.Keys)
+		{
+			ClearValue(Key);
+			Keys.insert(Key);
+			const auto StringValue = Other.Strings.find(Key);
+			if (StringValue != Other.Strings.end())
+			{
+				Strings[Key] = StringValue->second;
+				continue;
+			}
+			const auto BoolValue = Other.Bools.find(Key);
+			if (BoolValue != Other.Bools.end())
+			{
+				Bools[Key] = BoolValue->second;
+				continue;
+			}
+			const auto RawValue = Other.Values.find(Key);
+			if (RawValue != Other.Values.end())
+			{
+				Values[Key] = RawValue->second;
+			}
+		}
+		return true;
+	}
+
 	bool JsonObject::RequireAll(std::initializer_list<const char*> FieldNames) const
 	{
 		if (!Valid)
@@ -478,11 +508,7 @@ namespace JsonApi
 		{
 			return AllowMissing;
 		}
-		std::string Value;
-		if (!GetString(Key, Value))
-		{
-			return false;
-		}
+		const std::string Value = GetString(Key);
 		for (const char* Candidate : Allowed)
 		{
 			if (Value == Candidate)

@@ -227,6 +227,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 {**company_body, "strongholdId": "00000000-0000-0000-0000-000000000000"},
                 404,
             )
+            reject_company({**company_body, "companyName": "Bad@Name"}, 400)
             self.assertEqual(list((game_data / "companies").glob("*.json")), [company_file])
 
             def add_companion(name: str) -> dict:
@@ -318,6 +319,8 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             self.assertEqual(moved["name"], "The Cave")
             self.assertEqual(moved["size"], "Humble")
             self.assertEqual(moved["type"], "Tower")
+            renamed = patch_stronghold({"name": "Bob's Stronghold"})
+            self.assertEqual(renamed["name"], "Bob's Stronghold")
             self.assertEqual(moved["created"], stronghold["created"])
             self.assertGreaterEqual(moved["modified"], stronghold["modified"])
 
@@ -333,11 +336,15 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                     urllib.request.urlopen(request, timeout=1)
                 self.assertEqual(error.exception.code, status)
 
+            named = patch_company({"companyName": "Bob's Company"})
+            self.assertEqual(named["companyName"], "Bob's Company")
             reject_patch({}, 400)
             reject_patch({"playerTitle": "King"}, 400)
             reject_patch({"captainLocation": "Cave"}, 400)
             reject_patch({"StrongholdSize": "Humble"}, 400)
             reject_patch({"id": "nope"}, 400)
+            reject_patch({"companyName": ""}, 400)
+            reject_patch({"companyName": "Bad@Name"}, 400)
             reject_patch({"playerTitle": "Captain"}, 404, "00000000-0000-0000-0000-000000000000")
 
             def reject_stronghold(payload: dict, status: int) -> None:
@@ -354,6 +361,8 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             reject_stronghold({}, 400)
             reject_stronghold({"type": "Castle"}, 400)
             reject_stronghold({"id": "nope"}, 400)
+            reject_stronghold({"name": ""}, 400)
+            reject_stronghold({"name": "Bad@Name"}, 400)
 
             errors: list[BaseException] = []
 

@@ -306,6 +306,45 @@ namespace JsonApi
 		return false;
 	}
 
+	bool JsonObject::IsValidPPN(const char* FieldName, bool AllowEmpty) const
+	{
+		if (!Valid || !Has(FieldName) || Strings.find(FieldName) == Strings.end())
+		{
+			return false;
+		}
+		const std::string& Raw = Strings.find(FieldName)->second;
+		size_t Start = 0;
+		size_t End = Raw.size();
+		while (Start < End && Raw[Start] == ' ')
+		{
+			++Start;
+		}
+		while (End > Start && Raw[End - 1] == ' ')
+		{
+			--End;
+		}
+		const std::string Name = Raw.substr(Start, End - Start);
+		if (Name.empty())
+		{
+			return AllowEmpty;
+		}
+		if (Name.size() > 24)
+		{
+			return false;
+		}
+		for (const char Character : Name)
+		{
+			const bool Letter = (Character >= 'A' && Character <= 'Z')
+				|| (Character >= 'a' && Character <= 'z');
+			const bool Digit = Character >= '0' && Character <= '9';
+			if (!Letter && !Digit && Character != ' ' && Character != '-' && Character != '\'')
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	std::string JsonObject::Text() const
 	{
 		std::string Out = "{";

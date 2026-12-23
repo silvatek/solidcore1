@@ -209,6 +209,13 @@ namespace
 			{
 				Json = JsonApi::SetStringField(Json, "companyName", "");
 			}
+			JsonApi::JsonObject Company;
+			if (!Company.Parse(Json) || !Company.IsValidPPN("companyName", true))
+			{
+				Response.status = 400;
+				Response.set_content(ErrorJson(Invalid), "application/json");
+				return;
+			}
 		}
 		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord(ChildFolder, Id, Json))
 		{
@@ -332,7 +339,8 @@ namespace
 			|| !Body.RequireValue(
 				"size",
 				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" },
-				true))
+				true)
+			|| (Body.Has("name") && !Body.IsValidPPN("name")))
 		{
 			return Fields;
 		}
@@ -358,9 +366,14 @@ namespace
 
 	bool StrongholdValues(const StrongholdFields& Fields)
 	{
-		if (Fields.HasName && !CompanionName(Fields.Name))
+		if (Fields.HasName)
 		{
-			return false;
+			JsonApi::JsonObject Name;
+			Name.SetString("name", Fields.Name);
+			if (!Name.IsValidPPN("name"))
+			{
+				return false;
+			}
 		}
 		if (Fields.HasType && !StrongholdTypeName(Fields.Type))
 		{
@@ -537,9 +550,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::string Id = PathParam(Request, "id");
 		JsonApi::JsonObject Body;
 		if (!Body.Parse(Request.body)
-			|| !Body.RequireOnlyAnyOf({ "playerTitle", "captainLocation" })
+			|| !Body.RequireOnlyAnyOf({ "playerTitle", "captainLocation", "companyName" })
 			|| !Body.RequireValue("playerTitle", { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" }, true)
-			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true))
+			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true)
+			|| (Body.Has("companyName") && !Body.IsValidPPN("companyName")))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("company patch is invalid"), "application/json");
@@ -611,7 +625,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 				"size",
 				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" },
 				true)
-			|| (Body.Has("name") && !CompanionName(Body.GetString("name"))))
+			|| (Body.Has("name") && !Body.IsValidPPN("name")))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("stronghold patch is invalid"), "application/json");

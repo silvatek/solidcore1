@@ -627,7 +627,7 @@ bool FSolidFurnishings::DropHeldFurnishing(const FSolidMouseInfo& Mouse, UWorld*
 		return false;
 	}
 	UpdateArrangePointer(Mouse.Origin, Mouse.Direction, true);
-	if (bHover && HoverX == Home.X && HoverY == Home.Y)
+	if (Mouse.bHasMouse && SelectAt(Mouse.Absolute.X, Mouse.Absolute.Y))
 	{
 		Refresh(LiveWorld);
 		return false;

@@ -1,6 +1,6 @@
 # Furnishings panel
 
-Status: In Progress
+Status: Done
 
 ## Story
 
@@ -16,7 +16,7 @@ A developer migrates `FSolidFurnishingColumn` to `FSolidFurnishings`. That panel
 - Done: A Selected item panel sits above the furniture list. It starts with Nothing selected, and it shows the name of the piece the player clicks.
 - Done: The Battle Plan HUD panel is hidden while in the stronghold.
 - Done: Clicking an empty hex still asks what can go there.
-- A piece can be dragged from the list and dropped onto a hex tile.
+- Done: A piece can be dragged from the list and dropped onto a hex tile.
 - Done: Play continues underneath the panel.
 - Done: The panel answers `LaunchPanelFromClick` for the arrange sign.
 - Done: `HandleWorldUiClick` no longer keeps code that this change makes unnecessary.

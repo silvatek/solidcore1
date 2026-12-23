@@ -134,109 +134,20 @@ namespace
 			+ "\",\"modified\":\"" + Now + "\"}";
 	}
 
-	void PostChild(
-		const httplib::Request& Request,
+	bool SaveCreated(
 		httplib::Response& Response,
-		const char* ParentKey,
-		const char* ParentFolder,
-		const char* ChildFolder,
-		const char* Invalid,
-		const char* HasId,
-		const char* Required,
-		const char* Missing,
-		const char* SaveFailed,
-		const char* SecondKey = nullptr,
-		const char* SecondFolder = nullptr,
-		const char* SecondRequired = nullptr,
-		const char* SecondMissing = nullptr)
+		const JsonStore::ObjectPath& Path,
+		const std::string& Json)
 	{
-		std::unique_lock<std::mutex> Lock(JsonStore::RecordsMutex());
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body))
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson(Invalid), "application/json");
-			return;
-		}
-		if (Body.Has("id"))
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson(HasId), "application/json");
-			return;
-		}
-		const std::string ParentId = Body.GetString(ParentKey);
-		if (ParentId.empty())
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson(Required), "application/json");
-			return;
-		}
-		if (JsonStore::LoadRecord({ ParentFolder, ParentId }).empty())
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson(Missing), "application/json");
-			return;
-		}
-		if (SecondKey)
-		{
-			const std::string SecondId = Body.GetString(SecondKey);
-			if (SecondId.empty())
-			{
-				Response.status = 400;
-				Response.set_content(ErrorJson(SecondRequired), "application/json");
-				return;
-			}
-			if (JsonStore::LoadRecord({ SecondFolder, SecondId }).empty())
-			{
-				Response.status = 404;
-				Response.set_content(ErrorJson(SecondMissing), "application/json");
-				return;
-			}
-		}
-
-		const std::string Id = JsonStore::NewRecordId();
-		const std::string Now = JsonApi::TimestampNow();
-		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
-		Json = JsonApi::SetStringField(Json, "modified", Now);
-		if (std::string(ChildFolder) == "squads")
-		{
-			Json = JsonApi::SetStringField(Json, "status", "active");
-		}
-		if (std::string(ChildFolder) == "companies")
-		{
-			std::string CompanyName;
-			if (!JsonApi::FindStringField(Json, "companyName", CompanyName))
-			{
-				Json = JsonApi::SetStringField(Json, "companyName", "");
-			}
-			JsonApi::JsonObject Company;
-			if (!Company.Parse(Json) || !Company.IsValidPPN("companyName", true))
-			{
-				Response.status = 400;
-				Response.set_content(ErrorJson(Invalid), "application/json");
-				return;
-			}
-		}
-		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord({ ChildFolder, Id }, Json))
+		if (Path.Id.empty() || Json.empty() || !JsonStore::SaveRecord(Path, Json))
 		{
 			Response.status = 500;
-			Response.set_content(ErrorJson(SaveFailed), "application/json");
-			return;
-		}
-		if (std::string(ChildFolder) == "squads")
-		{
-			Lock.unlock();
-			JsonApi::JsonObject CompanyPatch;
-			CompanyPatch.SetString("squadId", Id);
-			const JsonApi::JsonObject Company = PatchRecord("companies", ParentId, CompanyPatch);
-			if (Company.Status != JsonApi::JsonObjectStatus::Ready)
-			{
-				SetErrorResponse(Response, Company, "companies", ParentId);
-				return;
-			}
+			Response.set_content(ErrorJson("Failed create in " + Path.Folder), "application/json");
+			return false;
 		}
 		Response.status = 201;
 		Response.set_content(Json, "application/json");
+		return true;
 	}
 
 	bool CompanionName(const std::string& Name)
@@ -462,17 +373,50 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/squads", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		PostChild(
-			Request,
-			Response,
-			"companyId",
-			"companies",
-			"squads",
-			"squad json is invalid",
-			"squad already has an id",
-			"company id is required",
-			"company not found",
-			"could not save the squad");
+		std::unique_lock<std::mutex> Lock(JsonStore::RecordsMutex());
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Request.body))
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("squad json is invalid"), "application/json");
+			return;
+		}
+		if (Body.Has("id"))
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("squad already has an id"), "application/json");
+			return;
+		}
+		const std::string CompanyId = Body.GetString("companyId");
+		if (CompanyId.empty())
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("company id is required"), "application/json");
+			return;
+		}
+		if (JsonStore::LoadRecord({ "companies", CompanyId }).empty())
+		{
+			Response.status = 404;
+			Response.set_content(ErrorJson("company not found"), "application/json");
+			return;
+		}
+		const std::string Id = JsonStore::NewRecordId();
+		const std::string Now = JsonApi::TimestampNow();
+		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
+		Json = JsonApi::SetStringField(Json, "modified", Now);
+		Json = JsonApi::SetStringField(Json, "status", "active");
+		if (!SaveCreated(Response, { "squads", Id }, Json))
+		{
+			return;
+		}
+		Lock.unlock();
+		JsonApi::JsonObject CompanyPatch;
+		CompanyPatch.SetString("squadId", Id);
+		const JsonApi::JsonObject Company = PatchRecord("companies", CompanyId, CompanyPatch);
+		if (Company.Status != JsonApi::JsonObjectStatus::Ready)
+		{
+			SetErrorResponse(Response, Company, "companies", CompanyId);
+		}
 	});
 
 	Server->Get("/companies", [](const httplib::Request&, httplib::Response& Response)
@@ -488,21 +432,63 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/companies", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		PostChild(
-			Request,
-			Response,
-			"worldId",
-			"worlds",
-			"companies",
-			"company json is invalid",
-			"company already has an id",
-			"world id is required",
-			"world not found",
-			"could not save the company",
-			"strongholdId",
-			"strongholds",
-			"stronghold id is required",
-			"stronghold not found");
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Request.body))
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("company json is invalid"), "application/json");
+			return;
+		}
+		if (Body.Has("id"))
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("company already has an id"), "application/json");
+			return;
+		}
+		const std::string WorldId = Body.GetString("worldId");
+		if (WorldId.empty())
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("world id is required"), "application/json");
+			return;
+		}
+		if (JsonStore::LoadRecord({ "worlds", WorldId }).empty())
+		{
+			Response.status = 404;
+			Response.set_content(ErrorJson("world not found"), "application/json");
+			return;
+		}
+		const std::string StrongholdId = Body.GetString("strongholdId");
+		if (StrongholdId.empty())
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("stronghold id is required"), "application/json");
+			return;
+		}
+		if (JsonStore::LoadRecord({ "strongholds", StrongholdId }).empty())
+		{
+			Response.status = 404;
+			Response.set_content(ErrorJson("stronghold not found"), "application/json");
+			return;
+		}
+		const std::string Id = JsonStore::NewRecordId();
+		const std::string Now = JsonApi::TimestampNow();
+		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
+		Json = JsonApi::SetStringField(Json, "modified", Now);
+		std::string CompanyName;
+		if (!JsonApi::FindStringField(Json, "companyName", CompanyName))
+		{
+			Json = JsonApi::SetStringField(Json, "companyName", "");
+		}
+		JsonApi::JsonObject Company;
+		if (!Company.Parse(Json) || !Company.IsValidPPN("companyName", true))
+		{
+			Response.status = 400;
+			Response.set_content(ErrorJson("company json is invalid"), "application/json");
+			return;
+		}
+		SaveCreated(Response, { "companies", Id }, Json);
 	});
 
 	Server->Post("/companies/:id/companions", [](const httplib::Request& Request, httplib::Response& Response)
@@ -604,14 +590,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			+ "\",\"size\":\"" + Fields.Size
 			+ "\",\"created\":\"" + Now
 			+ "\",\"modified\":\"" + Now + "\"}";
-		if (Id.empty() || !JsonStore::SaveRecord({ "strongholds", Id }, Json))
-		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the stronghold"), "application/json");
-			return;
-		}
-		Response.status = 201;
-		Response.set_content(Json, "application/json");
+		SaveCreated(Response, { "strongholds", Id }, Json);
 	});
 
 	Server->Patch("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
@@ -665,30 +644,29 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			return;
 		}
 		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body))
+		if (!Body.Parse(Request.body)
+			|| !Body.RequireOnly({ "type", "year", "day", "minuteOfSession", "eventIndex", "text" })
+			|| !Body.RequireValue("type", { "Event", "Stronghold", "Lair" })
+			|| !Body.RequireIntegerValue("year")
+			|| !Body.RequireIntegerValue("day")
+			|| !Body.RequireIntegerValue("minuteOfSession")
+			|| !Body.RequireIntegerValue("eventIndex"))
 		{
+			if (Body.Has("id"))
+			{
+				Response.status = 400;
+				Response.set_content(ErrorJson("journal entry already has an id"), "application/json");
+				return;
+			}
 			Response.status = 400;
 			Response.set_content(ErrorJson("journal entry is invalid"), "application/json");
-			return;
-		}
-		if (Body.Has("id"))
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("journal entry already has an id"), "application/json");
 			return;
 		}
 		const std::string Id = JsonStore::NewRecordId();
 		const std::string Now = JsonApi::TimestampNow();
 		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
 		Json = JsonApi::SetStringField(Json, "modified", Now);
-		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord({ "journals", Id, CompanyId }, Json))
-		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the journal entry"), "application/json");
-			return;
-		}
-		Response.status = 201;
-		Response.set_content(Json, "application/json");
+		SaveCreated(Response, { "journals", Id, CompanyId }, Json);
 	});
 
 	Server->Get("/worlds/:id", [](const httplib::Request& Request, httplib::Response& Response)
@@ -701,14 +679,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string Id = JsonStore::NewRecordId();
 		const std::string Json = NewWorldJson(Id);
-		if (Id.empty() || !JsonStore::SaveRecord({ "worlds", Id }, Json))
-		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the world"), "application/json");
-			return;
-		}
-		Response.status = 201;
-		Response.set_content(Json, "application/json");
+		SaveCreated(Response, { "worlds", Id }, Json);
 	});
 }
 

@@ -448,8 +448,22 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertEqual(json.loads(entry_file.read_text(encoding="utf-8")), entry)
                 return entry
 
-            entered = post_entry({"text": "Entered the cave", "type": "Stronghold"})
-            left = post_entry({"text": "Left the cave", "type": "Stronghold"})
+            entered = post_entry({
+                "type": "Stronghold",
+                "year": 201,
+                "day": 33,
+                "minuteOfSession": 0,
+                "eventIndex": -1,
+                "text": "Entered the cave",
+            })
+            left = post_entry({
+                "type": "Stronghold",
+                "year": 201,
+                "day": 33,
+                "minuteOfSession": 0,
+                "eventIndex": -1,
+                "text": "Left the cave",
+            })
             self.assertRegex(
                 entered["id"],
                 r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
@@ -478,7 +492,31 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, status)
 
             reject_entry({"id": "00000000-0000-0000-0000-000000000001", "text": "No"}, 400)
-            reject_entry({"text": "Missing company"}, 404, "00000000-0000-0000-0000-000000000000")
+            reject_entry({"text": "Entered the cave", "type": "Stronghold"}, 400)
+            reject_entry({
+                "type": "Battle",
+                "year": 201,
+                "day": 33,
+                "minuteOfSession": 0,
+                "eventIndex": -1,
+                "text": "Entered the cave",
+            }, 400)
+            reject_entry({
+                "type": "Stronghold",
+                "year": 201.5,
+                "day": 33,
+                "minuteOfSession": 0,
+                "eventIndex": -1,
+                "text": "Entered the cave",
+            }, 400)
+            reject_entry({
+                "type": "Stronghold",
+                "year": 201,
+                "day": 33,
+                "minuteOfSession": 0,
+                "eventIndex": -1,
+                "text": "Missing company",
+            }, 404, "00000000-0000-0000-0000-000000000000")
             missing_journal = (
                 "http://127.0.0.1:"
                 f"{port}/journals/00000000-0000-0000-0000-000000000000"

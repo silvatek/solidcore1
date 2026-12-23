@@ -306,6 +306,37 @@ namespace JsonApi
 		return false;
 	}
 
+	bool JsonObject::RequireIntegerValue(const char* FieldName) const
+	{
+		if (!Valid || !Has(FieldName))
+		{
+			return false;
+		}
+		const auto Found = Values.find(FieldName);
+		if (Found == Values.end() || Found->second.empty())
+		{
+			return false;
+		}
+		const std::string& Raw = Found->second;
+		size_t At = 0;
+		if (Raw[0] == '-')
+		{
+			if (Raw.size() == 1)
+			{
+				return false;
+			}
+			At = 1;
+		}
+		for (; At < Raw.size(); ++At)
+		{
+			if (Raw[At] < '0' || Raw[At] > '9')
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	bool JsonObject::IsValidPPN(const char* FieldName, bool AllowEmpty) const
 	{
 		if (!Valid || !Has(FieldName) || Strings.find(FieldName) == Strings.end())

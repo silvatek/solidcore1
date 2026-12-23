@@ -48,6 +48,7 @@ namespace JsonApi
 			std::initializer_list<const char*> Allowed,
 			bool AllowMissing = false) const;
 		bool IsValidPPN(const char* FieldName, bool AllowEmpty = false) const;
+		bool RequireIntegerValue(const char* FieldName) const;
 		std::string Text() const;
 
 	private:

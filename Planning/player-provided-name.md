@@ -31,7 +31,7 @@ The stronghold name page and the company-name page accept those characters, so t
 - The stronghold name page today types letters, digits, and spaces. Hyphen and apostrophe are not typed there yet.
 - `POST /strongholds` and `PATCH /strongholds/:id` today check a stronghold name with the companion-name letters, spaces, and hyphens. Digits and apostrophes fail that check.
 - A new company today stores an empty `companyName`. The game creates a company with that empty name. `PATCH /companies/:id` today accepts `playerTitle` and `captainLocation`.
-- The short-term name panel is at the company stronghold. The stronghold wall is one possible place. The exact place is not chosen yet.
+- The short-term name panel is at the company stronghold. The exact place does not matter.
 - An NPC with a desk in the stronghold, who lets the player name things, is later work. This story does not add that NPC.
-- The exact moment the ability to set the company name unlocks is not chosen yet. It is already unlocked when the company reaches Dragongate, including by portal. A company name is not useful until the company has companions.
-- The default name set on arrival at Dragongate is not chosen yet. A colour name was only an example. The company needs a name before leaving through Dragongate, because that is when a world may start allowing more than one company.
+- The exact moment the ability to set the company name unlocks does not matter. It is already unlocked when the company reaches Dragongate, including by portal. A company name is not useful until the company has companions.
+- The default name set on arrival at Dragongate does not matter. The company needs a name before leaving through Dragongate, because that is when a world may start allowing more than one company.

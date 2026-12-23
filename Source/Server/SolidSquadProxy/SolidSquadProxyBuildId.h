@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0027"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0028"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Patch saves check modified and return 409 on conflict."
+#define SQUAD_PROXY_BUILD_NOTE "Stronghold patch uses PatchRecord."
 #endif

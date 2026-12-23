@@ -602,43 +602,29 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Patch("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const std::string Id = PathParam(Request, "id");
-		std::string Json = JsonStore::LoadRecord("strongholds", Id);
-		if (Json.empty())
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("stronghold not found"), "application/json");
-			return;
-		}
-		const StrongholdFields Fields = ReadStrongholdFields(Request.body);
-		if (!Fields.Valid || Fields.HasId || (!Fields.HasName && !Fields.HasType && !Fields.HasSize) || !StrongholdValues(Fields))
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Request.body)
+			|| !Body.RequireOnlyAnyOf({ "name", "type", "size" })
+			|| !Body.RequireValue("type", { "Dungeon", "Fortress", "Tower" }, true)
+			|| !Body.RequireValue(
+				"size",
+				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" },
+				true)
+			|| (Body.Has("name") && !CompanionName(Body.GetString("name"))))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("stronghold patch is invalid"), "application/json");
 			return;
 		}
-		if (Fields.HasName)
+		JsonApi::JsonObject Stored = PatchRecord("strongholds", Id, Body);
+		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
 		{
-			Json = JsonApi::SetStringField(Json, "name", Fields.Name);
-		}
-		if (Fields.HasType)
-		{
-			Json = JsonApi::SetStringField(Json, "type", Fields.Type);
-		}
-		if (Fields.HasSize)
-		{
-			Json = JsonApi::SetStringField(Json, "size", Fields.Size);
-		}
-		Json = JsonApi::SetStringField(Json, "modified", JsonApi::TimestampNow());
-		if (Json.empty() || !JsonStore::SaveRecord("strongholds", Id, Json))
-		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the stronghold"), "application/json");
+			SetErrorResponse(Response, Stored, "strongholds", Id);
 			return;
 		}
 		Response.status = 200;
-		Response.set_content(Json, "application/json");
+		Response.set_content(Stored.Text(), "application/json");
 	});
 
 	Server->Get("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)

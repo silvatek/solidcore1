@@ -13,11 +13,29 @@
 
 namespace
 {
-	std::string ErrorJson(const char* Message)
+	std::string ErrorJson(const std::string& Message)
 	{
 		JsonApi::JsonObject Body;
 		Body.SetString("error", Message);
 		return Body.Text();
+	}
+
+	void GetRecord(
+		const httplib::Request& Request,
+		httplib::Response& Response,
+		const char* Folder)
+	{
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
+		const auto Found = Request.path_params.find("id");
+		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Json = JsonStore::LoadRecord(Folder, Id);
+		if (Json.empty())
+		{
+			Response.status = 404;
+			Response.set_content(ErrorJson(std::string(Folder) + "/" + Id + " not found"), "application/json");
+			return;
+		}
+		Response.set_content(Json, "application/json");
 	}
 
 	std::string NewWorldJson(const std::string& Id)
@@ -377,17 +395,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = JsonStore::LoadRecord("squads", Id);
-		if (Json.empty())
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("squad not found"), "application/json");
-			return;
-		}
-		Response.set_content(Json, "application/json");
+		GetRecord(Request, Response, "squads");
 	});
 
 	Server->Patch("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
@@ -474,17 +482,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = JsonStore::LoadRecord("companies", Id);
-		if (Json.empty())
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("company not found"), "application/json");
-			return;
-		}
-		Response.set_content(Json, "application/json");
+		GetRecord(Request, Response, "companies");
 	});
 
 	Server->Post("/companies", [](const httplib::Request& Request, httplib::Response& Response)
@@ -587,17 +585,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = JsonStore::LoadRecord("strongholds", Id);
-		if (Json.empty())
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("stronghold not found"), "application/json");
-			return;
-		}
-		Response.set_content(Json, "application/json");
+		GetRecord(Request, Response, "strongholds");
 	});
 
 	Server->Post("/strongholds", [](const httplib::Request& Request, httplib::Response& Response)
@@ -736,17 +724,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/worlds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = JsonStore::LoadRecord("worlds", Id);
-		if (Json.empty())
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("world not found"), "application/json");
-			return;
-		}
-		Response.set_content(Json, "application/json");
+		GetRecord(Request, Response, "worlds");
 	});
 
 	Server->Post("/worlds", [](const httplib::Request&, httplib::Response& Response)

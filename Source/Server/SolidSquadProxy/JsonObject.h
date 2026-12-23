@@ -41,6 +41,7 @@ namespace JsonApi
 		bool RequireAll(std::initializer_list<const char*> FieldNames) const;
 		bool RejectApartFrom(std::initializer_list<const char*> FieldNames) const;
 		bool RequireOnly(std::initializer_list<const char*> FieldNames) const;
+		bool RequireOnlyAnyOf(std::initializer_list<const char*> FieldNames) const;
 		bool RequireValue(
 			const char* Key,
 			std::initializer_list<const char*> Allowed,

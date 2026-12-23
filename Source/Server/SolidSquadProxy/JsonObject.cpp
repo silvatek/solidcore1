@@ -266,6 +266,22 @@ namespace JsonApi
 		return RequireAll(FieldNames) && RejectApartFrom(FieldNames);
 	}
 
+	bool JsonObject::RequireOnlyAnyOf(std::initializer_list<const char*> FieldNames) const
+	{
+		if (!RejectApartFrom(FieldNames))
+		{
+			return false;
+		}
+		for (const char* Name : FieldNames)
+		{
+			if (Has(Name))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	bool JsonObject::RequireValue(
 		const char* Key,
 		std::initializer_list<const char*> Allowed,

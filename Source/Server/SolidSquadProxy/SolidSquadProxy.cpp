@@ -21,6 +21,16 @@ namespace
 		return Body.Text();
 	}
 
+	std::string PathParam(const httplib::Request& Request, const char* Name)
+	{
+		const auto Found = Request.path_params.find(Name);
+		if (Found == Request.path_params.end())
+		{
+			return {};
+		}
+		return Found->second;
+	}
+
 	void SetErrorResponse(
 		httplib::Response& Response,
 		const JsonApi::JsonObject& Object,
@@ -92,8 +102,7 @@ namespace
 		const char* Folder)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Id = PathParam(Request, "id");
 		const std::string Json = JsonStore::LoadRecord(Folder, Id);
 		if (Json.empty())
 		{
@@ -275,44 +284,6 @@ namespace
 		return Json.substr(0, Close) + Insert + Json.substr(Close);
 	}
 
-	struct CompanyPatch
-	{
-		bool Valid = false;
-		bool HasTitle = false;
-		bool HasCaptainLocation = false;
-		std::string Title;
-		std::string CaptainLocation;
-	};
-
-	CompanyPatch ReadCompanyPatch(const std::string& Text)
-	{
-		CompanyPatch Patch;
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Text)
-			|| !Body.RejectApartFrom({ "playerTitle", "captainLocation" })
-			|| !Body.RequireValue("playerTitle", { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" }, true)
-			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true))
-		{
-			return Patch;
-		}
-		Patch.HasTitle = Body.Has("playerTitle");
-		Patch.HasCaptainLocation = Body.Has("captainLocation");
-		if (Patch.HasTitle)
-		{
-			Patch.Title = Body.GetString("playerTitle");
-		}
-		if (Patch.HasCaptainLocation)
-		{
-			Patch.CaptainLocation = Body.GetString("captainLocation");
-		}
-		if (!Patch.HasTitle && !Patch.HasCaptainLocation)
-		{
-			return Patch;
-		}
-		Patch.Valid = true;
-		return Patch;
-	}
-
 	struct StrongholdFields
 	{
 		bool Valid = false;
@@ -429,8 +400,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	Server->Patch("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Id = PathParam(Request, "id");
 		JsonApi::JsonObject Body;
 		if (!Body.Parse(Request.body)
 			|| !Body.RequireOnly({ "status" })
@@ -513,8 +483,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	Server->Post("/companies/:id/companions", [](const httplib::Request& Request, httplib::Response& Response)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Id = PathParam(Request, "id");
 		const std::string Existing = JsonStore::LoadRecord("companies", Id);
 		if (Existing.empty())
 		{
@@ -554,39 +523,25 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	Server->Patch("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		std::string Json = JsonStore::LoadRecord("companies", Id);
-		if (Json.empty())
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("company not found"), "application/json");
-			return;
-		}
-		const CompanyPatch Patch = ReadCompanyPatch(Request.body);
-		if (!Patch.Valid)
+		const std::string Id = PathParam(Request, "id");
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Request.body)
+			|| !Body.RequireOnlyAnyOf({ "playerTitle", "captainLocation" })
+			|| !Body.RequireValue("playerTitle", { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" }, true)
+			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("company patch is invalid"), "application/json");
 			return;
 		}
-		if (Patch.HasTitle)
+		JsonApi::JsonObject Stored = PatchRecord("companies", Id, Body);
+		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
 		{
-			Json = JsonApi::SetStringField(Json, "playerTitle", Patch.Title);
-		}
-		if (Patch.HasCaptainLocation)
-		{
-			Json = JsonApi::SetStringField(Json, "captainLocation", Patch.CaptainLocation);
-		}
-		Json = JsonApi::SetStringField(Json, "modified", JsonApi::TimestampNow());
-		if (Json.empty() || !JsonStore::SaveRecord("companies", Id, Json))
-		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the company"), "application/json");
+			SetErrorResponse(Response, Stored, "companies", Id);
 			return;
 		}
 		Response.status = 200;
-		Response.set_content(Json, "application/json");
+		Response.set_content(Stored.Text(), "application/json");
 	});
 
 	Server->Get("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
@@ -637,8 +592,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	Server->Patch("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("id");
-		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string Id = PathParam(Request, "id");
 		std::string Json = JsonStore::LoadRecord("strongholds", Id);
 		if (Json.empty())
 		{
@@ -679,8 +633,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	Server->Get("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("companyId");
-		const std::string CompanyId = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string CompanyId = PathParam(Request, "companyId");
 		if (JsonStore::LoadRecord("companies", CompanyId).empty())
 		{
 			Response.status = 404;
@@ -693,8 +646,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	Server->Post("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const auto Found = Request.path_params.find("companyId");
-		const std::string CompanyId = Found == Request.path_params.end() ? std::string() : Found->second;
+		const std::string CompanyId = PathParam(Request, "companyId");
 		if (JsonStore::LoadRecord("companies", CompanyId).empty())
 		{
 			Response.status = 404;

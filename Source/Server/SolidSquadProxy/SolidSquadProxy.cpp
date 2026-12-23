@@ -215,88 +215,6 @@ namespace
 		return Json.substr(0, Close) + Insert + Json.substr(Close);
 	}
 
-	struct StrongholdFields
-	{
-		bool Valid = false;
-		bool HasId = false;
-		bool HasName = false;
-		bool HasType = false;
-		bool HasSize = false;
-		std::string Name;
-		std::string Type;
-		std::string Size;
-	};
-
-	bool StrongholdSizeName(const std::string& Value)
-	{
-		static const char* Sizes[] = {
-			"Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" };
-		return JsonApi::OneOf(Value, Sizes, 7);
-	}
-
-	bool StrongholdTypeName(const std::string& Value)
-	{
-		static const char* Types[] = { "Dungeon", "Fortress", "Tower" };
-		return JsonApi::OneOf(Value, Types, 3);
-	}
-
-	StrongholdFields ReadStrongholdFields(const std::string& Text)
-	{
-		StrongholdFields Fields;
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Text)
-			|| !Body.RejectApartFrom({ "id", "name", "type", "size" })
-			|| !Body.RequireValue("type", { "Dungeon", "Fortress", "Tower" }, true)
-			|| !Body.RequireValue(
-				"size",
-				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" },
-				true)
-			|| (Body.Has("name") && !Body.IsValidPPN("name")))
-		{
-			return Fields;
-		}
-		Fields.HasId = Body.Has("id");
-		Fields.HasName = Body.Has("name");
-		Fields.HasType = Body.Has("type");
-		Fields.HasSize = Body.Has("size");
-		if (Fields.HasName)
-		{
-			Fields.Name = Body.GetString("name");
-		}
-		if (Fields.HasType)
-		{
-			Fields.Type = Body.GetString("type");
-		}
-		if (Fields.HasSize)
-		{
-			Fields.Size = Body.GetString("size");
-		}
-		Fields.Valid = true;
-		return Fields;
-	}
-
-	bool StrongholdValues(const StrongholdFields& Fields)
-	{
-		if (Fields.HasName)
-		{
-			JsonApi::JsonObject Name;
-			Name.SetString("name", Fields.Name);
-			if (!Name.IsValidPPN("name"))
-			{
-				return false;
-			}
-		}
-		if (Fields.HasType && !StrongholdTypeName(Fields.Type))
-		{
-			return false;
-		}
-		if (Fields.HasSize && !StrongholdSizeName(Fields.Size))
-		{
-			return false;
-		}
-		return true;
-	}
-
 	std::string JournalList(const std::string& CompanyId)
 	{
 		return JsonApi::RecordArray(JsonStore::ListRecords({ "journals", {}, CompanyId }));
@@ -375,16 +293,12 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	{
 		std::unique_lock<std::mutex> Lock(JsonStore::RecordsMutex());
 		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body))
+		if (!Body.Parse(Request.body)
+			|| !Body.RejectApartFrom({ "companyId", "selectedCompanionIndices", "activeAssignedSlot", "location" })
+			|| !Body.RequireAll({ "companyId" }))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("squad json is invalid"), "application/json");
-			return;
-		}
-		if (Body.Has("id"))
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("squad already has an id"), "application/json");
 			return;
 		}
 		const std::string CompanyId = Body.GetString("companyId");
@@ -434,16 +348,15 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body))
+		if (!Body.Parse(Request.body)
+			|| !Body.RejectApartFrom({ "worldId", "strongholdId", "companions", "playerTitle", "captainLocation", "companyName" })
+			|| !Body.RequireAll({ "worldId", "strongholdId" })
+			|| !Body.RequireValue("playerTitle", { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" }, true)
+			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true)
+			|| (Body.Has("companyName") && !Body.IsValidPPN("companyName", true)))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("company json is invalid"), "application/json");
-			return;
-		}
-		if (Body.Has("id"))
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("company already has an id"), "application/json");
 			return;
 		}
 		const std::string WorldId = Body.GetString("worldId");
@@ -503,7 +416,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			return;
 		}
 		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body))
+		if (!Body.Parse(Request.body) || !Body.RequireOnly({ "name" }))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("companion json is invalid"), "application/json");
@@ -563,20 +476,14 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 	Server->Post("/strongholds", [](const httplib::Request& Request, httplib::Response& Response)
 	{
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const StrongholdFields Fields = ReadStrongholdFields(Request.body);
-		if (!Fields.Valid)
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("stronghold json is invalid"), "application/json");
-			return;
-		}
-		if (Fields.HasId)
-		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("stronghold already has an id"), "application/json");
-			return;
-		}
-		if (!Fields.HasName || !Fields.HasType || !Fields.HasSize || !StrongholdValues(Fields))
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Request.body)
+			|| !Body.RequireOnly({ "name", "type", "size" })
+			|| !Body.RequireValue("type", { "Dungeon", "Fortress", "Tower" })
+			|| !Body.RequireValue(
+				"size",
+				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" })
+			|| !Body.IsValidPPN("name"))
 		{
 			Response.status = 400;
 			Response.set_content(ErrorJson("stronghold json is invalid"), "application/json");
@@ -584,12 +491,8 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		const std::string Id = JsonStore::NewRecordId();
 		const std::string Now = JsonApi::TimestampNow();
-		const std::string Json = std::string("{\"id\":\"") + Id
-			+ "\",\"name\":\"" + Fields.Name
-			+ "\",\"type\":\"" + Fields.Type
-			+ "\",\"size\":\"" + Fields.Size
-			+ "\",\"created\":\"" + Now
-			+ "\",\"modified\":\"" + Now + "\"}";
+		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
+		Json = JsonApi::SetStringField(Json, "modified", Now);
 		SaveCreated(Response, { "strongholds", Id }, Json);
 	});
 
@@ -652,12 +555,6 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			|| !Body.RequireIntegerValue("minuteOfSession")
 			|| !Body.RequireIntegerValue("eventIndex"))
 		{
-			if (Body.Has("id"))
-			{
-				Response.status = 400;
-				Response.set_content(ErrorJson("journal entry already has an id"), "application/json");
-				return;
-			}
 			Response.status = 400;
 			Response.set_content(ErrorJson("journal entry is invalid"), "application/json");
 			return;

@@ -222,7 +222,13 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             reject_company({**company_body, "id": "00000000-0000-0000-0000-000000000001"}, 400)
             reject_company({}, 400)
             reject_company({"worldId": world["id"], "companions": [], "playerTitle": "Outcast"}, 400)
-            reject_company({"worldId": "00000000-0000-0000-0000-000000000000"}, 404)
+            reject_company(
+                {
+                    "worldId": "00000000-0000-0000-0000-000000000000",
+                    "strongholdId": stronghold["id"],
+                },
+                404,
+            )
             reject_company(
                 {**company_body, "strongholdId": "00000000-0000-0000-0000-000000000000"},
                 404,

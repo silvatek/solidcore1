@@ -21,6 +21,48 @@ namespace
 		return Body.Text();
 	}
 
+	void SetErrorResponse(
+		httplib::Response& Response,
+		const JsonApi::JsonObject& Object,
+		const char* Folder,
+		const std::string& Id)
+	{
+		if (Object.Status == JsonApi::JsonObjectStatus::Missing)
+		{
+			Response.status = 404;
+			Response.set_content(ErrorJson(std::string(Folder) + "/" + Id + " not found"), "application/json");
+			return;
+		}
+		Response.status = 500;
+		Response.set_content(ErrorJson(std::string("could not read ") + Folder + "/" + Id), "application/json");
+	}
+
+	bool ClearCompanySquad(
+		const JsonApi::JsonObject& Squad,
+		httplib::Response& Response)
+	{
+		const std::string CompanyId = Squad.GetString("companyId");
+		const std::string SquadId = Squad.GetString("id");
+		if (CompanyId.empty())
+		{
+			return true;
+		}
+		JsonApi::JsonObject Company = JsonStore::LoadObject("companies", CompanyId);
+		if (Company.Status != JsonApi::JsonObjectStatus::Ready
+			|| Company.GetString("squadId") != SquadId)
+		{
+			return true;
+		}
+		Company.Remove("squadId");
+		if (!JsonStore::SaveObject("companies", CompanyId, Company))
+		{
+			Response.status = 500;
+			Response.set_content(ErrorJson("could not save the squad"), "application/json");
+			return false;
+		}
+		return true;
+	}
+
 	void GetRecord(
 		const httplib::Request& Request,
 		httplib::Response& Response,
@@ -367,16 +409,9 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
 		JsonApi::JsonObject Stored = JsonStore::LoadObject("squads", Id);
-		if (Stored.Status == JsonApi::JsonObjectStatus::Missing)
-		{
-			Response.status = 404;
-			Response.set_content(ErrorJson(std::string("squads/") + Id + " not found"), "application/json");
-			return;
-		}
 		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
 		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the squad"), "application/json");
+			SetErrorResponse(Response, Stored, "squads", Id);
 			return;
 		}
 		JsonApi::JsonObject Body;
@@ -388,8 +423,6 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content(ErrorJson("squad patch is invalid"), "application/json");
 			return;
 		}
-		const std::string Status = Body.GetString("status");
-		const std::string CompanyId = Stored.GetString("companyId");
 		Stored.Patch(Body);
 		if (!JsonStore::SaveObject("squads", Id, Stored))
 		{
@@ -397,19 +430,11 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content(ErrorJson("could not save the squad"), "application/json");
 			return;
 		}
-		if (Status == "disbanded" && !CompanyId.empty())
+		if (Stored.GetString("status") == "disbanded")
 		{
-			JsonApi::JsonObject Company = JsonStore::LoadObject("companies", CompanyId);
-			if (Company.Status == JsonApi::JsonObjectStatus::Ready
-				&& Company.GetString("squadId") == Id)
+			if (!ClearCompanySquad(Stored, Response))
 			{
-				Company.Remove("squadId");
-				if (!JsonStore::SaveObject("companies", CompanyId, Company))
-				{
-					Response.status = 500;
-					Response.set_content(ErrorJson("could not save the squad"), "application/json");
-					return;
-				}
+				return;
 			}
 		}
 		Response.status = 200;

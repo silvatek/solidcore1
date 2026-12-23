@@ -175,6 +175,11 @@ namespace JsonStore
 		return ReadFile(RecordDirectory(Path) / (Path.Id + ".json"));
 	}
 
+	bool RecordExists(const ObjectPath& Path)
+	{
+		return !LoadRecord(Path).empty();
+	}
+
 	JsonApi::JsonObject LoadObject(const ObjectPath& Path)
 	{
 		return ObjectFromText(LoadRecord(Path));

@@ -26,6 +26,7 @@ namespace JsonStore
 	std::string NewRecordId();
 	std::filesystem::path RecordDirectory(const ObjectPath& Path);
 	std::string LoadRecord(const ObjectPath& Path);
+	bool RecordExists(const ObjectPath& Path);
 	JsonApi::JsonObject LoadObject(const ObjectPath& Path);
 	bool SaveRecord(const ObjectPath& Path, const std::string& Json);
 	bool SaveObject(const ObjectPath& Path, JsonApi::JsonObject& Object);

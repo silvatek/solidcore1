@@ -597,7 +597,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             disbanded_company = json.loads(
                 (game_data / "companies" / f"{company['id']}.json").read_text(encoding="utf-8")
             )
-            self.assertNotIn("squadId", disbanded_company)
+            self.assertEqual(disbanded_company["squadId"], "")
             with urllib.request.urlopen(loaded_url, timeout=1) as response:
                 self.assertEqual(response.status, 200)
                 self.assertEqual(json.load(response)["status"], "disbanded")
@@ -655,7 +655,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             rejected({"selectedCompanionIndices": [], "activeAssignedSlot": 0}, 400)
             rejected(
                 {**squad_body, "companyId": "00000000-0000-0000-0000-000000000000"},
-                404,
+                400,
             )
             self.assertEqual(
                 sorted((game_data / "squads").glob("*.json")),

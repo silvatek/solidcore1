@@ -1,6 +1,7 @@
 #include "JsonObject.h"
 
 #include "JsonApi.h"
+#include "JsonStore.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -335,6 +336,15 @@ namespace JsonApi
 			}
 		}
 		return true;
+	}
+
+	bool JsonObject::RequireIdValue(const char* FieldName) const
+	{
+		if (!Valid || !Has(FieldName))
+		{
+			return false;
+		}
+		return JsonStore::RecordId(GetString(FieldName));
 	}
 
 	bool JsonObject::IsValidPPN(const char* FieldName, bool AllowEmpty) const

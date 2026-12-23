@@ -49,6 +49,7 @@ namespace JsonApi
 			bool AllowMissing = false) const;
 		bool IsValidPPN(const char* FieldName, bool AllowEmpty = false) const;
 		bool RequireIntegerValue(const char* FieldName) const;
+		bool RequireIdValue(const char* FieldName) const;
 		std::string Text() const;
 
 	private:

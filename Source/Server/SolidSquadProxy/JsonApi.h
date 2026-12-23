@@ -13,7 +13,7 @@
 namespace JsonApi
 {
 	/**
-	 * One JSON object. Parse fills the fields, and callers read them by name.
+	 * One JSON object. Parse fills the fields, callers assign fields, and Text writes the object out.
 	 */
 	struct JsonObject
 	{
@@ -22,10 +22,14 @@ namespace JsonApi
 		bool Has(const char* Key) const;
 		bool GetString(const char* Key, std::string& Out) const;
 		std::vector<std::string> Names() const;
+		void SetString(const char* Key, const std::string& Value);
+		void SetBool(const char* Key, bool Value);
+		std::string Text() const;
 
 	private:
 		std::set<std::string> Keys;
 		std::map<std::string, std::string> Strings;
+		std::map<std::string, bool> Bools;
 	};
 
 	void SkipSpace(const std::string& Text, size_t& At);

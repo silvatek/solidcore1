@@ -259,6 +259,7 @@ namespace JsonApi
 		Valid = false;
 		Keys.clear();
 		Strings.clear();
+		Bools.clear();
 		size_t At = 0;
 		SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
@@ -343,6 +344,83 @@ namespace JsonApi
 	std::vector<std::string> JsonObject::Names() const
 	{
 		return std::vector<std::string>(Keys.begin(), Keys.end());
+	}
+
+	void JsonObject::SetString(const char* Key, const std::string& Value)
+	{
+		Keys.insert(Key);
+		Strings[Key] = Value;
+		Bools.erase(Key);
+		Valid = true;
+	}
+
+	void JsonObject::SetBool(const char* Key, bool Value)
+	{
+		Keys.insert(Key);
+		Bools[Key] = Value;
+		Strings.erase(Key);
+		Valid = true;
+	}
+
+	std::string JsonObject::Text() const
+	{
+		std::string Out = "{";
+		bool Any = false;
+		for (const std::string& Key : Keys)
+		{
+			if (Any)
+			{
+				Out += ",";
+			}
+			Any = true;
+			Out += "\"";
+			for (const char Character : Key)
+			{
+				if (Character == '"' || Character == '\\')
+				{
+					Out += "\\";
+				}
+				Out += Character;
+			}
+			Out += "\":";
+			const auto StringValue = Strings.find(Key);
+			if (StringValue != Strings.end())
+			{
+				Out += "\"";
+				for (const char Character : StringValue->second)
+				{
+					if (Character == '"' || Character == '\\')
+					{
+						Out += "\\";
+					}
+					else if (Character == '\n')
+					{
+						Out += "\\n";
+					}
+					else if (Character == '\r')
+					{
+						Out += "\\r";
+					}
+					else if (Character == '\t')
+					{
+						Out += "\\t";
+					}
+					else
+					{
+						Out += Character;
+					}
+				}
+				Out += "\"";
+				continue;
+			}
+			const auto BoolValue = Bools.find(Key);
+			if (BoolValue != Bools.end())
+			{
+				Out += BoolValue->second ? "true" : "false";
+			}
+		}
+		Out += "}";
+		return Out;
 	}
 
 	std::string JsonWithId(const std::string& Body, const std::string& Id)

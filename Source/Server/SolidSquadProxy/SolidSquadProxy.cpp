@@ -34,7 +34,30 @@ namespace
 			return;
 		}
 		Response.status = 500;
+		if (Object.Status == JsonApi::JsonObjectStatus::Failed)
+		{
+			Response.set_content(ErrorJson(std::string("could not save ") + Folder + "/" + Id), "application/json");
+			return;
+		}
 		Response.set_content(ErrorJson(std::string("could not read ") + Folder + "/" + Id), "application/json");
+	}
+
+	JsonApi::JsonObject PatchRecord(
+		const char* Folder,
+		const std::string& Id,
+		const JsonApi::JsonObject& Body)
+	{
+		JsonApi::JsonObject Stored = JsonStore::LoadObject(Folder, Id);
+		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
+		{
+			return Stored;
+		}
+		if (!Stored.Patch(Body) || !JsonStore::SaveObject(Folder, Id, Stored))
+		{
+			Stored.Valid = false;
+			Stored.Status = JsonApi::JsonObjectStatus::Failed;
+		}
+		return Stored;
 	}
 
 	bool ClearCompanySquad(
@@ -408,12 +431,6 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		JsonApi::JsonObject Stored = JsonStore::LoadObject("squads", Id);
-		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
-		{
-			SetErrorResponse(Response, Stored, "squads", Id);
-			return;
-		}
 		JsonApi::JsonObject Body;
 		if (!Body.Parse(Request.body)
 			|| !Body.RequireOnly({ "status" })
@@ -423,11 +440,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content(ErrorJson("squad patch is invalid"), "application/json");
 			return;
 		}
-		Stored.Patch(Body);
-		if (!JsonStore::SaveObject("squads", Id, Stored))
+		JsonApi::JsonObject Stored = PatchRecord("squads", Id, Body);
+		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
 		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the squad"), "application/json");
+			SetErrorResponse(Response, Stored, "squads", Id);
 			return;
 		}
 		if (Stored.GetString("status") == "disbanded")

@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0024"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0025"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Squad patch shares load errors and clears the company squad."
+#define SQUAD_PROXY_BUILD_NOTE "PatchRecord loads, merges, and saves a record."
 #endif

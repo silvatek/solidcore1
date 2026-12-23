@@ -4,6 +4,7 @@
 #include <cctype>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <utility>
 
@@ -260,6 +261,7 @@ namespace JsonApi
 		Keys.clear();
 		Strings.clear();
 		Bools.clear();
+		Values.clear();
 		size_t At = 0;
 		SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
@@ -289,6 +291,7 @@ namespace JsonApi
 			}
 			++At;
 			SkipSpace(Text, At);
+			ClearValue(Key);
 			Keys.insert(Key);
 			if (At < Text.size() && Text[At] == '"')
 			{
@@ -299,9 +302,23 @@ namespace JsonApi
 				}
 				Strings[Key] = Value;
 			}
-			else if (!SkipValue(Text, At))
+			else if (At < Text.size() && (Text[At] == 't' || Text[At] == 'f'))
 			{
-				return false;
+				const bool TrueValue = Text[At] == 't';
+				if (!SkipValue(Text, At))
+				{
+					return false;
+				}
+				Bools[Key] = TrueValue;
+			}
+			else
+			{
+				const size_t ValueStart = At;
+				if (!SkipValue(Text, At))
+				{
+					return false;
+				}
+				Values[Key] = Text.substr(ValueStart, At - ValueStart);
 			}
 			SkipSpace(Text, At);
 			if (At >= Text.size())
@@ -341,6 +358,40 @@ namespace JsonApi
 		return true;
 	}
 
+	bool JsonObject::GetNumber(const char* Key, double& Out) const
+	{
+		const auto Found = Values.find(Key);
+		if (Found == Values.end() || Found->second.empty())
+		{
+			return false;
+		}
+		char* End = nullptr;
+		const double Value = std::strtod(Found->second.c_str(), &End);
+		if (End == Found->second.c_str() || *End != '\0')
+		{
+			return false;
+		}
+		Out = Value;
+		return true;
+	}
+
+	bool JsonObject::GetObject(const char* Key, JsonObject& Out) const
+	{
+		const auto Found = Values.find(Key);
+		if (Found == Values.end())
+		{
+			return false;
+		}
+		return Out.Parse(Found->second);
+	}
+
+	void JsonObject::ClearValue(const std::string& Key)
+	{
+		Strings.erase(Key);
+		Bools.erase(Key);
+		Values.erase(Key);
+	}
+
 	std::vector<std::string> JsonObject::Names() const
 	{
 		return std::vector<std::string>(Keys.begin(), Keys.end());
@@ -348,18 +399,98 @@ namespace JsonApi
 
 	void JsonObject::SetString(const char* Key, const std::string& Value)
 	{
+		ClearValue(Key);
 		Keys.insert(Key);
 		Strings[Key] = Value;
-		Bools.erase(Key);
 		Valid = true;
 	}
 
 	void JsonObject::SetBool(const char* Key, bool Value)
 	{
+		ClearValue(Key);
 		Keys.insert(Key);
 		Bools[Key] = Value;
-		Strings.erase(Key);
 		Valid = true;
+	}
+
+	void JsonObject::SetNumber(const char* Key, double Value)
+	{
+		ClearValue(Key);
+		Keys.insert(Key);
+		char Buffer[64];
+		std::snprintf(Buffer, sizeof(Buffer), "%.17g", Value);
+		Values[Key] = Buffer;
+		Valid = true;
+	}
+
+	bool JsonObject::RequireAll(std::initializer_list<const char*> FieldNames) const
+	{
+		if (!Valid)
+		{
+			return false;
+		}
+		for (const char* Name : FieldNames)
+		{
+			if (!Has(Name))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool JsonObject::RejectApartFrom(std::initializer_list<const char*> FieldNames) const
+	{
+		if (!Valid)
+		{
+			return false;
+		}
+		std::set<std::string> Allowed;
+		for (const char* Name : FieldNames)
+		{
+			Allowed.insert(Name);
+		}
+		for (const std::string& Key : Keys)
+		{
+			if (Allowed.find(Key) == Allowed.end())
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	bool JsonObject::RequireOnly(std::initializer_list<const char*> FieldNames) const
+	{
+		return RequireAll(FieldNames) && RejectApartFrom(FieldNames);
+	}
+
+	bool JsonObject::RequireValue(
+		const char* Key,
+		std::initializer_list<const char*> Allowed,
+		bool AllowMissing) const
+	{
+		if (!Valid)
+		{
+			return false;
+		}
+		if (!Has(Key))
+		{
+			return AllowMissing;
+		}
+		std::string Value;
+		if (!GetString(Key, Value))
+		{
+			return false;
+		}
+		for (const char* Candidate : Allowed)
+		{
+			if (Value == Candidate)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	std::string JsonObject::Text() const
@@ -417,6 +548,12 @@ namespace JsonApi
 			if (BoolValue != Bools.end())
 			{
 				Out += BoolValue->second ? "true" : "false";
+				continue;
+			}
+			const auto RawValue = Values.find(Key);
+			if (RawValue != Values.end())
+			{
+				Out += RawValue->second;
 			}
 		}
 		Out += "}";

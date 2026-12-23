@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0020"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0021"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "Simple GET routes share one record read."
+#define SQUAD_PROXY_BUILD_NOTE "JsonObject checks fields and keeps lists, objects, and numbers."
 #endif

@@ -222,38 +222,24 @@ namespace
 	{
 		CompanyPatch Patch;
 		JsonApi::JsonObject Body;
-		if (!Body.Parse(Text))
+		if (!Body.Parse(Text)
+			|| !Body.RejectApartFrom({ "playerTitle", "captainLocation" })
+			|| !Body.RequireValue("playerTitle", { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" }, true)
+			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true))
 		{
 			return Patch;
-		}
-		for (const std::string& Key : Body.Names())
-		{
-			if (Key != "playerTitle" && Key != "captainLocation")
-			{
-				return Patch;
-			}
 		}
 		Patch.HasTitle = Body.Has("playerTitle");
 		Patch.HasCaptainLocation = Body.Has("captainLocation");
-		if (Patch.HasTitle && !Body.GetString("playerTitle", Patch.Title))
+		if (Patch.HasTitle)
 		{
-			return Patch;
+			Body.GetString("playerTitle", Patch.Title);
 		}
-		if (Patch.HasCaptainLocation && !Body.GetString("captainLocation", Patch.CaptainLocation))
+		if (Patch.HasCaptainLocation)
 		{
-			return Patch;
+			Body.GetString("captainLocation", Patch.CaptainLocation);
 		}
 		if (!Patch.HasTitle && !Patch.HasCaptainLocation)
-		{
-			return Patch;
-		}
-		static const char* Titles[] = { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" };
-		if (Patch.HasTitle && !JsonApi::OneOf(Patch.Title, Titles, 5))
-		{
-			return Patch;
-		}
-		static const char* Places[] = { "Stronghold", "World", "Lair" };
-		if (Patch.HasCaptainLocation && !JsonApi::OneOf(Patch.CaptainLocation, Places, 3))
 		{
 			return Patch;
 		}
@@ -290,16 +276,15 @@ namespace
 	{
 		StrongholdFields Fields;
 		JsonApi::JsonObject Body;
-		if (!Body.Parse(Text))
+		if (!Body.Parse(Text)
+			|| !Body.RejectApartFrom({ "id", "name", "type", "size" })
+			|| !Body.RequireValue("type", { "Dungeon", "Fortress", "Tower" }, true)
+			|| !Body.RequireValue(
+				"size",
+				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" },
+				true))
 		{
 			return Fields;
-		}
-		for (const std::string& Key : Body.Names())
-		{
-			if (Key != "id" && Key != "name" && Key != "type" && Key != "size")
-			{
-				return Fields;
-			}
 		}
 		Fields.HasId = Body.Has("id");
 		Fields.HasName = Body.Has("name");
@@ -309,13 +294,13 @@ namespace
 		{
 			return Fields;
 		}
-		if (Fields.HasType && !Body.GetString("type", Fields.Type))
+		if (Fields.HasType)
 		{
-			return Fields;
+			Body.GetString("type", Fields.Type);
 		}
-		if (Fields.HasSize && !Body.GetString("size", Fields.Size))
+		if (Fields.HasSize)
 		{
-			return Fields;
+			Body.GetString("size", Fields.Size);
 		}
 		Fields.Valid = true;
 		return Fields;
@@ -367,12 +352,10 @@ namespace
 	{
 		SquadPatch Patch;
 		JsonApi::JsonObject Body;
-		if (!Body.Parse(Text) || Body.Names().size() != 1 || !Body.GetString("status", Patch.Status))
-		{
-			return Patch;
-		}
-		static const char* Statuses[] = { "active", "disbanded" };
-		if (!JsonApi::OneOf(Patch.Status, Statuses, 2))
+		if (!Body.Parse(Text)
+			|| !Body.RequireOnly({ "status" })
+			|| !Body.RequireValue("status", { "active", "disbanded" })
+			|| !Body.GetString("status", Patch.Status))
 		{
 			return Patch;
 		}

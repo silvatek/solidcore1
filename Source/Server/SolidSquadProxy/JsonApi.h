@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <initializer_list>
 #include <map>
 #include <set>
 #include <string>
@@ -21,15 +22,27 @@ namespace JsonApi
 		bool Parse(const std::string& Text);
 		bool Has(const char* Key) const;
 		bool GetString(const char* Key, std::string& Out) const;
+		bool GetNumber(const char* Key, double& Out) const;
+		bool GetObject(const char* Key, JsonObject& Out) const;
 		std::vector<std::string> Names() const;
 		void SetString(const char* Key, const std::string& Value);
 		void SetBool(const char* Key, bool Value);
+		void SetNumber(const char* Key, double Value);
+		bool RequireAll(std::initializer_list<const char*> FieldNames) const;
+		bool RejectApartFrom(std::initializer_list<const char*> FieldNames) const;
+		bool RequireOnly(std::initializer_list<const char*> FieldNames) const;
+		bool RequireValue(
+			const char* Key,
+			std::initializer_list<const char*> Allowed,
+			bool AllowMissing = false) const;
 		std::string Text() const;
 
 	private:
+		void ClearValue(const std::string& Key);
 		std::set<std::string> Keys;
 		std::map<std::string, std::string> Strings;
 		std::map<std::string, bool> Bools;
+		std::map<std::string, std::string> Values;
 	};
 
 	void SkipSpace(const std::string& Text, size_t& At);

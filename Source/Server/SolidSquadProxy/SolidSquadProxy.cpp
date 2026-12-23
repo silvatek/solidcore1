@@ -1,211 +1,25 @@
 #include "SolidSquadProxy.h"
 #include "JsonApi.h"
+#include "JsonStore.h"
 #include "SolidSquadProxyBuildId.h"
 
 #include <httplib.h>
 
-#include <rpc.h>
-
-#include <algorithm>
 #include <cctype>
-#include <chrono>
-#include <cstdio>
-#include <ctime>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
-#include <iterator>
 #include <mutex>
 #include <string>
 #include <vector>
 
 namespace
 {
-	bool RecordId(const std::string& Id)
-	{
-		if (Id.size() != 36)
-		{
-			return false;
-		}
-		for (size_t Index = 0; Index < Id.size(); ++Index)
-		{
-			const char Character = Id[Index];
-			const bool Hex = (Character >= '0' && Character <= '9')
-				|| (Character >= 'a' && Character <= 'f');
-			const bool Dash = Character == '-'
-				&& (Index == 8 || Index == 13 || Index == 18 || Index == 23);
-			if (!Hex && !Dash)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	std::string LoadRecord(const char* Folder, const std::string& Id)
-	{
-		if (!RecordId(Id))
-		{
-			return {};
-		}
-		const std::filesystem::path File =
-			std::filesystem::current_path() / "Saved" / "GameData" / Folder / (Id + ".json");
-		std::ifstream In(File, std::ios::binary);
-		if (!In)
-		{
-			return {};
-		}
-		return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
-	}
-
-	std::string NewRecordId()
-	{
-		UUID Id;
-		const RPC_STATUS Created = UuidCreate(&Id);
-		if (Created != RPC_S_OK && Created != RPC_S_UUID_LOCAL_ONLY)
-		{
-			return {};
-		}
-		RPC_CSTR Text = nullptr;
-		if (UuidToStringA(&Id, &Text) != RPC_S_OK || Text == nullptr)
-		{
-			return {};
-		}
-		std::string Result(reinterpret_cast<char*>(Text));
-		RpcStringFreeA(&Text);
-		for (char& Character : Result)
-		{
-			Character = static_cast<char>(std::tolower(static_cast<unsigned char>(Character)));
-		}
-		return Result;
-	}
-
-	struct ChildBody
-	{
-		bool Valid = false;
-		bool HasId = false;
-		std::string ParentId;
-	};
-
-	ChildBody ReadChildBody(const std::string& Text, const char* ParentKey)
-	{
-		ChildBody Body;
-		size_t At = 0;
-		JsonApi::SkipSpace(Text, At);
-		if (At >= Text.size() || Text[At] != '{')
-		{
-			return Body;
-		}
-		++At;
-		JsonApi::SkipSpace(Text, At);
-		if (At < Text.size() && Text[At] == '}')
-		{
-			++At;
-			JsonApi::SkipSpace(Text, At);
-			Body.Valid = At == Text.size();
-			return Body;
-		}
-		while (At < Text.size())
-		{
-			std::string Key;
-			if (!JsonApi::ParseString(Text, At, Key))
-			{
-				return Body;
-			}
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size() || Text[At] != ':')
-			{
-				return Body;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
-			if (Key == "id")
-			{
-				Body.HasId = true;
-				if (!JsonApi::SkipValue(Text, At))
-				{
-					return Body;
-				}
-			}
-			else if (Key == ParentKey && At < Text.size() && Text[At] == '"')
-			{
-				if (!JsonApi::ParseString(Text, At, Body.ParentId))
-				{
-					return Body;
-				}
-			}
-			else if (!JsonApi::SkipValue(Text, At))
-			{
-				return Body;
-			}
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size())
-			{
-				return Body;
-			}
-			if (Text[At] == '}')
-			{
-				++At;
-				JsonApi::SkipSpace(Text, At);
-				Body.Valid = At == Text.size();
-				return Body;
-			}
-			if (Text[At] != ',')
-			{
-				return Body;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
-		}
-		return Body;
-	}
-
-	std::string TimestampNow()
-	{
-		using clock = std::chrono::system_clock;
-		const clock::time_point Now = clock::now();
-		const std::time_t Seconds = clock::to_time_t(Now);
-		const auto Since = Now.time_since_epoch();
-		const int Millis = static_cast<int>(
-			std::chrono::duration_cast<std::chrono::milliseconds>(
-				Since - std::chrono::duration_cast<std::chrono::seconds>(Since))
-				.count());
-		std::tm Utc{};
-#if defined(_WIN32)
-		gmtime_s(&Utc, &Seconds);
-#else
-		gmtime_r(&Seconds, &Utc);
-#endif
-		char Buffer[32];
-		std::snprintf(
-			Buffer,
-			sizeof(Buffer),
-			"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ",
-			Utc.tm_year + 1900,
-			Utc.tm_mon + 1,
-			Utc.tm_mday,
-			Utc.tm_hour,
-			Utc.tm_min,
-			Utc.tm_sec,
-			Millis);
-		return Buffer;
-	}
-
-	std::mutex& RecordsMutex()
-	{
-		static std::mutex Mutex;
-		return Mutex;
-	}
-
 	std::string NewWorldJson(const std::string& Id)
 	{
-		const std::string Now = TimestampNow();
+		const std::string Now = JsonApi::TimestampNow();
 		return std::string("{\"id\":\"") + Id
 			+ "\",\"created\":\"" + Now
 			+ "\",\"modified\":\"" + Now + "\"}";
 	}
-
-	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json);
 
 	void PostChild(
 		const httplib::Request& Request,
@@ -223,27 +37,28 @@ namespace
 		const char* SecondRequired = nullptr,
 		const char* SecondMissing = nullptr)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
-		const ChildBody Body = ReadChildBody(Request.body, ParentKey);
-		if (!Body.Valid)
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Request.body))
 		{
 			Response.status = 400;
 			Response.set_content(std::string("{\"error\":\"") + Invalid + "\"}", "application/json");
 			return;
 		}
-		if (Body.HasId)
+		if (Body.Has("id"))
 		{
 			Response.status = 400;
 			Response.set_content(std::string("{\"error\":\"") + HasId + "\"}", "application/json");
 			return;
 		}
-		if (Body.ParentId.empty())
+		std::string ParentId;
+		if (!Body.GetString(ParentKey, ParentId) || ParentId.empty())
 		{
 			Response.status = 400;
 			Response.set_content(std::string("{\"error\":\"") + Required + "\"}", "application/json");
 			return;
 		}
-		if (LoadRecord(ParentFolder, Body.ParentId).empty())
+		if (JsonStore::LoadRecord(ParentFolder, ParentId).empty())
 		{
 			Response.status = 404;
 			Response.set_content(std::string("{\"error\":\"") + Missing + "\"}", "application/json");
@@ -252,13 +67,13 @@ namespace
 		if (SecondKey)
 		{
 			std::string SecondId;
-			if (!JsonApi::FindStringField(Request.body, SecondKey, SecondId) || SecondId.empty())
+			if (!Body.GetString(SecondKey, SecondId) || SecondId.empty())
 			{
 				Response.status = 400;
 				Response.set_content(std::string("{\"error\":\"") + SecondRequired + "\"}", "application/json");
 				return;
 			}
-			if (LoadRecord(SecondFolder, SecondId).empty())
+			if (JsonStore::LoadRecord(SecondFolder, SecondId).empty())
 			{
 				Response.status = 404;
 				Response.set_content(std::string("{\"error\":\"") + SecondMissing + "\"}", "application/json");
@@ -266,8 +81,8 @@ namespace
 			}
 		}
 
-		const std::string Id = NewRecordId();
-		const std::string Now = TimestampNow();
+		const std::string Id = JsonStore::NewRecordId();
+		const std::string Now = JsonApi::TimestampNow();
 		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
 		Json = JsonApi::SetStringField(Json, "modified", Now);
 		if (std::string(ChildFolder) == "squads")
@@ -282,7 +97,7 @@ namespace
 				Json = JsonApi::SetStringField(Json, "companyName", "");
 			}
 		}
-		if (Id.empty() || Json.empty() || !SaveRecord(ChildFolder, Id, Json))
+		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord(ChildFolder, Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content(std::string("{\"error\":\"") + SaveFailed + "\"}", "application/json");
@@ -290,10 +105,10 @@ namespace
 		}
 		if (std::string(ChildFolder) == "squads")
 		{
-			std::string Company = LoadRecord("companies", Body.ParentId);
+			std::string Company = JsonStore::LoadRecord("companies", ParentId);
 			Company = JsonApi::SetStringField(Company, "squadId", Id);
 			Company = JsonApi::SetStringField(Company, "modified", Now);
-			if (Company.empty() || !SaveRecord("companies", Body.ParentId, Company))
+			if (Company.empty() || !JsonStore::SaveRecord("companies", ParentId, Company))
 			{
 				Response.status = 500;
 				Response.set_content(std::string("{\"error\":\"") + SaveFailed + "\"}", "application/json");
@@ -302,27 +117,6 @@ namespace
 		}
 		Response.status = 201;
 		Response.set_content(Json, "application/json");
-	}
-
-	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json)
-	{
-		const std::filesystem::path Directory =
-			std::filesystem::current_path() / "Saved" / "GameData" / Folder;
-		std::error_code Error;
-		std::filesystem::create_directories(Directory, Error);
-		if (Error)
-		{
-			return false;
-		}
-		std::ofstream Out(
-			Directory / (Id + ".json"),
-			std::ios::binary | std::ios::out | std::ios::trunc);
-		if (!Out)
-		{
-			return false;
-		}
-		Out << Json;
-		return static_cast<bool>(Out);
 	}
 
 	bool CompanionName(const std::string& Name)
@@ -390,18 +184,6 @@ namespace
 		return Json.substr(0, Close) + Insert + Json.substr(Close);
 	}
 
-	bool OneOf(const std::string& Value, const char* const* Allowed, const size_t Count)
-	{
-		for (size_t Index = 0; Index < Count; ++Index)
-		{
-			if (Value == Allowed[Index])
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
 	struct CompanyPatch
 	{
 		bool Valid = false;
@@ -414,80 +196,39 @@ namespace
 	CompanyPatch ReadCompanyPatch(const std::string& Text)
 	{
 		CompanyPatch Patch;
-		size_t At = 0;
-		JsonApi::SkipSpace(Text, At);
-		if (At >= Text.size() || Text[At] != '{')
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Text))
 		{
 			return Patch;
 		}
-		++At;
-		JsonApi::SkipSpace(Text, At);
-		if (At < Text.size() && Text[At] == '}')
+		for (const std::string& Key : Body.Names())
+		{
+			if (Key != "playerTitle" && Key != "captainLocation")
+			{
+				return Patch;
+			}
+		}
+		Patch.HasTitle = Body.Has("playerTitle");
+		Patch.HasCaptainLocation = Body.Has("captainLocation");
+		if (Patch.HasTitle && !Body.GetString("playerTitle", Patch.Title))
 		{
 			return Patch;
 		}
-		while (At < Text.size())
+		if (Patch.HasCaptainLocation && !Body.GetString("captainLocation", Patch.CaptainLocation))
 		{
-			std::string Key;
-			if (!JsonApi::ParseString(Text, At, Key))
-			{
-				return Patch;
-			}
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size() || Text[At] != ':')
-			{
-				return Patch;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
-			std::string Value;
-			if (At >= Text.size() || Text[At] != '"' || !JsonApi::ParseString(Text, At, Value))
-			{
-				return Patch;
-			}
-			if (Key == "playerTitle")
-			{
-				Patch.HasTitle = true;
-				Patch.Title = Value;
-			}
-			else if (Key == "captainLocation")
-			{
-				Patch.HasCaptainLocation = true;
-				Patch.CaptainLocation = Value;
-			}
-			else
-			{
-				return Patch;
-			}
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size())
-			{
-				return Patch;
-			}
-			if (Text[At] == '}')
-			{
-				++At;
-				JsonApi::SkipSpace(Text, At);
-				break;
-			}
-			if (Text[At] != ',')
-			{
-				return Patch;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
+			return Patch;
 		}
-		if (At != Text.size() || (!Patch.HasTitle && !Patch.HasCaptainLocation))
+		if (!Patch.HasTitle && !Patch.HasCaptainLocation)
 		{
 			return Patch;
 		}
 		static const char* Titles[] = { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" };
-		if (Patch.HasTitle && !OneOf(Patch.Title, Titles, 5))
+		if (Patch.HasTitle && !JsonApi::OneOf(Patch.Title, Titles, 5))
 		{
 			return Patch;
 		}
 		static const char* Places[] = { "Stronghold", "World", "Lair" };
-		if (Patch.HasCaptainLocation && !OneOf(Patch.CaptainLocation, Places, 3))
+		if (Patch.HasCaptainLocation && !JsonApi::OneOf(Patch.CaptainLocation, Places, 3))
 		{
 			return Patch;
 		}
@@ -511,101 +252,47 @@ namespace
 	{
 		static const char* Sizes[] = {
 			"Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" };
-		return OneOf(Value, Sizes, 7);
+		return JsonApi::OneOf(Value, Sizes, 7);
 	}
 
 	bool StrongholdTypeName(const std::string& Value)
 	{
 		static const char* Types[] = { "Dungeon", "Fortress", "Tower" };
-		return OneOf(Value, Types, 3);
+		return JsonApi::OneOf(Value, Types, 3);
 	}
 
 	StrongholdFields ReadStrongholdFields(const std::string& Text)
 	{
 		StrongholdFields Fields;
-		size_t At = 0;
-		JsonApi::SkipSpace(Text, At);
-		if (At >= Text.size() || Text[At] != '{')
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Text))
 		{
 			return Fields;
 		}
-		++At;
-		JsonApi::SkipSpace(Text, At);
-		if (At < Text.size() && Text[At] == '}')
+		for (const std::string& Key : Body.Names())
 		{
-			++At;
-			JsonApi::SkipSpace(Text, At);
-			Fields.Valid = At == Text.size();
+			if (Key != "id" && Key != "name" && Key != "type" && Key != "size")
+			{
+				return Fields;
+			}
+		}
+		Fields.HasId = Body.Has("id");
+		Fields.HasName = Body.Has("name");
+		Fields.HasType = Body.Has("type");
+		Fields.HasSize = Body.Has("size");
+		if (Fields.HasName && !Body.GetString("name", Fields.Name))
+		{
 			return Fields;
 		}
-		while (At < Text.size())
+		if (Fields.HasType && !Body.GetString("type", Fields.Type))
 		{
-			std::string Key;
-			if (!JsonApi::ParseString(Text, At, Key))
-			{
-				return Fields;
-			}
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size() || Text[At] != ':')
-			{
-				return Fields;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
-			if (Key == "id")
-			{
-				Fields.HasId = true;
-				if (!JsonApi::SkipValue(Text, At))
-				{
-					return Fields;
-				}
-			}
-			else
-			{
-				std::string Value;
-				if (At >= Text.size() || Text[At] != '"' || !JsonApi::ParseString(Text, At, Value))
-				{
-					return Fields;
-				}
-				if (Key == "name")
-				{
-					Fields.HasName = true;
-					Fields.Name = Value;
-				}
-				else if (Key == "type")
-				{
-					Fields.HasType = true;
-					Fields.Type = Value;
-				}
-				else if (Key == "size")
-				{
-					Fields.HasSize = true;
-					Fields.Size = Value;
-				}
-				else
-				{
-					return Fields;
-				}
-			}
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size())
-			{
-				return Fields;
-			}
-			if (Text[At] == '}')
-			{
-				++At;
-				JsonApi::SkipSpace(Text, At);
-				break;
-			}
-			if (Text[At] != ',')
-			{
-				return Fields;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
+			return Fields;
 		}
-		Fields.Valid = At == Text.size();
+		if (Fields.HasSize && !Body.GetString("size", Fields.Size))
+		{
+			return Fields;
+		}
+		Fields.Valid = true;
 		return Fields;
 	}
 
@@ -626,133 +313,23 @@ namespace
 		return true;
 	}
 
-	std::filesystem::path JournalDirectory(const std::string& CompanyId)
-	{
-		return std::filesystem::current_path() / "Saved" / "GameData" / "journals" / CompanyId;
-	}
-
-	bool SaveJournalEntry(const std::string& CompanyId, const std::string& Id, const std::string& Json)
-	{
-		std::error_code Error;
-		std::filesystem::create_directories(JournalDirectory(CompanyId), Error);
-		if (Error)
-		{
-			return false;
-		}
-		std::ofstream Out(
-			JournalDirectory(CompanyId) / (Id + ".json"),
-			std::ios::binary | std::ios::out | std::ios::trunc);
-		if (!Out)
-		{
-			return false;
-		}
-		Out << Json;
-		return static_cast<bool>(Out);
-	}
-
-	std::string ReadFile(const std::filesystem::path& File)
-	{
-		std::ifstream In(File, std::ios::binary);
-		if (!In)
-		{
-			return {};
-		}
-		return std::string(std::istreambuf_iterator<char>(In), std::istreambuf_iterator<char>());
-	}
-
 	std::string JournalList(const std::string& CompanyId)
 	{
-		std::vector<std::pair<std::string, std::string>> Entries;
-		std::error_code Error;
-		const std::filesystem::path Directory = JournalDirectory(CompanyId);
-		if (std::filesystem::exists(Directory, Error))
-		{
-			for (const std::filesystem::directory_entry& File : std::filesystem::directory_iterator(Directory, Error))
-			{
-				if (Error || !File.is_regular_file() || File.path().extension() != ".json")
-				{
-					continue;
-				}
-				const std::string Json = ReadFile(File.path());
-				if (Json.empty())
-				{
-					continue;
-				}
-				const std::string Pattern = "\"created\":\"";
-				const size_t Found = Json.find(Pattern);
-				std::string Key = File.path().stem().string();
-				if (Found != std::string::npos)
-				{
-					const size_t Start = Found + Pattern.size();
-					const size_t End = Json.find('"', Start);
-					if (End != std::string::npos)
-					{
-						Key = Json.substr(Start, End - Start) + Key;
-					}
-				}
-				Entries.emplace_back(Key, Json);
-			}
-		}
-		std::sort(Entries.begin(), Entries.end());
-		std::string List = "[";
-		for (size_t Index = 0; Index < Entries.size(); ++Index)
-		{
-			if (Index > 0)
-			{
-				List += ",";
-			}
-			List += Entries[Index].second;
-		}
-		List += "]";
-		return List;
+		return JsonApi::RecordArray(JsonStore::ListRecords("journals", CompanyId));
 	}
 
 	std::string CompanyList()
 	{
-		std::vector<std::pair<std::string, std::string>> Entries;
-		std::error_code Error;
-		const std::filesystem::path Directory =
-			std::filesystem::current_path() / "Saved" / "GameData" / "companies";
-		if (std::filesystem::exists(Directory, Error))
+		std::vector<std::string> Records;
+		for (const std::string& Stored : JsonStore::ListRecords("companies"))
 		{
-			for (const std::filesystem::directory_entry& File : std::filesystem::directory_iterator(Directory, Error))
+			const std::string Json = JsonApi::OmitListFields(Stored);
+			if (!Json.empty())
 			{
-				if (Error || !File.is_regular_file() || File.path().extension() != ".json")
-				{
-					continue;
-				}
-				const std::string Json = JsonApi::OmitListFields(ReadFile(File.path()));
-				if (Json.empty())
-				{
-					continue;
-				}
-				const std::string Pattern = "\"created\":\"";
-				const size_t Found = Json.find(Pattern);
-				std::string Key = File.path().stem().string();
-				if (Found != std::string::npos)
-				{
-					const size_t Start = Found + Pattern.size();
-					const size_t End = Json.find('"', Start);
-					if (End != std::string::npos)
-					{
-						Key = Json.substr(Start, End - Start) + Key;
-					}
-				}
-				Entries.emplace_back(Key, Json);
+				Records.push_back(Json);
 			}
 		}
-		std::sort(Entries.begin(), Entries.end());
-		std::string List = "[";
-		for (size_t Index = 0; Index < Entries.size(); ++Index)
-		{
-			if (Index > 0)
-			{
-				List += ",";
-			}
-			List += Entries[Index].second;
-		}
-		List += "]";
-		return List;
+		return JsonApi::RecordArray(Records);
 	}
 
 	struct SquadPatch
@@ -764,64 +341,13 @@ namespace
 	SquadPatch ReadSquadPatch(const std::string& Text)
 	{
 		SquadPatch Patch;
-		size_t At = 0;
-		JsonApi::SkipSpace(Text, At);
-		if (At >= Text.size() || Text[At] != '{')
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Text) || Body.Names().size() != 1 || !Body.GetString("status", Patch.Status))
 		{
 			return Patch;
-		}
-		++At;
-		JsonApi::SkipSpace(Text, At);
-		if (At < Text.size() && Text[At] == '}')
-		{
-			return Patch;
-		}
-		bool HasStatus = false;
-		while (At < Text.size())
-		{
-			std::string Key;
-			if (!JsonApi::ParseString(Text, At, Key))
-			{
-				return Patch;
-			}
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size() || Text[At] != ':')
-			{
-				return Patch;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
-			std::string Value;
-			if (At >= Text.size() || Text[At] != '"' || !JsonApi::ParseString(Text, At, Value))
-			{
-				return Patch;
-			}
-			if (Key != "status" || HasStatus)
-			{
-				return Patch;
-			}
-			HasStatus = true;
-			Patch.Status = Value;
-			JsonApi::SkipSpace(Text, At);
-			if (At >= Text.size())
-			{
-				return Patch;
-			}
-			if (Text[At] == '}')
-			{
-				++At;
-				JsonApi::SkipSpace(Text, At);
-				break;
-			}
-			if (Text[At] != ',')
-			{
-				return Patch;
-			}
-			++At;
-			JsonApi::SkipSpace(Text, At);
 		}
 		static const char* Statuses[] = { "active", "disbanded" };
-		if (At != Text.size() || !HasStatus || !OneOf(Patch.Status, Statuses, 2))
+		if (!JsonApi::OneOf(Patch.Status, Statuses, 2))
 		{
 			return Patch;
 		}
@@ -842,10 +368,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = LoadRecord("squads", Id);
+		const std::string Json = JsonStore::LoadRecord("squads", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -857,10 +383,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Patch("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = LoadRecord("squads", Id);
+		const std::string Json = JsonStore::LoadRecord("squads", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -876,10 +402,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		std::string CompanyId;
 		JsonApi::FindStringField(Json, "companyId", CompanyId);
-		const std::string Now = TimestampNow();
+		const std::string Now = JsonApi::TimestampNow();
 		std::string Updated = JsonApi::SetStringField(Json, "status", Patch.Status);
 		Updated = JsonApi::SetStringField(Updated, "modified", Now);
-		if (Updated.empty() || !SaveRecord("squads", Id, Updated))
+		if (Updated.empty() || !JsonStore::SaveRecord("squads", Id, Updated))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not disband the squad\"}", "application/json");
@@ -887,7 +413,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		if (!CompanyId.empty())
 		{
-			std::string Company = LoadRecord("companies", CompanyId);
+			std::string Company = JsonStore::LoadRecord("companies", CompanyId);
 			std::string SquadId;
 			if (Patch.Status == "disbanded"
 				&& !Company.empty()
@@ -896,7 +422,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			{
 				Company = JsonApi::RemoveStringField(Company, "squadId");
 				Company = JsonApi::SetStringField(Company, "modified", Now);
-				if (Company.empty() || !SaveRecord("companies", CompanyId, Company))
+				if (Company.empty() || !JsonStore::SaveRecord("companies", CompanyId, Company))
 				{
 					Response.status = 500;
 					Response.set_content("{\"error\":\"could not disband the squad\"}", "application/json");
@@ -932,16 +458,16 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/companies", [](const httplib::Request&, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		Response.set_content(CompanyList(), "application/json");
 	});
 
 	Server->Get("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = LoadRecord("companies", Id);
+		const std::string Json = JsonStore::LoadRecord("companies", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -972,35 +498,36 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/companies/:id/companions", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Existing = LoadRecord("companies", Id);
+		const std::string Existing = JsonStore::LoadRecord("companies", Id);
 		if (Existing.empty())
 		{
 			Response.status = 404;
 			Response.set_content("{\"error\":\"company not found\"}", "application/json");
 			return;
 		}
-		const ChildBody Body = ReadChildBody(Request.body, "name");
-		if (!Body.Valid)
+		JsonApi::JsonObject Body;
+		std::string Name;
+		if (!Body.Parse(Request.body))
 		{
 			Response.status = 400;
 			Response.set_content("{\"error\":\"companion json is invalid\"}", "application/json");
 			return;
 		}
-		if (!CompanionName(Body.ParentId))
+		if (!Body.GetString("name", Name) || !CompanionName(Name))
 		{
 			Response.status = 400;
 			Response.set_content("{\"error\":\"companion name is required\"}", "application/json");
 			return;
 		}
-		std::string Json = WithCompanion(Existing, Body.ParentId);
+		std::string Json = WithCompanion(Existing, Name);
 		if (Json != Existing)
 		{
-			Json = JsonApi::SetStringField(Json, "modified", TimestampNow());
+			Json = JsonApi::SetStringField(Json, "modified", JsonApi::TimestampNow());
 		}
-		if (Json.empty() || !SaveRecord("companies", Id, Json))
+		if (Json.empty() || !JsonStore::SaveRecord("companies", Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the company\"}", "application/json");
@@ -1012,10 +539,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Patch("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		std::string Json = LoadRecord("companies", Id);
+		std::string Json = JsonStore::LoadRecord("companies", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -1037,8 +564,8 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		{
 			Json = JsonApi::SetStringField(Json, "captainLocation", Patch.CaptainLocation);
 		}
-		Json = JsonApi::SetStringField(Json, "modified", TimestampNow());
-		if (Json.empty() || !SaveRecord("companies", Id, Json))
+		Json = JsonApi::SetStringField(Json, "modified", JsonApi::TimestampNow());
+		if (Json.empty() || !JsonStore::SaveRecord("companies", Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the company\"}", "application/json");
@@ -1050,10 +577,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = LoadRecord("strongholds", Id);
+		const std::string Json = JsonStore::LoadRecord("strongholds", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -1065,7 +592,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/strongholds", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const StrongholdFields Fields = ReadStrongholdFields(Request.body);
 		if (!Fields.Valid)
 		{
@@ -1085,15 +612,15 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			Response.set_content("{\"error\":\"stronghold json is invalid\"}", "application/json");
 			return;
 		}
-		const std::string Id = NewRecordId();
-		const std::string Now = TimestampNow();
+		const std::string Id = JsonStore::NewRecordId();
+		const std::string Now = JsonApi::TimestampNow();
 		const std::string Json = std::string("{\"id\":\"") + Id
 			+ "\",\"name\":\"" + Fields.Name
 			+ "\",\"type\":\"" + Fields.Type
 			+ "\",\"size\":\"" + Fields.Size
 			+ "\",\"created\":\"" + Now
 			+ "\",\"modified\":\"" + Now + "\"}";
-		if (Id.empty() || !SaveRecord("strongholds", Id, Json))
+		if (Id.empty() || !JsonStore::SaveRecord("strongholds", Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the stronghold\"}", "application/json");
@@ -1105,10 +632,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Patch("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		std::string Json = LoadRecord("strongholds", Id);
+		std::string Json = JsonStore::LoadRecord("strongholds", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -1134,8 +661,8 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		{
 			Json = JsonApi::SetStringField(Json, "size", Fields.Size);
 		}
-		Json = JsonApi::SetStringField(Json, "modified", TimestampNow());
-		if (Json.empty() || !SaveRecord("strongholds", Id, Json))
+		Json = JsonApi::SetStringField(Json, "modified", JsonApi::TimestampNow());
+		if (Json.empty() || !JsonStore::SaveRecord("strongholds", Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the stronghold\"}", "application/json");
@@ -1147,10 +674,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("companyId");
 		const std::string CompanyId = Found == Request.path_params.end() ? std::string() : Found->second;
-		if (LoadRecord("companies", CompanyId).empty())
+		if (JsonStore::LoadRecord("companies", CompanyId).empty())
 		{
 			Response.status = 404;
 			Response.set_content("{\"error\":\"company not found\"}", "application/json");
@@ -1161,33 +688,33 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("companyId");
 		const std::string CompanyId = Found == Request.path_params.end() ? std::string() : Found->second;
-		if (LoadRecord("companies", CompanyId).empty())
+		if (JsonStore::LoadRecord("companies", CompanyId).empty())
 		{
 			Response.status = 404;
 			Response.set_content("{\"error\":\"company not found\"}", "application/json");
 			return;
 		}
-		const ChildBody Body = ReadChildBody(Request.body, "text");
-		if (!Body.Valid)
+		JsonApi::JsonObject Body;
+		if (!Body.Parse(Request.body))
 		{
 			Response.status = 400;
 			Response.set_content("{\"error\":\"journal entry is invalid\"}", "application/json");
 			return;
 		}
-		if (Body.HasId)
+		if (Body.Has("id"))
 		{
 			Response.status = 400;
 			Response.set_content("{\"error\":\"journal entry already has an id\"}", "application/json");
 			return;
 		}
-		const std::string Id = NewRecordId();
-		const std::string Now = TimestampNow();
+		const std::string Id = JsonStore::NewRecordId();
+		const std::string Now = JsonApi::TimestampNow();
 		std::string Json = JsonApi::SetStringField(JsonApi::JsonWithId(Request.body, Id), "created", Now);
 		Json = JsonApi::SetStringField(Json, "modified", Now);
-		if (Id.empty() || Json.empty() || !SaveJournalEntry(CompanyId, Id, Json))
+		if (Id.empty() || Json.empty() || !JsonStore::SaveRecord("journals", CompanyId, Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the journal entry\"}", "application/json");
@@ -1199,10 +726,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Get("/worlds/:id", [](const httplib::Request& Request, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = LoadRecord("worlds", Id);
+		const std::string Json = JsonStore::LoadRecord("worlds", Id);
 		if (Json.empty())
 		{
 			Response.status = 404;
@@ -1214,10 +741,10 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 
 	Server->Post("/worlds", [](const httplib::Request&, httplib::Response& Response)
 	{
-		const std::lock_guard<std::mutex> Lock(RecordsMutex());
-		const std::string Id = NewRecordId();
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
+		const std::string Id = JsonStore::NewRecordId();
 		const std::string Json = NewWorldJson(Id);
-		if (Id.empty() || !SaveRecord("worlds", Id, Json))
+		if (Id.empty() || !JsonStore::SaveRecord("worlds", Id, Json))
 		{
 			Response.status = 500;
 			Response.set_content("{\"error\":\"could not save the world\"}", "application/json");

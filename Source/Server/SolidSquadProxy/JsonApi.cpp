@@ -1,6 +1,11 @@
 #include "JsonApi.h"
 
+#include <algorithm>
 #include <cctype>
+#include <chrono>
+#include <cstdio>
+#include <ctime>
+#include <utility>
 
 namespace
 {
@@ -249,6 +254,97 @@ namespace JsonApi
 		return SkipNumber(Text, At);
 	}
 
+	bool JsonObject::Parse(const std::string& Text)
+	{
+		Valid = false;
+		Keys.clear();
+		Strings.clear();
+		size_t At = 0;
+		SkipSpace(Text, At);
+		if (At >= Text.size() || Text[At] != '{')
+		{
+			return false;
+		}
+		++At;
+		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '}')
+		{
+			++At;
+			SkipSpace(Text, At);
+			Valid = At == Text.size();
+			return Valid;
+		}
+		while (At < Text.size())
+		{
+			std::string Key;
+			if (!ParseString(Text, At, Key))
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size() || Text[At] != ':')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Text, At);
+			Keys.insert(Key);
+			if (At < Text.size() && Text[At] == '"')
+			{
+				std::string Value;
+				if (!ParseString(Text, At, Value))
+				{
+					return false;
+				}
+				Strings[Key] = Value;
+			}
+			else if (!SkipValue(Text, At))
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return false;
+			}
+			if (Text[At] == '}')
+			{
+				++At;
+				SkipSpace(Text, At);
+				Valid = At == Text.size();
+				return Valid;
+			}
+			if (Text[At] != ',')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Text, At);
+		}
+		return false;
+	}
+
+	bool JsonObject::Has(const char* Key) const
+	{
+		return Keys.find(Key) != Keys.end();
+	}
+
+	bool JsonObject::GetString(const char* Key, std::string& Out) const
+	{
+		const auto Found = Strings.find(Key);
+		if (Found == Strings.end())
+		{
+			return false;
+		}
+		Out = Found->second;
+		return true;
+	}
+
+	std::vector<std::string> JsonObject::Names() const
+	{
+		return std::vector<std::string>(Keys.begin(), Keys.end());
+	}
+
 	std::string JsonWithId(const std::string& Body, const std::string& Id)
 	{
 		size_t At = 0;
@@ -433,5 +529,73 @@ namespace JsonApi
 		}
 		Out += "}";
 		return Out;
+	}
+
+	std::string TimestampNow()
+	{
+		using clock = std::chrono::system_clock;
+		const clock::time_point Now = clock::now();
+		const std::time_t Seconds = clock::to_time_t(Now);
+		const auto Since = Now.time_since_epoch();
+		const int Millis = static_cast<int>(
+			std::chrono::duration_cast<std::chrono::milliseconds>(
+				Since - std::chrono::duration_cast<std::chrono::seconds>(Since))
+				.count());
+		std::tm Utc{};
+#if defined(_WIN32)
+		gmtime_s(&Utc, &Seconds);
+#else
+		gmtime_r(&Seconds, &Utc);
+#endif
+		char Buffer[32];
+		std::snprintf(
+			Buffer,
+			sizeof(Buffer),
+			"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ",
+			Utc.tm_year + 1900,
+			Utc.tm_mon + 1,
+			Utc.tm_mday,
+			Utc.tm_hour,
+			Utc.tm_min,
+			Utc.tm_sec,
+			Millis);
+		return Buffer;
+	}
+
+	bool OneOf(const std::string& Value, const char* const* Allowed, size_t Count)
+	{
+		for (size_t Index = 0; Index < Count; ++Index)
+		{
+			if (Value == Allowed[Index])
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	std::string RecordArray(const std::vector<std::string>& Records)
+	{
+		std::vector<std::pair<std::string, std::string>> Entries;
+		for (const std::string& Json : Records)
+		{
+			std::string Id;
+			FindStringField(Json, "id", Id);
+			std::string Created;
+			FindStringField(Json, "created", Created);
+			Entries.emplace_back(Created + Id, Json);
+		}
+		std::sort(Entries.begin(), Entries.end());
+		std::string List = "[";
+		for (size_t Index = 0; Index < Entries.size(); ++Index)
+		{
+			if (Index > 0)
+			{
+				List += ",";
+			}
+			List += Entries[Index].second;
+		}
+		List += "]";
+		return List;
 	}
 }

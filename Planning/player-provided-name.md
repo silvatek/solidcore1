@@ -1,6 +1,6 @@
 # Player-provided names for companies and strongholds
 
-Status: New
+Status: Ready
 
 ## Story
 
@@ -20,7 +20,7 @@ The stronghold name page and the company-name page accept those characters, so t
 - The API rejects a company name or a stronghold name that is not valid. The game patches that name through the API.
 - A new company has an empty name. That empty name is valid until the game requires a company name. Once a name is required, it stays required.
 - By the time the company reaches Dragongate, including by portal, the ability to set the company name has been unlocked.
-- Dragongate is not locked by a missing company name. Arriving at Dragongate sets a default name when the company has none. The company has a name before it leaves through Dragongate.
+- Dragongate is not locked by a missing company name. Arriving at Dragongate sets a default name when the company has none. After arriving at Dragongate, the company name exists. Later stories can rely on that name being available. The company has a name before it leaves through Dragongate.
 - The API rejects a patch that sets the company name to empty.
 - This story introduces a company-name page. A name panel at the company stronghold opens that page. The player names the company there, and the game patches that name through the API. The page may check the rules itself. That check is a convenience, and it uses the same check as the other player-provided names.
 - The stronghold name page accepts letters, digits, spaces, hyphens, and apostrophes. Enter keeps a name the API accepts. The page may check the rules itself. That check is a convenience. The API's validation is the one that matters.
@@ -34,4 +34,4 @@ The stronghold name page and the company-name page accept those characters, so t
 - The short-term name panel is at the company stronghold. The exact place does not matter.
 - An NPC with a desk in the stronghold, who lets the player name things, is later work. This story does not add that NPC.
 - The exact moment the ability to set the company name unlocks does not matter. It is already unlocked when the company reaches Dragongate, including by portal. A company name is not useful until the company has companions.
-- The default name set on arrival at Dragongate does not matter. The company needs a name before leaving through Dragongate, because that is when a world may start allowing more than one company.
+- The default name set on arrival at Dragongate does not matter. After arriving at Dragongate, the company name exists, so later stories can rely on it being available. The company needs a name before leaving through Dragongate, because that is when a world may start allowing more than one company.

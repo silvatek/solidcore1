@@ -1,5 +1,7 @@
 #pragma once
 
+#include "JsonObject.h"
+
 #include <filesystem>
 #include <mutex>
 #include <string>
@@ -19,8 +21,12 @@ namespace JsonStore
 	std::filesystem::path RecordDirectory(const char* Folder, const std::string& ParentId);
 	std::string LoadRecord(const char* Folder, const std::string& Id);
 	std::string LoadRecord(const char* Folder, const std::string& ParentId, const std::string& Id);
+	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& Id);
+	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& ParentId, const std::string& Id);
 	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json);
 	bool SaveRecord(const char* Folder, const std::string& ParentId, const std::string& Id, const std::string& Json);
+	bool SaveObject(const char* Folder, const std::string& Id, JsonApi::JsonObject& Object);
+	bool SaveObject(const char* Folder, const std::string& ParentId, const std::string& Id, JsonApi::JsonObject& Object);
 	std::vector<std::string> ListRecords(const char* Folder);
 	std::vector<std::string> ListRecords(const char* Folder, const std::string& ParentId);
 	std::string ReadFile(const std::filesystem::path& File);

@@ -1,4 +1,5 @@
 #include "JsonStore.h"
+#include "JsonApi.h"
 
 #include <rpc.h>
 
@@ -49,6 +50,33 @@ namespace
 			Records.push_back(Json);
 		}
 		return Records;
+	}
+
+	JsonApi::JsonObject ObjectFromText(const std::string& Json)
+	{
+		JsonApi::JsonObject Object;
+		if (Json.empty())
+		{
+			Object.Status = JsonApi::JsonObjectStatus::Missing;
+			return Object;
+		}
+		Object.Parse(Json);
+		return Object;
+	}
+
+	bool StampObject(JsonApi::JsonObject& Object)
+	{
+		if (!Object.Valid)
+		{
+			return false;
+		}
+		const std::string Now = JsonApi::TimestampNow();
+		if (!Object.Has("created"))
+		{
+			Object.SetString("created", Now);
+		}
+		Object.SetString("modified", Now);
+		return true;
 	}
 }
 
@@ -135,6 +163,16 @@ namespace JsonStore
 		return ReadFile(RecordDirectory(Folder, ParentId) / (Id + ".json"));
 	}
 
+	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& Id)
+	{
+		return ObjectFromText(LoadRecord(Folder, Id));
+	}
+
+	JsonApi::JsonObject LoadObject(const char* Folder, const std::string& ParentId, const std::string& Id)
+	{
+		return ObjectFromText(LoadRecord(Folder, ParentId, Id));
+	}
+
 	bool SaveRecord(const char* Folder, const std::string& Id, const std::string& Json)
 	{
 		return WriteJsonFile(RecordDirectory(Folder), Id, Json);
@@ -147,6 +185,24 @@ namespace JsonStore
 			return false;
 		}
 		return WriteJsonFile(RecordDirectory(Folder, ParentId), Id, Json);
+	}
+
+	bool SaveObject(const char* Folder, const std::string& Id, JsonApi::JsonObject& Object)
+	{
+		if (!StampObject(Object))
+		{
+			return false;
+		}
+		return SaveRecord(Folder, Id, Object.Text());
+	}
+
+	bool SaveObject(const char* Folder, const std::string& ParentId, const std::string& Id, JsonApi::JsonObject& Object)
+	{
+		if (!StampObject(Object))
+		{
+			return false;
+		}
+		return SaveRecord(Folder, ParentId, Id, Object.Text());
 	}
 
 	std::vector<std::string> ListRecords(const char* Folder)

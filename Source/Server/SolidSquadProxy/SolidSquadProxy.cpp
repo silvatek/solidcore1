@@ -1,5 +1,6 @@
 #include "SolidSquadProxy.h"
 #include "JsonApi.h"
+#include "JsonObject.h"
 #include "JsonStore.h"
 #include "SolidSquadProxyBuildId.h"
 
@@ -365,21 +366,20 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 		const auto Found = Request.path_params.find("id");
 		const std::string Id = Found == Request.path_params.end() ? std::string() : Found->second;
-		const std::string Json = JsonStore::LoadRecord("squads", Id);
-		if (Json.empty())
+		JsonApi::JsonObject Stored = JsonStore::LoadObject("squads", Id);
+		if (Stored.Status == JsonApi::JsonObjectStatus::Missing)
 		{
 			Response.status = 404;
-			Response.set_content(ErrorJson("squad not found"), "application/json");
+			Response.set_content(ErrorJson(std::string("squads/") + Id + " not found"), "application/json");
 			return;
 		}
-		JsonApi::JsonObject Stored;
-		JsonApi::JsonObject Body;
-		if (!Stored.Parse(Json))
+		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
 		{
 			Response.status = 500;
-			Response.set_content(ErrorJson("could not disband the squad"), "application/json");
+			Response.set_content(ErrorJson("could not save the squad"), "application/json");
 			return;
 		}
+		JsonApi::JsonObject Body;
 		if (!Body.Parse(Request.body)
 			|| !Body.RequireOnly({ "status" })
 			|| !Body.RequireValue("status", { "active", "disbanded" }))
@@ -390,42 +390,30 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		const std::string Status = Body.GetString("status");
 		const std::string CompanyId = Stored.GetString("companyId");
-		const std::string Now = JsonApi::TimestampNow();
-		if (!Stored.Patch(Body))
+		Stored.Patch(Body);
+		if (!JsonStore::SaveObject("squads", Id, Stored))
 		{
 			Response.status = 500;
-			Response.set_content(ErrorJson("could not disband the squad"), "application/json");
+			Response.set_content(ErrorJson("could not save the squad"), "application/json");
 			return;
 		}
-		Stored.SetString("modified", Now);
-		const std::string Updated = Stored.Text();
-		if (Updated.empty() || !JsonStore::SaveRecord("squads", Id, Updated))
+		if (Status == "disbanded" && !CompanyId.empty())
 		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not disband the squad"), "application/json");
-			return;
-		}
-		if (!CompanyId.empty())
-		{
-			std::string Company = JsonStore::LoadRecord("companies", CompanyId);
-			std::string SquadId;
-			if (Status == "disbanded"
-				&& !Company.empty()
-				&& JsonApi::FindStringField(Company, "squadId", SquadId)
-				&& SquadId == Id)
+			JsonApi::JsonObject Company = JsonStore::LoadObject("companies", CompanyId);
+			if (Company.Status == JsonApi::JsonObjectStatus::Ready
+				&& Company.GetString("squadId") == Id)
 			{
-				Company = JsonApi::RemoveStringField(Company, "squadId");
-				Company = JsonApi::SetStringField(Company, "modified", Now);
-				if (Company.empty() || !JsonStore::SaveRecord("companies", CompanyId, Company))
+				Company.Remove("squadId");
+				if (!JsonStore::SaveObject("companies", CompanyId, Company))
 				{
 					Response.status = 500;
-					Response.set_content(ErrorJson("could not disband the squad"), "application/json");
+					Response.set_content(ErrorJson("could not save the squad"), "application/json");
 					return;
 				}
 			}
 		}
 		Response.status = 200;
-		Response.set_content(Updated, "application/json");
+		Response.set_content(Stored.Text(), "application/json");
 	});
 
 	Server->Get("/build", [](const httplib::Request&, httplib::Response& Response)

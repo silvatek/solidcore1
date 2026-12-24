@@ -150,23 +150,33 @@ namespace JsonApi
 			Out = JsonField();
 			if (Text[At] == '"')
 			{
-				Out.Kind = JsonFieldKind::String;
-				return ParseString(Text, At, Out.String);
+				std::string Value;
+				if (!ParseString(Text, At, Value))
+				{
+					return false;
+				}
+				Out = JsonField::FromString(Value);
+				return true;
 			}
 			if (Text[At] == '{')
 			{
-				Out.Kind = JsonFieldKind::Object;
-				Out.Object = std::make_unique<JsonObject>();
-				return ParseObjectFields(Text, At, *Out.Object);
+				JsonObject Nested;
+				if (!ParseObjectFields(Text, At, Nested))
+				{
+					return false;
+				}
+				Out = JsonField::FromObject(Nested);
+				return true;
 			}
 			if (Text[At] == '[')
 			{
-				Out.Kind = JsonFieldKind::List;
+				std::vector<JsonField> Items;
 				++At;
 				SkipSpace(Text, At);
 				if (At < Text.size() && Text[At] == ']')
 				{
 					++At;
+					Out = JsonField::FromList(Items);
 					return true;
 				}
 				while (At < Text.size())
@@ -176,7 +186,7 @@ namespace JsonApi
 					{
 						return false;
 					}
-					Out.List.push_back(std::move(Item));
+					Items.push_back(std::move(Item));
 					SkipSpace(Text, At);
 					if (At >= Text.size())
 					{
@@ -185,6 +195,7 @@ namespace JsonApi
 					if (Text[At] == ']')
 					{
 						++At;
+						Out = JsonField::FromList(Items);
 						return true;
 					}
 					if (Text[At] != ',')
@@ -197,21 +208,19 @@ namespace JsonApi
 			}
 			if (Text.compare(At, 4, "true") == 0)
 			{
-				Out.Kind = JsonFieldKind::Bool;
-				Out.Bool = true;
+				Out = JsonField::FromBool(true);
 				At += 4;
 				return true;
 			}
 			if (Text.compare(At, 5, "false") == 0)
 			{
-				Out.Kind = JsonFieldKind::Bool;
-				Out.Bool = false;
+				Out = JsonField::FromBool(false);
 				At += 5;
 				return true;
 			}
 			if (Text.compare(At, 4, "null") == 0)
 			{
-				Out.Kind = JsonFieldKind::Null;
+				Out = JsonField::FromNull();
 				At += 4;
 				return true;
 			}
@@ -220,8 +229,7 @@ namespace JsonApi
 			{
 				return false;
 			}
-			Out.Kind = JsonFieldKind::Number;
-			Out.Number = Text.substr(Start, At - Start);
+			Out = JsonField::FromNumber(Text.substr(Start, At - Start));
 			return true;
 		}
 	}
@@ -261,15 +269,79 @@ namespace JsonApi
 		return *this;
 	}
 
+	JsonField JsonField::FromString(const std::string& Value)
+	{
+		JsonField Field;
+		Field.Kind = JsonFieldKind::String;
+		Field.String = Value;
+		return Field;
+	}
+
+	JsonField JsonField::FromBool(bool Value)
+	{
+		JsonField Field;
+		Field.Kind = JsonFieldKind::Bool;
+		Field.Bool = Value;
+		return Field;
+	}
+
+	JsonField JsonField::FromNumber(double Value)
+	{
+		char Buffer[64];
+		std::snprintf(Buffer, sizeof(Buffer), "%.17g", Value);
+		return FromNumber(std::string(Buffer));
+	}
+
+	JsonField JsonField::FromNumber(const std::string& Value)
+	{
+		JsonField Field;
+		Field.Kind = JsonFieldKind::Number;
+		Field.Number = Value;
+		return Field;
+	}
+
+	JsonField JsonField::FromNull()
+	{
+		JsonField Field;
+		Field.Kind = JsonFieldKind::Null;
+		return Field;
+	}
+
+	JsonField JsonField::FromObject(const JsonObject& Value)
+	{
+		JsonField Field;
+		Field.Kind = JsonFieldKind::Object;
+		Field.Object = std::make_unique<JsonObject>(Value);
+		return Field;
+	}
+
+	JsonField JsonField::FromList(const std::vector<JsonField>& Items)
+	{
+		JsonField Field;
+		Field.Kind = JsonFieldKind::List;
+		Field.List = Items;
+		return Field;
+	}
+
 	void JsonObject::MarkReady()
 	{
 		Valid = true;
 		Status = JsonObjectStatus::Ready;
 	}
 
-	const JsonField* JsonObject::Find(const char* Key) const
+	const JsonField* JsonObject::GetField(const char* Key) const
 	{
 		const auto Found = Fields.find(Key);
+		if (Found == Fields.end())
+		{
+			return nullptr;
+		}
+		return &Found->second;
+	}
+
+	JsonField* JsonObject::GetField(const char* Key)
+	{
+		auto Found = Fields.find(Key);
 		if (Found == Fields.end())
 		{
 			return nullptr;
@@ -346,12 +418,12 @@ namespace JsonApi
 
 	bool JsonObject::Has(const char* Key) const
 	{
-		return Fields.find(Key) != Fields.end();
+		return GetField(Key) != nullptr;
 	}
 
 	std::string JsonObject::GetString(const char* Key) const
 	{
-		const JsonField* Field = Find(Key);
+		const JsonField* Field = GetField(Key);
 		if (!Field || Field->Kind != JsonFieldKind::String)
 		{
 			return {};
@@ -361,7 +433,7 @@ namespace JsonApi
 
 	bool JsonObject::GetNumber(const char* Key, double& Out) const
 	{
-		const JsonField* Field = Find(Key);
+		const JsonField* Field = GetField(Key);
 		if (!Field || Field->Kind != JsonFieldKind::Number || Field->Number.empty())
 		{
 			return false;
@@ -378,7 +450,7 @@ namespace JsonApi
 
 	bool JsonObject::GetObject(const char* Key, JsonObject& Out) const
 	{
-		const JsonField* Field = Find(Key);
+		const JsonField* Field = GetField(Key);
 		if (!Field || Field->Kind != JsonFieldKind::Object || !Field->Object)
 		{
 			return false;
@@ -404,30 +476,19 @@ namespace JsonApi
 
 	void JsonObject::SetString(const char* Key, const std::string& Value)
 	{
-		JsonField Field;
-		Field.Kind = JsonFieldKind::String;
-		Field.String = Value;
-		Fields[Key] = std::move(Field);
+		Fields[Key] = JsonField::FromString(Value);
 		MarkReady();
 	}
 
 	void JsonObject::SetBool(const char* Key, bool Value)
 	{
-		JsonField Field;
-		Field.Kind = JsonFieldKind::Bool;
-		Field.Bool = Value;
-		Fields[Key] = std::move(Field);
+		Fields[Key] = JsonField::FromBool(Value);
 		MarkReady();
 	}
 
 	void JsonObject::SetNumber(const char* Key, double Value)
 	{
-		JsonField Field;
-		Field.Kind = JsonFieldKind::Number;
-		char Buffer[64];
-		std::snprintf(Buffer, sizeof(Buffer), "%.17g", Value);
-		Field.Number = Buffer;
-		Fields[Key] = std::move(Field);
+		Fields[Key] = JsonField::FromNumber(Value);
 		MarkReady();
 	}
 
@@ -437,34 +498,25 @@ namespace JsonApi
 		{
 			return false;
 		}
-		auto Found = Fields.find(FieldName);
-		if (Found == Fields.end())
+		JsonField* Field = GetField(FieldName);
+		if (!Field)
 		{
-			JsonField Field;
-			Field.Kind = JsonFieldKind::List;
-			JsonField Item;
-			Item.Kind = JsonFieldKind::String;
-			Item.String = Value;
-			Field.List.push_back(std::move(Item));
-			Fields[FieldName] = std::move(Field);
+			Fields[FieldName] = JsonField::FromList({ JsonField::FromString(Value) });
 			MarkReady();
 			return true;
 		}
-		if (Found->second.Kind != JsonFieldKind::List)
+		if (Field->Kind != JsonFieldKind::List)
 		{
 			return false;
 		}
-		for (const JsonField& Item : Found->second.List)
+		for (const JsonField& Item : Field->List)
 		{
 			if (Item.Kind == JsonFieldKind::String && Item.String == Value)
 			{
 				return true;
 			}
 		}
-		JsonField Item;
-		Item.Kind = JsonFieldKind::String;
-		Item.String = Value;
-		Found->second.List.push_back(std::move(Item));
+		Field->List.push_back(JsonField::FromString(Value));
 		MarkReady();
 		return true;
 	}
@@ -566,7 +618,7 @@ namespace JsonApi
 
 	bool JsonObject::RequireIntegerValue(const char* FieldName) const
 	{
-		const JsonField* Field = Find(FieldName);
+		const JsonField* Field = GetField(FieldName);
 		if (!Valid || !Field || Field->Kind != JsonFieldKind::Number || Field->Number.empty())
 		{
 			return false;
@@ -602,7 +654,7 @@ namespace JsonApi
 
 	bool JsonObject::IsValidPPN(const char* FieldName, bool AllowEmpty) const
 	{
-		const JsonField* Field = Find(FieldName);
+		const JsonField* Field = GetField(FieldName);
 		if (!Valid || !Field || Field->Kind != JsonFieldKind::String)
 		{
 			return false;

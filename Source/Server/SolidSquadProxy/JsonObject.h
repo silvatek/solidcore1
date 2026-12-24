@@ -51,6 +51,14 @@ namespace JsonApi
 		JsonField(JsonField&& Other) noexcept = default;
 		JsonField& operator=(JsonField&& Other) noexcept = default;
 		~JsonField() = default;
+
+		static JsonField FromString(const std::string& Value);
+		static JsonField FromBool(bool Value);
+		static JsonField FromNumber(double Value);
+		static JsonField FromNumber(const std::string& Value);
+		static JsonField FromNull();
+		static JsonField FromObject(const JsonObject& Value);
+		static JsonField FromList(const std::vector<JsonField>& Items = {});
 	};
 
 	/**
@@ -62,6 +70,8 @@ namespace JsonApi
 		JsonObjectStatus Status = JsonObjectStatus::Unparseable;
 		bool Parse(const std::string& Text);
 		bool Has(const char* Key) const;
+		const JsonField* GetField(const char* Key) const;
+		JsonField* GetField(const char* Key);
 		std::string GetString(const char* Key) const;
 		bool GetNumber(const char* Key, double& Out) const;
 		bool GetObject(const char* Key, JsonObject& Out) const;
@@ -87,7 +97,6 @@ namespace JsonApi
 
 	private:
 		void MarkReady();
-		const JsonField* Find(const char* Key) const;
 		std::map<std::string, JsonField> Fields;
 	};
 }

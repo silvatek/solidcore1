@@ -7,9 +7,9 @@
  * SQUAD_PROXY_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SQUAD_PROXY_BUILD_ID
-#define SQUAD_PROXY_BUILD_ID "SQ1-0036"
+#define SQUAD_PROXY_BUILD_ID "SQ1-0037"
 #endif
 
 #ifndef SQUAD_PROXY_BUILD_NOTE
-#define SQUAD_PROXY_BUILD_NOTE "JsonObject stores a map of JsonFields."
+#define SQUAD_PROXY_BUILD_NOTE "JsonObject looks up fields with GetField, and JsonField has factories."
 #endif

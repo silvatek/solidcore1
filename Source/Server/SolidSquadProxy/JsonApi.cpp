@@ -1,11 +1,16 @@
 #include "JsonApi.h"
 
+#include <httplib.h>
+
 #include <algorithm>
 #include <cctype>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <iostream>
+#include <random>
 #include <utility>
 
 namespace
@@ -507,5 +512,82 @@ namespace JsonApi
 		}
 		List += "]";
 		return List;
+	}
+
+	std::string NewErrorId()
+	{
+		std::random_device Device;
+		std::mt19937 Generator(Device());
+		std::uniform_int_distribution<std::uint32_t> Dist;
+		char Buffer[9];
+		std::snprintf(Buffer, sizeof(Buffer), "%08x", Dist(Generator));
+		return Buffer;
+	}
+
+	std::string ErrorJson(const std::string& ApiMessage, const std::string& ErrorId)
+	{
+		JsonObject Body;
+		Body.SetString("error", ApiMessage);
+		Body.SetString("errorId", ErrorId);
+		return Body.Text();
+	}
+
+	std::string PathParam(const httplib::Request& Request, const char* Name)
+	{
+		const auto Found = Request.path_params.find(Name);
+		if (Found == Request.path_params.end())
+		{
+			return {};
+		}
+		return Found->second;
+	}
+
+	void JsonResponse(httplib::Response& Response, const JsonObject& Object, int Status)
+	{
+		JsonResponse(Response, Object.Text(), Status);
+	}
+
+	void JsonResponse(httplib::Response& Response, const std::string& Json, int Status)
+	{
+		Response.status = Status;
+		Response.set_content(Json, "application/json");
+	}
+
+	void ErrorResponse(
+		httplib::Response& Response,
+		int Status,
+		const std::string& ApiMessage,
+		const char* LogMessage)
+	{
+		const std::string ErrorId = NewErrorId();
+		const std::string Logged =
+			(LogMessage == nullptr || LogMessage[0] == '\0') ? ApiMessage : std::string(LogMessage);
+		std::cerr << ErrorId << " " << Logged << std::endl;
+		Response.status = Status;
+		Response.set_content(ErrorJson(ApiMessage, ErrorId), "application/json");
+	}
+
+	void SetErrorResponse(
+		httplib::Response& Response,
+		const JsonObject& Object,
+		const char* Folder,
+		const std::string& Id)
+	{
+		if (Object.Status == JsonObjectStatus::Missing)
+		{
+			ErrorResponse(Response, 404, std::string(Folder) + "/" + Id + " not found");
+			return;
+		}
+		if (Object.Status == JsonObjectStatus::Conflict)
+		{
+			ErrorResponse(Response, 409, std::string(Folder) + "/" + Id + " changed");
+			return;
+		}
+		if (Object.Status == JsonObjectStatus::Failed)
+		{
+			ErrorResponse(Response, 500, std::string("could not save ") + Folder + "/" + Id);
+			return;
+		}
+		ErrorResponse(Response, 500, std::string("could not read ") + Folder + "/" + Id);
 	}
 }

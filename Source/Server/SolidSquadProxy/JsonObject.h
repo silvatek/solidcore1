@@ -2,7 +2,7 @@
 
 #include <initializer_list>
 #include <map>
-#include <set>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -19,6 +19,38 @@ namespace JsonApi
 		Unparseable,
 		Failed,
 		Conflict
+	};
+
+	struct JsonObject;
+
+	enum class JsonFieldKind
+	{
+		String,
+		Bool,
+		Number,
+		Null,
+		Object,
+		List
+	};
+
+	/**
+	 * One JSON value. A field can be a scalar, a nested object, or a list of fields.
+	 */
+	struct JsonField
+	{
+		JsonFieldKind Kind = JsonFieldKind::Null;
+		std::string String;
+		bool Bool = false;
+		std::string Number;
+		std::unique_ptr<JsonObject> Object;
+		std::vector<JsonField> List;
+
+		JsonField() = default;
+		JsonField(const JsonField& Other);
+		JsonField& operator=(const JsonField& Other);
+		JsonField(JsonField&& Other) noexcept = default;
+		JsonField& operator=(JsonField&& Other) noexcept = default;
+		~JsonField() = default;
 	};
 
 	/**
@@ -54,11 +86,8 @@ namespace JsonApi
 		std::string Text() const;
 
 	private:
-		void ClearValue(const std::string& Key);
 		void MarkReady();
-		std::set<std::string> Keys;
-		std::map<std::string, std::string> Strings;
-		std::map<std::string, bool> Bools;
-		std::map<std::string, std::string> Values;
+		const JsonField* Find(const char* Key) const;
+		std::map<std::string, JsonField> Fields;
 	};
 }

@@ -8,20 +8,280 @@
 
 namespace JsonApi
 {
+	namespace
+	{
+		void AppendEscaped(std::string& Out, const std::string& Value)
+		{
+			Out += "\"";
+			for (const char Character : Value)
+			{
+				if (Character == '"' || Character == '\\')
+				{
+					Out += "\\";
+				}
+				else if (Character == '\n')
+				{
+					Out += "\\n";
+				}
+				else if (Character == '\r')
+				{
+					Out += "\\r";
+				}
+				else if (Character == '\t')
+				{
+					Out += "\\t";
+				}
+				else
+				{
+					Out += Character;
+				}
+			}
+			Out += "\"";
+		}
+
+		std::string FieldText(const JsonField& Field)
+		{
+			if (Field.Kind == JsonFieldKind::String)
+			{
+				std::string Out;
+				AppendEscaped(Out, Field.String);
+				return Out;
+			}
+			if (Field.Kind == JsonFieldKind::Bool)
+			{
+				return Field.Bool ? "true" : "false";
+			}
+			if (Field.Kind == JsonFieldKind::Number)
+			{
+				return Field.Number;
+			}
+			if (Field.Kind == JsonFieldKind::Object && Field.Object)
+			{
+				return Field.Object->Text();
+			}
+			if (Field.Kind == JsonFieldKind::List)
+			{
+				std::string Out = "[";
+				for (size_t Index = 0; Index < Field.List.size(); ++Index)
+				{
+					if (Index > 0)
+					{
+						Out += ",";
+					}
+					Out += FieldText(Field.List[Index]);
+				}
+				Out += "]";
+				return Out;
+			}
+			return "null";
+		}
+
+		bool ParseField(const std::string& Text, size_t& At, JsonField& Out);
+
+		bool ParseObjectFields(const std::string& Text, size_t& At, JsonObject& Out)
+		{
+			if (At >= Text.size() || Text[At] != '{')
+			{
+				return false;
+			}
+			++At;
+			SkipSpace(Text, At);
+			if (At < Text.size() && Text[At] == '}')
+			{
+				++At;
+				return Out.Parse("{}");
+			}
+			std::string Body = "{";
+			bool Any = false;
+			while (At < Text.size())
+			{
+				std::string Key;
+				if (!ParseString(Text, At, Key))
+				{
+					return false;
+				}
+				SkipSpace(Text, At);
+				if (At >= Text.size() || Text[At] != ':')
+				{
+					return false;
+				}
+				++At;
+				JsonField Field;
+				if (!ParseField(Text, At, Field))
+				{
+					return false;
+				}
+				if (Any)
+				{
+					Body += ",";
+				}
+				Any = true;
+				AppendEscaped(Body, Key);
+				Body += ":";
+				Body += FieldText(Field);
+				SkipSpace(Text, At);
+				if (At >= Text.size())
+				{
+					return false;
+				}
+				if (Text[At] == '}')
+				{
+					++At;
+					Body += "}";
+					return Out.Parse(Body);
+				}
+				if (Text[At] != ',')
+				{
+					return false;
+				}
+				++At;
+				SkipSpace(Text, At);
+			}
+			return false;
+		}
+
+		bool ParseField(const std::string& Text, size_t& At, JsonField& Out)
+		{
+			SkipSpace(Text, At);
+			if (At >= Text.size())
+			{
+				return false;
+			}
+			Out = JsonField();
+			if (Text[At] == '"')
+			{
+				Out.Kind = JsonFieldKind::String;
+				return ParseString(Text, At, Out.String);
+			}
+			if (Text[At] == '{')
+			{
+				Out.Kind = JsonFieldKind::Object;
+				Out.Object = std::make_unique<JsonObject>();
+				return ParseObjectFields(Text, At, *Out.Object);
+			}
+			if (Text[At] == '[')
+			{
+				Out.Kind = JsonFieldKind::List;
+				++At;
+				SkipSpace(Text, At);
+				if (At < Text.size() && Text[At] == ']')
+				{
+					++At;
+					return true;
+				}
+				while (At < Text.size())
+				{
+					JsonField Item;
+					if (!ParseField(Text, At, Item))
+					{
+						return false;
+					}
+					Out.List.push_back(std::move(Item));
+					SkipSpace(Text, At);
+					if (At >= Text.size())
+					{
+						return false;
+					}
+					if (Text[At] == ']')
+					{
+						++At;
+						return true;
+					}
+					if (Text[At] != ',')
+					{
+						return false;
+					}
+					++At;
+				}
+				return false;
+			}
+			if (Text.compare(At, 4, "true") == 0)
+			{
+				Out.Kind = JsonFieldKind::Bool;
+				Out.Bool = true;
+				At += 4;
+				return true;
+			}
+			if (Text.compare(At, 5, "false") == 0)
+			{
+				Out.Kind = JsonFieldKind::Bool;
+				Out.Bool = false;
+				At += 5;
+				return true;
+			}
+			if (Text.compare(At, 4, "null") == 0)
+			{
+				Out.Kind = JsonFieldKind::Null;
+				At += 4;
+				return true;
+			}
+			const size_t Start = At;
+			if (!SkipValue(Text, At))
+			{
+				return false;
+			}
+			Out.Kind = JsonFieldKind::Number;
+			Out.Number = Text.substr(Start, At - Start);
+			return true;
+		}
+	}
+
+	JsonField::JsonField(const JsonField& Other)
+		: Kind(Other.Kind)
+		, String(Other.String)
+		, Bool(Other.Bool)
+		, Number(Other.Number)
+		, List(Other.List)
+	{
+		if (Other.Object)
+		{
+			Object = std::make_unique<JsonObject>(*Other.Object);
+		}
+	}
+
+	JsonField& JsonField::operator=(const JsonField& Other)
+	{
+		if (this == &Other)
+		{
+			return *this;
+		}
+		Kind = Other.Kind;
+		String = Other.String;
+		Bool = Other.Bool;
+		Number = Other.Number;
+		List = Other.List;
+		if (Other.Object)
+		{
+			Object = std::make_unique<JsonObject>(*Other.Object);
+		}
+		else
+		{
+			Object.reset();
+		}
+		return *this;
+	}
+
 	void JsonObject::MarkReady()
 	{
 		Valid = true;
 		Status = JsonObjectStatus::Ready;
 	}
 
+	const JsonField* JsonObject::Find(const char* Key) const
+	{
+		const auto Found = Fields.find(Key);
+		if (Found == Fields.end())
+		{
+			return nullptr;
+		}
+		return &Found->second;
+	}
+
 	bool JsonObject::Parse(const std::string& Text)
 	{
 		Valid = false;
 		Status = JsonObjectStatus::Unparseable;
-		Keys.clear();
-		Strings.clear();
-		Bools.clear();
-		Values.clear();
+		Fields.clear();
 		size_t At = 0;
 		SkipSpace(Text, At);
 		if (At >= Text.size() || Text[At] != '{')
@@ -53,36 +313,12 @@ namespace JsonApi
 				return false;
 			}
 			++At;
-			SkipSpace(Text, At);
-			ClearValue(Key);
-			Keys.insert(Key);
-			if (At < Text.size() && Text[At] == '"')
+			JsonField Field;
+			if (!ParseField(Text, At, Field))
 			{
-				std::string Value;
-				if (!ParseString(Text, At, Value))
-				{
-					return false;
-				}
-				Strings[Key] = Value;
+				return false;
 			}
-			else if (At < Text.size() && (Text[At] == 't' || Text[At] == 'f'))
-			{
-				const bool TrueValue = Text[At] == 't';
-				if (!SkipValue(Text, At))
-				{
-					return false;
-				}
-				Bools[Key] = TrueValue;
-			}
-			else
-			{
-				const size_t ValueStart = At;
-				if (!SkipValue(Text, At))
-				{
-					return false;
-				}
-				Values[Key] = Text.substr(ValueStart, At - ValueStart);
-			}
+			Fields[Key] = std::move(Field);
 			SkipSpace(Text, At);
 			if (At >= Text.size())
 			{
@@ -110,29 +346,29 @@ namespace JsonApi
 
 	bool JsonObject::Has(const char* Key) const
 	{
-		return Keys.find(Key) != Keys.end();
+		return Fields.find(Key) != Fields.end();
 	}
 
 	std::string JsonObject::GetString(const char* Key) const
 	{
-		const auto Found = Strings.find(Key);
-		if (Found == Strings.end())
+		const JsonField* Field = Find(Key);
+		if (!Field || Field->Kind != JsonFieldKind::String)
 		{
 			return {};
 		}
-		return Found->second;
+		return Field->String;
 	}
 
 	bool JsonObject::GetNumber(const char* Key, double& Out) const
 	{
-		const auto Found = Values.find(Key);
-		if (Found == Values.end() || Found->second.empty())
+		const JsonField* Field = Find(Key);
+		if (!Field || Field->Kind != JsonFieldKind::Number || Field->Number.empty())
 		{
 			return false;
 		}
 		char* End = nullptr;
-		const double Value = std::strtod(Found->second.c_str(), &End);
-		if (End == Found->second.c_str() || *End != '\0')
+		const double Value = std::strtod(Field->Number.c_str(), &End);
+		if (End == Field->Number.c_str() || *End != '\0')
 		{
 			return false;
 		}
@@ -142,55 +378,56 @@ namespace JsonApi
 
 	bool JsonObject::GetObject(const char* Key, JsonObject& Out) const
 	{
-		const auto Found = Values.find(Key);
-		if (Found == Values.end())
+		const JsonField* Field = Find(Key);
+		if (!Field || Field->Kind != JsonFieldKind::Object || !Field->Object)
 		{
 			return false;
 		}
-		return Out.Parse(Found->second);
-	}
-
-	void JsonObject::ClearValue(const std::string& Key)
-	{
-		Strings.erase(Key);
-		Bools.erase(Key);
-		Values.erase(Key);
+		Out = *Field->Object;
+		return Out.Valid;
 	}
 
 	void JsonObject::Remove(const char* Key)
 	{
-		Keys.erase(Key);
-		ClearValue(Key);
+		Fields.erase(Key);
 	}
 
 	std::vector<std::string> JsonObject::Names() const
 	{
-		return std::vector<std::string>(Keys.begin(), Keys.end());
+		std::vector<std::string> Out;
+		for (const auto& Field : Fields)
+		{
+			Out.push_back(Field.first);
+		}
+		return Out;
 	}
 
 	void JsonObject::SetString(const char* Key, const std::string& Value)
 	{
-		ClearValue(Key);
-		Keys.insert(Key);
-		Strings[Key] = Value;
+		JsonField Field;
+		Field.Kind = JsonFieldKind::String;
+		Field.String = Value;
+		Fields[Key] = std::move(Field);
 		MarkReady();
 	}
 
 	void JsonObject::SetBool(const char* Key, bool Value)
 	{
-		ClearValue(Key);
-		Keys.insert(Key);
-		Bools[Key] = Value;
+		JsonField Field;
+		Field.Kind = JsonFieldKind::Bool;
+		Field.Bool = Value;
+		Fields[Key] = std::move(Field);
 		MarkReady();
 	}
 
 	void JsonObject::SetNumber(const char* Key, double Value)
 	{
-		ClearValue(Key);
-		Keys.insert(Key);
+		JsonField Field;
+		Field.Kind = JsonFieldKind::Number;
 		char Buffer[64];
 		std::snprintf(Buffer, sizeof(Buffer), "%.17g", Value);
-		Values[Key] = Buffer;
+		Field.Number = Buffer;
+		Fields[Key] = std::move(Field);
 		MarkReady();
 	}
 
@@ -200,95 +437,34 @@ namespace JsonApi
 		{
 			return false;
 		}
-		std::vector<std::string> Items;
-		if (Has(FieldName))
+		auto Found = Fields.find(FieldName);
+		if (Found == Fields.end())
 		{
-			if (Strings.find(FieldName) != Strings.end() || Bools.find(FieldName) != Bools.end())
+			JsonField Field;
+			Field.Kind = JsonFieldKind::List;
+			JsonField Item;
+			Item.Kind = JsonFieldKind::String;
+			Item.String = Value;
+			Field.List.push_back(std::move(Item));
+			Fields[FieldName] = std::move(Field);
+			MarkReady();
+			return true;
+		}
+		if (Found->second.Kind != JsonFieldKind::List)
+		{
+			return false;
+		}
+		for (const JsonField& Item : Found->second.List)
+		{
+			if (Item.Kind == JsonFieldKind::String && Item.String == Value)
 			{
-				return false;
-			}
-			const auto Found = Values.find(FieldName);
-			if (Found == Values.end())
-			{
-				return false;
-			}
-			const std::string& Raw = Found->second;
-			size_t At = 0;
-			SkipSpace(Raw, At);
-			if (At >= Raw.size() || Raw[At] != '[')
-			{
-				return false;
-			}
-			++At;
-			SkipSpace(Raw, At);
-			if (At < Raw.size() && Raw[At] != ']')
-			{
-				while (At < Raw.size())
-				{
-					std::string Item;
-					if (!ParseString(Raw, At, Item))
-					{
-						return false;
-					}
-					Items.push_back(Item);
-					SkipSpace(Raw, At);
-					if (At >= Raw.size())
-					{
-						return false;
-					}
-					if (Raw[At] == ']')
-					{
-						break;
-					}
-					if (Raw[At] != ',')
-					{
-						return false;
-					}
-					++At;
-					SkipSpace(Raw, At);
-				}
-			}
-			if (At >= Raw.size() || Raw[At] != ']')
-			{
-				return false;
-			}
-			++At;
-			SkipSpace(Raw, At);
-			if (At != Raw.size())
-			{
-				return false;
-			}
-			for (const std::string& Item : Items)
-			{
-				if (Item == Value)
-				{
-					return true;
-				}
+				return true;
 			}
 		}
-		Items.push_back(Value);
-		std::string Raw = "[";
-		for (size_t Index = 0; Index < Items.size(); ++Index)
-		{
-			if (Index > 0)
-			{
-				Raw += ",";
-			}
-			Raw += "\"";
-			for (const char Character : Items[Index])
-			{
-				if (Character == '"' || Character == '\\')
-				{
-					Raw += "\\";
-				}
-				Raw += Character;
-			}
-			Raw += "\"";
-		}
-		Raw += "]";
-		ClearValue(FieldName);
-		Keys.insert(FieldName);
-		Values[FieldName] = Raw;
+		JsonField Item;
+		Item.Kind = JsonFieldKind::String;
+		Item.String = Value;
+		Found->second.List.push_back(std::move(Item));
 		MarkReady();
 		return true;
 	}
@@ -299,27 +475,9 @@ namespace JsonApi
 		{
 			return false;
 		}
-		for (const std::string& Key : Other.Keys)
+		for (const auto& Field : Other.Fields)
 		{
-			ClearValue(Key);
-			Keys.insert(Key);
-			const auto StringValue = Other.Strings.find(Key);
-			if (StringValue != Other.Strings.end())
-			{
-				Strings[Key] = StringValue->second;
-				continue;
-			}
-			const auto BoolValue = Other.Bools.find(Key);
-			if (BoolValue != Other.Bools.end())
-			{
-				Bools[Key] = BoolValue->second;
-				continue;
-			}
-			const auto RawValue = Other.Values.find(Key);
-			if (RawValue != Other.Values.end())
-			{
-				Values[Key] = RawValue->second;
-			}
+			Fields[Field.first] = Field.second;
 		}
 		return true;
 	}
@@ -346,14 +504,14 @@ namespace JsonApi
 		{
 			return false;
 		}
-		std::set<std::string> Allowed;
+		std::map<std::string, bool> Allowed;
 		for (const char* Name : FieldNames)
 		{
-			Allowed.insert(Name);
+			Allowed[Name] = true;
 		}
-		for (const std::string& Key : Keys)
+		for (const auto& Field : Fields)
 		{
-			if (Allowed.find(Key) == Allowed.end())
+			if (Allowed.find(Field.first) == Allowed.end())
 			{
 				return false;
 			}
@@ -408,16 +566,12 @@ namespace JsonApi
 
 	bool JsonObject::RequireIntegerValue(const char* FieldName) const
 	{
-		if (!Valid || !Has(FieldName))
+		const JsonField* Field = Find(FieldName);
+		if (!Valid || !Field || Field->Kind != JsonFieldKind::Number || Field->Number.empty())
 		{
 			return false;
 		}
-		const auto Found = Values.find(FieldName);
-		if (Found == Values.end() || Found->second.empty())
-		{
-			return false;
-		}
-		const std::string& Raw = Found->second;
+		const std::string& Raw = Field->Number;
 		size_t At = 0;
 		if (Raw[0] == '-')
 		{
@@ -448,11 +602,12 @@ namespace JsonApi
 
 	bool JsonObject::IsValidPPN(const char* FieldName, bool AllowEmpty) const
 	{
-		if (!Valid || !Has(FieldName) || Strings.find(FieldName) == Strings.end())
+		const JsonField* Field = Find(FieldName);
+		if (!Valid || !Field || Field->Kind != JsonFieldKind::String)
 		{
 			return false;
 		}
-		const std::string& Raw = Strings.find(FieldName)->second;
+		const std::string& Raw = Field->String;
 		size_t Start = 0;
 		size_t End = Raw.size();
 		while (Start < End && Raw[Start] == ' ')
@@ -489,64 +644,16 @@ namespace JsonApi
 	{
 		std::string Out = "{";
 		bool Any = false;
-		for (const std::string& Key : Keys)
+		for (const auto& Field : Fields)
 		{
 			if (Any)
 			{
 				Out += ",";
 			}
 			Any = true;
-			Out += "\"";
-			for (const char Character : Key)
-			{
-				if (Character == '"' || Character == '\\')
-				{
-					Out += "\\";
-				}
-				Out += Character;
-			}
-			Out += "\":";
-			const auto StringValue = Strings.find(Key);
-			if (StringValue != Strings.end())
-			{
-				Out += "\"";
-				for (const char Character : StringValue->second)
-				{
-					if (Character == '"' || Character == '\\')
-					{
-						Out += "\\";
-					}
-					else if (Character == '\n')
-					{
-						Out += "\\n";
-					}
-					else if (Character == '\r')
-					{
-						Out += "\\r";
-					}
-					else if (Character == '\t')
-					{
-						Out += "\\t";
-					}
-					else
-					{
-						Out += Character;
-					}
-				}
-				Out += "\"";
-				continue;
-			}
-			const auto BoolValue = Bools.find(Key);
-			if (BoolValue != Bools.end())
-			{
-				Out += BoolValue->second ? "true" : "false";
-				continue;
-			}
-			const auto RawValue = Values.find(Key);
-			if (RawValue != Values.end())
-			{
-				Out += RawValue->second;
-			}
+			AppendEscaped(Out, Field.first);
+			Out += ":";
+			Out += FieldText(Field.second);
 		}
 		Out += "}";
 		return Out;

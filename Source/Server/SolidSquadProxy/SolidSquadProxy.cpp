@@ -6,18 +6,46 @@
 
 #include <httplib.h>
 
+#include <cstdint>
+#include <cstdio>
 #include <iostream>
 #include <mutex>
+#include <random>
 #include <string>
 #include <vector>
 
 namespace
 {
-	std::string ErrorJson(const std::string& Message)
+	std::string NewErrorId()
+	{
+		std::random_device Device;
+		std::mt19937 Generator(Device());
+		std::uniform_int_distribution<std::uint32_t> Dist;
+		char Buffer[9];
+		std::snprintf(Buffer, sizeof(Buffer), "%08x", Dist(Generator));
+		return Buffer;
+	}
+
+	std::string ErrorJson(const std::string& ApiMessage, const std::string& ErrorId)
 	{
 		JsonApi::JsonObject Body;
-		Body.SetString("error", Message);
+		Body.SetString("error", ApiMessage);
+		Body.SetString("errorId", ErrorId);
 		return Body.Text();
+	}
+
+	void ErrorResponse(
+		httplib::Response& Response,
+		int Status,
+		const std::string& ApiMessage,
+		const char* LogMessage = nullptr)
+	{
+		const std::string ErrorId = NewErrorId();
+		const std::string Logged =
+			(LogMessage == nullptr || LogMessage[0] == '\0') ? ApiMessage : std::string(LogMessage);
+		std::cerr << ErrorId << " " << Logged << std::endl;
+		Response.status = Status;
+		Response.set_content(ErrorJson(ApiMessage, ErrorId), "application/json");
 	}
 
 	std::string PathParam(const httplib::Request& Request, const char* Name)
@@ -38,23 +66,20 @@ namespace
 	{
 		if (Object.Status == JsonApi::JsonObjectStatus::Missing)
 		{
-			Response.status = 404;
-			Response.set_content(ErrorJson(std::string(Folder) + "/" + Id + " not found"), "application/json");
+			ErrorResponse(Response, 404, std::string(Folder) + "/" + Id + " not found");
 			return;
 		}
 		if (Object.Status == JsonApi::JsonObjectStatus::Conflict)
 		{
-			Response.status = 409;
-			Response.set_content(ErrorJson(std::string(Folder) + "/" + Id + " changed"), "application/json");
+			ErrorResponse(Response, 409, std::string(Folder) + "/" + Id + " changed");
 			return;
 		}
-		Response.status = 500;
 		if (Object.Status == JsonApi::JsonObjectStatus::Failed)
 		{
-			Response.set_content(ErrorJson(std::string("could not save ") + Folder + "/" + Id), "application/json");
+			ErrorResponse(Response, 500, std::string("could not save ") + Folder + "/" + Id);
 			return;
 		}
-		Response.set_content(ErrorJson(std::string("could not read ") + Folder + "/" + Id), "application/json");
+		ErrorResponse(Response, 500, std::string("could not read ") + Folder + "/" + Id);
 	}
 
 	JsonApi::JsonObject PatchRecord(
@@ -127,8 +152,7 @@ namespace
 		const std::string Json = JsonStore::LoadRecord({ Folder, Id });
 		if (Json.empty())
 		{
-			Response.status = 404;
-			Response.set_content(ErrorJson(std::string(Folder) + "/" + Id + " not found"), "application/json");
+			ErrorResponse(Response, 404, std::string(Folder) + "/" + Id + " not found");
 			return;
 		}
 		Response.set_content(Json, "application/json");
@@ -149,8 +173,7 @@ namespace
 		{
 			Object.Valid = false;
 			Object.Status = JsonApi::JsonObjectStatus::Failed;
-			Response.status = 500;
-			Response.set_content(ErrorJson("Failed create in " + Path.Folder), "application/json");
+			ErrorResponse(Response, 500, "Failed create in " + Path.Folder);
 			return Object;
 		}
 		Response.status = 201;
@@ -203,8 +226,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			|| !Body.RequireOnly({ "status" })
 			|| !Body.RequireValue("status", { "active", "disbanded" }))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("squad patch is invalid"), "application/json");
+			ErrorResponse(Response, 400, "squad patch is invalid");
 			return;
 		}
 		JsonApi::JsonObject Stored = PatchRecord("squads", Id, Body);
@@ -237,14 +259,12 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			|| !Body.RequireAll({ "companyId" })
 			|| !Body.RequireIdValue("companyId"))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("squad json is invalid"), "application/json");
+			ErrorResponse(Response, 400, "squad json is invalid");
 			return;
 		}
 		if (!JsonStore::RecordExists({ "companies", Body.GetString("companyId") }))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("company not found"), "application/json");
+			ErrorResponse(Response, 400, "company not found");
 			return;
 		}
 		Body.SetString("status", "active");
@@ -279,20 +299,17 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true)
 			|| (Body.Has("companyName") && !Body.IsValidPPN("companyName", true)))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("company json is invalid"), "application/json");
+			ErrorResponse(Response, 400, "company json is invalid");
 			return;
 		}
 		if (!JsonStore::RecordExists({ "worlds", Body.GetString("worldId") }))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("world not found"), "application/json");
+			ErrorResponse(Response, 400, "world not found");
 			return;
 		}
 		if (!JsonStore::RecordExists({ "strongholds", Body.GetString("strongholdId") }))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("stronghold not found"), "application/json");
+			ErrorResponse(Response, 400, "stronghold not found");
 			return;
 		}
 		if (!Body.Has("companyName"))
@@ -310,8 +327,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			|| !Body.RequireOnly({ "name" })
 			|| !Body.RequireValue("name", { "Sam", "Alex", "Max", "Morgan", "Quinn" }))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("companion json is invalid"), "application/json");
+			ErrorResponse(Response, 400, "companion json is invalid");
 			return;
 		}
 		const std::string CompanionName = Body.GetString("name");
@@ -323,8 +339,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		}
 		if (!Company.AddStringItem("companions", CompanionName))
 		{
-			Response.status = 500;
-			Response.set_content(ErrorJson("could not save the company"), "application/json");
+			ErrorResponse(Response, 500, "could not save the company");
 			return;
 		}
 		if (!JsonStore::SaveObject({ "companies", Id }, Company))
@@ -346,8 +361,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true)
 			|| (Body.Has("companyName") && !Body.IsValidPPN("companyName")))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("company patch is invalid"), "application/json");
+			ErrorResponse(Response, 400, "company patch is invalid");
 			return;
 		}
 		JsonApi::JsonObject Stored = PatchRecord("companies", Id, Body);
@@ -377,8 +391,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" })
 			|| !Body.IsValidPPN("name"))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("stronghold json is invalid"), "application/json");
+			ErrorResponse(Response, 400, "stronghold json is invalid");
 			return;
 		}
 		SaveCreated(Response, { "strongholds" }, Body);
@@ -397,8 +410,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 				true)
 			|| (Body.Has("name") && !Body.IsValidPPN("name")))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("stronghold patch is invalid"), "application/json");
+			ErrorResponse(Response, 400, "stronghold patch is invalid");
 			return;
 		}
 		JsonApi::JsonObject Stored = PatchRecord("strongholds", Id, Body);
@@ -417,8 +429,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::string CompanyId = PathParam(Request, "companyId");
 		if (JsonStore::LoadRecord({ "companies", CompanyId }).empty())
 		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("company not found"), "application/json");
+			ErrorResponse(Response, 404, "company not found");
 			return;
 		}
 		Response.set_content(JournalList(CompanyId), "application/json");
@@ -430,8 +441,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		const std::string CompanyId = PathParam(Request, "companyId");
 		if (JsonStore::LoadRecord({ "companies", CompanyId }).empty())
 		{
-			Response.status = 404;
-			Response.set_content(ErrorJson("company not found"), "application/json");
+			ErrorResponse(Response, 404, "company not found");
 			return;
 		}
 		JsonApi::JsonObject Body;
@@ -443,8 +453,7 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 			|| !Body.RequireIntegerValue("minuteOfSession")
 			|| !Body.RequireIntegerValue("eventIndex"))
 		{
-			Response.status = 400;
-			Response.set_content(ErrorJson("journal entry is invalid"), "application/json");
+			ErrorResponse(Response, 400, "journal entry is invalid");
 			return;
 		}
 		SaveCreated(Response, { "journals", {}, CompanyId }, Body);

@@ -59,13 +59,27 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
 
         port = free_port()
         work = tempfile.TemporaryDirectory()
+        stderr_path = Path(work.name) / "proxy.stderr"
+        stderr_file = stderr_path.open("w", encoding="utf-8")
         process = subprocess.Popen(
             [str(executable()), str(port)],
             cwd=work.name,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=stderr_file,
         )
         url = f"http://127.0.0.1:{port}/health"
+        error_ids: list[str] = []
+
+        def read_error(error: urllib.error.HTTPError, status: int) -> dict:
+            self.assertEqual(error.code, status)
+            self.assertEqual(error.headers.get_content_type(), "application/json")
+            body = json.loads(error.read().decode("utf-8"))
+            self.assertIsInstance(body.get("error"), str)
+            self.assertTrue(body["error"])
+            self.assertRegex(body.get("errorId", ""), r"^[0-9a-f]{8}$")
+            error_ids.append(body["errorId"])
+            return body
+
         try:
             body = None
             deadline = time.monotonic() + 10
@@ -128,7 +142,11 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             with self.assertRaises(urllib.error.HTTPError) as missing_world:
                 urllib.request.urlopen(missing_world_url, timeout=1)
-            self.assertEqual(missing_world.exception.code, 404)
+            missing_world_body = read_error(missing_world.exception, 404)
+            self.assertEqual(
+                missing_world_body["error"],
+                "worlds/00000000-0000-0000-0000-000000000000 not found",
+            )
 
             strongholds_url = f"http://127.0.0.1:{port}/strongholds"
             stronghold_body = {"name": "The Cave", "type": "Dungeon", "size": "Meagre"}
@@ -206,7 +224,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             with self.assertRaises(urllib.error.HTTPError) as missing_company:
                 urllib.request.urlopen(missing_company_url, timeout=1)
-            self.assertEqual(missing_company.exception.code, 404)
+            read_error(missing_company.exception, 404)
 
             def reject_company(payload: dict, status: int) -> None:
                 request = urllib.request.Request(
@@ -217,7 +235,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 request.add_header("Content-Type", "application/json")
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(request, timeout=1)
-                self.assertEqual(error.exception.code, status)
+                read_error(error.exception, status)
 
             reject_company({**company_body, "id": "00000000-0000-0000-0000-000000000001"}, 400)
             reject_company({}, 400)
@@ -269,7 +287,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             missing_companion_request.add_header("Content-Type", "application/json")
             with self.assertRaises(urllib.error.HTTPError) as missing_companion:
                 urllib.request.urlopen(missing_companion_request, timeout=1)
-            self.assertEqual(missing_companion.exception.code, 404)
+            read_error(missing_companion.exception, 404)
 
             blank_companion = urllib.request.Request(
                 f"http://127.0.0.1:{port}/companies/{company['id']}/companions",
@@ -279,7 +297,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             blank_companion.add_header("Content-Type", "application/json")
             with self.assertRaises(urllib.error.HTTPError) as blank:
                 urllib.request.urlopen(blank_companion, timeout=1)
-            self.assertEqual(blank.exception.code, 400)
+            read_error(blank.exception, 400)
 
             def patch_company(payload: dict) -> dict:
                 request = urllib.request.Request(
@@ -340,7 +358,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 request.add_header("Content-Type", "application/json")
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(request, timeout=1)
-                self.assertEqual(error.exception.code, status)
+                read_error(error.exception, status)
 
             named = patch_company({"companyName": "Bob's Company"})
             self.assertEqual(named["companyName"], "Bob's Company")
@@ -362,7 +380,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 request.add_header("Content-Type", "application/json")
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(request, timeout=1)
-                self.assertEqual(error.exception.code, status)
+                read_error(error.exception, status)
 
             reject_stronghold({}, 400)
             reject_stronghold({"type": "Castle"}, 400)
@@ -385,6 +403,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                             json.load(response)
                         return
                     except urllib.error.HTTPError as error:
+                        read_error(error, error.code)
                         if error.code != 409:
                             errors.append(error)
                             return
@@ -406,6 +425,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                             json.load(response)
                         return
                     except urllib.error.HTTPError as error:
+                        read_error(error, error.code)
                         if error.code != 409:
                             errors.append(error)
                             return
@@ -503,7 +523,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 request.add_header("Content-Type", "application/json")
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(request, timeout=1)
-                self.assertEqual(error.exception.code, status)
+                read_error(error.exception, status)
 
             reject_entry({"id": "00000000-0000-0000-0000-000000000001", "text": "No"}, 400)
             reject_entry({"text": "Entered the cave", "type": "Stronghold"}, 400)
@@ -537,7 +557,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             )
             with self.assertRaises(urllib.error.HTTPError) as missing_entries:
                 urllib.request.urlopen(missing_journal, timeout=1)
-            self.assertEqual(missing_entries.exception.code, 404)
+            read_error(missing_entries.exception, 404)
             self.assertEqual(
                 sorted((game_data / "journals" / company["id"]).glob("*.json")),
                 sorted(
@@ -617,12 +637,12 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
             bad_status.add_header("Content-Type", "application/json")
             with self.assertRaises(urllib.error.HTTPError) as bad_patch:
                 urllib.request.urlopen(bad_status, timeout=1)
-            self.assertEqual(bad_patch.exception.code, 400)
+            read_error(bad_patch.exception, 400)
 
             missing_url = f"http://127.0.0.1:{port}/squads/00000000-0000-0000-0000-000000000000"
             with self.assertRaises(urllib.error.HTTPError) as missing:
                 urllib.request.urlopen(missing_url, timeout=1)
-            self.assertEqual(missing.exception.code, 404)
+            read_error(missing.exception, 404)
 
             def rejected(payload: dict, status: int) -> None:
                 request = urllib.request.Request(
@@ -633,7 +653,7 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 request.add_header("Content-Type", "application/json")
                 with self.assertRaises(urllib.error.HTTPError) as error:
                     urllib.request.urlopen(request, timeout=1)
-                self.assertEqual(error.exception.code, status)
+                read_error(error.exception, status)
 
             located_body = {
                 "companyId": company["id"],
@@ -669,12 +689,17 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 sorted((game_data / "squads").glob("*.json")),
                 sorted([saved, game_data / "squads" / f"{located['id']}.json"]),
             )
+            self.assertTrue(error_ids)
         finally:
             process.terminate()
             try:
                 process.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 process.kill()
+            stderr_file.close()
+            log = stderr_path.read_text(encoding="utf-8")
+            for error_id in error_ids:
+                self.assertRegex(log, rf"(?m)^{error_id} ")
             work.cleanup()
 
 

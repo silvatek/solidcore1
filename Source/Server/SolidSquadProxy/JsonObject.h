@@ -62,7 +62,7 @@ namespace JsonApi
 	};
 
 	/**
-	 * One JSON object. Parse fills the fields, callers assign fields, and Text writes the object out.
+	 * One JSON value at the root. Parse fills an object or an array, callers assign fields, and Text writes it out.
 	 */
 	struct JsonObject
 	{
@@ -94,9 +94,12 @@ namespace JsonApi
 		bool RequireIntegerValue(const char* FieldName) const;
 		bool RequireIdValue(const char* FieldName) const;
 		std::string Text() const;
+		static JsonObject FromList(const std::vector<JsonField>& Items = {});
 
 	private:
 		void MarkReady();
+		JsonFieldKind Root = JsonFieldKind::Object;
 		std::map<std::string, JsonField> Fields;
+		std::vector<JsonField> Items;
 	};
 }

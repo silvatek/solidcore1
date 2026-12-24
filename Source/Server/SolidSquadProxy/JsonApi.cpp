@@ -489,29 +489,31 @@ namespace JsonApi
 		return false;
 	}
 
-	std::string RecordArray(const std::vector<std::string>& Records)
+	JsonObject RecordArray(const std::vector<std::string>& Records)
 	{
-		std::vector<std::pair<std::string, std::string>> Entries;
+		std::vector<std::pair<std::string, JsonObject>> Entries;
 		for (const std::string& Json : Records)
 		{
-			std::string Id;
-			FindStringField(Json, "id", Id);
-			std::string Created;
-			FindStringField(Json, "created", Created);
-			Entries.emplace_back(Created + Id, Json);
-		}
-		std::sort(Entries.begin(), Entries.end());
-		std::string List = "[";
-		for (size_t Index = 0; Index < Entries.size(); ++Index)
-		{
-			if (Index > 0)
+			JsonObject Record;
+			if (!Record.Parse(Json))
 			{
-				List += ",";
+				continue;
 			}
-			List += Entries[Index].second;
+			Entries.emplace_back(Record.GetString("created") + Record.GetString("id"), Record);
 		}
-		List += "]";
-		return List;
+		std::sort(
+			Entries.begin(),
+			Entries.end(),
+			[](const std::pair<std::string, JsonObject>& Left, const std::pair<std::string, JsonObject>& Right)
+			{
+				return Left.first < Right.first;
+			});
+		std::vector<JsonField> Items;
+		for (const auto& Entry : Entries)
+		{
+			Items.push_back(JsonField::FromObject(Entry.second));
+		}
+		return JsonObject::FromList(Items);
 	}
 
 	std::string NewErrorId()

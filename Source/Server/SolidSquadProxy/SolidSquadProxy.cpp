@@ -111,12 +111,12 @@ namespace
 		return Object;
 	}
 
-	std::string JournalList(const std::string& CompanyId)
+	JsonApi::JsonObject JournalList(const std::string& CompanyId)
 	{
 		return JsonApi::RecordArray(JsonStore::ListRecords({ "journals", {}, CompanyId }));
 	}
 
-	std::string CompanyList()
+	JsonApi::JsonObject CompanyList()
 	{
 		std::vector<std::string> Records;
 		for (const std::string& Stored : JsonStore::ListRecords({ "companies" }))

@@ -329,6 +329,15 @@ namespace JsonApi
 		Status = JsonObjectStatus::Ready;
 	}
 
+	JsonObject JsonObject::FromList(const std::vector<JsonField>& Items)
+	{
+		JsonObject Object;
+		Object.Root = JsonFieldKind::List;
+		Object.Items = Items;
+		Object.MarkReady();
+		return Object;
+	}
+
 	const JsonField* JsonObject::GetField(const char* Key) const
 	{
 		const auto Found = Fields.find(Key);
@@ -353,9 +362,28 @@ namespace JsonApi
 	{
 		Valid = false;
 		Status = JsonObjectStatus::Unparseable;
+		Root = JsonFieldKind::Object;
 		Fields.clear();
+		Items.clear();
 		size_t At = 0;
 		SkipSpace(Text, At);
+		if (At < Text.size() && Text[At] == '[')
+		{
+			JsonField Field;
+			if (!ParseField(Text, At, Field) || Field.Kind != JsonFieldKind::List)
+			{
+				return false;
+			}
+			SkipSpace(Text, At);
+			if (At != Text.size())
+			{
+				return false;
+			}
+			Root = JsonFieldKind::List;
+			Items = std::move(Field.List);
+			MarkReady();
+			return true;
+		}
 		if (At >= Text.size() || Text[At] != '{')
 		{
 			return false;
@@ -694,6 +722,10 @@ namespace JsonApi
 
 	std::string JsonObject::Text() const
 	{
+		if (Root == JsonFieldKind::List)
+		{
+			return FieldText(JsonField::FromList(Items));
+		}
 		std::string Out = "{";
 		bool Any = false;
 		for (const auto& Field : Fields)

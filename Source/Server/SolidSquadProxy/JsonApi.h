@@ -28,7 +28,7 @@ namespace JsonApi
 	std::string OmitListFields(const std::string& Json);
 	std::string TimestampNow();
 	bool OneOf(const std::string& Value, const char* const* Allowed, size_t Count);
-	std::string RecordArray(const std::vector<std::string>& Records);
+	JsonObject RecordArray(const std::vector<std::string>& Records);
 	std::string PathParam(const httplib::Request& Request, const char* Name);
 	void JsonResponse(
 		httplib::Response& Response,

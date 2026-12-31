@@ -43,6 +43,14 @@ enum class ESolidTargetStrategy : uint8
 /**
  * One battle plan. The company catalog holds these.
  * Name, formation, spacing, aggression, and target strategy are what the plan is. The squad selects from that catalog.
+ * 
+ * - "Standard" battle plans are defined in game code.
+ * - "Custom" battle plans will be defined by the player, but aren't implemented yet.
+ * - A Company has a list of "available" battle plans; these can be standard or custom, and there is no limit to the number.
+ * - A Squad has a list of up to 8 "selected" battle plans, a strict subset of the company's available plans
+ * - One of the selected battle plans will be the "active" battle plan
+ * 
+ * Individual Standard battle plans, and the ability to create custom plans, are unlocked by completing storyline events.
  */
 class FSolidBattlePlan
 {

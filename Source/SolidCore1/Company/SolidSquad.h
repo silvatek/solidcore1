@@ -25,11 +25,17 @@ public:
 	void InitializeFromCompany(USolidCompany* InCompany);
 
 	/**
-	 * While fewer than eight plans are available, the keys are those plans in available order.
-	 * The active plan stays when it is still available. A locked active plan becomes the first key.
-	 * Eight or more available plans leave the keys as they are.
+	 * Put PlanId on the first empty key. A plan already on a key stays where it is.
+	 * No empty key leaves the plan available and unassigned.
+	 * When no key is active, the first assigned key becomes active.
 	 */
-	void SyncEnabledBattlePlans(USolidGameState& State);
+	void AssignBattlePlanToFreeKey(int32 PlanId);
+
+	/**
+	 * Clear every key that holds PlanId. A hole stays where that key was.
+	 * When the active plan is gone, the first assigned key becomes active.
+	 */
+	void UnassignBattlePlan(int32 PlanId);
 
 	USolidCompany* GetCompany() const { return Company; }
 

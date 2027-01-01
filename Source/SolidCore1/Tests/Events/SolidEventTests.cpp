@@ -5,6 +5,7 @@
 #include "SolidGameInstance.h"
 #include "SolidGameState.h"
 #include "Company/SolidCaptain.h"
+#include "Company/SolidCompany.h"
 #include "SolidHUD.h"
 #include "SolidGameMode.h"
 #include "Menus/SolidMessagePopup.h"
@@ -677,7 +678,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 bool FSolidEventsDrivenFromVillageTest::RunTest(const FString& Parameters)
 {
 	TestEqual(TEXT("two messages"), SolidMessages::DefinitionCount, 2);
-	TestEqual(TEXT("seven events"), SolidEvents::DefinitionCount, 7);
+	TestEqual(TEXT("eight events"), SolidEvents::DefinitionCount, 8);
 	int32 EnterTownCount = 0;
 	for (int32 Index = 0; Index < SolidEvents::DefinitionCount; ++Index)
 	{
@@ -829,22 +830,37 @@ bool FSolidEventsOrphanTitleTest::RunTest(const FString& Parameters)
 {
 	TestEqual(TEXT("Orphan"), FString(CaptainTitleName(ESolidCaptainTitle::Orphan)), FString(TEXT("Orphan")));
 
+	const SolidEvents::FEvent* StartEvent = SolidEventTestPrivate::FindEvent(TEXT("Game start"));
+	TestNotNull(TEXT("Game start is listed"), StartEvent);
+	if (StartEvent)
+	{
+		TestEqual(TEXT("Game start has two changes"), StartEvent->ChangeCount, 2);
+		TestEqual(
+			TEXT("Game start enables Starter"),
+			static_cast<uint8>(StartEvent->Changes[0].Kind),
+			static_cast<uint8>(SolidEvents::EChange::EnableBattlePlan));
+		TestEqual(
+			TEXT("Game start names Starter"),
+			FString(StartEvent->Changes[0].BattlePlanName ? StartEvent->Changes[0].BattlePlanName : TEXT("")),
+			FString(TEXT("Starter")));
+		TestEqual(
+			TEXT("Game start sets the title"),
+			static_cast<uint8>(StartEvent->Changes[1].Kind),
+			static_cast<uint8>(SolidEvents::EChange::CaptainTitle));
+		TestEqual(
+			TEXT("Game start names Orphan"),
+			FString(CaptainTitleName(StartEvent->Changes[1].Title)),
+			FString(CaptainTitleName(ESolidCaptainTitle::Orphan)));
+		TestTrue(
+			TEXT("Game start journal is Title Orphan"),
+			USolidJournal::Describe(*StartEvent).Contains(TEXT("Title Orphan")));
+	}
+
 	const SolidEvents::FEvent* IglinEvent = SolidEventTestPrivate::FindEvent(TEXT("Enter Iglin"));
 	TestNotNull(TEXT("Enter Iglin is listed"), IglinEvent);
 	if (IglinEvent)
 	{
-		TestEqual(TEXT("Iglin has one change"), IglinEvent->ChangeCount, 1);
-		TestEqual(
-			TEXT("Iglin sets the title"),
-			static_cast<uint8>(IglinEvent->Changes[0].Kind),
-			static_cast<uint8>(SolidEvents::EChange::CaptainTitle));
-		TestEqual(
-			TEXT("Iglin names Orphan"),
-			FString(CaptainTitleName(IglinEvent->Changes[0].Title)),
-			FString(CaptainTitleName(ESolidCaptainTitle::Orphan)));
-		TestTrue(
-			TEXT("Iglin journal is Title Orphan"),
-			USolidJournal::Describe(*IglinEvent).Contains(TEXT("Title Orphan")));
+		TestEqual(TEXT("Iglin has no changes"), IglinEvent->ChangeCount, 0);
 	}
 
 	const SolidEvents::FEvent* Driven = SolidEventTestPrivate::FindEvent(TEXT("Driven from the village"));
@@ -870,11 +886,18 @@ bool FSolidEventsOrphanTitleTest::RunTest(const FString& Parameters)
 	}
 
 	USolidGameState& State = *NewObject<USolidGameState>();
-	USolidCaptain& StateCaptain = *NewObject<USolidCaptain>();
+	USolidCompany& Company = *NewObject<USolidCompany>();
+	USolidCaptain& StateCaptain = *Company.GetCaptain();
 	TestEqual(TEXT("starts as Outcast"), FString(CaptainTitleName(StateCaptain.Title)), FString(CaptainTitleName(ESolidCaptainTitle::Outcast)));
+	const SolidEvents::FResult Started = SolidEvents::NotifyGameStart(State, StateCaptain);
+	TestTrue(TEXT("Game start fires"), Started.bFired);
+	TestTrue(TEXT("Game start sets the title"), Started.bSetTitle);
+	TestEqual(TEXT("Game start result is Orphan"), FString(CaptainTitleName(Started.CaptainTitle)), FString(CaptainTitleName(ESolidCaptainTitle::Orphan)));
+	TestEqual(TEXT("Game start state is Orphan"), FString(CaptainTitleName(StateCaptain.Title)), FString(CaptainTitleName(ESolidCaptainTitle::Orphan)));
+	TestTrue(TEXT("Game start enables Starter"), Company.FindBattlePlanIndexByName(TEXT("Starter")) != INDEX_NONE);
 	const SolidEvents::FResult Entered = SolidEvents::NotifyOccupiedTown(State, StateCaptain, 0);
-	TestTrue(TEXT("Iglin sets the title"), Entered.bSetTitle);
-	TestEqual(TEXT("Iglin result is Orphan"), FString(CaptainTitleName(Entered.CaptainTitle)), FString(CaptainTitleName(ESolidCaptainTitle::Orphan)));
+	TestTrue(TEXT("Iglin fires"), Entered.bFired);
+	TestFalse(TEXT("Iglin leaves the title"), Entered.bSetTitle);
 	TestEqual(TEXT("Iglin state is Orphan"), FString(CaptainTitleName(StateCaptain.Title)), FString(CaptainTitleName(ESolidCaptainTitle::Orphan)));
 
 	SolidEvents::NotifyCaptainKilled(State, StateCaptain);

@@ -1,4 +1,5 @@
 #include "Company/SolidCompany.h"
+#include "Company/SolidSquad.h"
 #include "Inventory/SolidItemType.h"
 #include "SolidBodyMesh.h"
 #include "SolidClipLocomotion.h"
@@ -36,6 +37,27 @@ USolidCaptain* USolidCompany::GetCaptain()
 		Captain = NewObject<USolidCaptain>(this, TEXT("Captain"));
 	}
 	return Captain;
+}
+
+USolidSquad* USolidCompany::EnsureSquad()
+{
+	if (!Squad)
+	{
+		Squad = NewObject<USolidSquad>(this, TEXT("Squad"));
+	}
+	return Squad;
+}
+
+void USolidCompany::EndLiveSquad()
+{
+	if (Squad)
+	{
+		KeptAssignedBattlePlanIds = Squad->GetAssignedBattlePlanIds();
+		KeptActiveAssignedSlot = Squad->GetActiveAssignedSlot();
+		KeptSelectedCompanions = Squad->GetSelectedCompanionIndices();
+		bHasKeptSquadDetails = true;
+		Squad = nullptr;
+	}
 }
 
 void USolidCompany::InitializeDefaultBattlePlans()
@@ -126,7 +148,7 @@ int32 USolidCompany::AddBattlePlan(const FSolidBattlePlan& Plan)
 	return AvailableBattlePlans.Add(Stored);
 }
 
-bool USolidCompany::UnlockBattlePlan(const FString& Name)
+bool USolidCompany::EnableBattlePlan(const FString& Name)
 {
 	if (FindBattlePlanIndexByName(Name) != INDEX_NONE)
 	{
@@ -149,7 +171,7 @@ bool USolidCompany::UnlockBattlePlan(const FString& Name)
 	return true;
 }
 
-bool USolidCompany::LockBattlePlan(const FString& Name)
+bool USolidCompany::DisableBattlePlan(const FString& Name)
 {
 	const int32 Index = FindBattlePlanIndexByName(Name);
 	if (Index == INDEX_NONE)

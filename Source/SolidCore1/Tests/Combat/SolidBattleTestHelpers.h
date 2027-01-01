@@ -25,7 +25,7 @@ namespace SolidBattleTestPrivate
 		USolidCompany* Company = Squad->GetCompany();
 		if (Company && Company->FindBattlePlanIndexByName(Name) == INDEX_NONE)
 		{
-			Company->UnlockBattlePlan(Name);
+			Company->EnableBattlePlan(Name);
 			const int32 Index = Company->FindBattlePlanIndexByName(Name);
 			if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
 			{
@@ -61,7 +61,7 @@ namespace SolidBattleTestPrivate
 		Squad->InitializeFromCompany(Company);
 		if (PlanName && PlanName[0] && Company->FindBattlePlanIndexByName(PlanName) == INDEX_NONE)
 		{
-			Company->UnlockBattlePlan(PlanName);
+			Company->EnableBattlePlan(PlanName);
 			const int32 Index = Company->FindBattlePlanIndexByName(PlanName);
 			if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
 			{

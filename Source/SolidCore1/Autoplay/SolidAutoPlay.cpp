@@ -1708,7 +1708,6 @@ bool FSolidAutoPlay::TickSelectBattlePlan(
 				*SessionCaptain,
 				SolidEvents::Change::EnableBattlePlan(Step.PlanName),
 				Result);
-			Squad->SyncEnabledBattlePlans(*State);
 			Slot = BattlePlanSlot(*Squad, Step.PlanName);
 		}
 		if (Slot == INDEX_NONE || !Mode.SelectBattlePlanSlot(Slot))

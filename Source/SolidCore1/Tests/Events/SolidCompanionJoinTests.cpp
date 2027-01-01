@@ -202,12 +202,7 @@ bool FSolidCompanionJoinTest::RunTest(const FString& Parameters)
 	}
 	auto EnterTown = [](FPlay& Play, const int32 TownId)
 	{
-		const SolidEvents::FResult Entered = SolidEvents::NotifyOccupiedTown(
-			*Play.State, *Play.Captain, TownId);
-		if (Entered.bFired)
-		{
-			Play.Squad->SyncEnabledBattlePlans(*Play.State);
-		}
+		SolidEvents::NotifyOccupiedTown(*Play.State, *Play.Captain, TownId);
 	};
 	EnterTown(Town, SolidTowns::Iglin);
 	TestEqual(TEXT("Iglin adds nobody"), Town.Company->GetCompanionCount(), 0);

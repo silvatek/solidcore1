@@ -203,17 +203,34 @@ void ApplyChange(
 			break;
 		}
 		SeedBattlePlans(State, *Company);
+		const int32 PlanIndex = Company->FindBattlePlanIndexByName(Change.BattlePlanName);
+		const FSolidBattlePlan* Known = PlanIndex != INDEX_NONE ? Company->GetBattlePlan(PlanIndex) : nullptr;
+		const int32 KnownId = Known ? Known->Id : 0;
+		USolidSquad* Squad = SquadFor(Captain);
 		if (Change.Kind == EChange::EnableBattlePlan)
 		{
-			if (!Company->UnlockBattlePlan(Change.BattlePlanName)
+			const bool bWasAvailable = PlanIndex != INDEX_NONE;
+			if (!Company->EnableBattlePlan(Change.BattlePlanName)
 				&& Company->FindBattlePlanIndexByName(Change.BattlePlanName) == INDEX_NONE)
 			{
 				break;
 			}
+			if (!bWasAvailable && Squad)
+			{
+				const int32 EnabledIndex = Company->FindBattlePlanIndexByName(Change.BattlePlanName);
+				if (const FSolidBattlePlan* Enabled = Company->GetBattlePlan(EnabledIndex))
+				{
+					Squad->AssignBattlePlanToFreeKey(Enabled->Id);
+				}
+			}
 		}
 		else
 		{
-			Company->LockBattlePlan(Change.BattlePlanName);
+			Company->DisableBattlePlan(Change.BattlePlanName);
+			if (Squad && KnownId != 0)
+			{
+				Squad->UnassignBattlePlan(KnownId);
+			}
 		}
 		break;
 	}
@@ -341,11 +358,7 @@ void RestoreAssignedBattlePlans(
 		}
 	}
 
-	if (Company->GetBattlePlanCount() < SolidBattleFormationSlots::MaxAssignedBattlePlans)
-	{
-		Squad.SyncEnabledBattlePlans(State);
-	}
-	else if (AssignedIndices.Num() > 0)
+	if (AssignedIndices.Num() > 0)
 	{
 		Squad.SetAssignedBattlePlans(AssignedIndices);
 	}
@@ -488,6 +501,28 @@ FResult NotifyCaptainKilled(
 	for (int32 Index = 0; Index < DefinitionCount; ++Index)
 	{
 		if (StoryEvents[Index].Trigger != ETrigger::CaptainDeath)
+		{
+			continue;
+		}
+		TryFireEvent(State, Captain, Index, When, Result);
+	}
+
+	Result.MaxSquadSize = State.MaxSquadSize;
+	return Result;
+}
+
+FResult NotifyGameStart(
+	USolidGameState& State,
+	USolidCaptain& Captain,
+	const FSolidWorldTime::FStamp& When)
+{
+	FResult Result;
+	Result.MaxSquadSize = State.MaxSquadSize;
+	Result.CaptainTitle = Captain.Title;
+
+	for (int32 Index = 0; Index < DefinitionCount; ++Index)
+	{
+		if (StoryEvents[Index].Trigger != ETrigger::GameStart)
 		{
 			continue;
 		}

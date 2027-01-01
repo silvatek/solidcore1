@@ -26,6 +26,7 @@ namespace SolidEvents
 	inline constexpr int32 MaxEvents = 16;
 
 	/** Stable ids. Eight hex digits. Requirements name these. */
+	inline constexpr const TCHAR* IdGameStart = TEXT("4d8f1a06");
 	inline constexpr const TCHAR* IdEnterIglin = TEXT("c4e1a7b2");
 	inline constexpr const TCHAR* IdKilledByMonsters = TEXT("e51b8c36");
 	inline constexpr const TCHAR* IdDrivenFromVillage = TEXT("8f3c2a17");
@@ -48,6 +49,8 @@ namespace SolidEvents
 		MessageClosed,
 		/** The captain died in a fight. */
 		CaptainDeath,
+		/** A new game has started. */
+		GameStart,
 	};
 
 	enum class EChange : uint8
@@ -70,9 +73,9 @@ namespace SolidEvents
 		EnableStrongholdSize,
 		/** Open the lair named by LairId. */
 		EnableLair,
-		/** Unlock one standard plan onto the company's available plans. The name is BattlePlanName. */
+		/** Enable one standard plan onto the company's available plans. The name is BattlePlanName. */
 		EnableBattlePlan,
-		/** Lock one available plan off the company. The name is BattlePlanName. */
+		/** Disable one available plan off the company. The name is BattlePlanName. */
 		DisableBattlePlan,
 		/** Copy the named companion from the global list onto the company. */
 		AddCompanion,
@@ -298,7 +301,7 @@ namespace SolidEvents
 			return With(Change::EnableBattlePlan(PlanName));
 		}
 
-		/** Unlock several standard plans onto the company's available plans. Each name is one change, in the order given. */
+		/** Enable several standard plans onto the company's available plans. Each name is one change, in the order given. */
 		template <typename... FurtherNames>
 		constexpr FEvent EnableBattlePlans(const TCHAR* PlanName, FurtherNames... Further) const
 		{
@@ -318,7 +321,7 @@ namespace SolidEvents
 			return With(Change::DisableBattlePlan(PlanName));
 		}
 
-		/** Lock several available plans off the company. Each name is one change, in the order given. */
+		/** Disable several available plans off the company. Each name is one change, in the order given. */
 		template <typename... FurtherNames>
 		constexpr FEvent DisableBattlePlans(const TCHAR* PlanName, FurtherNames... Further) const
 		{
@@ -415,6 +418,17 @@ namespace SolidEvents
 		Event.Id = Id;
 		Event.Name = Name;
 		Event.Trigger = ETrigger::CaptainDeath;
+		Event.Parameter = INDEX_NONE;
+		Event.Act = Act;
+		return Event;
+	}
+
+	inline constexpr FEvent OnGameStart(const TCHAR* Id, const TCHAR* Name, const int32 Act)
+	{
+		FEvent Event;
+		Event.Id = Id;
+		Event.Name = Name;
+		Event.Trigger = ETrigger::GameStart;
 		Event.Parameter = INDEX_NONE;
 		Event.Act = Act;
 		return Event;

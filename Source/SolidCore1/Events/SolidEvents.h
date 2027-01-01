@@ -14,8 +14,10 @@
 namespace SolidEvents
 {
 	inline const FEvent StoryEvents[] = {
-		EnterTown(IdEnterIglin, TEXT("Enter Iglin"), SolidTowns::Iglin, ACT_0)
+		OnGameStart(IdGameStart, TEXT("Game start"), ACT_0)
+			.EnableBattlePlan(TEXT("Starter"))
 			.SetPlayerTitle(ESolidCaptainTitle::Orphan),
+		EnterTown(IdEnterIglin, TEXT("Enter Iglin"), SolidTowns::Iglin, ACT_0),
 		OnCaptainDeath(IdKilledByMonsters, TEXT("Killed by monsters"), ACT_0)
 			.EnableCave()
 			.ClearInventory()

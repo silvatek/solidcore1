@@ -225,6 +225,12 @@ namespace SolidEvents
 		USolidCaptain& Captain,
 		const FSolidWorldTime::FStamp& When = FSolidWorldTime::FStamp());
 
+	/** Fires Game start once. Enables Starter and sets the title to Orphan. */
+	FResult NotifyGameStart(
+		USolidGameState& State,
+		USolidCaptain& Captain,
+		const FSolidWorldTime::FStamp& When = FSolidWorldTime::FStamp());
+
 	/**
 	 * Record one event as already fired, including its journal line and changes,
 	 * even when its requirements have not fired. A second call does nothing.

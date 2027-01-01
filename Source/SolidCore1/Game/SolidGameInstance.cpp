@@ -1343,10 +1343,10 @@ USolidCompany* USolidGameInstance::GetCompany()
 	if (!Company)
 	{
 		Company = NewObject<USolidCompany>(this, TEXT("Company"));
-		Company->InitializeDefaultBattlePlans();
 		Company->InitializeDefaultCharacterMeshes();
 		Company->InitializeDefaultCompanions();
 		Company->InitializeStartingStronghold();
+		SolidEvents::NotifyGameStart(*GetConfiguration(), *Company->GetCaptain());
 	}
 	return Company;
 }

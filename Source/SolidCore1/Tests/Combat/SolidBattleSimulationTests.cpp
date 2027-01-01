@@ -855,12 +855,12 @@ bool FSolidBattleDeathWakesTheCaptainTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Starter is off"), Company && SolidEvents::IsBattlePlanEnabled(*Company, TEXT("Starter")));
 	const FSolidBattlePlan* Active = Squad->GetActiveBattlePlan();
 	TestTrue(TEXT("the squad follows Attack"), Active && Active->Is(TEXT("Attack")));
-	TestEqual(TEXT("the journal records it once"), State->GetJournal()->Entries.Num(), 1);
+	TestEqual(TEXT("the journal records Game start and the death"), State->GetJournal()->Entries.Num(), 2);
 
 	const int32 Lines = State->GetJournal()->Entries.Num();
 	GameMode->AdvanceBattle(5.f, FVector::ZeroVector);
 	TestEqual(TEXT("a later tick does not record it again"), State->GetJournal()->Entries.Num(), Lines);
-	TestEqual(TEXT("Killed by monsters stays one record"), State->FiredOrder.Num(), 1);
+	TestEqual(TEXT("Game start and the death stay recorded once"), State->FiredOrder.Num(), 2);
 	return true;
 }
 

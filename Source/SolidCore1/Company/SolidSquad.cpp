@@ -38,61 +38,77 @@ void USolidSquad::InitializeFromCompany(USolidCompany* InCompany)
 	SelectedCompanionIndices.Reset();
 }
 
-void USolidSquad::SyncEnabledBattlePlans(USolidGameState& State)
+void USolidSquad::AssignBattlePlanToFreeKey(const int32 PlanId)
 {
-	if (!Company)
+	if (!Company || PlanId == INDEX_NONE || PlanId == 0 || !Company->GetBattlePlanById(PlanId))
 	{
 		return;
 	}
-	SolidEvents::SeedBattlePlans(State, *Company);
-
-	TArray<int32> Available;
-	for (int32 Index = 0; Index < Company->GetBattlePlanCount(); ++Index)
+	if (AssignedBattlePlanIds.Num() < SolidBattleFormationSlots::MaxAssignedBattlePlans)
 	{
-		if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
+		AssignedBattlePlanIds.SetNum(SolidBattleFormationSlots::MaxAssignedBattlePlans);
+		for (int32 Slot = 0; Slot < AssignedBattlePlanIds.Num(); ++Slot)
 		{
-			Available.Add(Plan->Id);
+			if (AssignedBattlePlanIds[Slot] == 0)
+			{
+				AssignedBattlePlanIds[Slot] = INDEX_NONE;
+			}
 		}
 	}
-	if (Available.Num() >= SolidBattleFormationSlots::MaxAssignedBattlePlans)
+	for (const int32 AssignedId : AssignedBattlePlanIds)
 	{
-		return;
+		if (AssignedId == PlanId)
+		{
+			return;
+		}
 	}
-
-	const FSolidBattlePlan* Active = GetActiveBattlePlan();
-	const FString ActiveName = Active ? Active->Name : FString();
-	const bool bHadActive = Active != nullptr;
-	SetAssignedBattlePlans(Available);
-	if (!bHadActive)
-	{
-		return;
-	}
-
-	int32 Keep = INDEX_NONE;
 	for (int32 Slot = 0; Slot < SolidBattleFormationSlots::MaxAssignedBattlePlans; ++Slot)
 	{
-		const FSolidBattlePlan* Plan = GetAssignedBattlePlan(Slot);
-		if (Plan && Plan->Is(ActiveName))
+		if (AssignedBattlePlanIds[Slot] == INDEX_NONE || AssignedBattlePlanIds[Slot] == 0)
 		{
-			Keep = Slot;
+			AssignedBattlePlanIds[Slot] = PlanId;
 			break;
 		}
 	}
-	if (Keep == INDEX_NONE)
+	if (!GetActiveBattlePlan())
 	{
 		for (int32 Slot = 0; Slot < SolidBattleFormationSlots::MaxAssignedBattlePlans; ++Slot)
 		{
 			if (GetAssignedBattlePlan(Slot))
 			{
-				Keep = Slot;
+				SelectAssignedSlot(Slot);
 				break;
 			}
 		}
 	}
-	if (Keep != INDEX_NONE)
+}
+
+void USolidSquad::UnassignBattlePlan(const int32 PlanId)
+{
+	if (PlanId == INDEX_NONE || PlanId == 0)
 	{
-		SelectAssignedSlot(Keep);
+		return;
 	}
+	for (int32& AssignedId : AssignedBattlePlanIds)
+	{
+		if (AssignedId == PlanId)
+		{
+			AssignedId = INDEX_NONE;
+		}
+	}
+	if (GetActiveBattlePlan())
+	{
+		return;
+	}
+	for (int32 Slot = 0; Slot < SolidBattleFormationSlots::MaxAssignedBattlePlans; ++Slot)
+	{
+		if (GetAssignedBattlePlan(Slot))
+		{
+			SelectAssignedSlot(Slot);
+			return;
+		}
+	}
+	ActiveAssignedSlot = INDEX_NONE;
 }
 
 int32 USolidSquad::GetAssignedCount() const

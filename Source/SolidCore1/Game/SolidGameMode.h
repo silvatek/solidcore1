@@ -106,7 +106,7 @@ public:
 
 	/** The game instance's company. Null when the instance is missing. */
 	USolidCompany* GetCompany() const;
-	USolidSquad* GetSquad() const { return Squad; }
+	USolidSquad* GetSquad() const;
 
 	/**
 	 * The fight underway. Null until a monster detects the captain.
@@ -297,8 +297,6 @@ protected:
 	/** Fire Enter Iglin if needed, then Enter Relion and Enter Dragongate, and field the squad. */
 	void FireParadeEvents();
 	void EnsureCompanion();
-	/** Keys follow the enabled plans while fewer than eight are on. */
-	void SyncBattlePlans();
 	void EnsureVegetation();
 	void ChooseForagePiles(const USolidTerrainMap* Map);
 	void ChooseMonsters(const USolidTerrainMap* Map);

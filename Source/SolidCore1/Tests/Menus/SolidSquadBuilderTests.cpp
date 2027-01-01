@@ -83,9 +83,9 @@ bool FSolidSquadBuilderDragTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("squad"), Squad);
 	Squad->InitializeFromCompany(Company);
 	SolidCompanionTest::SeedCompanyCompanions(Company);
-	Company->UnlockBattlePlan(TEXT("Attack"));
-	Company->UnlockBattlePlan(TEXT("Defend"));
-	Company->UnlockBattlePlan(TEXT("Parade"));
+	Company->EnableBattlePlan(TEXT("Attack"));
+	Company->EnableBattlePlan(TEXT("Defend"));
+	Company->EnableBattlePlan(TEXT("Parade"));
 	TArray<int32> Assigned = Squad->GetAssignedBattlePlanIds();
 	Assigned.SetNum(SolidBattleFormationSlots::MaxAssignedBattlePlans);
 	for (const TCHAR* Name : { TEXT("Attack"), TEXT("Defend"), TEXT("Parade") })
@@ -347,13 +347,13 @@ bool FSolidSquadBuilderScrollTest::RunTest(const FString& Parameters)
 		Companion.Vocation = (Index % 2 == 0) ? ESolidVocation::Mage : ESolidVocation::Warrior;
 		Company->AddCompanion(Companion);
 	}
-	Company->UnlockBattlePlan(TEXT("Attack"));
-	Company->UnlockBattlePlan(TEXT("Defend"));
-	Company->UnlockBattlePlan(TEXT("Parade"));
-	Company->UnlockBattlePlan(TEXT("Line"));
-	Company->UnlockBattlePlan(TEXT("Column"));
-	Company->UnlockBattlePlan(TEXT("Tight mob"));
-	Company->UnlockBattlePlan(TEXT("Loose mob"));
+	Company->EnableBattlePlan(TEXT("Attack"));
+	Company->EnableBattlePlan(TEXT("Defend"));
+	Company->EnableBattlePlan(TEXT("Parade"));
+	Company->EnableBattlePlan(TEXT("Line"));
+	Company->EnableBattlePlan(TEXT("Column"));
+	Company->EnableBattlePlan(TEXT("Tight mob"));
+	Company->EnableBattlePlan(TEXT("Loose mob"));
 
 	const int32 MaxSquad = Company->GetCompanionCount();
 	SolidSquadBuilder::FView View;

@@ -7,6 +7,7 @@
 #include "Strongholds/SolidStronghold.h"
 
 class USkeletalMesh;
+class USolidSquad;
 
 #include "SolidCompany.generated.h"
 
@@ -162,7 +163,7 @@ namespace SolidCompanions
 
 /**
  * Company — available battle plans and every companion the squad may field.
- * Owns the captain and the active stronghold. The game instance holds one company for the play session.
+ * Owns the captain, the live squad, and the active stronghold. The game instance holds one company for the play session.
  */
 UCLASS()
 class SOLIDCORE1_API USolidCompany : public UObject
@@ -175,6 +176,23 @@ public:
 	 * Title, occupied town, and sight unlocks live here.
 	 */
 	USolidCaptain* GetCaptain();
+
+	/** The live squad. Null while the captain is inside a stronghold. OpenLevel keeps this object. */
+	USolidSquad* GetSquad() const { return Squad; }
+
+	/** Create the live squad on this company when none is held. */
+	USolidSquad* EnsureSquad();
+
+	/**
+	 * End the live squad and keep its assigned plans, active key, and selected companions.
+	 * The kept details are the draft for the next squad.
+	 */
+	void EndLiveSquad();
+
+	bool HasKeptSquadDetails() const { return bHasKeptSquadDetails; }
+	const TArray<int32>& GetKeptAssignedBattlePlanIds() const { return KeptAssignedBattlePlanIds; }
+	int32 GetKeptActiveAssignedSlot() const { return KeptActiveAssignedSlot; }
+	const TArray<int32>& GetKeptSelectedCompanions() const { return KeptSelectedCompanions; }
 
 	/** Seed Starter once. A company that already has available plans is left as it is. */
 	void InitializeDefaultBattlePlans();
@@ -211,10 +229,10 @@ public:
 	int32 AddBattlePlan(const FSolidBattlePlan& Plan);
 
 	/** Copy that standard plan onto AvailableBattlePlans when it is not already there. */
-	bool UnlockBattlePlan(const FString& Name);
+	bool EnableBattlePlan(const FString& Name);
 
 	/** Remove that plan from AvailableBattlePlans. */
-	bool LockBattlePlan(const FString& Name);
+	bool DisableBattlePlan(const FString& Name);
 
 	/** Append a companion to the company catalog; returns the company index. */
 	int32 AddCompanion(const FSolidCompanion& Companion);
@@ -251,6 +269,14 @@ public:
 protected:
 	UPROPERTY()
 	TObjectPtr<USolidCaptain> Captain;
+
+	UPROPERTY()
+	TObjectPtr<USolidSquad> Squad;
+
+	bool bHasKeptSquadDetails = false;
+	TArray<int32> KeptAssignedBattlePlanIds;
+	int32 KeptActiveAssignedSlot = 0;
+	TArray<int32> KeptSelectedCompanions;
 
 	/** Not a UPROPERTY: FSolidBattlePlan is a plain class. */
 	TArray<FSolidBattlePlan> AvailableBattlePlans;

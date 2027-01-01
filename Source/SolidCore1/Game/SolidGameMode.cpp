@@ -331,23 +331,29 @@ void ASolidGameMode::EnsureCompanyAndSquad()
 	Company->InitializeDefaultCharacterMeshes();
 	Company->InitializeDefaultCompanions();
 
-	if (!Squad)
+	if (IsInStronghold())
 	{
-		Squad = NewObject<USolidSquad>(this, TEXT("Squad"));
-		// Bind once. InitializeFromCompany activates F1 and leaves the squad
-		// boxes empty, and the enter-town timer calls this every 0.1s.
-		Squad->InitializeFromCompany(Company);
-		SyncBattlePlans();
+		Squad = nullptr;
+		return;
 	}
+	if (USolidSquad* Held = Company->GetSquad())
+	{
+		Squad = Held;
+		return;
+	}
+	Squad = Company->EnsureSquad();
+	// Bind once. InitializeFromCompany activates F1 and leaves the squad
+	// boxes empty, and the enter-town timer calls this every 0.1s.
+	Squad->InitializeFromCompany(Company);
 }
 
-void ASolidGameMode::SyncBattlePlans()
+USolidSquad* ASolidGameMode::GetSquad() const
 {
-	USolidGameState* State = GetConfiguration();
-	if (Squad && State)
+	if (const USolidCompany* Company = GetCompany())
 	{
-		Squad->SyncEnabledBattlePlans(*State);
+		return Company->GetSquad();
 	}
+	return Squad;
 }
 
 namespace
@@ -426,6 +432,11 @@ void ASolidGameMode::BeginPlay()
 
 	if (IsInStronghold())
 	{
+		if (USolidCompany* Company = GetCompany())
+		{
+			Company->EndLiveSquad();
+		}
+		Squad = nullptr;
 		if (USolidGameInstance* Game = GetGameInstance<USolidGameInstance>())
 		{
 			Game->ClearSquadPlaceWait();
@@ -874,6 +885,11 @@ void ASolidGameMode::EnterStronghold()
 	GetConfiguration()->GetJournal()->RememberStronghold(When, /*bEnter=*/true);
 	UE_LOG(LogSolid, Warning, TEXT("Journal: %s  %s"), *FSolidWorldTime().Format(When), SolidStronghold::EnterLabel);
 	SaveTravelSession(/*bInStronghold=*/true);
+	if (Company)
+	{
+		Company->EndLiveSquad();
+	}
+	Squad = nullptr;
 	if (USolidGameInstance* Game = GetGameInstance<USolidGameInstance>())
 	{
 		Game->DisbandSquad();
@@ -891,6 +907,11 @@ void ASolidGameMode::ResumeStrongholdVisit()
 	}
 
 	SaveTravelSession(/*bInStronghold=*/true);
+	if (USolidCompany* Company = GetCompany())
+	{
+		Company->EndLiveSquad();
+	}
+	Squad = nullptr;
 	UE_LOG(LogSolid, Warning, TEXT("Resume stronghold visit"));
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::EnterStrongholdOptions());
 }
@@ -1177,7 +1198,6 @@ void ASolidGameMode::NoteTownEntry(const int32 TownId)
 			GetConfiguration()->MaxSquadSize,
 			CaptainTitleName(SessionCaptain->Title),
 			Result.bRepairBridge ? TEXT("repaired") : TEXT("unchanged"));
-		SyncBattlePlans();
 	}
 
 	if (Result.bRepairBridge)
@@ -1251,10 +1271,6 @@ void ASolidGameMode::WakeFromBattleDeath()
 	const SolidEvents::FResult Result = SolidEvents::NotifyCaptainKilled(*State, *Captain, WorldStamp());
 	UE_LOG(LogSolid, Warning, TEXT("Event: battle death. Killed by monsters %s."),
 		Result.bFired ? TEXT("fired") : TEXT("already recorded"));
-	if (Result.bFired)
-	{
-		SyncBattlePlans();
-	}
 	PresentEventResult(Result);
 }
 
@@ -1272,7 +1288,6 @@ void ASolidGameMode::NoteMessageClosed(const TCHAR* MessageId)
 		UE_LOG(LogSolid, Warning, TEXT("Event: message %s closed. Stronghold %s."),
 			MessageId ? MessageId : TEXT(""),
 			Result.bEnterStronghold ? TEXT("entered") : TEXT("unchanged"));
-		SyncBattlePlans();
 	}
 	PresentEventResult(Result);
 }
@@ -1429,7 +1444,6 @@ void ASolidGameMode::RunDebugShot()
 {
 	EnsureCompanyAndSquad();
 	FireParadeEvents();
-	SyncBattlePlans();
 
 	if (Squad)
 	{
@@ -1621,7 +1635,6 @@ bool ASolidGameMode::TeleportSquadToTunnelMouth(const TCHAR EndMarker)
 		if (Result.bFired)
 		{
 			UE_LOG(LogSolid, Warning, TEXT("Event: Driven from the village recorded by the tunnel portal."));
-			SyncBattlePlans();
 		}
 		if (ASolidCharacter* Landed = FindCaptain(GetWorld()))
 		{

@@ -650,16 +650,21 @@ bool FSolidBattlePlanEmptyKeyTest::RunTest(const FString& Parameters)
 	Squad->InitializeFromCompany(Company);
 
 	const int32 TightSlot = SolidBattlePlanTestPrivate::FindAssignedSlot(Squad, TEXT("Tight mob"));
-	const int32 TightIndex = SolidBattlePlanTestPrivate::FindCompanyPlan(Company, TEXT("Tight mob"));
+	const FSolidBattlePlan* TightPlan = SolidBattlePlanTestPrivate::FindPlan(Company, TEXT("Tight mob"));
 	const int32 ColumnSlot = SolidBattlePlanTestPrivate::FindAssignedSlot(Squad, TEXT("Column"));
 	const int32 LooseSlot = SolidBattlePlanTestPrivate::FindAssignedSlot(Squad, TEXT("Loose mob"));
 	TestTrue(TEXT("tight mob is on a key"), TightSlot != INDEX_NONE);
+	TestNotNull(TEXT("tight mob plan"), TightPlan);
 	TestTrue(TEXT("column is on a key"), ColumnSlot != INDEX_NONE);
 	TestTrue(TEXT("loose mob is on a key"), LooseSlot != INDEX_NONE);
+	if (!TightPlan)
+	{
+		return false;
+	}
 
 	SolidSquadBuilder::FDrag Drag;
 	Drag.Kind = SolidSquadBuilder::EDrag::Plan;
-	Drag.Index = TightIndex;
+	Drag.Index = TightPlan->Id;
 	Drag.Slot = TightSlot;
 	SolidSquadBuilder::FHit Hit;
 	Hit.Kind = SolidSquadBuilder::EHit::PlansBox;
@@ -688,12 +693,17 @@ bool FSolidBattlePlanParadeOtherKeyTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("squad"), Squad);
 
 	const int32 FiredBefore = GameMode->GetConfiguration()->FiredOrder.Num();
-	const int32 ParadeIndex = SolidBattlePlanTestPrivate::FindCompanyPlan(GameMode->GetCompany(), TEXT("Parade"));
+	const FSolidBattlePlan* ParadePlan = SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Parade"));
 	const int32 ParadeSlot = SolidBattlePlanTestPrivate::SlotForPlan(Squad, TEXT("Parade"));
+	TestNotNull(TEXT("parade plan"), ParadePlan);
 	TestTrue(TEXT("parade has a key"), ParadeSlot != INDEX_NONE && ParadeSlot != 5);
+	if (!ParadePlan)
+	{
+		return false;
+	}
 	SolidSquadBuilder::FDrag Drag;
 	Drag.Kind = SolidSquadBuilder::EDrag::Plan;
-	Drag.Index = ParadeIndex;
+	Drag.Index = ParadePlan->Id;
 	Drag.Slot = ParadeSlot;
 	SolidSquadBuilder::FHit Hit;
 	Hit.Kind = SolidSquadBuilder::EHit::KeyBox;

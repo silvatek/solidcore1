@@ -22,6 +22,26 @@ namespace SolidBattleTestPrivate
 		{
 			return;
 		}
+		USolidCompany* Company = Squad->GetCompany();
+		if (Company && Company->FindBattlePlanIndexByName(Name) == INDEX_NONE)
+		{
+			Company->UnlockBattlePlan(Name);
+			const int32 Index = Company->FindBattlePlanIndexByName(Name);
+			if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
+			{
+				TArray<int32> Ids = Squad->GetAssignedBattlePlanIds();
+				Ids.SetNum(SolidBattleFormationSlots::MaxAssignedBattlePlans);
+				for (int32& Slot : Ids)
+				{
+					if (Slot == INDEX_NONE)
+					{
+						Slot = Plan->Id;
+						break;
+					}
+				}
+				Squad->SetAssignedBattlePlans(Ids);
+			}
+		}
 		for (int32 Slot = 0; Slot < SolidBattleFormationSlots::MaxAssignedBattlePlans; ++Slot)
 		{
 			const FSolidBattlePlan* Plan = Squad->GetAssignedBattlePlan(Slot);

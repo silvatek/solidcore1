@@ -353,7 +353,7 @@ void RestoreAssignedBattlePlans(
 	FString ActiveName;
 	if (bActive && AssignedIndices.IsValidIndex(ActiveSlot))
 	{
-		if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(AssignedIndices[ActiveSlot]))
+		if (const FSolidBattlePlan* Plan = Company->GetBattlePlanById(AssignedIndices[ActiveSlot]))
 		{
 			ActiveName = Plan->Name;
 		}

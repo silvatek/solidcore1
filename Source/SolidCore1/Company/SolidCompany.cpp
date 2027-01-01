@@ -10,54 +10,7 @@ namespace
 {
 	void AddDefaultBattlePlans(TArray<FSolidBattlePlan>& Plans)
 	{
-		Plans.Add({
-			TEXT("Starter"),
-			ESolidBattleFormation::Line,
-			ESolidBattleSpacing::Standard,
-			ESolidAggression::Attack,
-			ESolidTargetStrategy::Random});
-		Plans.Add({
-			TEXT("Attack"),
-			ESolidBattleFormation::Mob,
-			ESolidBattleSpacing::Standard,
-			ESolidAggression::Attack,
-			ESolidTargetStrategy::Random});
-		Plans.Add({
-			TEXT("Defend"),
-			ESolidBattleFormation::Line,
-			ESolidBattleSpacing::Standard,
-			ESolidAggression::Retreat,
-			ESolidTargetStrategy::Random});
-		Plans.Add({
-			TEXT("Parade"),
-			ESolidBattleFormation::Parade,
-			ESolidBattleSpacing::Standard,
-			ESolidAggression::Hold,
-			ESolidTargetStrategy::Random});
-		Plans.Add({
-			TEXT("Line"),
-			ESolidBattleFormation::Line,
-			ESolidBattleSpacing::Standard,
-			ESolidAggression::Retreat,
-			ESolidTargetStrategy::Random});
-		Plans.Add({
-			TEXT("Column"),
-			ESolidBattleFormation::Column,
-			ESolidBattleSpacing::Standard,
-			ESolidAggression::Retreat,
-			ESolidTargetStrategy::Random});
-		Plans.Add({
-			TEXT("Tight mob"),
-			ESolidBattleFormation::Mob,
-			ESolidBattleSpacing::Narrow,
-			ESolidAggression::Attack,
-			ESolidTargetStrategy::Random});
-		Plans.Add({
-			TEXT("Loose mob"),
-			ESolidBattleFormation::Mob,
-			ESolidBattleSpacing::Wide,
-			ESolidAggression::Attack,
-			ESolidTargetStrategy::Random});
+		Plans.Append(SolidBattlePlans::Standard());
 	}
 }
 
@@ -103,6 +56,12 @@ const FSolidBattlePlan* USolidCompany::GetBattlePlan(const int32 Index) const
 	return AllBattlePlans.IsValidIndex(Index) ? &AllBattlePlans[Index] : nullptr;
 }
 
+const FSolidBattlePlan* USolidCompany::GetBattlePlanById(const int32 Id) const
+{
+	const int32 Index = FindBattlePlanIndexById(Id);
+	return Index == INDEX_NONE ? nullptr : &AllBattlePlans[Index];
+}
+
 int32 USolidCompany::FindBattlePlanIndexByName(const FString& Name) const
 {
 	for (int32 Index = 0; Index < AllBattlePlans.Num(); ++Index)
@@ -115,9 +74,34 @@ int32 USolidCompany::FindBattlePlanIndexByName(const FString& Name) const
 	return INDEX_NONE;
 }
 
+int32 USolidCompany::FindBattlePlanIndexById(const int32 Id) const
+{
+	if (Id == 0 || Id == INDEX_NONE)
+	{
+		return INDEX_NONE;
+	}
+	for (int32 Index = 0; Index < AllBattlePlans.Num(); ++Index)
+	{
+		if (AllBattlePlans[Index].Id == Id)
+		{
+			return Index;
+		}
+	}
+	return INDEX_NONE;
+}
+
 int32 USolidCompany::AddBattlePlan(const FSolidBattlePlan& Plan)
 {
-	return AllBattlePlans.Add(Plan);
+	FSolidBattlePlan Stored = Plan;
+	if (Stored.Id == 0 || FindBattlePlanIndexById(Stored.Id) != INDEX_NONE)
+	{
+		do
+		{
+			Stored.Id = FMath::Rand();
+		}
+		while (Stored.Id == 0 || FindBattlePlanIndexById(Stored.Id) != INDEX_NONE);
+	}
+	return AllBattlePlans.Add(Stored);
 }
 
 int32 USolidCompany::AddCompanion(const FSolidCompanion& Companion)

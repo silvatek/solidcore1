@@ -75,13 +75,18 @@ namespace SolidBattlePlanTestPrivate
 			return INDEX_NONE;
 		}
 
-		TArray<int32> Slots = Squad->GetAssignedCompanyPlanIndices();
+		TArray<int32> Slots = Squad->GetAssignedBattlePlanIds();
 		Slots.SetNum(SolidBattleFormationSlots::MaxAssignedBattlePlans);
+		const FSolidBattlePlan* Plan = Company->GetBattlePlan(CompanyIndex);
+		if (!Plan)
+		{
+			return INDEX_NONE;
+		}
 		for (int32& Slot : Slots)
 		{
 			if (Slot == INDEX_NONE)
 			{
-				Slot = CompanyIndex;
+				Slot = Plan->Id;
 				break;
 			}
 		}
@@ -182,6 +187,15 @@ bool FSolidBattlePlanIdentityTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("a copy is the same plan"), Copy.SameAs(Starter));
 	TestTrue(TEXT("the name is Starter"), Starter.Is(TEXT("Starter")));
 	TestFalse(TEXT("the name is Attack"), Starter.Is(TEXT("Attack")));
+	TestTrue(TEXT("a new plan is Standard"), Starter.Type == ESolidBattlePlanType::Standard);
+
+	FSolidBattlePlan Custom = Starter;
+	Custom.Type = ESolidBattlePlanType::Custom;
+	TestFalse(TEXT("a custom plan stays the same plan"), Custom.SameAs(Starter));
+
+	FSolidBattlePlan OtherId = Starter;
+	OtherId.Id = SolidBattlePlans::StarterId;
+	TestFalse(TEXT("a new id stays the same plan"), OtherId.SameAs(Starter));
 
 	FSolidBattlePlan Parade;
 	Parade.Name = TEXT("Parade");
@@ -312,6 +326,59 @@ bool FSolidBattleFormationSlotsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FSolidStandardBattlePlansTest,
+	"SolidCore1.BattlePlan.StandardPlans",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FSolidStandardBattlePlansTest::RunTest(const FString& Parameters)
+{
+	const TArray<FSolidBattlePlan>& Standard = SolidBattlePlans::Standard();
+	const TCHAR* Names[] = {
+		TEXT("Starter"), TEXT("Attack"), TEXT("Defend"), TEXT("Parade"),
+		TEXT("Line"), TEXT("Column"), TEXT("Tight mob"), TEXT("Loose mob"),
+	};
+	TestEqual(TEXT("standard plan count"), Standard.Num(), static_cast<int32>(UE_ARRAY_COUNT(Names)));
+	if (Standard.Num() != UE_ARRAY_COUNT(Names))
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < Standard.Num(); ++Index)
+	{
+		TestTrue(
+			*FString::Printf(TEXT("%s is standard plan %d"), Names[Index], Index),
+			Standard[Index].Is(Names[Index]));
+		TestTrue(
+			*FString::Printf(TEXT("%s is Standard"), Names[Index]),
+			Standard[Index].Type == ESolidBattlePlanType::Standard);
+		TestTrue(
+			*FString::Printf(TEXT("%s has an id"), Names[Index]),
+			Standard[Index].Id != 0);
+		TestTrue(
+			*FString::Printf(TEXT("%s id is not its place in the list"), Names[Index]),
+			Standard[Index].Id != Index && Standard[Index].Id != Index + 1);
+		for (int32 Other = 0; Other < Index; ++Other)
+		{
+			TestTrue(
+				*FString::Printf(TEXT("%s id differs from %s"), Names[Index], Names[Other]),
+				Standard[Index].Id != Standard[Other].Id);
+		}
+	}
+
+	USolidCompany* Company = NewObject<USolidCompany>();
+	UTEST_NOT_NULL(TEXT("company"), Company);
+	Company->InitializeDefaultBattlePlans();
+	TestEqual(TEXT("catalog count matches the standard list"), Company->GetBattlePlanCount(), Standard.Num());
+	for (int32 Index = 0; Index < Standard.Num(); ++Index)
+	{
+		const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index);
+		TestTrue(
+			*FString::Printf(TEXT("catalog plan %d matches the standard list"), Index),
+			Plan && Plan->SameAs(Standard[Index]));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 	FSolidCompanyDefaultPlansTest,
 	"SolidCore1.BattlePlan.CompanyDefaults",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -401,7 +468,12 @@ bool FSolidSquadAssignedPlansTest::RunTest(const FString& Parameters)
 		Extra.Name = FString::Printf(TEXT("Extra%d"), i);
 		Extra.Formation = ESolidBattleFormation::Mob;
 		Extra.Spacing = ESolidBattleSpacing::Standard;
-		TooMany.Add(Company->AddBattlePlan(Extra));
+		const int32 Added = Company->AddBattlePlan(Extra);
+		const FSolidBattlePlan* AddedPlan = Company->GetBattlePlan(Added);
+		if (AddedPlan)
+		{
+			TooMany.Add(AddedPlan->Id);
+		}
 	}
 	TestTrue(TEXT("set assigned"), Squad->SetAssignedBattlePlans(TooMany));
 	TestEqual(TEXT("capped at 8"), Squad->GetAssignedCount(), SolidBattleFormationSlots::MaxAssignedBattlePlans);
@@ -1048,13 +1120,21 @@ bool FSolidBattlePlanEightPlansStayTest::RunTest(const FString& Parameters)
 	Extra.Formation = ESolidBattleFormation::Line;
 	Extra.Spacing = ESolidBattleSpacing::Standard;
 	const int32 Skirmish = Play.Company->AddBattlePlan(Extra);
+	const FSolidBattlePlan* SkirmishPlan = Play.Company->GetBattlePlan(Skirmish);
+	const FSolidBattlePlan* LinePlan = SolidBattlePlanTestPrivate::FindPlan(Play.Company, TEXT("Line"));
 	TArray<int32> Custom;
-	Custom.Add(Skirmish);
-	Custom.Add(SolidBattlePlanTestPrivate::FindCompanyPlan(Play.Company, TEXT("Line")));
+	if (SkirmishPlan)
+	{
+		Custom.Add(SkirmishPlan->Id);
+	}
+	if (LinePlan)
+	{
+		Custom.Add(LinePlan->Id);
+	}
 	TestTrue(TEXT("a custom selection"), Play.Squad->SetAssignedBattlePlans(Custom));
-	const TArray<int32> Before = Play.Squad->GetAssignedCompanyPlanIndices();
+	const TArray<int32> Before = Play.Squad->GetAssignedBattlePlanIds();
 	Play.Sync();
-	TestTrue(TEXT("eight enabled plans leave the keys"), Play.Squad->GetAssignedCompanyPlanIndices() == Before);
+	TestTrue(TEXT("eight enabled plans leave the keys"), Play.Squad->GetAssignedBattlePlanIds() == Before);
 
 	SolidBattlePlanTestPrivate::FPlay Few;
 	if (!Few.Open())
@@ -1087,9 +1167,12 @@ bool FSolidBattlePlanTripKeepsPlansTest::RunTest(const FString& Parameters)
 	SolidEvents::NotifyCaptainKilled(*Play.State, *Play.Captain);
 	Play.Sync();
 	TestTrue(TEXT("Defend is active for the trip"), Play.Squad->SelectAssignedSlot(1));
-	const TArray<int32> Saved = Play.Squad->GetAssignedCompanyPlanIndices();
+	const TArray<int32> Saved = Play.Squad->GetAssignedBattlePlanIds();
 	TArray<int32> Mess;
-	Mess.Add(SolidBattlePlanTestPrivate::FindCompanyPlan(Play.Company, TEXT("Starter")));
+	if (const FSolidBattlePlan* StarterPlan = SolidBattlePlanTestPrivate::FindPlan(Play.Company, TEXT("Starter")))
+	{
+		Mess.Add(StarterPlan->Id);
+	}
 	Play.Squad->SetAssignedBattlePlans(Mess);
 	SolidEvents::RestoreAssignedBattlePlans(*Play.Squad, *Play.State, Saved, 1, true, 0, 1);
 	TestEqual(

@@ -7,7 +7,7 @@ void USolidSquad::InitializeFromCompany(USolidCompany* InCompany)
 	Company = InCompany;
 	if (!Company)
 	{
-		AssignedCompanyPlanIndices.Reset();
+		AssignedBattlePlanIds.Reset();
 		ActiveAssignedSlot = 0;
 		HeldFormation = ESolidBattleFormation::Line;
 		HeldSpacing = ESolidBattleSpacing::Standard;
@@ -23,7 +23,10 @@ void USolidSquad::InitializeFromCompany(USolidCompany* InCompany)
 		&& Starter.Num() < SolidBattleFormationSlots::MaxAssignedBattlePlans;
 		++Index)
 	{
-		Starter.Add(Index);
+		if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
+		{
+			Starter.Add(Plan->Id);
+		}
 	}
 	SetAssignedBattlePlans(Starter);
 
@@ -49,7 +52,7 @@ void USolidSquad::SyncEnabledBattlePlans(USolidGameState& State)
 		const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index);
 		if (Plan && SolidEvents::IsBattlePlanEnabled(State, *Plan->Name))
 		{
-			Enabled.Add(Index);
+			Enabled.Add(Plan->Id);
 		}
 	}
 	if (Enabled.Num() >= SolidBattleFormationSlots::MaxAssignedBattlePlans)
@@ -96,9 +99,9 @@ void USolidSquad::SyncEnabledBattlePlans(USolidGameState& State)
 int32 USolidSquad::GetAssignedCount() const
 {
 	int32 Count = 0;
-	for (const int32 CompanyIndex : AssignedCompanyPlanIndices)
+	for (const int32 PlanId : AssignedBattlePlanIds)
 	{
-		if (CompanyIndex != INDEX_NONE)
+		if (PlanId != INDEX_NONE && PlanId != 0)
 		{
 			++Count;
 		}
@@ -106,11 +109,11 @@ int32 USolidSquad::GetAssignedCount() const
 	return Count;
 }
 
-bool USolidSquad::SetAssignedBattlePlans(const TArray<int32>& CompanyPlanIndices)
+bool USolidSquad::SetAssignedBattlePlans(const TArray<int32>& PlanIds)
 {
 	if (!Company)
 	{
-		AssignedCompanyPlanIndices.Reset();
+		AssignedBattlePlanIds.Reset();
 		ActiveAssignedSlot = 0;
 		return false;
 	}
@@ -118,25 +121,25 @@ bool USolidSquad::SetAssignedBattlePlans(const TArray<int32>& CompanyPlanIndices
 	TArray<int32> Next;
 	Next.Init(INDEX_NONE, SolidBattleFormationSlots::MaxAssignedBattlePlans);
 	int32 Write = 0;
-	for (const int32 CompanyIndex : CompanyPlanIndices)
+	for (const int32 PlanId : PlanIds)
 	{
 		if (Write >= SolidBattleFormationSlots::MaxAssignedBattlePlans)
 		{
 			break;
 		}
-		if (CompanyIndex == INDEX_NONE)
+		if (PlanId == INDEX_NONE)
 		{
 			Next[Write++] = INDEX_NONE;
 			continue;
 		}
-		if (!Company->GetBattlePlan(CompanyIndex))
+		if (!Company->GetBattlePlanById(PlanId))
 		{
 			continue;
 		}
 		bool bAlready = false;
 		for (int32 Slot = 0; Slot < Write; ++Slot)
 		{
-			if (Next[Slot] == CompanyIndex)
+			if (Next[Slot] == PlanId)
 			{
 				bAlready = true;
 				break;
@@ -146,10 +149,10 @@ bool USolidSquad::SetAssignedBattlePlans(const TArray<int32>& CompanyPlanIndices
 		{
 			continue;
 		}
-		Next[Write++] = CompanyIndex;
+		Next[Write++] = PlanId;
 	}
 
-	AssignedCompanyPlanIndices = Next;
+	AssignedBattlePlanIds = Next;
 
 	int32 Filled = 0;
 	int32 LastFilled = INDEX_NONE;
@@ -209,11 +212,11 @@ void USolidSquad::RememberHeldFormation()
 
 const FSolidBattlePlan* USolidSquad::GetAssignedBattlePlan(const int32 SlotIndex) const
 {
-	if (!Company || !AssignedCompanyPlanIndices.IsValidIndex(SlotIndex))
+	if (!Company || !AssignedBattlePlanIds.IsValidIndex(SlotIndex))
 	{
 		return nullptr;
 	}
-	return Company->GetBattlePlan(AssignedCompanyPlanIndices[SlotIndex]);
+	return Company->GetBattlePlanById(AssignedBattlePlanIds[SlotIndex]);
 }
 
 const FSolidBattlePlan* USolidSquad::GetActiveBattlePlan() const

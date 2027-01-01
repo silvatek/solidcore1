@@ -223,7 +223,7 @@ void SolidSquadBuilder::Layout(
 		? Squad->GetSelectedCompanionIndices()
 		: TArray<int32>();
 	const TArray<int32> PlanSlots = Squad
-		? Squad->GetAssignedCompanyPlanIndices()
+		? Squad->GetAssignedBattlePlanIds()
 		: TArray<int32>();
 
 	int32 Filled = 0;
@@ -343,17 +343,17 @@ void SolidSquadBuilder::Layout(
 			float ContentY = 0.f;
 			for (int32 Index = 0; Index < Company->GetBattlePlanCount(); ++Index)
 			{
-				if (InFirstSlots(PlanSlots, SolidBattleFormationSlots::MaxAssignedBattlePlans, Index))
+				const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index);
+				if (!Plan || InFirstSlots(PlanSlots, SolidBattleFormationSlots::MaxAssignedBattlePlans, Plan->Id))
 				{
 					continue;
 				}
-				const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index);
-				if (!Plan || !MatchesFormation(Plan->Formation, View.Formation))
+				if (!MatchesFormation(Plan->Formation, View.Formation))
 				{
 					continue;
 				}
 				FPendingRow Row;
-				Row.Index = Index;
+				Row.Index = Plan->Id;
 				Row.Label = Plan->Name;
 				Row.ContentY = ContentY;
 				Pending.Add(Row);
@@ -378,9 +378,9 @@ void SolidSquadBuilder::Layout(
 	for (int32 Slot = 0; Slot < SolidBattleFormationSlots::MaxAssignedBattlePlans; ++Slot)
 	{
 		FEntry Key;
-		const int32 PlanIndex = PlanSlots.IsValidIndex(Slot) ? PlanSlots[Slot] : INDEX_NONE;
-		const FSolidBattlePlan* Plan = Company ? Company->GetBattlePlan(PlanIndex) : nullptr;
-		Key.Index = Plan ? PlanIndex : INDEX_NONE;
+		const int32 PlanId = PlanSlots.IsValidIndex(Slot) ? PlanSlots[Slot] : INDEX_NONE;
+		const FSolidBattlePlan* Plan = Company ? Company->GetBattlePlanById(PlanId) : nullptr;
+		Key.Index = Plan ? PlanId : INDEX_NONE;
 		if (Plan)
 		{
 			Key.Label = Plan->Name;
@@ -673,16 +673,16 @@ bool SolidSquadBuilder::Drop(
 	{
 		return false;
 	}
-	if (!Squad->GetCompany()->GetBattlePlan(Drag.Index))
+	if (!Squad->GetCompany()->GetBattlePlanById(Drag.Index))
 	{
 		return false;
 	}
 
-	TArray<int32> Slots = Squad->GetAssignedCompanyPlanIndices();
+	TArray<int32> Slots = Squad->GetAssignedBattlePlanIds();
 	Slots.SetNum(SolidBattleFormationSlots::MaxAssignedBattlePlans);
 	for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
 	{
-		if (!Squad->GetCompany()->GetBattlePlan(Slots[Slot]))
+		if (!Squad->GetCompany()->GetBattlePlanById(Slots[Slot]))
 		{
 			Slots[Slot] = INDEX_NONE;
 		}

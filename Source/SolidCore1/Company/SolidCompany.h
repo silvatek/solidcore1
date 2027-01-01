@@ -198,10 +198,16 @@ public:
 
 	const FSolidBattlePlan* GetBattlePlan(int32 Index) const;
 
+	/** The catalog plan with that id, or null. */
+	const FSolidBattlePlan* GetBattlePlanById(int32 Id) const;
+
 	/** Catalog index of a plan name, or INDEX_NONE. */
 	int32 FindBattlePlanIndexByName(const FString& Name) const;
 
-	/** Append a plan to the Company catalog; returns its index. */
+	/** Catalog index of a plan id, or INDEX_NONE. */
+	int32 FindBattlePlanIndexById(int32 Id) const;
+
+	/** Append a plan to the Company catalog; returns its index. A plan with id 0 receives a unique id. */
 	int32 AddBattlePlan(const FSolidBattlePlan& Plan);
 
 	/** Append a companion to the company catalog; returns the company index. */

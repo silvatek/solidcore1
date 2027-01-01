@@ -507,7 +507,7 @@ void ASolidGameMode::SaveTravelSession(
 	if (Squad)
 	{
 		Session.SelectedCompanionIndices = Squad->GetSelectedCompanionIndices();
-		Session.AssignedBattlePlanIndices = Squad->GetAssignedCompanyPlanIndices();
+		Session.AssignedBattlePlanIndices = Squad->GetAssignedBattlePlanIds();
 		Session.ActiveBattlePlanSlot = Squad->GetActiveAssignedSlot();
 		Session.bBattlePlanActive = Session.ActiveBattlePlanSlot != INDEX_NONE;
 		Session.HeldFormation = static_cast<uint8>(Squad->GetActiveFormation());

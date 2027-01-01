@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1224")
+#define SOLID_BUILD_ID TEXT("SC1-1225")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Furnishings live with the stronghold, and the floor helpers are private.")
+#define SOLID_BUILD_NOTE TEXT("Squad F-keys store battle plan ids.")
 #endif

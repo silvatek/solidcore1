@@ -13,7 +13,9 @@ namespace
 				ESolidBattleFormation::Mob,
 				ESolidBattleSpacing::Standard,
 				ESolidAggression::Attack,
-				ESolidTargetStrategy::Random});
+				ESolidTargetStrategy::Random,
+				ESolidBattlePlanType::Standard,
+				0xB5D8046F});
 			return Built;
 		}();
 		return Plans;

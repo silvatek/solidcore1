@@ -35,15 +35,15 @@ public:
 
 	/** Filled keys. Empty keys between them are holes and are not counted. */
 	int32 GetAssignedCount() const;
-	const TArray<int32>& GetAssignedCompanyPlanIndices() const { return AssignedCompanyPlanIndices; }
+	const TArray<int32>& GetAssignedBattlePlanIds() const { return AssignedBattlePlanIds; }
 	int32 GetActiveAssignedSlot() const { return ActiveAssignedSlot; }
 
 	/**
 	 * Eight fixed keys. INDEX_NONE is an empty key and stays where it was put.
-	 * Any other missing index is skipped. A plan already on a key is skipped.
+	 * Any other missing plan id is skipped. A plan already on a key is skipped.
 	 * The list stops at MaxAssignedBattlePlans.
 	 */
-	bool SetAssignedBattlePlans(const TArray<int32>& CompanyPlanIndices);
+	bool SetAssignedBattlePlans(const TArray<int32>& PlanIds);
 
 	/** Select a filled key, 0..7. F1 is slot 0. An empty key returns false. */
 	bool SelectAssignedSlot(int32 SlotIndex);
@@ -84,11 +84,11 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<USolidCompany> Company;
 
-	/** Indices into Company::AllBattlePlans. Eight keys. INDEX_NONE is an empty key. */
+	/** Plan ids on the eight keys. INDEX_NONE is an empty key. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Squad|BattlePlans")
-	TArray<int32> AssignedCompanyPlanIndices;
+	TArray<int32> AssignedBattlePlanIds;
 
-	/** Index into AssignedCompanyPlanIndices. INDEX_NONE when no plan is active. */
+	/** Index into AssignedBattlePlanIds. INDEX_NONE when no plan is active. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Squad|BattlePlans")
 	int32 ActiveAssignedSlot = 0;
 

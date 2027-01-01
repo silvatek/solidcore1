@@ -7,7 +7,7 @@
 struct FSolidTravelSession
 {
 	TArray<int32> SelectedCompanionIndices;
-	/** Eight keys, with INDEX_NONE where a key is empty. Empty leaves the starter assignment. */
+	/** Eight keys of plan ids, with INDEX_NONE where a key is empty. Empty leaves the starter assignment. */
 	TArray<int32> AssignedBattlePlanIndices;
 	int32 ActiveBattlePlanSlot = 0;
 	/** False when the active plan was dropped back on Plans. */

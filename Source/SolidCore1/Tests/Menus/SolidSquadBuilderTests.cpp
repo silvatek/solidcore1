@@ -262,8 +262,8 @@ bool FSolidSquadBuilderDragTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	const int32 FromIndex = Squad->GetAssignedCompanyPlanIndices()[0];
-	const int32 StayIndex = Squad->GetAssignedCompanyPlanIndices()[1];
+	const int32 FromIndex = Squad->GetAssignedBattlePlanIds()[0];
+	const int32 StayIndex = Squad->GetAssignedBattlePlanIds()[1];
 	const FString FromName = FromPlan->Name;
 	const FString ToName = ToPlan->Name;
 	const FString StayName = StayPlan->Name;
@@ -277,7 +277,7 @@ bool FSolidSquadBuilderDragTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("F4 holds the plan from F1"), Squad->GetAssignedBattlePlan(3)->Name, FromName);
 	TestEqual(TEXT("F1 holds the plan from F4"), Squad->GetAssignedBattlePlan(0)->Name, ToName);
 	int32 FromKeys = 0;
-	for (const int32 PlanIndex : Squad->GetAssignedCompanyPlanIndices())
+	for (const int32 PlanIndex : Squad->GetAssignedBattlePlanIds())
 	{
 		if (PlanIndex == FromIndex)
 		{
@@ -452,7 +452,7 @@ bool FSolidSquadBuilderConfirmTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Confirm did not scroll the company"), View.CompanyScroll, 0.f);
 
 	const TArray<int32> CompanionsBefore = Squad->GetSelectedCompanionIndices();
-	const TArray<int32> PlansBefore = Squad->GetAssignedCompanyPlanIndices();
+	const TArray<int32> PlansBefore = Squad->GetAssignedBattlePlanIds();
 	const int32 ActiveBefore = Squad->GetActiveAssignedSlot();
 	TestFalse(
 		TEXT("a companion dropped on Confirm stays put"),
@@ -461,7 +461,7 @@ bool FSolidSquadBuilderConfirmTest::RunTest(const FString& Parameters)
 		TEXT("a plan dropped on Confirm stays put"),
 		SolidSquadBuilder::Drop(Squad, 2, PlanDrag(0, 0), Hit(SolidSquadBuilder::EHit::Confirm, INDEX_NONE)));
 	TestTrue(TEXT("the squad is unchanged"), Squad->GetSelectedCompanionIndices() == CompanionsBefore);
-	TestTrue(TEXT("the keys are unchanged"), Squad->GetAssignedCompanyPlanIndices() == PlansBefore);
+	TestTrue(TEXT("the keys are unchanged"), Squad->GetAssignedBattlePlanIds() == PlansBefore);
 	TestEqual(TEXT("the active plan is unchanged"), Squad->GetActiveAssignedSlot(), ActiveBefore);
 
 	FSolidSquadBuilder SquadBuilderPanel;

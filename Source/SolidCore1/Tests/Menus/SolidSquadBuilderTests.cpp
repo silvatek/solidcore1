@@ -87,12 +87,20 @@ bool FSolidSquadBuilderDragTest::RunTest(const FString& Parameters)
 	Company->UnlockBattlePlan(TEXT("Defend"));
 	Company->UnlockBattlePlan(TEXT("Parade"));
 	TArray<int32> Assigned = Squad->GetAssignedBattlePlanIds();
+	Assigned.SetNum(SolidBattleFormationSlots::MaxAssignedBattlePlans);
 	for (const TCHAR* Name : { TEXT("Attack"), TEXT("Defend"), TEXT("Parade") })
 	{
 		const int32 Index = Company->FindBattlePlanIndexByName(Name);
 		if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
 		{
-			Assigned.Add(Plan->Id);
+			for (int32& Slot : Assigned)
+			{
+				if (Slot == INDEX_NONE)
+				{
+					Slot = Plan->Id;
+					break;
+				}
+			}
 		}
 	}
 	Squad->SetAssignedBattlePlans(Assigned);

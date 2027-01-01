@@ -46,7 +46,15 @@ namespace SolidBattleTestPrivate
 			if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
 			{
 				TArray<int32> Ids = Squad->GetAssignedBattlePlanIds();
-				Ids.Add(Plan->Id);
+				Ids.SetNum(SolidBattleFormationSlots::MaxAssignedBattlePlans);
+				for (int32& Slot : Ids)
+				{
+					if (Slot == INDEX_NONE)
+					{
+						Slot = Plan->Id;
+						break;
+					}
+				}
 				Squad->SetAssignedBattlePlans(Ids);
 			}
 		}

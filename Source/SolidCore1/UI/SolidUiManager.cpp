@@ -1235,6 +1235,10 @@ void USolidUiManager::CloseFromInput()
 	}
 	if (IsOverlaid())
 	{
+		if (GameMode && GameMode->IsStrongholdLeavePending() && GetSquadBuilder().IsOpen())
+		{
+			GameMode->CancelStrongholdLeave();
+		}
 		Hide();
 	}
 }

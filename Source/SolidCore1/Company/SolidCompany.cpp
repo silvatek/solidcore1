@@ -48,6 +48,31 @@ USolidSquad* USolidCompany::EnsureSquad()
 	return Squad;
 }
 
+USolidSquad* USolidCompany::BeginLeaveDraft()
+{
+	if (Squad)
+	{
+		return Squad;
+	}
+	EnsureSquad();
+	Squad->InitializeFromCompany(this);
+	if (bHasKeptSquadDetails)
+	{
+		Squad->SetAssignedBattlePlans(KeptAssignedBattlePlanIds);
+		Squad->SetSelectedCompanions(KeptSelectedCompanions);
+		if (Squad->GetAssignedBattlePlan(KeptActiveAssignedSlot))
+		{
+			Squad->SelectAssignedSlot(KeptActiveAssignedSlot);
+		}
+	}
+	return Squad;
+}
+
+void USolidCompany::CancelLeaveDraft()
+{
+	Squad = nullptr;
+}
+
 void USolidCompany::EndLiveSquad()
 {
 	if (Squad)

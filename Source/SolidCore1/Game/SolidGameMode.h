@@ -260,11 +260,18 @@ public:
 	bool EnterChosenStronghold(FIntPoint Cell, ESolidStrongholdSize Size, ESolidStrongholdType Type);
 
 	/**
-	 * Load the open world again.
-	 * The captain and party stand just outside the entrance, facing away along its orientation.
-	 * Build squad opens on the grass when there is something to arrange.
+	 * Start leaving the stronghold. Build squad opens on the kept squad details.
+	 * Confirm completes the leave. Cancel keeps the captain inside.
 	 */
 	void ExitStronghold();
+
+	bool IsStrongholdLeavePending() const { return bStrongholdLeavePending; }
+
+	/** Confirm finished Build squad. The draft is the live squad, and the open world loads. */
+	void CompleteStrongholdLeave();
+
+	/** Cancel Build squad. The draft goes away and the captain stays inside. */
+	void CancelStrongholdLeave();
 
 	/** The interior for this stronghold visit. The world owns it. */
 	ASolidStrongholdInterior* GetStrongholdInterior() const { return StrongholdInterior; }
@@ -330,6 +337,8 @@ protected:
 		int32 SquadSlotIndex,
 		const TSoftObjectPtr<USkeletalMesh>& Mesh,
 		ESolidVocation Vocation);
+
+	bool bStrongholdLeavePending = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USolidSquad> Squad;

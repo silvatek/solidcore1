@@ -991,42 +991,6 @@ void ASolidTerrainStreamer::TryRelocateFocusToStartTown()
 			}
 		}
 	}
-	if (bStrongholdLeave)
-	{
-		ASolidHUD* HUD = nullptr;
-		const USolidSquad* Squad = nullptr;
-		int32 MaxSquad = 0;
-		if (UWorld* World = GetWorld())
-		{
-			if (const ASolidGameMode* GameMode = World->GetAuthGameMode<ASolidGameMode>())
-			{
-				Squad = GameMode->GetSquad();
-				MaxSquad = GameMode->GetMaxSquadSize();
-			}
-			if (const APawn* Pawn = Cast<APawn>(Focus))
-			{
-				if (APlayerController* Controller = Cast<APlayerController>(Pawn->GetController()))
-				{
-					HUD = Cast<ASolidHUD>(Controller->GetHUD());
-				}
-			}
-		}
-		if (HUD)
-		{
-			if (UWorld* LeaveWorld = HUD->GetWorld())
-			{
-				if (ASolidGameMode* LeaveMode = LeaveWorld->GetAuthGameMode<ASolidGameMode>())
-				{
-					FSolidSquadBuilder& SquadBuilderPanel = LeaveMode->GetUiManager().GetSquadBuilder();
-					if (SolidSquadBuilder::OpenAfterStrongholdLeave(&SquadBuilderPanel, Squad, MaxSquad))
-					{
-						SquadBuilderPanel.Refresh(LeaveWorld);
-						LeaveMode->GetUiManager().PerformUiAction(ESolidUiAction::ShowSquad);
-					}
-				}
-			}
-		}
-	}
 	UE_LOG(LogSolid, Warning,
 		TEXT("Relocated focus to %s (%.0f, %.0f) Z=%.1f (from %.0f, %.0f)"),
 		bStrongholdLeave ? TEXT("stronghold entrance") : (bSquadPlace ? TEXT("squad") : (bCaveMouth ? TEXT("cave mouth") : TEXT("start town"))),

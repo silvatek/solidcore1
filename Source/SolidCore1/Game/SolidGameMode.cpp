@@ -14,6 +14,7 @@
 #include "BattlePlans/SolidBattlePlan.h"
 #include "Company/SolidCompany.h"
 #include "Company/SolidSquad.h"
+#include "Company/SolidSquadBuilder.h"
 #include "Terrain/SolidBridge.h"
 #include "SolidGroundMove.h"
 #include "Terrain/SolidTerrainMap.h"
@@ -333,7 +334,7 @@ void ASolidGameMode::EnsureCompanyAndSquad()
 
 	if (IsInStronghold())
 	{
-		Squad = nullptr;
+		Squad = bStrongholdLeavePending ? Company->GetSquad() : nullptr;
 		return;
 	}
 	if (USolidSquad* Held = Company->GetSquad())
@@ -515,14 +516,14 @@ void ASolidGameMode::SaveTravelSession(
 	Session.bReturnToLairMouth = bReturnToLairMouth;
 	Session.LairEnd = LairEnd;
 	Session.bExitStronghold = bExitStronghold;
-	if (Squad)
+	if (USolidSquad* Live = GetSquad())
 	{
-		Session.SelectedCompanionIndices = Squad->GetSelectedCompanionIndices();
-		Session.AssignedBattlePlanIndices = Squad->GetAssignedBattlePlanIds();
-		Session.ActiveBattlePlanSlot = Squad->GetActiveAssignedSlot();
+		Session.SelectedCompanionIndices = Live->GetSelectedCompanionIndices();
+		Session.AssignedBattlePlanIndices = Live->GetAssignedBattlePlanIds();
+		Session.ActiveBattlePlanSlot = Live->GetActiveAssignedSlot();
 		Session.bBattlePlanActive = Session.ActiveBattlePlanSlot != INDEX_NONE;
-		Session.HeldFormation = static_cast<uint8>(Squad->GetActiveFormation());
-		Session.HeldSpacing = static_cast<uint8>(Squad->GetActiveSpacing());
+		Session.HeldFormation = static_cast<uint8>(Live->GetActiveFormation());
+		Session.HeldSpacing = static_cast<uint8>(Live->GetActiveSpacing());
 	}
 	if (UWorld* World = GetWorld())
 	{
@@ -1039,13 +1040,35 @@ void ASolidGameMode::ExitStronghold()
 	{
 		UiManager->Hide();
 	}
-	UWorld* World = GetWorld();
-	if (!World || !IsInStronghold())
+	if (!IsInStronghold() || bStrongholdLeavePending)
 	{
 		return;
 	}
 
-	// Companions spawn again beside him once this world is the open world, facing the same way.
+	USolidCompany* Company = GetCompany();
+	USolidSquad* Draft = Company ? Company->BeginLeaveDraft() : nullptr;
+	Squad = Draft;
+	bStrongholdLeavePending = true;
+	if (UiManager && SolidSquadBuilder::HasAnythingToArrange(Draft, GetMaxSquadSize()))
+	{
+		FSolidSquadBuilder& SquadBuilderPanel = UiManager->GetSquadBuilder();
+		SquadBuilderPanel.Open();
+		SquadBuilderPanel.Refresh(GetWorld());
+		UiManager->PerformUiAction(ESolidUiAction::ShowSquad);
+		return;
+	}
+	CompleteStrongholdLeave();
+}
+
+void ASolidGameMode::CompleteStrongholdLeave()
+{
+	UWorld* World = GetWorld();
+	if (!World || !IsInStronghold() || !bStrongholdLeavePending)
+	{
+		return;
+	}
+
+	bStrongholdLeavePending = false;
 	const FSolidWorldTime::FStamp When = WorldStamp();
 	GetConfiguration()->GetJournal()->RememberStronghold(When, /*bEnter=*/false);
 	UE_LOG(LogSolid, Warning, TEXT("Journal: %s  %s"), *FSolidWorldTime().Format(When), SolidStronghold::ExitLabel);
@@ -1060,6 +1083,20 @@ void ASolidGameMode::ExitStronghold()
 		Game->RecordCaptainLocation(TEXT("World"));
 	}
 	UGameplayStatics::OpenLevel(World, FName(SolidTravel::WorldMapPath), true, SolidTravel::LeaveOptions());
+}
+
+void ASolidGameMode::CancelStrongholdLeave()
+{
+	if (!bStrongholdLeavePending)
+	{
+		return;
+	}
+	bStrongholdLeavePending = false;
+	if (USolidCompany* Company = GetCompany())
+	{
+		Company->CancelLeaveDraft();
+	}
+	Squad = nullptr;
 }
 
 void ASolidGameMode::TryLaunchAutoplay()

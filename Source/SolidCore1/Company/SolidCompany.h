@@ -177,8 +177,17 @@ public:
 	 */
 	USolidCaptain* GetCaptain();
 
-	/** The live squad. Null while the captain is inside a stronghold. OpenLevel keeps this object. */
+	/** The live squad. Null inside a stronghold, except the draft while Build squad is open for a leave. */
 	USolidSquad* GetSquad() const { return Squad; }
+
+	/**
+	 * Make the leave draft from the kept plans, active key, and companions.
+	 * The draft is the squad Build squad edits. It is not live until the leave finishes.
+	 */
+	USolidSquad* BeginLeaveDraft();
+
+	/** Drop the leave draft. The kept details stay for the next leave. */
+	void CancelLeaveDraft();
 
 	/** Create the live squad on this company when none is held. */
 	USolidSquad* EnsureSquad();

@@ -1515,10 +1515,17 @@ bool FSolidAutoPlay::TickExit(
 		return true;
 	}
 
-	if (ClickMouth(Mode, Captain))
+	if (Mode.GetUiManager().GetSquadBuilder().IsOpen() && Mode.IsStrongholdLeavePending())
 	{
-		Advance();
+		Mode.GetUiManager().Confirm();
+		return false;
 	}
+	if (Mode.IsInStronghold())
+	{
+		ClickMouth(Mode, Captain);
+		return false;
+	}
+	Advance();
 	return false;
 }
 

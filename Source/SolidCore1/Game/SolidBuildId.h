@@ -9,9 +9,9 @@
  * SOLID_BUILD_NOTE is a short one-line summary of what this build changed.
  */
 #ifndef SOLID_BUILD_ID
-#define SOLID_BUILD_ID TEXT("SC1-1227")
+#define SOLID_BUILD_ID TEXT("SC1-1228")
 #endif
 
 #ifndef SOLID_BUILD_NOTE
-#define SOLID_BUILD_NOTE TEXT("Company owns the squad. Game start enables Starter. A plan event updates the keys.")
+#define SOLID_BUILD_NOTE TEXT("Leaving a stronghold opens Build squad. Confirm leaves. Cancel stays inside.")
 #endif

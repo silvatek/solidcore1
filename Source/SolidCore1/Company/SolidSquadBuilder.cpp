@@ -1323,6 +1323,12 @@ FSolidPanelResult FSolidSquadBuilder::Confirm(UWorld* LiveWorld)
 	}
 	if (ASolidGameMode* GameMode = LiveWorld ? LiveWorld->GetAuthGameMode<ASolidGameMode>() : nullptr)
 	{
+		if (GameMode->IsStrongholdLeavePending())
+		{
+			GameMode->CompleteStrongholdLeave();
+			Result.bHideSelf = true;
+			return Result;
+		}
 		GameMode->RefreshFieldedSquad();
 	}
 	Result.bHideSelf = true;

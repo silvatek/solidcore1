@@ -39,6 +39,17 @@ namespace SolidBattleTestPrivate
 		USolidCompany* Company = NewObject<USolidCompany>();
 		USolidSquad* Squad = NewObject<USolidSquad>(Company);
 		Squad->InitializeFromCompany(Company);
+		if (PlanName && PlanName[0] && Company->FindBattlePlanIndexByName(PlanName) == INDEX_NONE)
+		{
+			Company->UnlockBattlePlan(PlanName);
+			const int32 Index = Company->FindBattlePlanIndexByName(PlanName);
+			if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
+			{
+				TArray<int32> Ids = Squad->GetAssignedBattlePlanIds();
+				Ids.Add(Plan->Id);
+				Squad->SetAssignedBattlePlans(Ids);
+			}
+		}
 		SolidCompanionTest::SeedCompanyCompanions(Company);
 		Squad->SetSelectedCompanions({});
 		SelectSquadPlan(Squad, PlanName);

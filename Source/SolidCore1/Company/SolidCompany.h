@@ -161,7 +161,7 @@ namespace SolidCompanions
 }
 
 /**
- * Company — catalog of battle plans and every companion the squad may field.
+ * Company — available battle plans and every companion the squad may field.
  * Owns the captain and the active stronghold. The game instance holds one company for the play session.
  */
 UCLASS()
@@ -176,10 +176,10 @@ public:
 	 */
 	USolidCaptain* GetCaptain();
 
-	/** Seed the catalog once. A catalog that already has plans is left as it is. */
+	/** Seed Starter once. A company that already has available plans is left as it is. */
 	void InitializeDefaultBattlePlans();
 
-	/** True when the catalog is those plans and no others, in that order. */
+	/** True when every available plan is a standard plan. */
 	bool HasOnlyDefaultBattlePlans() const;
 
 	/** Seed Viking. The captain stays on Viking (idempotent). */
@@ -194,21 +194,27 @@ public:
 	 */
 	void InitializeStartingStronghold();
 
-	int32 GetBattlePlanCount() const { return AllBattlePlans.Num(); }
+	int32 GetBattlePlanCount() const { return AvailableBattlePlans.Num(); }
 
 	const FSolidBattlePlan* GetBattlePlan(int32 Index) const;
 
-	/** The catalog plan with that id, or null. */
+	/** The available plan with that id, or null. */
 	const FSolidBattlePlan* GetBattlePlanById(int32 Id) const;
 
-	/** Catalog index of a plan name, or INDEX_NONE. */
+	/** Available index of a plan name, or INDEX_NONE. */
 	int32 FindBattlePlanIndexByName(const FString& Name) const;
 
-	/** Catalog index of a plan id, or INDEX_NONE. */
+	/** Available index of a plan id, or INDEX_NONE. */
 	int32 FindBattlePlanIndexById(int32 Id) const;
 
-	/** Append a plan to the Company catalog; returns its index. A plan with id 0 receives a unique id. */
+	/** Append a plan to AvailableBattlePlans; returns its index. A plan with id 0 receives a unique id. */
 	int32 AddBattlePlan(const FSolidBattlePlan& Plan);
+
+	/** Copy that standard plan onto AvailableBattlePlans when it is not already there. */
+	bool UnlockBattlePlan(const FString& Name);
+
+	/** Remove that plan from AvailableBattlePlans. */
+	bool LockBattlePlan(const FString& Name);
 
 	/** Append a companion to the company catalog; returns the company index. */
 	int32 AddCompanion(const FSolidCompanion& Companion);
@@ -247,7 +253,7 @@ protected:
 	TObjectPtr<USolidCaptain> Captain;
 
 	/** Not a UPROPERTY: FSolidBattlePlan is a plain class. */
-	TArray<FSolidBattlePlan> AllBattlePlans;
+	TArray<FSolidBattlePlan> AvailableBattlePlans;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Company|CharacterMeshes")
 	TArray<FSolidCharacterMesh> AllCharacterMeshes;

@@ -20,7 +20,7 @@ public:
 	/** Member indexes that already have an actor this visit. Place starts this empty. */
 	TArray<int32> Seeded;
 
-	/** Plans this group can use. */
+	/** Available plans this group can use. Separate from the company's available plans. */
 	TArray<FSolidBattlePlan> Available;
 
 	/** Index into Available. INDEX_NONE while none is active. */

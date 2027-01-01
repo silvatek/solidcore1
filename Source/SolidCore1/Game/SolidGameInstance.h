@@ -42,7 +42,7 @@ public:
 	virtual void OnStart() override;
 
 	/**
-	 * The play session's one company. Created on first ask with the starter catalog
+	 * The play session's one company. Created on first ask with Starter as the available plan
 	 * and the Meagre Dungeon. OpenLevel keeps this object.
 	 */
 	USolidCompany* GetCompany();

@@ -46,16 +46,15 @@ void USolidSquad::SyncEnabledBattlePlans(USolidGameState& State)
 	}
 	SolidEvents::SeedBattlePlans(State, *Company);
 
-	TArray<int32> Enabled;
+	TArray<int32> Available;
 	for (int32 Index = 0; Index < Company->GetBattlePlanCount(); ++Index)
 	{
-		const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index);
-		if (Plan && SolidEvents::IsBattlePlanEnabled(State, *Plan->Name))
+		if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
 		{
-			Enabled.Add(Plan->Id);
+			Available.Add(Plan->Id);
 		}
 	}
-	if (Enabled.Num() >= SolidBattleFormationSlots::MaxAssignedBattlePlans)
+	if (Available.Num() >= SolidBattleFormationSlots::MaxAssignedBattlePlans)
 	{
 		return;
 	}
@@ -63,7 +62,7 @@ void USolidSquad::SyncEnabledBattlePlans(USolidGameState& State)
 	const FSolidBattlePlan* Active = GetActiveBattlePlan();
 	const FString ActiveName = Active ? Active->Name : FString();
 	const bool bHadActive = Active != nullptr;
-	SetAssignedBattlePlans(Enabled);
+	SetAssignedBattlePlans(Available);
 	if (!bHadActive)
 	{
 		return;

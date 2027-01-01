@@ -848,9 +848,11 @@ bool FSolidBattleDeathWakesTheCaptainTest::RunTest(const FString& Parameters)
 		TEXT("the play kit keeps rags"),
 		FString(State->Inventory.Worn[Body].Id()),
 		FString(SolidItemType::IdRags));
-	TestTrue(TEXT("Attack is on"), SolidEvents::IsBattlePlanEnabled(*State, TEXT("Attack")));
-	TestTrue(TEXT("Defend is on"), SolidEvents::IsBattlePlanEnabled(*State, TEXT("Defend")));
-	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*State, TEXT("Starter")));
+	USolidCompany* Company = GameMode->GetCompany();
+	TestNotNull(TEXT("company"), Company);
+	TestTrue(TEXT("Attack is on"), Company && SolidEvents::IsBattlePlanEnabled(*Company, TEXT("Attack")));
+	TestTrue(TEXT("Defend is on"), Company && SolidEvents::IsBattlePlanEnabled(*Company, TEXT("Defend")));
+	TestFalse(TEXT("Starter is off"), Company && SolidEvents::IsBattlePlanEnabled(*Company, TEXT("Starter")));
 	const FSolidBattlePlan* Active = Squad->GetActiveBattlePlan();
 	TestTrue(TEXT("the squad follows Attack"), Active && Active->Is(TEXT("Attack")));
 	TestEqual(TEXT("the journal records it once"), State->GetJournal()->Entries.Num(), 1);

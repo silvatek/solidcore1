@@ -203,21 +203,17 @@ void ApplyChange(
 			break;
 		}
 		SeedBattlePlans(State, *Company);
-		if (Company->FindBattlePlanIndexByName(Change.BattlePlanName) == INDEX_NONE)
-		{
-			break;
-		}
-		const int32 Found = State.EnabledBattlePlans.IndexOfByKey(FString(Change.BattlePlanName));
 		if (Change.Kind == EChange::EnableBattlePlan)
 		{
-			if (Found == INDEX_NONE)
+			if (!Company->UnlockBattlePlan(Change.BattlePlanName)
+				&& Company->FindBattlePlanIndexByName(Change.BattlePlanName) == INDEX_NONE)
 			{
-				State.EnabledBattlePlans.Add(Change.BattlePlanName);
+				break;
 			}
 		}
-		else if (Found != INDEX_NONE)
+		else
 		{
-			State.EnabledBattlePlans.RemoveAt(Found);
+			Company->LockBattlePlan(Change.BattlePlanName);
 		}
 		break;
 	}
@@ -281,41 +277,27 @@ void ApplyChange(
 	}
 }
 
-void SeedBattlePlans(USolidGameState& State, const USolidCompany& Company)
+void SeedBattlePlans(USolidGameState& State, USolidCompany& Company)
 {
-	if (State.bBattlePlansSeeded || Company.GetBattlePlanCount() <= 0)
+	if (State.bBattlePlansSeeded)
+	{
+		return;
+	}
+	Company.InitializeDefaultBattlePlans();
+	if (Company.GetBattlePlanCount() <= 0)
 	{
 		return;
 	}
 	State.bBattlePlansSeeded = true;
-	State.EnabledBattlePlans.Reset();
-	if (Company.FindBattlePlanIndexByName(TEXT("Starter")) != INDEX_NONE)
-	{
-		State.EnabledBattlePlans.Add(TEXT("Starter"));
-	}
 }
 
-bool IsBattlePlanEnabled(const USolidGameState& State, const TCHAR* Name)
+bool IsBattlePlanEnabled(const USolidCompany& Company, const TCHAR* Name)
 {
-	return Name && Name[0] && State.EnabledBattlePlans.Contains(FString(Name));
+	return Name && Name[0] && Company.FindBattlePlanIndexByName(Name) != INDEX_NONE;
 }
 
 namespace
 {
-	int32 EnabledInCatalog(const USolidGameState& State, const USolidCompany& Company)
-	{
-		int32 Count = 0;
-		for (int32 Index = 0; Index < Company.GetBattlePlanCount(); ++Index)
-		{
-			const FSolidBattlePlan* Plan = Company.GetBattlePlan(Index);
-			if (Plan && IsBattlePlanEnabled(State, *Plan->Name))
-			{
-				++Count;
-			}
-		}
-		return Count;
-	}
-
 	int32 SlotForPlanName(const USolidSquad& Squad, const FString& Name)
 	{
 		if (Name.IsEmpty())
@@ -359,7 +341,7 @@ void RestoreAssignedBattlePlans(
 		}
 	}
 
-	if (EnabledInCatalog(State, *Company) < SolidBattleFormationSlots::MaxAssignedBattlePlans)
+	if (Company->GetBattlePlanCount() < SolidBattleFormationSlots::MaxAssignedBattlePlans)
 	{
 		Squad.SyncEnabledBattlePlans(State);
 	}

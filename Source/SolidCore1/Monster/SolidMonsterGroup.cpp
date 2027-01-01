@@ -2,7 +2,7 @@
 
 namespace
 {
-	/** Monster battle plans. Built once. A group finds its plan here by name. */
+	/** Monster battle plans. Built once. A group finds its available plan here by name. */
 	const TArray<FSolidBattlePlan>& BattlePlans()
 	{
 		static const TArray<FSolidBattlePlan> Plans = []

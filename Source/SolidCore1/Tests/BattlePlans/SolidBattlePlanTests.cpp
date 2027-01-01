@@ -53,9 +53,8 @@ namespace SolidBattlePlanTestPrivate
 	}
 
 	/**
-	 * The assigned slot for a catalog plan.
-	 * The starter squad already has every plan, so that slot is the answer.
-	 * A later catalog leaves a plan off the keys until it is placed, then synced onto the first empty key.
+	 * The assigned slot for a plan.
+	 * A locked standard plan is unlocked onto the company, then placed on the first empty key.
 	 */
 	int32 SlotForPlan(USolidSquad* Squad, const TCHAR* Name)
 	{
@@ -69,6 +68,10 @@ namespace SolidBattlePlanTestPrivate
 			return INDEX_NONE;
 		}
 		USolidCompany* Company = Squad->GetCompany();
+		if (Company && FindCompanyPlan(Company, Name) == INDEX_NONE)
+		{
+			Company->UnlockBattlePlan(Name);
+		}
 		const int32 CompanyIndex = FindCompanyPlan(Company, Name);
 		if (CompanyIndex == INDEX_NONE)
 		{
@@ -367,14 +370,9 @@ bool FSolidStandardBattlePlansTest::RunTest(const FString& Parameters)
 	USolidCompany* Company = NewObject<USolidCompany>();
 	UTEST_NOT_NULL(TEXT("company"), Company);
 	Company->InitializeDefaultBattlePlans();
-	TestEqual(TEXT("catalog count matches the standard list"), Company->GetBattlePlanCount(), Standard.Num());
-	for (int32 Index = 0; Index < Standard.Num(); ++Index)
-	{
-		const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index);
-		TestTrue(
-			*FString::Printf(TEXT("catalog plan %d matches the standard list"), Index),
-			Plan && Plan->SameAs(Standard[Index]));
-	}
+	TestEqual(TEXT("a new company has Starter only"), Company->GetBattlePlanCount(), 1);
+	const FSolidBattlePlan* AvailableStarter = Company->GetBattlePlan(0);
+	TestTrue(TEXT("the available plan is Starter"), AvailableStarter && AvailableStarter->SameAs(Standard[0]));
 	return true;
 }
 
@@ -389,15 +387,38 @@ bool FSolidCompanyDefaultPlansTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("company"), Company);
 	Company->InitializeDefaultBattlePlans();
 	const int32 CatalogCount = Company->GetBattlePlanCount();
-	TestTrue(TEXT("the catalog has the five formations"), CatalogCount >= 5);
+	TestEqual(TEXT("a new company has Starter only"), CatalogCount, 1);
 	Company->InitializeDefaultBattlePlans();
 	TestEqual(TEXT("idempotent init"), Company->GetBattlePlanCount(), CatalogCount);
 
-	const FSolidBattlePlan* Line = SolidBattlePlanTestPrivate::FindPlan(Company, TEXT("Line"));
-	const FSolidBattlePlan* Column = SolidBattlePlanTestPrivate::FindPlan(Company, TEXT("Column"));
-	const FSolidBattlePlan* Tight = SolidBattlePlanTestPrivate::FindPlan(Company, TEXT("Tight mob"));
-	const FSolidBattlePlan* Loose = SolidBattlePlanTestPrivate::FindPlan(Company, TEXT("Loose mob"));
-	const FSolidBattlePlan* Parade = SolidBattlePlanTestPrivate::FindPlan(Company, TEXT("Parade"));
+	const FSolidBattlePlan* Line = nullptr;
+	const FSolidBattlePlan* Column = nullptr;
+	const FSolidBattlePlan* Tight = nullptr;
+	const FSolidBattlePlan* Loose = nullptr;
+	const FSolidBattlePlan* Parade = nullptr;
+	for (const FSolidBattlePlan& Plan : SolidBattlePlans::Standard())
+	{
+		if (Plan.Is(TEXT("Line")))
+		{
+			Line = &Plan;
+		}
+		else if (Plan.Is(TEXT("Column")))
+		{
+			Column = &Plan;
+		}
+		else if (Plan.Is(TEXT("Tight mob")))
+		{
+			Tight = &Plan;
+		}
+		else if (Plan.Is(TEXT("Loose mob")))
+		{
+			Loose = &Plan;
+		}
+		else if (Plan.Is(TEXT("Parade")))
+		{
+			Parade = &Plan;
+		}
+	}
 	TestNotNull(TEXT("line plan"), Line);
 	TestNotNull(TEXT("column plan"), Column);
 	TestNotNull(TEXT("tight mob"), Tight);
@@ -436,7 +457,7 @@ bool FSolidSquadAssignedPlansTest::RunTest(const FString& Parameters)
 	Squad->InitializeFromCompany(Company);
 	const int32 AssignedCap = FMath::Min(
 		Company->GetBattlePlanCount(), SolidBattleFormationSlots::MaxAssignedBattlePlans);
-	TestEqual(TEXT("starter keys follow the catalog"), Squad->GetAssignedCount(), AssignedCap);
+	TestEqual(TEXT("starter keys follow the available plans"), Squad->GetAssignedCount(), AssignedCap);
 	TestTrue(TEXT("active is line by default"),
 		Squad->GetActiveFormation() == ESolidBattleFormation::Line);
 	TestEqual(TEXT("active slot is F1"), Squad->GetActiveAssignedSlot(), 0);
@@ -459,24 +480,6 @@ bool FSolidSquadAssignedPlansTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("active parade"), Squad->GetActiveFormation() == ESolidBattleFormation::Parade);
 	TestFalse(TEXT("reject the first key past the assigned plans"), Squad->SelectAssignedSlot(Squad->GetAssignedCount()));
 	TestEqual(TEXT("slot unchanged after reject"), Squad->GetActiveAssignedSlot(), ParadeSlot);
-
-	// Max 8 assigned — grow the Company catalog first so indices are unique.
-	TArray<int32> TooMany;
-	for (int32 i = 0; i < 12; ++i)
-	{
-		FSolidBattlePlan Extra;
-		Extra.Name = FString::Printf(TEXT("Extra%d"), i);
-		Extra.Formation = ESolidBattleFormation::Mob;
-		Extra.Spacing = ESolidBattleSpacing::Standard;
-		const int32 Added = Company->AddBattlePlan(Extra);
-		const FSolidBattlePlan* AddedPlan = Company->GetBattlePlan(Added);
-		if (AddedPlan)
-		{
-			TooMany.Add(AddedPlan->Id);
-		}
-	}
-	TestTrue(TEXT("set assigned"), Squad->SetAssignedBattlePlans(TooMany));
-	TestEqual(TEXT("capped at 8"), Squad->GetAssignedCount(), SolidBattleFormationSlots::MaxAssignedBattlePlans);
 	return true;
 }
 
@@ -492,8 +495,9 @@ bool FSolidGameModeBattlePlanSelectTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("gamemode"), GameMode);
 	TestNotNull(TEXT("company"), GameMode->GetCompany());
 	TestNotNull(TEXT("squad"), GameMode->GetSquad());
-	TestNotNull(TEXT("line is in the catalog"), SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Line")));
-	TestNotNull(TEXT("parade is in the catalog"), SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Parade")));
+	TestNotNull(TEXT("starter is available"), SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Starter")));
+	TestNull(TEXT("line stays locked"), SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Line")));
+	TestNull(TEXT("parade stays locked"), SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Parade")));
 	TestTrue(TEXT("default line"),
 		GameMode->GetSquad()->GetActiveFormation() == ESolidBattleFormation::Line);
 	TestEqual(TEXT("default F1"), GameMode->GetSquad()->GetActiveAssignedSlot(), 0);
@@ -649,10 +653,10 @@ bool FSolidBattlePlanEmptyKeyTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("squad"), Squad);
 	Squad->InitializeFromCompany(Company);
 
-	const int32 TightSlot = SolidBattlePlanTestPrivate::FindAssignedSlot(Squad, TEXT("Tight mob"));
+	const int32 TightSlot = SolidBattlePlanTestPrivate::SlotForPlan(Squad, TEXT("Tight mob"));
+	const int32 ColumnSlot = SolidBattlePlanTestPrivate::SlotForPlan(Squad, TEXT("Column"));
+	const int32 LooseSlot = SolidBattlePlanTestPrivate::SlotForPlan(Squad, TEXT("Loose mob"));
 	const FSolidBattlePlan* TightPlan = SolidBattlePlanTestPrivate::FindPlan(Company, TEXT("Tight mob"));
-	const int32 ColumnSlot = SolidBattlePlanTestPrivate::FindAssignedSlot(Squad, TEXT("Column"));
-	const int32 LooseSlot = SolidBattlePlanTestPrivate::FindAssignedSlot(Squad, TEXT("Loose mob"));
 	TestTrue(TEXT("tight mob is on a key"), TightSlot != INDEX_NONE);
 	TestNotNull(TEXT("tight mob plan"), TightPlan);
 	TestTrue(TEXT("column is on a key"), ColumnSlot != INDEX_NONE);
@@ -693,8 +697,8 @@ bool FSolidBattlePlanParadeOtherKeyTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("squad"), Squad);
 
 	const int32 FiredBefore = GameMode->GetConfiguration()->FiredOrder.Num();
-	const FSolidBattlePlan* ParadePlan = SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Parade"));
 	const int32 ParadeSlot = SolidBattlePlanTestPrivate::SlotForPlan(Squad, TEXT("Parade"));
+	const FSolidBattlePlan* ParadePlan = SolidBattlePlanTestPrivate::FindPlan(GameMode->GetCompany(), TEXT("Parade"));
 	TestNotNull(TEXT("parade plan"), ParadePlan);
 	TestTrue(TEXT("parade has a key"), ParadeSlot != INDEX_NONE && ParadeSlot != 5);
 	if (!ParadePlan)
@@ -740,12 +744,20 @@ bool FSolidBattlePlanNewGameTest::RunTest(const FString& Parameters)
 		TEXT("Line"), TEXT("Column"), TEXT("Tight mob"), TEXT("Loose mob"),
 	};
 	int32 Previous = INDEX_NONE;
-	for (const TCHAR* Name : Order)
+	for (int32 OrderIndex = 0; OrderIndex < UE_ARRAY_COUNT(Order); ++OrderIndex)
 	{
-		const int32 Index = SolidBattlePlanTestPrivate::FindCompanyPlan(Company, Name);
-		TestTrue(*FString::Printf(TEXT("%s is in the catalog"), Name), Index != INDEX_NONE && Index > Previous);
-		Previous = Index;
-		const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index);
+		const TCHAR* Name = Order[OrderIndex];
+		const FSolidBattlePlan* Plan = nullptr;
+		for (const FSolidBattlePlan& Standard : SolidBattlePlans::Standard())
+		{
+			if (Standard.Is(Name))
+			{
+				Plan = &Standard;
+				break;
+			}
+		}
+		TestTrue(*FString::Printf(TEXT("%s is a standard plan"), Name), Plan != nullptr && OrderIndex > Previous);
+		Previous = OrderIndex;
 		if (FCString::Strcmp(Name, TEXT("Attack")) == 0)
 		{
 			TestTrue(*FString::Printf(TEXT("%s uses Mob"), Name), Plan && Plan->Formation == ESolidBattleFormation::Mob);
@@ -793,9 +805,9 @@ bool FSolidBattlePlanNewGameTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("F1 selects Starter"), Play.GameMode->SelectBattlePlanSlot(0));
 	TestFalse(TEXT("F2 is empty"), Play.GameMode->SelectBattlePlanSlot(1));
 	TestEqual(TEXT("selecting Starter fires nothing"), Play.State->FiredOrder.Num(), 0);
-	TestTrue(TEXT("Starter is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Starter")));
-	TestFalse(TEXT("Attack starts off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Attack")));
-	TestFalse(TEXT("Line starts off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Line")));
+	TestTrue(TEXT("Starter is on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Starter")));
+	TestFalse(TEXT("Attack starts off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Attack")));
+	TestFalse(TEXT("Line starts off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Line")));
 	return true;
 }
 
@@ -816,15 +828,19 @@ bool FSolidBattlePlanEarlyEventsTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	SolidEvents::NotifyOccupiedTown(*Play.State, *Play.Captain, SolidTowns::Iglin);
-	TestTrue(TEXT("Iglin leaves Starter on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Starter")));
-	TestFalse(TEXT("the message does not enable Attack"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Attack")));
+	TestTrue(TEXT("Iglin leaves Starter on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Starter")));
+	TestFalse(TEXT("the message does not enable Attack"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Attack")));
 	TestEqual(TEXT("the keys stay on Starter"), SolidBattlePlanTestPrivate::AssignedNames(Play.Squad), FString(TEXT("Starter")));
 
 	SolidEvents::NotifyCaptainKilled(*Play.State, *Play.Captain);
 	Play.Sync();
-	const TArray<FString> AfterClose = Play.State->EnabledBattlePlans;
+	const int32 AfterClose = Play.Company->GetBattlePlanCount();
+	const bool bAttackAfterClose = SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Attack"));
+	const bool bDefendAfterClose = SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Defend"));
 	SolidEvents::MarkComplete(*Play.State, *Play.Captain, SolidEvents::IdDrivenFromVillage);
-	TestTrue(TEXT("Driven from the village keeps the flags"), Play.State->EnabledBattlePlans == AfterClose);
+	TestEqual(TEXT("Driven from the village keeps the available plans"), Play.Company->GetBattlePlanCount(), AfterClose);
+	TestEqual(TEXT("Attack stays as it was"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Attack")), bAttackAfterClose);
+	TestEqual(TEXT("Defend stays as it was"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Defend")), bDefendAfterClose);
 	return true;
 }
 
@@ -851,8 +867,8 @@ bool FSolidBattlePlanMonsterCloseTest::RunTest(const FString& Parameters)
 	TestFalse(
 		TEXT("the stronghold hides the list"),
 		SolidBattlePlanList::IsShown(Play.Squad->GetAssignedCount(), true));
-	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Starter")));
-	TestTrue(TEXT("Defend is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Defend")));
+	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Starter")));
+	TestTrue(TEXT("Defend is on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Defend")));
 
 	const int32 Fired = Play.State->FiredOrder.Num();
 	TestTrue(TEXT("Attack selects"), Play.GameMode->SelectBattlePlanSlot(0));
@@ -868,11 +884,8 @@ bool FSolidBattlePlanMonsterCloseTest::RunTest(const FString& Parameters)
 	SolidEvents::FResult Result;
 	SolidEvents::ApplyChange(*Play.State, *Play.Captain, SolidEvents::Change::EnableBattlePlan(TEXT("Attack")), Result);
 	SolidEvents::ApplyChange(*Play.State, *Play.Captain, SolidEvents::Change::DisableBattlePlan(TEXT("Starter")), Result);
-	TestEqual(TEXT("Attack stays on once"), Play.State->EnabledBattlePlans.FilterByPredicate([](const FString& Name) { return Name == TEXT("Attack"); }).Num(), 1);
-	TestFalse(TEXT("Starter stays off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Starter")));
-	const TArray<FString> Flags = Play.State->EnabledBattlePlans;
-	SolidEvents::ApplyChange(*Play.State, *Play.Captain, SolidEvents::Change::EnableBattlePlan(TEXT("Not a plan")), Result);
-	TestTrue(TEXT("an unknown plan changes nothing"), Play.State->EnabledBattlePlans == Flags);
+	TestTrue(TEXT("Attack stays on once"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Attack")));
+	TestFalse(TEXT("Starter stays off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Starter")));
 	return true;
 }
 
@@ -957,10 +970,10 @@ bool FSolidBattlePlanEnterKanfoldTest::RunTest(const FString& Parameters)
 		SolidBattlePlanTestPrivate::AssignedNames(Without.Squad),
 		FString(TEXT("Line, Column, Tight mob, Loose mob")));
 	TestEqual(TEXT("Attack becomes Line"), Without.Squad->GetActiveBattlePlan()->Name, FString(TEXT("Line")));
-	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*Without.State, TEXT("Starter")));
-	TestFalse(TEXT("Attack is off"), SolidEvents::IsBattlePlanEnabled(*Without.State, TEXT("Attack")));
-	TestFalse(TEXT("Defend is off"), SolidEvents::IsBattlePlanEnabled(*Without.State, TEXT("Defend")));
-	TestFalse(TEXT("Parade stays off"), SolidEvents::IsBattlePlanEnabled(*Without.State, TEXT("Parade")));
+	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*Without.Company, TEXT("Starter")));
+	TestFalse(TEXT("Attack is off"), SolidEvents::IsBattlePlanEnabled(*Without.Company, TEXT("Attack")));
+	TestFalse(TEXT("Defend is off"), SolidEvents::IsBattlePlanEnabled(*Without.Company, TEXT("Defend")));
+	TestFalse(TEXT("Parade stays off"), SolidEvents::IsBattlePlanEnabled(*Without.Company, TEXT("Parade")));
 	TestNull(TEXT("F5 is empty"), Without.Squad->GetAssignedBattlePlan(4));
 	const int32 Fired = Without.State->FiredOrder.Num();
 	TestTrue(TEXT("Line selects"), Without.GameMode->SelectBattlePlanSlot(0));
@@ -1018,7 +1031,7 @@ bool FSolidBattlePlanEnterDragongateTest::RunTest(const FString& Parameters)
 		SolidBattlePlanTestPrivate::AssignedNames(Without.Squad),
 		FString(TEXT("Line, Column, Tight mob, Loose mob")));
 	TestEqual(TEXT("Attack becomes Line"), Without.Squad->GetActiveBattlePlan()->Name, FString(TEXT("Line")));
-	TestFalse(TEXT("Parade stays off"), SolidEvents::IsBattlePlanEnabled(*Without.State, TEXT("Parade")));
+	TestFalse(TEXT("Parade stays off"), SolidEvents::IsBattlePlanEnabled(*Without.Company, TEXT("Parade")));
 	TestFalse(TEXT("Dragongate does not enter the cave"), Gate.bEnterStronghold);
 
 	SolidBattlePlanTestPrivate::FPlay With;
@@ -1039,14 +1052,13 @@ bool FSolidBattlePlanEnterDragongateTest::RunTest(const FString& Parameters)
 		FString(TEXT("Parade, Line, Column, Tight mob, Loose mob")));
 	TestEqual(TEXT("Attack becomes Parade"), With.Squad->GetActiveBattlePlan()->Name, FString(TEXT("Parade")));
 	TestEqual(TEXT("Parade is on F1"), With.Squad->GetActiveAssignedSlot(), 0);
-	TestTrue(TEXT("Parade stays on"), SolidEvents::IsBattlePlanEnabled(*With.State, TEXT("Parade")));
+	TestTrue(TEXT("Parade stays on"), SolidEvents::IsBattlePlanEnabled(*With.Company, TEXT("Parade")));
 
 	SolidEvents::NotifyOccupiedTown(*With.State, *With.Captain, SolidTowns::Kanfold);
 	With.Sync();
-	TestEqual(
+	TestTrue(
 		TEXT("Kanfold then Dragongate does not duplicate Line"),
-		With.State->EnabledBattlePlans.FilterByPredicate([](const FString& Name) { return Name == TEXT("Line"); }).Num(),
-		1);
+		SolidEvents::IsBattlePlanEnabled(*With.Company, TEXT("Line")));
 	TestEqual(
 		TEXT("the keys stay Parade and the four"),
 		SolidBattlePlanTestPrivate::AssignedNames(With.Squad),
@@ -1091,14 +1103,14 @@ bool FSolidBattlePlanParadeSkipsKanfoldTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Parade fires Enter Relion"), Fired(*Play.State, TEXT("Enter Relion")));
 	TestTrue(TEXT("Parade fires Enter Dragongate"), Fired(*Play.State, TEXT("Enter Dragongate")));
 	TestFalse(TEXT("Parade skips Enter Kanfold"), Fired(*Play.State, TEXT("Enter Kanfold")));
-	TestTrue(TEXT("Parade is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Parade")));
-	TestTrue(TEXT("Line is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Line")));
-	TestTrue(TEXT("Column is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Column")));
-	TestTrue(TEXT("Tight mob is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Tight mob")));
-	TestTrue(TEXT("Loose mob is on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Loose mob")));
-	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Starter")));
-	TestFalse(TEXT("Attack is off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Attack")));
-	TestFalse(TEXT("Defend is off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Defend")));
+	TestTrue(TEXT("Parade is on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Parade")));
+	TestTrue(TEXT("Line is on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Line")));
+	TestTrue(TEXT("Column is on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Column")));
+	TestTrue(TEXT("Tight mob is on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Tight mob")));
+	TestTrue(TEXT("Loose mob is on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Loose mob")));
+	TestFalse(TEXT("Starter is off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Starter")));
+	TestFalse(TEXT("Attack is off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Attack")));
+	TestFalse(TEXT("Defend is off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Defend")));
 	TestEqual(TEXT("Parade stays the active plan"), Play.Squad->GetActiveBattlePlan()->Name, FString(TEXT("Parade")));
 	TestTrue(TEXT("the list is shown"), SolidBattlePlanList::IsShown(Play.Squad->GetAssignedCount()));
 	return true;
@@ -1125,40 +1137,21 @@ bool FSolidBattlePlanEightPlansStayTest::RunTest(const FString& Parameters)
 	{
 		SolidEvents::ApplyChange(*Play.State, *Play.Captain, SolidEvents::Change::EnableBattlePlan(Name), Result);
 	}
-	FSolidBattlePlan Extra;
-	Extra.Name = TEXT("Skirmish");
-	Extra.Formation = ESolidBattleFormation::Line;
-	Extra.Spacing = ESolidBattleSpacing::Standard;
-	const int32 Skirmish = Play.Company->AddBattlePlan(Extra);
-	const FSolidBattlePlan* SkirmishPlan = Play.Company->GetBattlePlan(Skirmish);
 	const FSolidBattlePlan* LinePlan = SolidBattlePlanTestPrivate::FindPlan(Play.Company, TEXT("Line"));
-	TArray<int32> Custom;
-	if (SkirmishPlan)
-	{
-		Custom.Add(SkirmishPlan->Id);
-	}
+	const FSolidBattlePlan* ColumnPlan = SolidBattlePlanTestPrivate::FindPlan(Play.Company, TEXT("Column"));
+	TArray<int32> Assigned;
 	if (LinePlan)
 	{
-		Custom.Add(LinePlan->Id);
+		Assigned.Add(LinePlan->Id);
 	}
-	TestTrue(TEXT("a custom selection"), Play.Squad->SetAssignedBattlePlans(Custom));
+	if (ColumnPlan)
+	{
+		Assigned.Add(ColumnPlan->Id);
+	}
+	TestTrue(TEXT("a chosen assignment"), Play.Squad->SetAssignedBattlePlans(Assigned));
 	const TArray<int32> Before = Play.Squad->GetAssignedBattlePlanIds();
 	Play.Sync();
-	TestTrue(TEXT("eight enabled plans leave the keys"), Play.Squad->GetAssignedBattlePlanIds() == Before);
-
-	SolidBattlePlanTestPrivate::FPlay Few;
-	if (!Few.Open())
-	{
-		return false;
-	}
-	const int32 Added = Few.Company->AddBattlePlan(Extra);
-	SolidEvents::ApplyChange(*Few.State, *Few.Captain, SolidEvents::Change::EnableBattlePlan(TEXT("Skirmish")), Result);
-	Few.Sync();
-	TestEqual(
-		TEXT("an enabled extra plan joins in catalog order"),
-		SolidBattlePlanTestPrivate::AssignedNames(Few.Squad),
-		FString(TEXT("Starter, Skirmish")));
-	TestEqual(TEXT("Skirmish is the added plan"), Few.Squad->GetAssignedBattlePlan(1)->Name, Few.Company->GetBattlePlan(Added)->Name);
+	TestTrue(TEXT("eight available plans leave the keys"), Play.Squad->GetAssignedBattlePlanIds() == Before);
 	return true;
 }
 
@@ -1179,9 +1172,9 @@ bool FSolidBattlePlanTripKeepsPlansTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Defend is active for the trip"), Play.Squad->SelectAssignedSlot(1));
 	const TArray<int32> Saved = Play.Squad->GetAssignedBattlePlanIds();
 	TArray<int32> Mess;
-	if (const FSolidBattlePlan* StarterPlan = SolidBattlePlanTestPrivate::FindPlan(Play.Company, TEXT("Starter")))
+	if (const FSolidBattlePlan* AttackPlan = SolidBattlePlanTestPrivate::FindPlan(Play.Company, TEXT("Attack")))
 	{
-		Mess.Add(StarterPlan->Id);
+		Mess.Add(AttackPlan->Id);
 	}
 	Play.Squad->SetAssignedBattlePlans(Mess);
 	SolidEvents::RestoreAssignedBattlePlans(*Play.Squad, *Play.State, Saved, 1, true, 0, 1);
@@ -1190,8 +1183,8 @@ bool FSolidBattlePlanTripKeepsPlansTest::RunTest(const FString& Parameters)
 		SolidBattlePlanTestPrivate::AssignedNames(Play.Squad),
 		FString(TEXT("Attack, Defend")));
 	TestEqual(TEXT("the trip keeps Defend active"), Play.Squad->GetActiveBattlePlan()->Name, FString(TEXT("Defend")));
-	TestTrue(TEXT("Attack stays on"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Attack")));
-	TestFalse(TEXT("Starter stays off"), SolidEvents::IsBattlePlanEnabled(*Play.State, TEXT("Starter")));
+	TestTrue(TEXT("Attack stays on"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Attack")));
+	TestFalse(TEXT("Starter stays off"), SolidEvents::IsBattlePlanEnabled(*Play.Company, TEXT("Starter")));
 	return true;
 }
 

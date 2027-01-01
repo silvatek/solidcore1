@@ -163,7 +163,7 @@ protected:
 	bool IsMenuOverlayOpen() const;
 	ASolidHUD* GetSolidHUD() const;
 
-	/** Select Squad assigned battle-plan slot (0 = F1 … 7 = F8). */
+	/** Make that assigned battle-plan slot active (0 = F1 … 7 = F8). */
 	void SelectBattlePlanSlot(int32 SlotIndex);
 	void SelectBattlePlanSlotFromInput(int32 SlotIndex);
 	void SelectBattlePlanSlot1();

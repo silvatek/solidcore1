@@ -181,7 +181,7 @@ public:
 	bool IsSightEnabled(ESolidSight Sight) const;
 
 	/**
-	 * Select Squad assigned battle-plan slot (0 = F1). Returns false if empty/out of range.
+	 * Make that assigned battle-plan slot active (0 = F1). Returns false if empty/out of range.
 	 * Parade fires Enter Iglin if it has not fired, then Enter Relion and Enter Dragongate.
 	 * The captain does not move. The chosen plan stays active when it is still enabled.
 	 */

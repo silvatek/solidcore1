@@ -105,12 +105,7 @@ public:
 	 * bEnabled on a row is the unlock for this session.
 	 */
 	TArray<SolidStrongholdFurniture::FItem> FurnishingCatalog;
-	/**
-	 * Catalog plans that are on, by name.
-	 * A new game lists Starter once the catalog has been seeded. Every other plan is off.
-	 */
-	TArray<FString> EnabledBattlePlans;
-	/** Set when the catalog has been seeded. A second seed leaves the flags alone. */
+	/** Set when the available plans have been seeded. A second seed leaves the company list alone. */
 	bool bBattlePlansSeeded = false;
 
 protected:
@@ -150,17 +145,17 @@ namespace SolidEvents
 	}
 
 	/**
-	 * A new game enables Starter and leaves every other catalog plan off.
-	 * Does nothing once that has been recorded, and does nothing while the catalog is empty.
+	 * A new game enables Starter and leaves every other available plan off.
+	 * Does nothing once that has been recorded, and does nothing while the available list is empty.
 	 */
-	void SeedBattlePlans(USolidGameState& State, const USolidCompany& Company);
+	void SeedBattlePlans(USolidGameState& State, USolidCompany& Company);
 
-	/** True when this catalog plan is on. A missing name is off. */
-	bool IsBattlePlanEnabled(const USolidGameState& State, const TCHAR* Name);
+	/** True when this plan is on the company's available list. A missing name is off. */
+	bool IsBattlePlanEnabled(const USolidCompany& Company, const TCHAR* Name);
 
 	/**
-	 * Put the enabled plans back on the keys when fewer than eight are on,
-	 * then select the plan that was active when that plan is still on.
+	 * Put the available plans back on the keys when fewer than eight are available,
+	 * then keep the plan that was active when that plan is still available.
 	 * Eight or more leaves the keys as they were.
 	 */
 	void RestoreAssignedBattlePlans(

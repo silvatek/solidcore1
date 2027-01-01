@@ -153,7 +153,7 @@ namespace SolidSquadBuilder
 		}
 	};
 
-	/** One draggable row. Index is a company index or a catalog index. */
+	/** One draggable row. Index is a company index or a plan id. */
 	struct FEntry
 	{
 		int32 Index = INDEX_NONE;
@@ -179,7 +179,7 @@ namespace SolidSquadBuilder
 	struct FHit
 	{
 		EHit Kind = EHit::None;
-		/** Filter, company index, squad slot, plan index, or key. Depends on Kind. */
+		/** Filter, company index, squad slot, plan id, or key. Depends on Kind. */
 		int32 Index = INDEX_NONE;
 	};
 
@@ -193,7 +193,7 @@ namespace SolidSquadBuilder
 	struct FDrag
 	{
 		EDrag Kind = EDrag::None;
-		/** Company index or catalog index. */
+		/** Company index or plan id. */
 		int32 Index = INDEX_NONE;
 		/** Squad slot or key. None when the name came from a list. */
 		int32 Slot = INDEX_NONE;
@@ -263,7 +263,7 @@ namespace SolidSquadBuilder
 	 * Move or swap. The same box, a miss, or the wrong kind of box leaves the squad as it was.
 	 * Dropping the active plan onto another key moves the mark with it.
 	 * Dropping it back on Plans leaves no plan active and does not change the formation.
-	 * A drop does not select the plan that landed.
+	 * A drop does not make the plan that landed active.
 	 */
 	bool Drop(USolidSquad* Squad, int32 MaxSquadSize, const FDrag& Drag, const FHit& Hit);
 }

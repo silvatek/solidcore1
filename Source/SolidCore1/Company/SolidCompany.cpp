@@ -8,9 +8,24 @@
 
 namespace
 {
+	const FSolidBattlePlan* FindStandardPlan(const FString& Name)
+	{
+		for (const FSolidBattlePlan& Plan : SolidBattlePlans::Standard())
+		{
+			if (Plan.Is(Name))
+			{
+				return &Plan;
+			}
+		}
+		return nullptr;
+	}
+
 	void AddDefaultBattlePlans(TArray<FSolidBattlePlan>& Plans)
 	{
-		Plans.Append(SolidBattlePlans::Standard());
+		if (const FSolidBattlePlan* Starter = FindStandardPlan(TEXT("Starter")))
+		{
+			Plans.Add(*Starter);
+		}
 	}
 }
 
@@ -25,25 +40,32 @@ USolidCaptain* USolidCompany::GetCaptain()
 
 void USolidCompany::InitializeDefaultBattlePlans()
 {
-	if (AllBattlePlans.Num() > 0)
+	if (AvailableBattlePlans.Num() > 0)
 	{
 		return;
 	}
 
-	AddDefaultBattlePlans(AllBattlePlans);
+	AddDefaultBattlePlans(AvailableBattlePlans);
 }
 
 bool USolidCompany::HasOnlyDefaultBattlePlans() const
 {
-	TArray<FSolidBattlePlan> Defaults;
-	AddDefaultBattlePlans(Defaults);
-	if (AllBattlePlans.Num() != Defaults.Num())
+	if (AvailableBattlePlans.Num() == 0)
 	{
 		return false;
 	}
-	for (int32 Index = 0; Index < Defaults.Num(); ++Index)
+	for (const FSolidBattlePlan& Available : AvailableBattlePlans)
 	{
-		if (!AllBattlePlans[Index].SameAs(Defaults[Index]))
+		bool bStandard = false;
+		for (const FSolidBattlePlan& Standard : SolidBattlePlans::Standard())
+		{
+			if (Available.SameAs(Standard))
+			{
+				bStandard = true;
+				break;
+			}
+		}
+		if (!bStandard)
 		{
 			return false;
 		}
@@ -53,20 +75,20 @@ bool USolidCompany::HasOnlyDefaultBattlePlans() const
 
 const FSolidBattlePlan* USolidCompany::GetBattlePlan(const int32 Index) const
 {
-	return AllBattlePlans.IsValidIndex(Index) ? &AllBattlePlans[Index] : nullptr;
+	return AvailableBattlePlans.IsValidIndex(Index) ? &AvailableBattlePlans[Index] : nullptr;
 }
 
 const FSolidBattlePlan* USolidCompany::GetBattlePlanById(const int32 Id) const
 {
 	const int32 Index = FindBattlePlanIndexById(Id);
-	return Index == INDEX_NONE ? nullptr : &AllBattlePlans[Index];
+	return Index == INDEX_NONE ? nullptr : &AvailableBattlePlans[Index];
 }
 
 int32 USolidCompany::FindBattlePlanIndexByName(const FString& Name) const
 {
-	for (int32 Index = 0; Index < AllBattlePlans.Num(); ++Index)
+	for (int32 Index = 0; Index < AvailableBattlePlans.Num(); ++Index)
 	{
-		if (AllBattlePlans[Index].Is(Name))
+		if (AvailableBattlePlans[Index].Is(Name))
 		{
 			return Index;
 		}
@@ -80,9 +102,9 @@ int32 USolidCompany::FindBattlePlanIndexById(const int32 Id) const
 	{
 		return INDEX_NONE;
 	}
-	for (int32 Index = 0; Index < AllBattlePlans.Num(); ++Index)
+	for (int32 Index = 0; Index < AvailableBattlePlans.Num(); ++Index)
 	{
-		if (AllBattlePlans[Index].Id == Id)
+		if (AvailableBattlePlans[Index].Id == Id)
 		{
 			return Index;
 		}
@@ -101,7 +123,41 @@ int32 USolidCompany::AddBattlePlan(const FSolidBattlePlan& Plan)
 		}
 		while (Stored.Id == 0 || FindBattlePlanIndexById(Stored.Id) != INDEX_NONE);
 	}
-	return AllBattlePlans.Add(Stored);
+	return AvailableBattlePlans.Add(Stored);
+}
+
+bool USolidCompany::UnlockBattlePlan(const FString& Name)
+{
+	if (FindBattlePlanIndexByName(Name) != INDEX_NONE)
+	{
+		return true;
+	}
+	const FSolidBattlePlan* Standard = nullptr;
+	for (const FSolidBattlePlan& Plan : SolidBattlePlans::Standard())
+	{
+		if (Plan.Is(Name))
+		{
+			Standard = &Plan;
+			break;
+		}
+	}
+	if (!Standard)
+	{
+		return false;
+	}
+	AvailableBattlePlans.Add(*Standard);
+	return true;
+}
+
+bool USolidCompany::LockBattlePlan(const FString& Name)
+{
+	const int32 Index = FindBattlePlanIndexByName(Name);
+	if (Index == INDEX_NONE)
+	{
+		return false;
+	}
+	AvailableBattlePlans.RemoveAt(Index);
+	return true;
 }
 
 int32 USolidCompany::AddCompanion(const FSolidCompanion& Companion)

@@ -11,7 +11,7 @@ class USolidGameState;
 
 /**
  * Squad — Captain plus the companions chosen from the company.
- * Up to 8 assigned battle plans are drawn from the company catalog, one of which is active.
+ * Up to 8 assigned battle plans are drawn from the company's available plans, one of which is active.
  * Squad boxes keep an empty gap. The companions with the captain are the filled
  * boxes from the top, and the walk stops at the event cap.
  */
@@ -21,13 +21,13 @@ class SOLIDCORE1_API USolidSquad : public UObject
 	GENERATED_BODY()
 
 public:
-	/** Bind to Company, assign the catalog up to eight keys, and activate F1. The squad boxes start empty. */
+	/** Bind to Company, assign the available plans up to eight keys, and activate F1. The squad boxes start empty. */
 	void InitializeFromCompany(USolidCompany* InCompany);
 
 	/**
-	 * While fewer than eight catalog plans are enabled, the keys are those plans in catalog order.
-	 * The active plan stays when it is still enabled. A disabled active plan becomes the first key.
-	 * Eight or more enabled plans leave the keys as they are.
+	 * While fewer than eight plans are available, the keys are those plans in available order.
+	 * The active plan stays when it is still available. A locked active plan becomes the first key.
+	 * Eight or more available plans leave the keys as they are.
 	 */
 	void SyncEnabledBattlePlans(USolidGameState& State);
 
@@ -45,7 +45,7 @@ public:
 	 */
 	bool SetAssignedBattlePlans(const TArray<int32>& PlanIds);
 
-	/** Select a filled key, 0..7. F1 is slot 0. An empty key returns false. */
+	/** Make a filled assigned key active, 0..7. F1 is slot 0. An empty key returns false. */
 	bool SelectAssignedSlot(int32 SlotIndex);
 
 	/** The corner mark goes away. The formation the companions already have stays. */

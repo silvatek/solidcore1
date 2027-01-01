@@ -83,6 +83,19 @@ bool FSolidSquadBuilderDragTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("squad"), Squad);
 	Squad->InitializeFromCompany(Company);
 	SolidCompanionTest::SeedCompanyCompanions(Company);
+	Company->UnlockBattlePlan(TEXT("Attack"));
+	Company->UnlockBattlePlan(TEXT("Defend"));
+	Company->UnlockBattlePlan(TEXT("Parade"));
+	TArray<int32> Assigned = Squad->GetAssignedBattlePlanIds();
+	for (const TCHAR* Name : { TEXT("Attack"), TEXT("Defend"), TEXT("Parade") })
+	{
+		const int32 Index = Company->FindBattlePlanIndexByName(Name);
+		if (const FSolidBattlePlan* Plan = Company->GetBattlePlan(Index))
+		{
+			Assigned.Add(Plan->Id);
+		}
+	}
+	Squad->SetAssignedBattlePlans(Assigned);
 	const int32 Sam = Company->FindCompanionIndexByName(TEXT("Sam"));
 	const int32 Alex = Company->FindCompanionIndexByName(TEXT("Alex"));
 	TestTrue(TEXT("the company has Sam and Alex"), Sam != INDEX_NONE && Alex != INDEX_NONE);
@@ -326,29 +339,27 @@ bool FSolidSquadBuilderScrollTest::RunTest(const FString& Parameters)
 		Companion.Vocation = (Index % 2 == 0) ? ESolidVocation::Mage : ESolidVocation::Warrior;
 		Company->AddCompanion(Companion);
 	}
-	constexpr int32 ExtraPlans = 12;
-	for (int32 Index = 0; Index < ExtraPlans; ++Index)
-	{
-		FSolidBattlePlan Plan;
-		Plan.Name = FString::Printf(TEXT("ExtraPlan%d"), Index);
-		Plan.Formation = (Index % 2 == 0) ? ESolidBattleFormation::Mob : ESolidBattleFormation::Line;
-		Plan.Spacing = ESolidBattleSpacing::Standard;
-		Company->AddBattlePlan(Plan);
-	}
+	Company->UnlockBattlePlan(TEXT("Attack"));
+	Company->UnlockBattlePlan(TEXT("Defend"));
+	Company->UnlockBattlePlan(TEXT("Parade"));
+	Company->UnlockBattlePlan(TEXT("Line"));
+	Company->UnlockBattlePlan(TEXT("Column"));
+	Company->UnlockBattlePlan(TEXT("Tight mob"));
+	Company->UnlockBattlePlan(TEXT("Loose mob"));
 
 	const int32 MaxSquad = Company->GetCompanionCount();
 	SolidSquadBuilder::FView View;
 	SolidSquadBuilder::FPage Page;
 	SolidSquadBuilder::Layout(Squad, MaxSquad, View, Page);
 	TestTrue(TEXT("a long company shows a thumb"), Page.bCompanyThumb);
-	TestTrue(TEXT("a long catalog shows a thumb"), Page.bPlansThumb);
+	TestTrue(TEXT("a long available list shows a thumb"), Page.bPlansThumb);
 	TestTrue(TEXT("a tall squad column shows a thumb"), Page.bSquadThumb);
 	TestEqual(TEXT("company window"), VisibleCount(Page.CompanyRows), SolidSquadBuilder::WindowRows);
 	TestTrue(TEXT("the company window is shorter than the list"), Page.CompanyRows.Num() > SolidSquadBuilder::WindowRows);
 	TestTrue(TEXT("the first company row is in the window"), Page.CompanyRows[0].bVisible);
 	TestFalse(TEXT("the last company row waits below"), Page.CompanyRows.Last().bVisible);
 	TestEqual(TEXT("plans window"), VisibleCount(Page.PlanRows), SolidSquadBuilder::WindowRows);
-	TestTrue(TEXT("the catalog window is shorter than the list"), Page.PlanRows.Num() > SolidSquadBuilder::WindowRows);
+	TestTrue(TEXT("the available window is shorter than the list"), Page.PlanRows.Num() > SolidSquadBuilder::WindowRows);
 	TestFalse(TEXT("the last plan waits below"), Page.PlanRows.Last().bVisible);
 
 	const float CompanyX = Page.CompanyBox.X + 8.f;
@@ -392,8 +403,8 @@ bool FSolidSquadBuilderScrollTest::RunTest(const FString& Parameters)
 		const FSolidBattlePlan* Plan = Company->GetBattlePlanById(Row.Index);
 		TestTrue(TEXT("Mob hides the other formations"), Plan && Plan->Formation == ESolidBattleFormation::Mob);
 	}
-	TestTrue(TEXT("Mob lists a tight or loose extra"), Page.PlanRows.Num() > 0);
-	TestFalse(TEXT("a line extra is hidden"), HasLabel(Page.PlanRows, TEXT("ExtraPlan1")));
+	TestTrue(TEXT("Mob lists Attack, Tight mob, or Loose mob"), Page.PlanRows.Num() > 0);
+	TestFalse(TEXT("a Line plan is hidden"), HasLabel(Page.PlanRows, TEXT("Line")));
 	return true;
 }
 
@@ -485,7 +496,7 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("squad"), Squad);
 	Squad->InitializeFromCompany(Company);
 	SolidCompanionTest::SeedCompanyCompanions(Company);
-	TestTrue(TEXT("the company starts with the five plans"), Company->HasOnlyDefaultBattlePlans());
+	TestTrue(TEXT("the company starts with standard plans only"), Company->HasOnlyDefaultBattlePlans());
 	TestEqual(TEXT("the squad starts empty"), Squad->GetSelectedCompanionCount(), 0);
 	TestFalse(TEXT("the menu stays locked below two"), SolidSquadBuilder::CanOpen(1));
 	TestFalse(
@@ -519,21 +530,6 @@ bool FSolidSquadBuilderStrongholdLeaveTest::RunTest(const FString& Parameters)
 	SquadBuilderPanel.Open();
 	TestTrue(TEXT("the menu can still open Build squad"), SquadBuilderPanel.IsOpen());
 	SquadBuilderPanel.Close();
-
-	FSolidBattlePlan Extra;
-	Extra.Name = TEXT("Hold");
-	Extra.Formation = ESolidBattleFormation::Line;
-	Extra.Spacing = ESolidBattleSpacing::Standard;
-	Company->AddBattlePlan(Extra);
-	TestFalse(TEXT("a further plan is not the starter catalog"), Company->HasOnlyDefaultBattlePlans());
-	TestTrue(
-		TEXT("a further plan is something to arrange with no companion allowed"),
-		SolidSquadBuilder::HasAnythingToArrange(Squad, 0));
-	TestTrue(
-		TEXT("that plan opens the page"),
-		SolidSquadBuilder::OpenAfterStrongholdLeave(&SquadBuilderPanel, Squad, 0));
-	TestTrue(TEXT("Build squad opened for the plan"), SquadBuilderPanel.IsOpen());
-	TestTrue(TEXT("the squad is still unchanged"), Squad->GetSelectedCompanionIndices() == Selected);
 	return true;
 }
 

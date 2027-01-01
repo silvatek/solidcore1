@@ -70,9 +70,9 @@ namespace SolidEvents
 		EnableStrongholdSize,
 		/** Open the lair named by LairId. */
 		EnableLair,
-		/** Turn one catalog plan on. The name is BattlePlanName. */
+		/** Unlock one standard plan onto the company's available plans. The name is BattlePlanName. */
 		EnableBattlePlan,
-		/** Turn one catalog plan off. The name is BattlePlanName. */
+		/** Lock one available plan off the company. The name is BattlePlanName. */
 		DisableBattlePlan,
 		/** Copy the named companion from the global list onto the company. */
 		AddCompanion,
@@ -298,7 +298,7 @@ namespace SolidEvents
 			return With(Change::EnableBattlePlan(PlanName));
 		}
 
-		/** Turn several catalog plans on. Each name is one change, in the order given. */
+		/** Unlock several standard plans onto the company's available plans. Each name is one change, in the order given. */
 		template <typename... FurtherNames>
 		constexpr FEvent EnableBattlePlans(const TCHAR* PlanName, FurtherNames... Further) const
 		{
@@ -318,7 +318,7 @@ namespace SolidEvents
 			return With(Change::DisableBattlePlan(PlanName));
 		}
 
-		/** Turn several catalog plans off. Each name is one change, in the order given. */
+		/** Lock several available plans off the company. Each name is one change, in the order given. */
 		template <typename... FurtherNames>
 		constexpr FEvent DisableBattlePlans(const TCHAR* PlanName, FurtherNames... Further) const
 		{

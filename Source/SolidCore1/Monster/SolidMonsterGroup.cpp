@@ -15,7 +15,7 @@ namespace
 				ESolidAggression::Attack,
 				ESolidTargetStrategy::Random,
 				ESolidBattlePlanType::Standard,
-				0xB5D8046F});
+				0x35D8046F});
 			return Built;
 		}();
 		return Plans;

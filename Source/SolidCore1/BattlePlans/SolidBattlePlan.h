@@ -101,11 +101,11 @@ namespace SolidBattlePlans
 {
 	inline constexpr int32 StarterId = 0x6C2E91A4;
 	inline constexpr int32 AttackId = 0x1B8F40D3;
-	inline constexpr int32 DefendId = 0xA73C15E8;
+	inline constexpr int32 DefendId = 0x273C15E8;
 	inline constexpr int32 ParadeId = 0x2F90B64C;
-	inline constexpr int32 LineId = 0xD41A7E29;
+	inline constexpr int32 LineId = 0x541A7E29;
 	inline constexpr int32 ColumnId = 0x58E3C0B7;
-	inline constexpr int32 TightMobId = 0x9C16F482;
+	inline constexpr int32 TightMobId = 0x1C16F482;
 	inline constexpr int32 LooseMobId = 0x3E7A25D1;
 
 	const TArray<FSolidBattlePlan>& Standard();

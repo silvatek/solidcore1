@@ -389,7 +389,7 @@ bool FSolidSquadBuilderScrollTest::RunTest(const FString& Parameters)
 	SolidSquadBuilder::Layout(Squad, MaxSquad, View, Page);
 	for (const SolidSquadBuilder::FEntry& Row : Page.PlanRows)
 	{
-		const FSolidBattlePlan* Plan = Company->GetBattlePlan(Row.Index);
+		const FSolidBattlePlan* Plan = Company->GetBattlePlanById(Row.Index);
 		TestTrue(TEXT("Mob hides the other formations"), Plan && Plan->Formation == ESolidBattleFormation::Mob);
 	}
 	TestTrue(TEXT("Mob lists a tight or loose extra"), Page.PlanRows.Num() > 0);

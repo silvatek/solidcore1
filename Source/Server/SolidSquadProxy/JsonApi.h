@@ -1,6 +1,7 @@
 #pragma once
 
 #include "JsonObject.h"
+#include "JsonStore.h"
 
 #include <cstddef>
 #include <string>
@@ -48,4 +49,16 @@ namespace JsonApi
 		const JsonObject& Object,
 		const char* Folder,
 		const std::string& Id);
+	JsonObject PatchRecord(
+		const char* Folder,
+		const std::string& Id,
+		const JsonObject& Body);
+	void GetRecord(
+		const httplib::Request& Request,
+		httplib::Response& Response,
+		const char* Folder);
+	JsonObject SaveCreated(
+		httplib::Response& Response,
+		JsonStore::ObjectPath Path,
+		JsonObject Object);
 }

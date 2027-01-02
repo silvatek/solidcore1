@@ -1,4 +1,5 @@
 #include "JsonApi.h"
+#include "JsonStore.h"
 
 #include <httplib.h>
 
@@ -10,6 +11,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
+#include <mutex>
 #include <random>
 #include <utility>
 
@@ -591,5 +593,69 @@ namespace JsonApi
 			return;
 		}
 		ErrorResponse(Response, 500, std::string("could not read ") + Folder + "/" + Id);
+	}
+
+	JsonObject PatchRecord(
+		const char* Folder,
+		const std::string& Id,
+		const JsonObject& Body)
+	{
+		JsonObject Stored = JsonStore::LoadObject({ Folder, Id });
+		if (Stored.Status != JsonObjectStatus::Ready)
+		{
+			return Stored;
+		}
+		if (!Stored.Patch(Body))
+		{
+			Stored.Valid = false;
+			Stored.Status = JsonObjectStatus::Failed;
+			return Stored;
+		}
+		if (!JsonStore::SaveObject({ Folder, Id }, Stored)
+			&& Stored.Status != JsonObjectStatus::Conflict
+			&& Stored.Status != JsonObjectStatus::Missing)
+		{
+			Stored.Valid = false;
+			Stored.Status = JsonObjectStatus::Failed;
+		}
+		return Stored;
+	}
+
+	void GetRecord(
+		const httplib::Request& Request,
+		httplib::Response& Response,
+		const char* Folder)
+	{
+		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
+		const std::string Id = PathParam(Request, "id");
+		const JsonObject Object = JsonStore::LoadObject({ Folder, Id });
+		if (Object.Status != JsonObjectStatus::Ready)
+		{
+			SetErrorResponse(Response, Object, Folder, Id);
+			return;
+		}
+		JsonResponse(Response, Object);
+	}
+
+	JsonObject SaveCreated(
+		httplib::Response& Response,
+		JsonStore::ObjectPath Path,
+		JsonObject Object)
+	{
+		const std::string Id = JsonStore::NewRecordId();
+		const std::string Now = TimestampNow();
+		Object.SetString("id", Id);
+		Object.SetString("created", Now);
+		Object.SetString("modified", Now);
+		Path.Id = Id;
+		if (!Object.Valid || !JsonStore::SaveRecord(Path, Object.Text()))
+		{
+			Object.Valid = false;
+			Object.Status = JsonObjectStatus::Failed;
+			ErrorResponse(Response, 500, "Failed create in " + Path.Folder);
+			return Object;
+		}
+		JsonResponse(Response, Object, 201);
+		return Object;
 	}
 }

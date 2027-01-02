@@ -626,6 +626,50 @@ class SolidSquadProxyHealthTests(unittest.TestCase):
                 (game_data / "companies" / f"{company['id']}.json").read_text(encoding="utf-8")
             )
             self.assertEqual(disbanded_company["squadId"], "")
+            squad_status_url = (
+                f"http://127.0.0.1:{port}/companies/{company['id']}/squadstatus"
+            )
+            attach = urllib.request.Request(
+                squad_status_url,
+                data=json.dumps(
+                    {"squadId": created["id"], "status": "active"}
+                ).encode(),
+                method="POST",
+            )
+            attach.add_header("Content-Type", "application/json")
+            with urllib.request.urlopen(attach, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                attached_company = json.load(response)
+            self.assertEqual(attached_company["squadId"], created["id"])
+            self.assertEqual(
+                json.loads(
+                    (game_data / "companies" / f"{company['id']}.json").read_text(
+                        encoding="utf-8"
+                    )
+                )["squadId"],
+                created["id"],
+            )
+            clear = urllib.request.Request(
+                squad_status_url,
+                data=json.dumps(
+                    {"squadId": created["id"], "status": "disbanded"}
+                ).encode(),
+                method="POST",
+            )
+            clear.add_header("Content-Type", "application/json")
+            with urllib.request.urlopen(clear, timeout=1) as response:
+                self.assertEqual(response.status, 200)
+                cleared_company = json.load(response)
+            self.assertEqual(cleared_company["squadId"], "")
+            bad_squad_status = urllib.request.Request(
+                squad_status_url,
+                data=json.dumps({"status": "active"}).encode(),
+                method="POST",
+            )
+            bad_squad_status.add_header("Content-Type", "application/json")
+            with self.assertRaises(urllib.error.HTTPError) as bad_status_body:
+                urllib.request.urlopen(bad_squad_status, timeout=1)
+            read_error(bad_status_body.exception, 400)
             with urllib.request.urlopen(loaded_url, timeout=1) as response:
                 self.assertEqual(response.status, 200)
                 self.assertEqual(json.load(response)["status"], "disbanded")

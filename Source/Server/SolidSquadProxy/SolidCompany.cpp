@@ -34,6 +34,7 @@ void SolidCompany::Register(httplib::Server& Server)
 	Server.Post("/companies", Create);
 	Server.Post("/companies/:id/companions", AddCompanion);
 	Server.Patch("/companies/:id", Patch);
+	Server.Post("/companies/:id/squadstatus", ApplySquad);
 }
 
 void SolidCompany::List(const httplib::Request&, httplib::Response& Response)
@@ -130,6 +131,40 @@ void SolidCompany::Patch(const httplib::Request& Request, httplib::Response& Res
 		return;
 	}
 	JsonApi::JsonResponse(Response, Stored);
+}
+
+void SolidCompany::ApplySquad(const httplib::Request& Request, httplib::Response& Response)
+{
+	const std::string CompanyId = JsonApi::PathParam(Request, "id");
+	JsonApi::JsonObject Body;
+	if (!Body.Parse(Request.body)
+		|| !Body.RequireOnly({ "squadId", "status" })
+		|| !Body.RequireIdValue("squadId")
+		|| !Body.RequireValue("status", { "active", "disbanded" }))
+	{
+		JsonApi::ErrorResponse(Response, 400, "squad status json is invalid");
+		return;
+	}
+	if (!Exists(CompanyId))
+	{
+		JsonApi::ErrorResponse(Response, 404, "company not found");
+		return;
+	}
+	JsonApi::JsonObject Squad;
+	Squad.SetString("companyId", CompanyId);
+	Squad.SetString("id", Body.GetString("squadId"));
+	Squad.SetString("status", Body.GetString("status"));
+	if (!ApplySquad(Squad, Response))
+	{
+		return;
+	}
+	const JsonApi::JsonObject Company = JsonStore::LoadObject({ "companies", CompanyId });
+	if (Company.Status != JsonApi::JsonObjectStatus::Ready)
+	{
+		JsonApi::SetErrorResponse(Response, Company, "companies", CompanyId);
+		return;
+	}
+	JsonApi::JsonResponse(Response, Company);
 }
 
 bool SolidCompany::Exists(const std::string& Id)

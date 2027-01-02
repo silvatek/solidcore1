@@ -18,11 +18,11 @@ namespace
 
 void SolidJournal::Register(httplib::Server& Server)
 {
-	Server.Get("/journals/:companyId", Get);
+	Server.Get("/journals/:companyId", List);
 	Server.Post("/journals/:companyId", Create);
 }
 
-void SolidJournal::Get(const httplib::Request& Request, httplib::Response& Response)
+void SolidJournal::List(const httplib::Request& Request, httplib::Response& Response)
 {
 	const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
 	const std::string CompanyId = JsonApi::PathParam(Request, "companyId");

@@ -15,6 +15,6 @@ class SolidJournal
 {
 public:
 	static void Register(httplib::Server& Server);
-	static void Get(const httplib::Request& Request, httplib::Response& Response);
+	static void List(const httplib::Request& Request, httplib::Response& Response);
 	static void Create(const httplib::Request& Request, httplib::Response& Response);
 };

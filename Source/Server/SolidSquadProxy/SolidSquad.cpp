@@ -40,7 +40,7 @@ void SolidSquad::Create(const httplib::Request& Request, httplib::Response& Resp
 	{
 		return;
 	}
-	SolidCompany::ApplySquad(Created, Response);
+	SolidCompany::ApplySquadRecord(Created, Response);
 }
 
 void SolidSquad::Patch(const httplib::Request& Request, httplib::Response& Response)
@@ -60,7 +60,7 @@ void SolidSquad::Patch(const httplib::Request& Request, httplib::Response& Respo
 		JsonApi::SetErrorResponse(Response, Stored, "squads", Id);
 		return;
 	}
-	if (!SolidCompany::ApplySquad(Stored, Response))
+	if (!SolidCompany::ApplySquadRecord(Stored, Response))
 	{
 		return;
 	}

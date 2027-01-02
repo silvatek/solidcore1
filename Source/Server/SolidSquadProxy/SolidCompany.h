@@ -26,5 +26,5 @@ public:
 	static void Patch(const httplib::Request& Request, httplib::Response& Response);
 	static void ApplySquad(const httplib::Request& Request, httplib::Response& Response);
 	static bool Exists(const std::string& Id);
-	static bool ApplySquad(const JsonApi::JsonObject& Squad, httplib::Response& Response);
+	static bool ApplySquadRecord(const JsonApi::JsonObject& Squad, httplib::Response& Response);
 };

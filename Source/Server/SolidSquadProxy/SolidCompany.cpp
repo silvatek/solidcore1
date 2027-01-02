@@ -154,7 +154,7 @@ void SolidCompany::ApplySquad(const httplib::Request& Request, httplib::Response
 	Squad.SetString("companyId", CompanyId);
 	Squad.SetString("id", Body.GetString("squadId"));
 	Squad.SetString("status", Body.GetString("status"));
-	if (!ApplySquad(Squad, Response))
+	if (!ApplySquadRecord(Squad, Response))
 	{
 		return;
 	}
@@ -172,7 +172,7 @@ bool SolidCompany::Exists(const std::string& Id)
 	return JsonStore::RecordExists({ "companies", Id });
 }
 
-bool SolidCompany::ApplySquad(const JsonApi::JsonObject& Squad, httplib::Response& Response)
+bool SolidCompany::ApplySquadRecord(const JsonApi::JsonObject& Squad, httplib::Response& Response)
 {
 	const std::string CompanyId = Squad.GetString("companyId");
 	const std::string SquadId = Squad.GetString("id");

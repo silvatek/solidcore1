@@ -30,7 +30,12 @@ add_executable(SolidSquadProxy
 	JsonApi.cpp
 	JsonObject.cpp
 	JsonStore.cpp
+	SolidCompany.cpp
+	SolidJournal.cpp
+	SolidSquad.cpp
 	SolidSquadProxy.cpp
+	SolidStronghold.cpp
+	SolidWorld.cpp
 )
 
 target_include_directories(SolidSquadProxy PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

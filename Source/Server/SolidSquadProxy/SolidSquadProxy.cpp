@@ -1,72 +1,16 @@
 #include "SolidSquadProxy.h"
 #include "JsonApi.h"
 #include "JsonObject.h"
-#include "JsonStore.h"
+#include "SolidCompany.h"
+#include "SolidJournal.h"
+#include "SolidSquad.h"
 #include "SolidSquadProxyBuildId.h"
+#include "SolidStronghold.h"
+#include "SolidWorld.h"
 
 #include <httplib.h>
 
 #include <iostream>
-#include <mutex>
-#include <string>
-#include <vector>
-
-namespace
-{
-	bool UpdateCompanySquad(
-		const JsonApi::JsonObject& Squad,
-		httplib::Response& Response)
-	{
-		const std::string CompanyId = Squad.GetString("companyId");
-		const std::string SquadId = Squad.GetString("id");
-		if (CompanyId.empty())
-		{
-			return true;
-		}
-		JsonApi::JsonObject CompanyPatch;
-		if (Squad.GetString("status") == "disbanded")
-		{
-			JsonApi::JsonObject Company = JsonStore::LoadObject({ "companies", CompanyId });
-			if (Company.Status != JsonApi::JsonObjectStatus::Ready
-				|| Company.GetString("squadId") != SquadId)
-			{
-				return true;
-			}
-			CompanyPatch.SetString("squadId", "");
-		}
-		else
-		{
-			CompanyPatch.SetString("squadId", SquadId);
-		}
-		const JsonApi::JsonObject Company = JsonApi::PatchRecord("companies", CompanyId, CompanyPatch);
-		if (Company.Status != JsonApi::JsonObjectStatus::Ready)
-		{
-			JsonApi::SetErrorResponse(Response, Company, "companies", CompanyId);
-			return false;
-		}
-		return true;
-	}
-
-	JsonApi::JsonObject JournalList(const std::string& CompanyId)
-	{
-		return JsonApi::RecordArray(JsonStore::ListRecords({ "journals", {}, CompanyId }));
-	}
-
-	JsonApi::JsonObject CompanyList()
-	{
-		std::vector<std::string> Records;
-		for (const std::string& Stored : JsonStore::ListRecords({ "companies" }))
-		{
-			const std::string Json = JsonApi::OmitListFields(Stored);
-			if (!Json.empty())
-			{
-				Records.push_back(Json);
-			}
-		}
-		return JsonApi::RecordArray(Records);
-	}
-
-}
 
 SolidSquadProxy::SolidSquadProxy(int InPort)
 	: Port(InPort)
@@ -79,35 +23,6 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		JsonApi::JsonResponse(Response, Body);
 	});
 
-	Server->Get("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		JsonApi::GetRecord(Request, Response, "squads");
-	});
-
-	Server->Patch("/squads/:id", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		const std::string Id = JsonApi::PathParam(Request, "id");
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RequireOnly({ "status" })
-			|| !Body.RequireValue("status", { "active", "disbanded" }))
-		{
-			JsonApi::ErrorResponse(Response, 400, "squad patch is invalid");
-			return;
-		}
-		JsonApi::JsonObject Stored = JsonApi::PatchRecord("squads", Id, Body);
-		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
-		{
-			JsonApi::SetErrorResponse(Response, Stored, "squads", Id);
-			return;
-		}
-		if (!UpdateCompanySquad(Stored, Response))
-		{
-			return;
-		}
-		JsonApi::JsonResponse(Response, Stored);
-	});
-
 	Server->Get("/build", [](const httplib::Request&, httplib::Response& Response)
 	{
 		JsonApi::JsonObject Body;
@@ -116,222 +31,11 @@ SolidSquadProxy::SolidSquadProxy(int InPort)
 		JsonApi::JsonResponse(Response, Body);
 	});
 
-	Server->Post("/squads", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RejectApartFrom({ "companyId", "selectedCompanionIndices", "activeAssignedSlot", "location" })
-			|| !Body.RequireAll({ "companyId" })
-			|| !Body.RequireIdValue("companyId"))
-		{
-			JsonApi::ErrorResponse(Response, 400, "squad json is invalid");
-			return;
-		}
-		if (!JsonStore::RecordExists({ "companies", Body.GetString("companyId") }))
-		{
-			JsonApi::ErrorResponse(Response, 400, "company not found");
-			return;
-		}
-		Body.SetString("status", "active");
-		const JsonApi::JsonObject Created = JsonApi::SaveCreated(Response, { "squads" }, Body);
-		if (Created.Status != JsonApi::JsonObjectStatus::Ready)
-		{
-			return;
-		}
-		UpdateCompanySquad(Created, Response);
-	});
-
-	Server->Get("/companies", [](const httplib::Request&, httplib::Response& Response)
-	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		JsonApi::JsonResponse(Response, CompanyList());
-	});
-
-	Server->Get("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		JsonApi::GetRecord(Request, Response, "companies");
-	});
-
-	Server->Post("/companies", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RejectApartFrom({ "worldId", "strongholdId", "companions", "playerTitle", "captainLocation", "companyName" })
-			|| !Body.RequireAll({ "worldId", "strongholdId" })
-			|| !Body.RequireIdValue("worldId")
-			|| !Body.RequireIdValue("strongholdId")
-			|| !Body.RequireValue("playerTitle", { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" }, true)
-			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true)
-			|| (Body.Has("companyName") && !Body.IsValidPPN("companyName", true)))
-		{
-			JsonApi::ErrorResponse(Response, 400, "company json is invalid");
-			return;
-		}
-		if (!JsonStore::RecordExists({ "worlds", Body.GetString("worldId") }))
-		{
-			JsonApi::ErrorResponse(Response, 400, "world not found");
-			return;
-		}
-		if (!JsonStore::RecordExists({ "strongholds", Body.GetString("strongholdId") }))
-		{
-			JsonApi::ErrorResponse(Response, 400, "stronghold not found");
-			return;
-		}
-		if (!Body.Has("companyName"))
-		{
-			Body.SetString("companyName", "");
-		}
-		JsonApi::SaveCreated(Response, { "companies" }, Body);
-	});
-
-	Server->Post("/companies/:id/companions", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		const std::string Id = JsonApi::PathParam(Request, "id");
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RequireOnly({ "name" })
-			|| !Body.RequireValue("name", { "Sam", "Alex", "Max", "Morgan", "Quinn" }))
-		{
-			JsonApi::ErrorResponse(Response, 400, "companion json is invalid");
-			return;
-		}
-		const std::string CompanionName = Body.GetString("name");
-		JsonApi::JsonObject Company = JsonStore::LoadObject({ "companies", Id });
-		if (Company.Status != JsonApi::JsonObjectStatus::Ready)
-		{
-			JsonApi::SetErrorResponse(Response, Company, "companies", Id);
-			return;
-		}
-		if (!Company.AddStringItem("companions", CompanionName))
-		{
-			JsonApi::ErrorResponse(Response, 500, "could not save the company");
-			return;
-		}
-		if (!JsonStore::SaveObject({ "companies", Id }, Company))
-		{
-			JsonApi::SetErrorResponse(Response, Company, "companies", Id);
-			return;
-		}
-		JsonApi::JsonResponse(Response, Company);
-	});
-
-	Server->Patch("/companies/:id", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		const std::string Id = JsonApi::PathParam(Request, "id");
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RequireOnlyAnyOf({ "playerTitle", "captainLocation", "companyName" })
-			|| !Body.RequireValue("playerTitle", { "Outcast", "Orphan", "Vagrant", "Ranger", "Captain" }, true)
-			|| !Body.RequireValue("captainLocation", { "Stronghold", "World", "Lair" }, true)
-			|| (Body.Has("companyName") && !Body.IsValidPPN("companyName")))
-		{
-			JsonApi::ErrorResponse(Response, 400, "company patch is invalid");
-			return;
-		}
-		JsonApi::JsonObject Stored = JsonApi::PatchRecord("companies", Id, Body);
-		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
-		{
-			JsonApi::SetErrorResponse(Response, Stored, "companies", Id);
-			return;
-		}
-		JsonApi::JsonResponse(Response, Stored);
-	});
-
-	Server->Get("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		JsonApi::GetRecord(Request, Response, "strongholds");
-	});
-
-	Server->Post("/strongholds", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RequireOnly({ "name", "type", "size" })
-			|| !Body.RequireValue("type", { "Dungeon", "Fortress", "Tower" })
-			|| !Body.RequireValue(
-				"size",
-				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" })
-			|| !Body.IsValidPPN("name"))
-		{
-			JsonApi::ErrorResponse(Response, 400, "stronghold json is invalid");
-			return;
-		}
-		JsonApi::SaveCreated(Response, { "strongholds" }, Body);
-	});
-
-	Server->Patch("/strongholds/:id", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		const std::string Id = JsonApi::PathParam(Request, "id");
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RequireOnlyAnyOf({ "name", "type", "size" })
-			|| !Body.RequireValue("type", { "Dungeon", "Fortress", "Tower" }, true)
-			|| !Body.RequireValue(
-				"size",
-				{ "Meagre", "Humble", "Average", "Impressive", "Grand", "Stately", "Imperious" },
-				true)
-			|| (Body.Has("name") && !Body.IsValidPPN("name")))
-		{
-			JsonApi::ErrorResponse(Response, 400, "stronghold patch is invalid");
-			return;
-		}
-		JsonApi::JsonObject Stored = JsonApi::PatchRecord("strongholds", Id, Body);
-		if (Stored.Status != JsonApi::JsonObjectStatus::Ready)
-		{
-			JsonApi::SetErrorResponse(Response, Stored, "strongholds", Id);
-			return;
-		}
-		JsonApi::JsonResponse(Response, Stored);
-	});
-
-	Server->Get("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const std::string CompanyId = JsonApi::PathParam(Request, "companyId");
-		if (JsonStore::LoadRecord({ "companies", CompanyId }).empty())
-		{
-			JsonApi::ErrorResponse(Response, 404, "company not found");
-			return;
-		}
-		JsonApi::JsonResponse(Response, JournalList(CompanyId));
-	});
-
-	Server->Post("/journals/:companyId", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		const std::string CompanyId = JsonApi::PathParam(Request, "companyId");
-		if (JsonStore::LoadRecord({ "companies", CompanyId }).empty())
-		{
-			JsonApi::ErrorResponse(Response, 404, "company not found");
-			return;
-		}
-		JsonApi::JsonObject Body;
-		if (!Body.Parse(Request.body)
-			|| !Body.RequireOnly({ "type", "year", "day", "minuteOfSession", "eventIndex", "text" })
-			|| !Body.RequireValue("type", { "Event", "Stronghold", "Lair" })
-			|| !Body.RequireIntegerValue("year")
-			|| !Body.RequireIntegerValue("day")
-			|| !Body.RequireIntegerValue("minuteOfSession")
-			|| !Body.RequireIntegerValue("eventIndex"))
-		{
-			JsonApi::ErrorResponse(Response, 400, "journal entry is invalid");
-			return;
-		}
-		JsonApi::SaveCreated(Response, { "journals", {}, CompanyId }, Body);
-	});
-
-	Server->Get("/worlds/:id", [](const httplib::Request& Request, httplib::Response& Response)
-	{
-		JsonApi::GetRecord(Request, Response, "worlds");
-	});
-
-	Server->Post("/worlds", [](const httplib::Request&, httplib::Response& Response)
-	{
-		const std::lock_guard<std::mutex> Lock(JsonStore::RecordsMutex());
-		JsonApi::JsonObject Body;
-		JsonApi::SaveCreated(Response, { "worlds" }, Body);
-	});
+	SolidSquad::Register(*Server);
+	SolidCompany::Register(*Server);
+	SolidStronghold::Register(*Server);
+	SolidJournal::Register(*Server);
+	SolidWorld::Register(*Server);
 }
 
 SolidSquadProxy::~SolidSquadProxy() = default;
